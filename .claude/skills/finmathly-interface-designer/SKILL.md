@@ -470,7 +470,7 @@ Empty space is as much a part of a screen as its text and its colors: the space 
 
 #### 3.4.1 Spacing scale
 
-A spacing scale is the short, fixed list of distances that may separate the elements of a screen, as the [type scale](#332-type-scale-and-weights) is for text sizes. finmathly uses seven (7): 4, 8, 12, 16, 20, 24 and 32 pixels. The [landing page](#374-the-landing-page) also uses 64 pixels between its parts.
+A spacing scale is the short, fixed list of distances that may separate the elements of a screen, as the [type scale](#332-type-scale-and-weights) is for text sizes. finmathly uses eight (8): 4, 8, 12, 16, 20, 24, 32 and 64 pixels, the last one only between the parts of the [landing page](#374-the-landing-page).
 
 With a scale, the same relation has the same distance on every screen. A label sits 4 pixels above its field, two (2) fields are 16 pixels apart, and two (2) sections of a form are 32 pixels apart. The larger the distance, the weaker the relation, as explained in [3.4.2](#342-grouping).
 
