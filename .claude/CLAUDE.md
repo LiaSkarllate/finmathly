@@ -15,9 +15,11 @@ Every change follows the strategic programming of [README 1](../README.md#1-appr
 
 1. read the parts of the README that the change touches before writing, and use their names. If the code and the README differ, the README wins, unless the user decides otherwise;
 2. never invent a business rule. If the README does not settle it, ask;
-3. prefer a small change that a person can review in full;
-4. review code through the five (5) steps of README 1: the quality attribute it hurts, its symptom, the cause of that symptom, the principle that removes the cause, and the design pattern when one applies;
-5. when a change alters the data model, the architecture, the API or a message contract, update the README and the diagram sources in `docs/` in the same commit, and run `docs/render.sh`.
-6. when a change to the frontend needs a design decision that the `finmathly-interface-designer` skill does not record, ask, and record the answer in that skill in the same commit.
+3. before writing, name the quality attribute that the change serves, check that it adds no symptom of complexity from [README 5.2](../README.md#52-complexity), and put the behavior in the class that owns the data and the rules;
+4. prefer a small change that a person can review in full;
+5. review code through the five (5) steps of README 1: the quality attribute it hurts, its symptom, the cause of that symptom, the principle that removes the cause, and the design pattern when one applies;
+6. when a change alters the data model, the architecture, the API or a message contract, update the README and the diagram sources in `docs/` in the same commit, run `docs/render.sh`, and commit the generated images with their sources;
+7. when delivering, explain the design decisions and their trade-offs in a few lines, naming the principle involved, and point out what was left out on purpose and any open question of a business rule;
+8. when a change to the frontend needs a design decision that the `finmathly-interface-designer` skill does not record, ask, and record the answer in that skill in the same commit.
 
 Everything in the repository is written in English, even when the user talks in another language. Commits and pull requests follow the `finmathly-committer` skill.
