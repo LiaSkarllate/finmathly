@@ -140,9 +140,18 @@ Here, good design is reasoned about in five (5) steps:
 4. the [principle](#53-principles) that removes the cause;
 5. the [design pattern](#54-design-patterns) that offers a proven way to apply the principle.
 
-The AI used in this repository is directed through skills: written instructions that coding agents load whenever they work here. [`finmathly-strategic-coder`](.claude/skills/finmathly-strategic-coder/SKILL.md) is one (1) of these skills. It makes the AI program strategically, rather than tactically: the AI identifies the causes and symptoms of bad design and applies principles and design patterns to achieve the required quality attributes.
+The AI used in this repository is directed through [`.claude/CLAUDE.md`](.claude/CLAUDE.md), the instructions that Claude Code reads whenever it works here, and through skills, written instructions that it loads for a specific kind of task. `CLAUDE.md` describes the layout of the repository and makes the AI program strategically, rather than tactically: the AI identifies the causes and symptoms of bad design and applies principles and design patterns to achieve the required quality attributes. The skills are:
+
+1. [`finmathly-interface-designer`](.claude/skills/finmathly-interface-designer/SKILL.md), the design system of the frontend, used to design, build and review each screen;
+2. [`finmathly-committer`](.claude/skills/finmathly-committer/SKILL.md), the rules for branches, commits and pull requests.
 
 The person behind the AI stays in control through code review. Every line of code is read and approved by that person before it is committed. Readable code is what makes this review possible, which is why analysability (readability) is treated as a requirement rather than a preference.
+
+Three (3) rules keep this README the source of truth for people and for the AI alike:
+
+1. when the code and this README differ, the README wins, unless the person behind the AI decides otherwise;
+2. a business rule that this README does not settle is never invented: the person decides it, and the README records it;
+3. a change to the [data model](#4-data-model), the [architecture](#3-system-design), the API or a message contract updates this README and the sources of its diagrams in `docs/` in the same change.
 
 ## 2. Business domain: fixed-income mathematics
 
@@ -1021,7 +1030,9 @@ The user flow is the [authorization code flow with PKCE↗](https://oauth.net/2/
 3. the provider sends the browser back to the frontend, with an authorization code in the address. The authorization code gives the flow its name, is short-lived and works only once;
 4. the frontend exchanges the authorization code for the three (3) tokens listed in [3.7.2](#372-oauth-20-and-openid-connect), in a direct call to the provider.
 
-The tokens do not travel in the address of step 3, because the browser keeps addresses in its history.
+In step 1, the frontend also tells the provider the language that the user chose in finmathly, with the [`ui_locales`↗](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest) parameter of OpenID Connect, so that the sign-in page opens in that language, as far as the provider offers it.
+
+The tokens do not travel in the address of step 3, because the browser keeps addresses in its history. Once it has the tokens, the frontend removes the authorization code from the address with [`history.replaceState`↗](https://developer.mozilla.org/en-US/docs/Web/API/History/replaceState), so that the code does not stay in the history either.
 
 In step 4, the frontend hands the authorization code to the provider and receives the tokens in return. Before it returns the tokens, the provider must be sure that the authorization code comes from the frontend that started the sign-in, and not from someone who may have intercepted it in step 3. The frontend cannot prove it with a client secret, because it is a public client, as explained in [3.7.1](#371-user-and-machine-access). PKCE (Proof Key for Code Exchange) gives that proof without a secret.
 
@@ -1055,6 +1066,10 @@ When the user flow starts again, the session decides whether the user types the 
 
 1. while the session is valid, the provider skips step 2 of [3.7.3](#373-user-flow). It does not show the form, and sends the browser back at once with a new authorization code, which the frontend exchanges for new tokens. The browser goes to the sign-in page and comes back, and the user types nothing;
 2. when the session has expired, the provider shows the form, and the user types the user credentials again, as on the first sign-in.
+
+The same session lets the frontend find out, when it opens with no tokens, whether the user is still signed in, without showing the sign-in page to someone who is not. It starts the user flow with the [`prompt=none`↗](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest) parameter of OpenID Connect, which asks the provider never to show its form: (i) while the session is valid, the provider sends the browser back with an authorization code, as in item 1 above, and the user goes straight to finmathly; and (ii) when there is no valid session, the provider sends the browser back at once with the error `login_required` instead of a code, and the frontend shows its own first page, from which the user starts the sign-in.
+
+Signing out ends the session with the provider too, and not only the tokens in the frontend. Otherwise, the next person to open finmathly in the same browser would enter without typing any credentials, through item 1 above. When the user signs out, the frontend: (i) erases its tokens, and tells every other tab of finmathly in the same browser to erase theirs, through a [`BroadcastChannel`↗](https://developer.mozilla.org/en-US/docs/Web/API/BroadcastChannel); (ii) asks the provider to cancel the refresh token, through the [revocation endpoint↗](https://www.rfc-editor.org/rfc/rfc7009) of OAuth 2.0; and (iii) sends the browser to the provider to end the session, as set in [RP-initiated logout↗](https://openid.net/specs/openid-connect-rpinitiated-1_0.html), with the ID token, which shows the provider which session to end, and the address of finmathly to which the provider sends the browser back. How long a session lasts is set in the configuration of the provider.
 
 No other session exists in the authentication of finmathly: this one belongs to the provider, and the services keep none, as explained in [3.7.5](#375-check-of-a-call).
 
