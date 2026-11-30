@@ -8,3 +8,15 @@ A reference system for Brazilian fixed-income securities, made of a registry ser
 - `frontend/`: React, TypeScript and Vite (`yarn dev`, `yarn build`).
 - `docs/`: sources and generated images of the diagrams.
 - `.claude/`: these instructions, the project settings and the skills in `.claude/skills/`.
+
+## How to work
+
+Every change follows the strategic programming of [README 1](../README.md#1-approach-strategic-programming-with-ai):
+
+1. read the parts of the README that the change touches before writing, and use their names. If the code and the README differ, the README wins, unless the user decides otherwise;
+2. never invent a business rule. If the README does not settle it, ask;
+3. prefer a small change that a person can review in full;
+4. review code through the five (5) steps of README 1: the quality attribute it hurts, its symptom, the cause of that symptom, the principle that removes the cause, and the design pattern when one applies;
+5. when a change alters the data model, the architecture, the API or a message contract, update the README and the diagram sources in `docs/` in the same commit, and run `docs/render.sh`.
+
+Everything in the repository is written in English, even when the user talks in another language. Commits and pull requests follow the `finmathly-committer` skill.
