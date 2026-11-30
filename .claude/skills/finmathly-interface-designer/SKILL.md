@@ -834,17 +834,32 @@ The discarded alternative was a side navigation, a column of links on the left, 
 
 The home is the screen that opens after the sign-in and from the logo. In finmathly, it is the [price calculation screen](#373-the-price-calculation-screen), with no security chosen, because calculating a price is the main task, as set in [2.2](#22-users-and-their-tasks). The home is reached in two (2) ways, from the logo and from the first link of the navigation. The discarded alternative was a dashboard, a screen of counts and charts, such as the number of securities registered, which would show numbers that help no task, what is called a vanity metric, and put one (1) more click before the work.
 
-Every screen has its own address:
+Every screen has its own address, the path after the domain of finmathly, so that it can be kept, shared and opened again. In the table, `{id}` stands for the identifier of a record in the API:
 
 | Address | Screen |
 | --- | --- |
-| `/` | the [landing page](#374-the-landing-page), or the home for a signed-in user |
-| `/prices` | the price calculation screen |
-| `/securities`, `/modalities`, `/indexes` | the list of each kind of record |
-| `/securities/new`, and so on | a new record |
-| `/securities/{id}`, and so on | a saved record |
+| `/` | the [landing page](#374-the-landing-page) for a person who is not signed in, and the home for a signed-in user |
+| `/signing-in` | the return from the [identity provider](../../../README.md#373-user-flow), which shows "Signing in…" and then the home or the screen that the user had asked for, as set in [3.8.4](#384-signing-in-signing-out-and-the-end-of-a-session) |
+| `/prices` | the [price calculation screen](#373-the-price-calculation-screen), the home |
+| `/prices?security={id}` | the price calculation screen with a security chosen, as opened from the record of that security |
+| `/prices?security={id}&date=2026-11-30&marketRate=0.135678` | the price calculation screen with the inputs of a calculation |
+| `/securities` | the list of securities |
+| `/securities?search=NTN-B` | the list of securities filtered by a search |
+| `/securities?modality={id}` | the list of the securities of a modality, as opened from a [locked modality](#371-list-and-record-screens) |
+| `/securities?index={id}` | the list of the securities of an index, as opened from a locked index |
+| `/securities/new` | the record screen of a new security |
+| `/securities/{id}` | the [record screen of a saved security](#372-the-record-screen-of-a-security) |
+| `/modalities` | the list of modalities |
+| `/modalities/new` | the record screen of a new modality |
+| `/modalities/{id}` | the record screen of a saved modality |
+| `/indexes` | the list of indexes, with the reference date of the latest value of each |
+| `/indexes/new` | the record screen of a new index |
+| `/indexes/{id}` | the record screen of a saved index, with its values |
+| any other address | the [not-found screen](#375-the-not-found-screen) |
 
-The address also keeps the state that a user would want to share or open again: the price calculation screen keeps the security and, after a calculation, its inputs, such as `/prices?security={id}&date=2026-11-30&marketRate=0.135678`, so that a colleague who opens the link sees the same inputs and calculates the same price. After the first save of a new record, or the deletion of a record, the address is replaced with [`history.replaceState`↗](https://developer.mozilla.org/en-US/docs/Web/API/History/replaceState), so that the Back button of the browser never returns to a form that was already saved or to a record that no longer exists.
+The paths are in English in both languages, so that a link works for a colleague who reads finmathly in the other language, and the language is never part of the address, because it is a choice of each user, as set in [2.6.3](#263-languages-and-formats). For the same reason, the values in an address follow the format of [README 3.8](../../../README.md#38-formats) and never that of a language, such as a date as `2026-11-30` and a rate as a decimal, `0.135678`. The values of an index have no address of their own, because they are edited on the record screen of their index.
+
+The address also keeps the state that a user would want to share or open again: the price calculation screen keeps the security and, after a calculation, its inputs, so that a colleague who opens the link sees the same inputs and calculates the same price; and a list keeps its search. After the first save of a new record, the address `/securities/new` is replaced by that of the saved record, and after the deletion of a record, its address is replaced by that of its list, both with [`history.replaceState`↗](https://developer.mozilla.org/en-US/docs/Web/API/History/replaceState), so that the Back button of the browser never returns to a form that was already saved or to a record that no longer exists.
 
 When the screen changes, the focus moves to its title, so that a screen reader announces the new screen, and the title of the page names the screen from the most specific to the least, such as "NTN-B-150531 – Securities – finmathly", so that the tabs of the browser can be told apart.
 
@@ -854,7 +869,7 @@ The user leaves a screen in five (5) ways: (i) a link of the top bar or the logo
 
 #### 3.8.4 Signing in, signing out and the end of a session
 
-The user signs in on the page of the [identity provider](../../../README.md#373-user-flow), never on a page of finmathly, as set in the README. The frontend passes the language of the user to it with the `ui_locales` option, so that its page opens in the same language. When the provider sends the user back, the frontend shows "Signing in…" while it completes the sign-in, then replaces the address, which carries a one-time code, with that of the home or of the screen that the user had asked for, with `history.replaceState`. When the sign-in fails, the user returns to the landing page with an error that says why, such as "You were not signed in, because the identity provider did not answer. Please try again.".
+The user signs in on the page of the [identity provider](../../../README.md#373-user-flow), never on a page of finmathly, as set in the README. The frontend passes the language of the user to it with the `ui_locales` option, so that its page opens in the same language. When the provider sends the user back, to the address `/signing-in`, the frontend shows "Signing in…" while it completes the sign-in, then replaces the address, which carries a one-time code, with that of the home or of the screen that the user had asked for, with `history.replaceState`. When the sign-in fails, the user returns to the landing page with an error that says why, such as "You were not signed in, because the identity provider did not answer. Please try again.".
 
 The button "Sign out" ends the session in every tab of finmathly, which learn of it through a [`BroadcastChannel`↗](https://developer.mozilla.org/en-US/docs/Web/API/BroadcastChannel); discards its tokens, as set in [README 3.7.6](../../../README.md#376-renewal-and-the-session-with-the-provider); and ends the session at the provider, with the [logout that the application starts↗](https://openid.net/specs/openid-connect-rpinitiated-1_0.html), so that the next person on the same computer does not enter without a password. The user then sees the landing page with the message "You signed out of finmathly.". A record screen with unsaved changes asks first, as set in 3.8.3.
 
