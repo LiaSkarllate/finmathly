@@ -1,0 +1,1021 @@
+---
+name: finmathly-interface-designer
+description: Use when designing, building, changing or reviewing any screen of the finmathly frontend, to apply its design system: the user-experience principles behind it (quality attributes, feedback, forms, voice and messages, accessibility), its brand, colors, typography, space, shapes, icons and motion, its components, screens and navigation, the patterns to avoid, its design tokens, and the steps an agent follows to build and review a screen.
+---
+
+# The design system of finmathly
+
+> This document is the result of a partnership between its author and AI. It was built over many iterations, in which the two studied each topic, drafted the text and revised it together. The author reviewed the final version in full.
+
+Every screen of finmathly is built from the same decisions: how it looks, how it responds to the user, how it shows numbers, the words of its labels and messages, and how people with disabilities use it. This skill records those decisions, with the reason for each and the concepts behind them.
+
+- [1. What a design system is](#1-what-a-design-system-is)
+- [2. User experience](#2-user-experience)
+  - [2.1 Quality attributes](#21-quality-attributes)
+  - [2.2 Users and their tasks](#22-users-and-their-tasks)
+  - [2.3 How people read and use a screen](#23-how-people-read-and-use-a-screen)
+    - [2.3.1 Visual hierarchy](#231-visual-hierarchy)
+    - [2.3.2 Cognitive load](#232-cognitive-load)
+    - [2.3.3 Recognition rather than recall](#233-recognition-rather-than-recall)
+    - [2.3.4 Familiar patterns](#234-familiar-patterns)
+  - [2.4 Feedback and response time](#24-feedback-and-response-time)
+    - [2.4.1 Feedback for every action](#241-feedback-for-every-action)
+    - [2.4.2 Response time](#242-response-time)
+    - [2.4.3 Layout shift](#243-layout-shift)
+  - [2.5 Forms](#25-forms)
+    - [2.5.1 Tolerant input](#251-tolerant-input)
+    - [2.5.2 Defaults](#252-defaults)
+  - [2.6 Text and languages](#26-text-and-languages)
+    - [2.6.1 Voice](#261-voice)
+    - [2.6.2 Messages and notes](#262-messages-and-notes)
+    - [2.6.3 Languages and formats](#263-languages-and-formats)
+    - [2.6.4 Concept tips](#264-concept-tips)
+  - [2.7 Accessibility](#27-accessibility)
+- [3. User interface](#3-user-interface)
+  - [3.1 Brand](#31-brand)
+    - [3.1.1 Personality and references](#311-personality-and-references)
+    - [3.1.2 Logo and product name](#312-logo-and-product-name)
+  - [3.2 Color](#32-color)
+    - [3.2.1 Palette and roles](#321-palette-and-roles)
+    - [3.2.2 Light and dark themes](#322-light-and-dark-themes)
+    - [3.2.3 Contrast](#323-contrast)
+    - [3.2.4 Message colors](#324-message-colors)
+  - [3.3 Typography](#33-typography)
+    - [3.3.1 Typefaces](#331-typefaces)
+    - [3.3.2 Type scale and weights](#332-type-scale-and-weights)
+    - [3.3.3 Line height and line length](#333-line-height-and-line-length)
+    - [3.3.4 Financial numbers](#334-financial-numbers)
+  - [3.4 Space and layout](#34-space-and-layout)
+    - [3.4.1 Spacing scale](#341-spacing-scale)
+    - [3.4.2 Grouping](#342-grouping)
+    - [3.4.3 Layout and responsiveness](#343-layout-and-responsiveness)
+  - [3.5 Shape, icons and motion](#35-shape-icons-and-motion)
+    - [3.5.1 Corners, borders and shadows](#351-corners-borders-and-shadows)
+    - [3.5.2 Icons](#352-icons)
+    - [3.5.3 Motion](#353-motion)
+  - [3.6 Components](#36-components)
+    - [3.6.1 States](#361-states)
+    - [3.6.2 Affordance and click targets](#362-affordance-and-click-targets)
+    - [3.6.3 Buttons and links](#363-buttons-and-links)
+    - [3.6.4 Fields](#364-fields)
+    - [3.6.5 Combo box](#365-combo-box)
+    - [3.6.6 Message boxes](#366-message-boxes)
+    - [3.6.7 Tables](#367-tables)
+    - [3.6.8 Prices and calculation details](#368-prices-and-calculation-details)
+    - [3.6.9 Read-only data](#369-read-only-data)
+    - [3.6.10 Confirmation dialogs](#3610-confirmation-dialogs)
+    - [3.6.11 Skeletons](#3611-skeletons)
+    - [3.6.12 Notes](#3612-notes)
+    - [3.6.13 Concept tips](#3613-concept-tips)
+  - [3.7 Screens](#37-screens)
+    - [3.7.1 List and record screens](#371-list-and-record-screens)
+    - [3.7.2 The record screen of a security](#372-the-record-screen-of-a-security)
+    - [3.7.3 The price calculation screen](#373-the-price-calculation-screen)
+    - [3.7.4 The landing page](#374-the-landing-page)
+    - [3.7.5 The not-found screen](#375-the-not-found-screen)
+    - [3.7.6 The version history](#376-the-version-history)
+  - [3.8 Navigation](#38-navigation)
+    - [3.8.1 The top bar](#381-the-top-bar)
+    - [3.8.2 Home and addresses](#382-home-and-addresses)
+    - [3.8.3 Leaving a screen](#383-leaving-a-screen)
+    - [3.8.4 Signing in, signing out and the end of a session](#384-signing-in-signing-out-and-the-end-of-a-session)
+- [4. Patterns to avoid](#4-patterns-to-avoid)
+- [5. Design tokens](#5-design-tokens)
+  - [5.1 Tokens in CSS](#51-tokens-in-css)
+  - [5.2 Token names](#52-token-names)
+- [6. How an agent builds and reviews a screen](#6-how-an-agent-builds-and-reviews-a-screen)
+
+## 1. What a design system is
+
+A design system is the written set of decisions that make every screen of a product look and behave as part of the same product. It also includes the parts of a screen built from those decisions, such as buttons and tables. In finmathly, for example, it decides that a price is the largest number on its screen, and that a user types every rate as a percentage.
+
+An interface is what a person sees and uses on a screen. It has two (2) sides, and these decisions cover both. User interface design, or UI, decides how each screen looks. User experience design, or UX, decides how easily a person does what they came to do.
+
+Without a design system, an interface is decided again on each screen, by whoever builds it. Each choice is small, but the choices drift apart: a button is green on one (1) screen and blue on another, and a rate shows two (2) decimal places in one (1) table and four (4) in the next. The user has to relearn the interface on every screen, and a reader of financial values starts to doubt whether two (2) numbers that look different mean different things.
+
+What a design system protects is consistency: the same thing looks and works the same way everywhere. Consistency is one (1) of the [usability heuristics↗](https://www.nngroup.com/articles/ten-usability-heuristics/) of Jakob Nielsen, under the name "Consistency and standards".
+
+This skill is the design system of finmathly. AI agents load it whenever they build or review a screen, and the person behind the agent reviews every screen against it. It follows the two (2) sides of interface design. [User experience](#2-user-experience) comes first, because it sets what the interface must achieve and for whom. [User interface](#3-user-interface) comes next, and its decisions serve those goals, from colors and letters to complete screens and the way between them.
+
+## 2. User experience
+
+User experience covers what a person needs from finmathly and how easily they get it, before any decision about how the interface looks.
+
+### 2.1 Quality attributes
+
+A quality attribute is a property that the interface must have and against which every decision is judged. The interface of finmathly has three (3), in this order of priority, so that when two (2) of them conflict, the first one wins:
+
+1. precision: every number on a screen can be read exactly and checked. A price shows every digit that the API, the interface through which the frontend asks the services for data, returns, as set in [README 3.8](../../../README.md#38-formats), its digits line up with the numbers around it, and it comes with its [calculation details](#368-prices-and-calculation-details);
+2. clarity: the most important information on a screen is found at a glance, without reading everything else first. On the [price calculation screen](#373-the-price-calculation-screen), the eye goes to the price before anything else;
+3. trust: the interface looks like a serious financial system, sober and consistent, so that a user believes its numbers before checking them.
+
+Precision comes first because finmathly is a reference system: a price that cannot be checked has no value to its users. Precision and clarity conflict, for example, when a price has many decimal places. Clarity alone would show `966.66` instead of `966.662019`, because it reads faster. Precision wins, so the interface shows every digit and makes it easy to read in other ways, such as aligning the digits of a column, as explained in [3.3.4](#334-financial-numbers).
+
+Clarity and trust conflict, for example, when a screen could give every value the same emphasis, as a printed report does. Clarity wins, so the price stands out from the rest by its size, as explained in [2.3.1](#231-visual-hierarchy).
+
+Accessibility is not ranked among them, because it is not traded against the others. It is a requirement that every screen meets, as explained in [2.7](#27-accessibility).
+
+### 2.2 Users and their tasks
+
+finmathly is used by fixed-income analysts in banks. They already know what a [par unit price](../../../README.md#224-par-unit-price-pu-par) or a [day count convention](../../../README.md#252-day-count-conventions) is, so the interface uses the terms of the market without explaining them, except in short [concept tips](#264-concept-tips). What they need from the interface is to check how each price was calculated, so the interface always shows it.
+
+Their tasks, taken from the [README](../../../README.md), are:
+
+1. register and edit [securities](../../../README.md#211-loan-and-security), with their [events](../../../README.md#2110-events);
+2. register and edit [modalities](../../../README.md#2112-modalities), the rules shared by a kind of security;
+3. register and edit [indexes and their values](../../../README.md#216-index-its-values-and-index-factor);
+4. calculate the [par unit price](../../../README.md#224-par-unit-price-pu-par) and the [unit price](../../../README.md#225-unit-price-pu) of a security on a date, and [read the result](../../../README.md#23-reading-a-price).
+
+These users work mostly on a computer, for long periods, often comparing numbers on the screen with numbers from another source. They also open finmathly on a phone, to check a price away from their desk. On a large screen, the design system therefore favors exact reading and density, which is many values on one (1) screen. Every screen also works well on a phone, as explained in [3.4.3](#343-layout-and-responsiveness).
+
+### 2.3 How people read and use a screen
+
+A person does not read a screen from top to bottom. The eye jumps to what stands out and groups what looks related, and the mind relies on what it sees and on habits from other products. The four (4) principles below describe that behavior and turn it into decisions.
+
+#### 2.3.1 Visual hierarchy
+
+Visual hierarchy is the order in which the eye visits the elements of a screen. It is set by differences in size, boldness, color, position and space: the element that differs most from its surroundings is seen first.
+
+In finmathly, a screen that calculates has one (1) key figure, the value the user came for. It differs from the rest by its size, the largest of the [type scale](#332-type-scale-and-weights), and by the space around it, never by color. On the [price calculation screen](#373-the-price-calculation-screen), it is the price, with its calculation details below it, and when a security has two (2) prices, it is the unit price, as set in [3.6.8](#368-prices-and-calculation-details). A list or a record screen has no key figure, because the user reads its rows or its fields one (1) by one (1). The discarded alternative was to give every screen one (1) main element. On a list or a record screen, no single element is what the user came for.
+
+The [accent](#321-palette-and-roles), the one strong color of finmathly, a petrol green, never makes information stand out. It marks only what the user can act on, and what is chosen or current among those, as set in [3.2.1](#321-palette-and-roles). So the [primary button](#363-buttons-and-links) says where to act, and the key figure says what to read.
+
+Labels are smaller than the values they label and set in the [muted ink](#321-palette-and-roles), because the user looks for the value. The book [*Refactoring UI*↗](https://refactoringui.com/), by Adam Wathan and Steve Schoger, recommends this de-emphasis of labels.
+
+The discarded alternative was to make everything equally strong, with bold labels, bold values and colored titles. Without hierarchy, every element competes for the eye, and the user has to read all of them to find the price.
+
+#### 2.3.2 Cognitive load
+
+[Cognitive load↗](https://www.nngroup.com/articles/minimize-cognitive-load/) is the mental effort needed to understand and use an interface. Every element on a screen adds a little, whether the user needs it or not.
+
+finmathly reduces it in two (2) ways: (i) a screen shows only what its task needs; and (ii) the same concept always has the same name, its name in the [glossary](../../../README.md#26-glossary).
+
+For example, a field that a [modality](../../../README.md#2112-modalities) does not allow is hidden, not shown disabled. A disabled field would make the user wonder why it cannot be filled. A [note](#262-messages-and-notes) explains why the field is absent, as set in [3.7.2](#372-the-record-screen-of-a-security).
+
+The domain has complexity of its own, such as [index factors](../../../README.md#216-index-its-values-and-index-factor) and [day count conventions](../../../README.md#252-day-count-conventions), and the interface cannot remove it. It can only avoid adding more.
+
+#### 2.3.3 Recognition rather than recall
+
+Recognizing something on the screen is easier than remembering it. Nielsen lists this as one (1) of his [usability heuristics↗](https://www.nngroup.com/articles/ten-usability-heuristics/), introduced in [1](#1-what-a-design-system-is), under the name "Recognition rather than recall".
+
+In finmathly, the user never has to remember a value from another screen. The [record screen](#371-list-and-record-screens) of a security shows the rules of its [modality](../../../README.md#2112-modalities), and the [price calculation screen](#373-the-price-calculation-screen) shows the security and the conventions it uses, as [read-only data](#369-read-only-data). A modality or an index is chosen from a list, never typed from memory, as explained in [3.6.5](#365-combo-box).
+
+This does not conflict with [2.3.2](#232-cognitive-load): the task needs these values, and showing them spares the user the effort of remembering them, which is also cognitive load.
+
+#### 2.3.4 Familiar patterns
+
+People spend most of their time in other products, so they expect a new one to work like those. This observation is called [Jakob's Law↗](https://lawsofux.com/jakobs-law/), after Jakob Nielsen, the author of the usability heuristics of [1](#1-what-a-design-system-is).
+
+finmathly therefore uses common patterns: a table that lists records and opens a record from its row, a form with its fields in reading order, a [primary button](#363-buttons-and-links) at the end of the form, and a link that looks like a link. It invents nothing new where a common pattern serves, because a new pattern makes the user learn it before using it.
+
+### 2.4 Feedback and response time
+
+When the user acts, such as clicking a button, they wait for the interface to answer. An answer that is missing, slow or unstable makes the user doubt the system, act twice or lose their place. The three (3) principles below set how finmathly answers each action.
+
+#### 2.4.1 Feedback for every action
+
+Feedback is the response of the interface to an action of the user. Without it, the user does not know whether a click worked, clicks again and may save twice.
+
+Every action in finmathly has a visible response where the user started it: (i) a button shows that it was pressed, as set in [3.6.1](#361-states); (ii) while an action waits for the API, the user cannot start it again, and its button shows the [loading state](#361-states), both for an action that changes data, such as saving a security, and for one that only reads it, such as calculating a price; and (iii) the end of the action shows its result, as set in [2.6.2](#262-messages-and-notes). The response appears on the button because the eye is there when the user presses it, and the Nielsen Norman Group warns that users who miss a response far from that place [may repeat the action↗](https://www.nngroup.com/articles/indicators-validations-notifications/).
+
+finmathly shows a result only after the API confirms it. A price or a registration that appears and then disappears would harm [trust](#21-quality-attributes) more than a short wait.
+
+#### 2.4.2 Response time
+
+The [Doherty Threshold↗](https://lawsofux.com/doherty-threshold/) states that productivity rises when the system responds in less than 400 milliseconds, so that neither the person nor the system waits for the other. It is named after Walter J. Doherty, who published [the study behind it↗](https://jlelliotton.blogspot.com/p/the-economic-value-of-rapid-response.html) with Ahrvind J. Thadani, at IBM, in 1982. It is an observation, not a hard limit.
+
+finmathly takes it as the limit beyond which the user must see that the system is working. A wait longer than 400 milliseconds shows its [loading state](#361-states), in the place set in [3.6.1](#361-states). Below that, nothing changes, so that a fast answer does not make a text or a [skeleton](#3611-skeletons) flash on the screen for an instant. The button refuses a second press from the first instant, as set in [2.4.1](#241-feedback-for-every-action).
+
+The Nielsen Norman Group puts [about 10 seconds as the limit for keeping the attention of the user↗](https://www.nngroup.com/articles/response-times-3-important-limits/). An action that takes longer than 10 seconds changes the text of its [loading state](#361-states) to say that it is still working, such as "Still saving security…", so that the user sees that the system has not frozen. The text never names a step that the system cannot confirm, such as "Almost done".
+
+A wait that gets no answer after 30 seconds, or that cannot reach the API at all, whether a button started it or not, ends with an error in a [message box](#366-message-boxes), written in the three (3) parts of [2.6.2](#262-messages-and-notes), such as, for a read, "Prices not calculated, because the server did not answer within 30 seconds. It may be busy or out of reach. Please calculate again." and, for a change, "Security may not have been saved, because the server did not answer within 30 seconds. Please reload the security to see whether it was saved before you save it again.". The frontend raises this error by itself, because there is no answer from the API to read. The form keeps everything the user typed, so that nothing has to be typed twice.
+
+Sometimes a change reaches the API but its answer is lost, and the user tries again. The API never applies a change twice: a retried update fails on its version, as set in [README 4.5.2](../../../README.md#452-versioning-and-the-snapshots), and a retried creation fails on its code, or on its index and reference date, as set in [README 4.4.2](../../../README.md#442-security) and [README 4.4.5](../../../README.md#445-index-and-index_value). In both cases, the error of the second try names who saved the record and when, as set in [3.7.1](#371-list-and-record-screens), so that the user recognizes the first try as their own.
+
+#### 2.4.3 Layout shift
+
+A layout shift happens when an element moves on its own after the page has appeared, because something above it loaded late. The user can lose their place, or click the wrong thing. Google measures it as [Cumulative Layout Shift↗](https://web.dev/articles/cls), one (1) of its metrics of page quality.
+
+In finmathly, every area that waits for data reserves at least its final height beforehand. A table keeps its header and columns while its rows load, and a result keeps its place until the next one replaces it, as set in [3.7.3](#373-the-price-calculation-screen). The first result on a screen reserves no space. It is the last part of the screen, so nothing below it can move when it arrives. The height is a minimum, never a fixed value, so that text enlarged by the user is not cut, as required in [2.7](#27-accessibility).
+
+### 2.5 Forms
+
+A form is the set of fields where the user types or chooses the values of a record, such as the fields of a security on its record screen, or the market rate and the calculation date on the price calculation screen. The two (2) principles below set what a field accepts and what value it holds before the user types.
+
+#### 2.5.1 Tolerant input
+
+[Postel's Law↗](https://lawsofux.com/postels-law/) asks a system to be liberal in what it accepts and conservative in what it sends. In an interface, being liberal means accepting the small variations with which people type the same value, and being conservative means passing that value on in one (1) strict format.
+
+In finmathly, a numeric field is liberal with spaces around the number and with a minus sign typed as a hyphen, because a [contractual rate](../../../README.md#219-contractual-rate-and-rate-factor), a [market rate](../../../README.md#225-unit-price-pu) and an [index value](../../../README.md#216-index-its-values-and-index-factor) of a daily rate can be negative. It is conservative in what it sends: the value goes to the API in the format of [README 3.8](../../../README.md#38-formats), whatever the language.
+
+Being liberal never means guessing. Portuguese writes `1.350,25` and English writes `1,350.25`, so each language uses as its decimal separator the mark that the other language uses as its thousands separator. A field therefore accepts only the decimal separator of the [language of the user](#263-languages-and-formats), the comma in Portuguese and the point in English, and rejects any other mark, the thousands separator included, with a [validation error](#262-messages-and-notes) that shows the expected format. Without this rule, `1.350`, copied from an English source into a field in Portuguese, would be read as `1350` instead of `1.35`.
+
+#### 2.5.2 Defaults
+
+A default is the value that a field holds before the user changes it. [People tend to keep defaults↗](https://www.nngroup.com/articles/the-power-of-defaults/), so a default must be the value that most users want.
+
+In finmathly, a field starts empty when no value is common enough to suggest, such as the [contractual rate](../../../README.md#219-contractual-rate-and-rate-factor) and the market rate, so that the user must type it. A rate kept by mistake would produce a wrong price without the user noticing. The defaults of the record screen of a security are the suggestions that [README 4.4.2](../../../README.md#442-security) sets.
+
+The calculation date starts with the current date, the most common choice, except for a security indexed to a [monthly index number](../../../README.md#216-index-its-values-and-index-factor). For such a security, the date starts empty. finmathly calculates it only on a [monthly anniversary](../../../README.md#216-index-its-values-and-index-factor), a choice of its own model explained in [README 2.4](../../../README.md#24-what-finmathly-calculates-and-what-it-doesnt). The current date is rarely an anniversary, and the frontend does not work out which anniversary is valid, as set in [README 3.8](../../../README.md#38-formats).
+
+### 2.6 Text and languages
+
+Besides numbers, what the user reads in finmathly is short text, such as labels, buttons, messages and definitions, in Portuguese or in English. The four (4) principles below set how that text is written and shown.
+
+#### 2.6.1 Voice
+
+The voice is the way the texts of the interface are worded, such as its labels, buttons and messages. finmathly writes in a technical and direct voice, with the terms of the [glossary](../../../README.md#26-glossary), because its users are specialists who want facts. It uses no exclamation marks and no filler words.
+
+A label is the term of the glossary, with its unit when it has one, such as "Market rate (% p.a.)". A button names the action and its object, with the verb in its base form, such as "Save security". A link names the screen it opens, such as "Version history".
+
+A message starts with what happened. After an action that changes data, what happened is its outcome, as an object and a past participle, such as "Security not saved." or "Modality NTN-B deleted."; after any other action, it is the fact that stopped it, such as "No IPCA value for September 2026, needed for 10/15/2026.". It then gives the reason. A note starts with the state it explains, such as "This security is fixed-rate, so it has no index.". A text addresses the user as "you" only when the fact is about the user, such as their account or their changes. It uses no contractions, no time or quantity word without a value, such as "moments ago" or "a few", and "Please" only in how to fix an error or in a note. No sentence starts with the product name, which is always lowercase.
+
+#### 2.6.2 Messages and notes
+
+Besides [labels and buttons](#261-voice), the interface writes two (2) kinds of sentence for the user: (i) messages; and (ii) notes. A message reports an event, the end of an action, and goes away once it has done its job. A note explains a state of the screen, such as a field that is absent or a list that is empty, and lasts as long as that state.
+
+A message appears when an action ends, in a [message box](#366-message-boxes), as set in [3.6.6](#366-message-boxes). An action that changes data, such as saving or deleting a record, always shows a message. It does so even when the screen then shows the record or the list, because the user must be sure that the data changed. The message names the new [version](../../../README.md#452-versioning-and-the-snapshots), and the record screen also shows that version, as set in [3.7.1](#371-list-and-record-screens), so nothing is lost when the message goes. An action that only reads, such as calculating a [price](#368-prices-and-calculation-details), shows no message when it works, because its result is the value on the screen.
+
+Messages have two (2) levels, so that the user knows how much a message matters before reading it: (i) information, for an action that worked, which states the fact and, when there is one, the new version, such as "Security saved as version 4."; and (ii) error, for an action that failed, stated in the three (3) parts that [README 5.3.6](../../../README.md#536-errors-defined-out-of-existence-and-early-failure) sets: what happened, why, and how to fix it, which starts with "Please". An error usually comes from the API, such as "No IPCA value for September 2026, needed for 10/15/2026. The last published value is for August 2026. Please register the September value once it is published, or use a calculation date on a monthly anniversary up to 09/15/2026.". The frontend also raises one when the API does not answer, as set in [2.4.2](#242-response-time).
+
+A validation error is a different kind of error. The frontend finds it before anything is sent, and it concerns the value of one (1) field, such as a number that the frontend cannot read, as set in [2.5.1](#251-tolerant-input), or a market rate of −100% or less. It does not appear in a message box, but with its [field](#364-fields), as set in [3.6.4](#364-fields), in short sentences with the same three (3) parts, such as "A market rate of −100% or less has no unit price. Please type a rate greater than −100%.". The API checks every value again, and when it rejects one, its error comes like any other error of the API, in a message box that names the field.
+
+A note appears when its state begins, such as when the user chooses a fixed-rate [modality](../../../README.md#2112-modalities), and goes when the state ends, such as when a search that found nothing finds a row. Neither time nor the user removes it, because the explanation is needed as long as the screen shows what it explains. For example, "This security is fixed-rate, so it has no index." sits in the place of the [absent index](#372-the-record-screen-of-a-security), and "The last published IPCA value is for August 2026." sits below the [calculation date](#252-defaults). How a note looks and where it sits are set in [3.6.12](#3612-notes).
+
+A note has no level, because it never reports a failure. When the state it explains comes from a failure, such as a list that did not load, an error in a [message box](#366-message-boxes) reports the failure, as set in [2.4.2](#242-response-time), and the note only says what is missing. The Nielsen Norman Group draws the same line between [indicators, which are contextual and conditional, and notifications, which report events↗](https://www.nngroup.com/articles/indicators-validations-notifications/). The discarded alternative was to report a state in an information message. That message disappears after 5 seconds while the state is still on the screen, and would leave, for example, an empty table with nothing that says why.
+
+Values that come from another record, such as the rules of a modality on the record screen of a security, are neither messages nor notes, even when they explain the screen: they are shown as [read-only data](#369-read-only-data).
+
+Every message, validation error and note is written in the [dictionary](#263-languages-and-formats) of each language, with one (1) sentence for each type of message, error or note. An error of the API comes in the standard format [Problem Details↗](https://www.rfc-editor.org/rfc/rfc9457.html), which gives its type and puts each value in its own field, as set in [README 3.8](../../../README.md#38-formats), and the dictionary fills the sentence of its type with those values, in the format of the language. An error that the frontend raises has its own type in the dictionary.
+
+#### 2.6.3 Languages and formats
+
+The interface is available in Portuguese (`pt-BR`) and English (`en-US`), as set in [README 3.8](../../../README.md#38-formats), which also sets the format of numbers, dates and times in each language.
+
+On the first visit, the interface follows the language of the browser: Portuguese if its code starts with `pt`, and English otherwise. The user changes it with the selector of the top bar: in the account panel when signed in, and directly in the bar otherwise, as set in [3.8.1](#381-the-top-bar). The choice is kept for the next visits.
+
+All visible text comes from a dictionary, a file that holds every text of the interface in one (1) language, so that no screen has text written in its code. Every label uses the term of the [glossary](../../../README.md#26-glossary) in its language, as set in [2.6.1](#261-voice). A code of the API, such as `BUSINESS_252`, is never shown as it comes: it has a label in each language, such as "Dias úteis sobre 252" and "Business days over 252".
+
+#### 2.6.4 Concept tips
+
+A concept tip is a short definition that opens next to the name of a concept of the domain. It serves a user who needs to recall a definition without leaving the screen.
+
+Only the concepts of the [glossary](../../../README.md#26-glossary) get a tip, never an ordinary field such as a name. The text of a tip follows the definition in the README, in one (1) or two (2) sentences. When a definition changes in the README, its tip changes in the same commit.
+
+How a tip opens, closes and floats is set in [3.6.13](#3613-concept-tips).
+
+### 2.7 Accessibility
+
+Accessibility means that people with disabilities can use the interface. This includes people who do not distinguish some colors, who see poorly or enlarge the screen, who use only a keyboard, or who touch the screen with less precision. It also includes people who use a screen reader, a program that reads the screen aloud. The reference is the [Web Content Accessibility Guidelines (WCAG) 2.2↗](https://www.w3.org/TR/WCAG22/), which has three (3) levels, A, AA and AAA, each stricter than the one before. finmathly meets level AA.
+
+Every screen meets these requirements:
+
+1. text contrast of at least 4.5:1, and 3:1 for what identifies a button or a field, as explained in [3.2.3](#323-contrast);
+2. no information carried by color alone, as explained in [3.2.4](#324-message-colors);
+3. every action [reachable with the keyboard↗](https://www.w3.org/TR/WCAG22/#keyboard), in reading order, with no place where the keyboard gets stuck, except inside an open dialog, which Esc closes;
+4. a visible focus, the mark that shows where the keyboard is, never hidden under the [top bar](#381-the-top-bar) or a [message box](#366-message-boxes), as explained in [3.6.1](#361-states);
+5. a [label on every field↗](https://www.w3.org/TR/WCAG22/#labels-or-instructions), with its validation error linked to it, as explained in [3.6.4](#364-fields);
+6. click targets of at least 24 by 24 pixels, as explained in [3.6.2](#362-affordance-and-click-targets);
+7. a layout that [works at a width of 320 pixels↗](https://www.w3.org/TR/WCAG22/#reflow) and with text [enlarged to 200%↗](https://www.w3.org/TR/WCAG22/#resize-text), as explained in [3.4.3](#343-layout-and-responsiveness) and [3.3.2](#332-type-scale-and-weights);
+8. no text cut when the user [increases the spacing↗](https://www.w3.org/TR/WCAG22/#text-spacing) of lines, letters, words or paragraphs, because every height is a minimum, as explained in [2.4.3](#243-layout-shift);
+9. loading states, messages and results [announced to screen readers↗](https://www.w3.org/TR/WCAG22/#status-messages) without moving the focus. A result here is the [key figure](#231-visual-hierarchy) of a calculation, or the number of rows that a search found, or the [note](#3612-notes) that it found none;
+10. the [language of the page↗](https://www.w3.org/TR/WCAG22/#language-of-page) declared, and updated when the user changes it;
+11. tables with header cells, headings in order, and a [title on every page↗](https://www.w3.org/TR/WCAG22/#page-titled);
+12. a link that skips the top bar, and the focus moved to the title of each new screen, as explained in [3.8.1](#381-the-top-bar) and [3.8.2](#382-home-and-addresses).
+
+Beyond level AA, finmathly also: (i) stops every movement and loop for a user who asked for less motion, as explained in [3.5.3](#353-motion); (ii) draws the focus as the AAA criterion for its appearance asks, as explained in [3.6.1](#361-states); (iii) meets the line height and the width of the AAA criterion for blocks of text, as explained in [3.3.3](#333-line-height-and-line-length); and (iv) keeps the typed data of a session that ends, as the [AAA criterion for re-authenticating↗](https://www.w3.org/TR/WCAG22/#re-authenticating) asks, as explained in [3.8.4](#384-signing-in-signing-out-and-the-end-of-a-session).
+
+## 3. User interface
+
+User interface covers how each screen looks, from the basic choices of color, letters and space to the components, the complete screens built from them and the navigation between those screens.
+
+### 3.1 Brand
+
+The brand of finmathly is what makes it recognizable at a glance: how it feels to use, and its logo and name. The two (2) parts below set both.
+
+#### 3.1.1 Personality and references
+
+The personality of a brand is the set of qualities that a person should feel when using the product. finmathly should feel precise, sober, trustworthy and checkable, like a reference document of the market: it shows how it reached every number, and never asks to be believed. It is never playful or decorative, and never cold: sober means few elements and plain words, not unclear ones. The voice carries the same personality, as set in [2.6.1](#261-voice). The personality follows from the [quality attributes](#21-quality-attributes).
+
+The design system draws on two (2) references, as inspiration and never as a copy:
+
+1. the Financial Times, for its tinted paper background instead of pure white, its dense tables with thin [rules](#321-palette-and-roles) (rule is the printing term for a thin line), and its restrained use of color. finmathly does not use its paid typefaces or its salmon tint, which belong to the identity of the Financial Times;
+2. the [Swiss Style↗](https://en.wikipedia.org/wiki/International_Typographic_Style), also called the International Typographic Style, for its simple letters without [serifs](#331-typefaces), its hierarchy through size and boldness, and its white space.
+
+The discarded alternative was the bright and rounded look of consumer apps, which would make a reference system look like a game.
+
+#### 3.1.2 Logo and product name
+
+The logo is a square in `#0F5C57` with the letters `fm` in white, in IBM Plex Mono SemiBold. It is the file [`docs/logo.svg`](../../../docs/logo.svg), with its letters drawn as shapes rather than typed as text, so that it looks the same everywhere, even where IBM Plex is not installed. It is always used from that file, never redrawn or retyped.
+
+The logo is fixed: it has the same colors in the [light and the dark theme](#322-light-and-dark-themes), so that the brand has one (1) appearance. It is also the icon of the browser tab, and finmathly does not control the theme of the browser around that tab. The logo is therefore the only element of the interface whose colors are written directly in it, instead of coming from the theme through a [design token](#51-tokens-in-css).
+
+Next to the logo, the interface writes the product name, `finmathly`, always in lowercase, as text in IBM Plex Sans SemiBold, at the [body size](#332-type-scale-and-weights), in the [ink](#321-palette-and-roles) of the theme. When the logo appears next to the product name, it is hidden from screen readers, so that they do not read the name twice.
+
+### 3.2 Color
+
+Color in finmathly does few jobs, and each color has one (1): (i) to separate the page background from what stands out on it, such as fields and panels; (ii) to mark what the user can act on; and (iii) to tell the level of a message. The four (4) parts below set the colors and the rules that keep them readable in both themes.
+
+#### 3.2.1 Palette and roles
+
+A palette is the closed set of colors of a product. Each color in it has a role, a job it does on every screen, and no color is used outside its role. A closed palette keeps every screen consistent and keeps the meaning of each color stable. A new color enters the palette only as a new role, recorded here, with its contrast calculated as in [3.2.3](#323-contrast).
+
+The names of the roles recall printing: the paper is the page, the ink is the text, and a rule is the thin line that separates rows or areas, as in a printed table. finmathly has two (2) themes, light and dark, explained in [3.2.2](#322-light-and-dark-themes), and each role has a value in each, written as a hexadecimal code, the usual notation of colors on the web:
+
+| Role | Light | Dark | Use |
+| --- | --- | --- | --- |
+| Paper | `#FAF7F2` | `#1A1917` | Background of the page and of an information message box |
+| Surface | `#FFFFFF` | `#22211E` | Background of fields, panels, dialogs, concept tips, the list of a combo box, the account panel and the navigation menu on a phone |
+| Ink | `#1F1D1A` | `#EDE9E2` | Text and numbers |
+| Muted ink | `#5E5A53` | `#A8A39A` | Labels, secondary text, notes, the text of a result whose inputs changed and the left border of an information message box |
+| Rule | `#DDD7CD` | `#3A3833` | Thin rules between rows and around what floats above the page or has the surface background, and skeletons |
+| Strong rule | `#1F1D1A` | `#EDE9E2` | Rule under a table header and border of a field |
+| Accent | `#0F5C57` | `#5FB8AE` | Links, buttons, the focus and the bar beside or under what is chosen, active or current |
+| Soft accent | `#E4EFED` | `#1F3330` | Background of what is under the mouse, and of the active option of a combo box, as set in [3.6.1](#361-states) |
+| Accent hover | `#0A4440` | `#86CEC5` | Fill of the primary button and color of a link, both under the mouse |
+| Text on accent | `#FFFFFF` | `#1A1917` | Text on the accent and on the accent hover |
+| Error | `#A3261D` | `#F08A7E` | Word, text and border of an error |
+| Soft error | `#F7E3E0` | `#3A2220` | Background of an error message box |
+| Backdrop | `#1F1D1A` at 40% opacity | `#000000` at 60% opacity | Layer that covers the screen behind a dialog |
+
+The paper is warm, slightly yellow, rather than pure white, to recall printed financial reports. Forms and tables sit directly on it, as in a printed report, and the white surface is kept for what must stand out from the page: fields, [panels](#342-grouping) and what floats above the page. The discarded alternative was a white surface under every form and table, which would turn each one into a card, a box drawn around a block of content, as explained in [4](#4-patterns-to-avoid).
+
+The accent, a deep petrol green, is the only strong color. A dark green of low saturation reads as ink rather than as a signal, so it marks what can be acted on without competing with the numbers. It is used only for what the user can act on: (i) links; (ii) the fill of the primary button; (iii) the border and the text of the [secondary button](#363-buttons-and-links); (iv) the focus; and (v) the bar that marks, among those, what is chosen, active or current: under the chosen option of a [selector](#363-buttons-and-links) and the current link of the [navigation](#381-the-top-bar), and beside the active option of a [combo box](#365-combo-box). The discarded alternatives were navy blue, common to almost every bank, and burgundy, too close to the color of an error.
+
+Seen as a whole, the palette has three (3) colors: (i) the paper, with the surface; (ii) the ink, with the muted ink and the rules, its lighter tones; and (iii) the accent. The error is not a fourth color of the composition, but a signal, which appears only when something fails, as set in [3.2.4](#324-message-colors). The share of each color on a screen follows from its content, never from a fixed proportion such as the [60-30-10 rule↗](https://www.livingetc.com/ideas/60-30-10-rule) of interior decoration, 60% for a dominant color, 30% for a secondary one and 10% for an accent. Such a rule would add color where the content needs space.
+
+finmathly has no second strong color, not even for its brand. The accent works because it is the only element that differs from the neutral page, and what differs from everything around it is what the eye finds and remembers, an observation called the [Von Restorff effect↗](https://lawsofux.com/von-restorff-effect/). Three (3) alternatives were discarded. (i) An antique gold, a brass or an ocher. On the light paper, these read as gold only below the contrast required for text, and a user who does not distinguish red from green sees them almost as the error color. Next to the green, they also recall the colors of the flag of Brazil, which [became a political emblem↗](https://www.npr.org/2022/11/24/1138956878/brazil-world-cup-brazilian-yellow-soccer). (ii) An oxblood, in the same hue family as the error. (iii) A slate blue, which a user who does not distinguish blue from yellow sees as the accent.
+
+A financial value is never colored by its meaning. A [premium or a discount](../../../README.md#23-reading-a-price) is written in words, never shown in green or red, because a color that means good or bad would compete with the accent and add a judgment that the system does not make.
+
+#### 3.2.2 Light and dark themes
+
+A theme is a full set of values for the palette. finmathly has two (2): a light theme and a dark theme, with the same roles and different values, as listed in [3.2.1](#321-palette-and-roles). The dark theme exists because some users set their operating system to dark, above all in dim rooms, and a light page would then glare among their other windows.
+
+On the first visit, the interface follows the theme of the operating system. The user changes it with the selector of the top bar: in the account panel when signed in, and directly in the bar otherwise, as set in [3.8.1](#381-the-top-bar). The choice is kept for the next visits. The page also declares its theme to the browser with the CSS property [`color-scheme`↗](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/color-scheme), so that what the browser draws itself, such as scroll bars, follows the theme too.
+
+The dark values are not an inversion of the light ones. Each was chosen to keep the contrast of [3.2.3](#323-contrast), and the [accent](#321-palette-and-roles) becomes lighter in the dark theme so that it remains visible on the dark paper.
+
+#### 3.2.3 Contrast
+
+Contrast is the difference in brightness between a text and its background. Low contrast makes text hard to read, above all for people who see poorly and for anyone in front of a bright window. [WCAG↗](https://www.w3.org/TR/WCAG22/) measures it as a ratio from 1:1, no difference, to 21:1, black on white, and requires [at least 4.5:1 for normal text↗](https://www.w3.org/TR/WCAG22/#contrast-minimum).
+
+Every pair of text and background that the interface draws, listed below, meets 4.5:1, in both themes. The table gives the ratio of each pair, calculated with the [formula of WCAG↗](https://www.w3.org/TR/WCAG22/#dfn-contrast-ratio). Each name is a role of the palette in [3.2.1](#321-palette-and-roles), such as ink for text and paper for the page, and each number is the ratio to 1, so 15.73 means 15.73:1:
+
+| Text on background | Ratio in the light theme | Ratio in the dark theme |
+| --- | --- | --- |
+| Ink on paper | 15.73 | 14.52 |
+| Ink on surface | 16.81 | 13.31 |
+| Muted ink on paper | 6.42 | 7.00 |
+| Muted ink on surface | 6.86 | 6.42 |
+| Muted ink on soft accent | 5.83 | 5.32 |
+| Muted ink on soft error | 5.56 | 5.86 |
+| Accent on paper | 7.31 | 7.49 |
+| Accent on surface | 7.81 | 6.86 |
+| Accent on soft accent | 6.65 | 5.69 |
+| Text on accent | 7.81 | 7.49 |
+| Text on accent hover | 10.97 | 9.74 |
+| Accent hover on paper | 10.27 | 9.74 |
+| Accent hover on surface | 10.97 | 8.93 |
+| Accent hover on soft accent | 9.34 | 7.40 |
+| Ink on soft accent | 14.31 | 11.02 |
+| Ink on soft error | 13.63 | 12.14 |
+| Error on paper | 6.89 | 7.23 |
+| Error on soft error | 5.97 | 6.04 |
+| Error on surface | 7.36 | 6.63 |
+
+For what is not text, WCAG requires [at least 3:1 for what shows that something is a button or a field↗](https://www.w3.org/TR/WCAG22/#non-text-contrast), such as the border of a field. The border of a field uses the strong rule, which sits between the paper around the field and its surface fill, so it meets 3:1 against both: 15.73:1 against the paper and 16.81:1 against the surface in the light theme, and 14.52:1 and 13.31:1 in the dark theme. These pairs are not text, so they are not in the table above.
+
+The thin rule has a ratio to the paper of 1.34:1 in the light theme and 1.50:1 in the dark theme, below 3:1. It is allowed because it only separates rows and areas and shows no button or field.
+
+#### 3.2.4 Message colors
+
+Only one (1) level of [message](#262-messages-and-notes) has a color of its own: the error, in brick red, the error role of the palette. finmathly has no warning level, and no success color, because a green would be confused with the [accent](#321-palette-and-roles). A success is an information message, in neutral colors, such as "Security saved as version 4.".
+
+Color never carries meaning alone, as [WCAG requires↗](https://www.w3.org/TR/WCAG22/#use-of-color). In a [message box](#366-message-boxes), the error color comes with the word "Error" and a border, and below a field, with the sentence of the [validation error](#364-fields), which says what is wrong. So a user who does not distinguish red from green still knows that it is an error.
+
+### 3.3 Typography
+
+Typography is the choice and arrangement of letters: which typefaces, in which sizes, weights and spacing. In finmathly, most of what a user reads is numbers and short labels, so typography is chosen first for numbers. The four (4) parts below set the typefaces, the type scale and weights, line height and line length, and the way financial numbers are set.
+
+#### 3.3.1 Typefaces
+
+A typeface is a family of letters with a common design, such as IBM Plex. It comes in members with different designs, such as Sans and Mono, and each member comes in weights, the technical name for the boldness of its letters, from thin to bold. One (1) weight of one (1) member, such as IBM Plex Mono SemiBold, is a font.
+
+finmathly uses two (2) members of [IBM Plex↗](https://github.com/IBM/plex), which is free to use under the [SIL Open Font License↗](https://openfontlicense.org/):
+
+1. IBM Plex Sans, for all text and numbers, except the two (2) uses of Mono below. Its letters have no serifs, the small strokes at the ends of letters, which suits the [Swiss Style](#311-personality-and-references), and its digits, from 0 to 9, all have the same width, as explained in [3.3.4](#334-financial-numbers);
+2. IBM Plex Mono, a monospaced member, in which every character has the same width. It sets only two (2) things: (i) identifiers, such as the code of a security; and (ii) the decimal reference of a rate or percentage field, as explained in [3.6.4](#364-fields). The letters of the logo were drawn from it, as set in [3.1.2](#312-logo-and-product-name).
+
+A financial value on display is never set in Mono. Mono gives each separator, decimal or thousands, the full width of a digit, which leaves gaps inside a long number. The discarded alternatives were: (i) a pairing with a serif typeface for titles, which would give the look of a magazine that the design system avoids; and (ii) the system typeface of each computer, which looks different on each one and gives the default look of many products. IBM Plex has a Sans and a Mono drawn as one (1) family, covers the accents of Portuguese, and draws digits of the same width by default, so one (1) family serves text, numbers and identifiers.
+
+#### 3.3.2 Type scale and weights
+
+A type scale is the short, fixed list of text sizes that a product uses, and every text on every screen takes one (1) of them.
+
+A scale does two (2) things: (i) it keeps sizes that are almost equal, such as 13 and 14 pixels, from appearing side by side, where they would look like a mistake; and (ii) it makes the size of a text tell its importance, as required by [visual hierarchy](#231-visual-hierarchy), so that the larger the text, the more it matters.
+
+The table gives each role of text its size, in pixels (px), and its weight. A figure is a number shown on its own, outside a table, such as a price, and the [key figure](#231-visual-hierarchy) is the main value of a screen, as set in [2.3.1](#231-visual-hierarchy). The number after each weight is its value in CSS, where 400 is normal text and 700 is bold.
+
+| Role | Size | Weight |
+| --- | --- | --- |
+| Display, only on the [landing page](#374-the-landing-page) | 40px | SemiBold (600) |
+| Key figure, such as the unit price | 28px | Medium (500) |
+| Page title | 24px | SemiBold (600) |
+| Secondary figure, such as the par unit price next to the unit price | 20px | Medium (500) |
+| Section title | 16px | SemiBold (600) |
+| Body text, form fields and buttons | 16px | Regular (400) |
+| Table cells | 14px | Regular (400) |
+| Labels | 12px | Medium (500) |
+| Notes, validation errors and decimal references | 12px | Regular (400) |
+| Table headers | 12px | SemiBold (600), uppercase |
+
+Form fields are 16px because, below that size, [Safari on the iPhone enlarges the page↗](https://css-tricks.com/16px-or-larger-text-prevents-ios-form-zoom/) when the user taps a field. Labels, notes and table headers share 12px and differ by weight and by uppercase, and a decimal reference also differs by its [typeface](#331-typefaces).
+
+Every browser has a setting for the size of text, which is 16px unless the user changes it, for example to read more comfortably. finmathly follows that setting.
+
+For that, the code does not write the sizes in pixels, but in rem, a unit that means a number of times the text size of the browser. By default, 1rem is 16px, so the 12px of a label is written 0.75rem. If the user sets the browser to 20px, 1rem becomes 20px, the label becomes 15px, and every size of the scale grows in the same proportion.
+
+Only three (3) weights are used: (i) Regular for text and numbers; (ii) Medium for figures and labels; and (iii) SemiBold for the display, titles, section titles, table headers and the product name. More weights would create differences too small for the eye to notice.
+
+Uppercase is used only for table headers, which are short, because a long text in uppercase reads slower. Letters in uppercase also look crowded, so the headers get a little extra space between letters, 6% of the size. [*Practical Typography*↗](https://practicaltypography.com/letterspacing.html), by Matthew Butterick, recommends between 5% and 12% for uppercase, and finmathly stays near the bottom because its headers are small.
+
+#### 3.3.3 Line height and line length
+
+Two (2) measures decide how comfortably a paragraph reads. Line height, also called leading, is the vertical distance from one (1) line of text to the next. Line length is the number of characters on one (1) line, spaces included.
+
+When lines are too close, they blur into each other. When they are too long, the eye has a long way back from the end of one (1) line to the start of the next, and easily lands on the wrong one.
+
+Line height is given as a multiple of the size of the text, so that it grows with the text. A line height of 1.5 on a text of 16px puts 24px from one (1) line to the next. finmathly uses three (3) values:
+
+1. body text, such as messages and tips, has 1.5, the most comfortable for reading a paragraph;
+2. table cells have 1.4, a little tighter, so that more rows fit on the screen;
+3. titles and figures have 1.2, the tightest, because they rarely take more than one (1) line, and the space between lines only matters when there are several.
+
+A paragraph, such as a message or a tip, is at most 65 characters wide. [*Practical Typography*↗](https://practicaltypography.com/line-length.html) recommends an average between 45 and 90 characters, including spaces, because shorter lines are more comfortable to read.
+
+The line height and the width of body text also meet two (2) of the requirements of the [WCAG criterion for blocks of text↗](https://www.w3.org/TR/WCAG22/#visual-presentation): a line spacing of at least 1.5 and a width of at most 80 characters. That criterion is at level AAA, above the AA that finmathly is required to meet.
+
+#### 3.3.4 Financial numbers
+
+Numbers are the main content of finmathly. Four (4) rules make them exact and easy to compare: (i) the digits of a column line up; (ii) a numeric column is aligned to the right; (iii) a value shows every digit, unchanged; and (iv) a rate or a percentage is shown as a percentage. The paragraphs below explain each one.
+
+The first rule is that the digits of a column line up. In a column of numbers, the eye compares units with units and tens with tens. That works only when every digit, from 0 to 9, has the same width, so that a 1 takes as much room as an 8. Such digits are called tabular figures. [IBM Plex Sans↗](https://github.com/IBM/plex) already draws its digits this way. The code still asks for them, with the CSS property [`font-variant-numeric: tabular-nums`↗](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/font-variant-numeric), so that they also line up if the browser has to show another typeface.
+
+The second is that a numeric column is aligned to the right, as in a sum written on paper, so that units fall under units. When the values of a column have the same number of decimal places, their decimal separators also fall under each other.
+
+The third is that a value shows every digit that the API returns, unchanged, as set in [README 3.8](../../../README.md#38-formats), and the frontend never rounds, cuts or recalculates it. This needs care in the code. The browser formats numbers with [`Intl.NumberFormat`↗](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat/NumberFormat), which by default keeps at most three (3) decimal places and drops the zeros at the end, so that `1000.00` would show as `1,000`. The code therefore sets the number of decimal places to that of each value. It also passes each value to the browser as the text that the API returns, never as a JavaScript number, because converting it to a JavaScript number could change its last digits. Passing the text makes the browser format [the exact value of the text↗](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat/format).
+
+The fourth is that a rate or a percentage is shown and typed as a percentage, such as 13.5%, as set in [README 3.8](../../../README.md#38-formats), while the API works with decimals, such as 0.135. The label of a rate gives its period, `% p.a.` in English and `% a.a.` in Portuguese, both meaning per year, because every rate is an [effective annual rate](../../../README.md#251-effective-annual-rates). The [index percentage](../../../README.md#216-index-its-values-and-index-factor), which has no period, has only `%`.
+
+Some financial interfaces set the last decimal places smaller or lighter, to bring the integer part forward. finmathly does not, because the user checks exactly those last digits, and [precision](#21-quality-attributes) comes first.
+
+### 3.4 Space and layout
+
+Empty space is as much a part of a screen as its text and its colors: the space around an element tells what belongs together and where one (1) part ends and the next begins. The three (3) parts below set the distances between elements, the way space groups them, and the way a screen adapts to its width.
+
+#### 3.4.1 Spacing scale
+
+A spacing scale is the short, fixed list of distances that may separate the elements of a screen, as the [type scale](#332-type-scale-and-weights) is for text sizes. finmathly uses eight (8): 4, 8, 12, 16, 20, 24, 32 and 64 pixels, the last one only between the parts of the [landing page](#374-the-landing-page).
+
+With a scale, the same relation has the same distance on every screen. A label sits 4 pixels above its field, two (2) fields are 16 pixels apart, and two (2) sections of a form are 32 pixels apart. The larger the distance, the weaker the relation, as explained in [3.4.2](#342-grouping).
+
+The book [*Refactoring UI*↗](https://refactoringui.com/) recommends such a system of distances.
+
+#### 3.4.2 Grouping
+
+[Gestalt psychology↗](https://en.wikipedia.org/wiki/Gestalt_psychology) is a school of psychology, born in Germany and Austria in the early twentieth century, that studied how people perceive what they see as organized wholes, rather than as separate parts.
+
+Its laws describe three (3) cases in which people see elements as a group:
+
+1. [proximity↗](https://lawsofux.com/law-of-proximity/): elements close to each other look related;
+2. [common region↗](https://lawsofux.com/law-of-common-region/): elements inside the same area, such as a box, look related;
+3. [similarity↗](https://lawsofux.com/law-of-similarity/): elements that look alike seem to have the same role.
+
+finmathly groups by proximity first, because space groups without adding anything to the screen. The label of a field is closer to its field than to the field above, and the sections of a form are farther apart than the fields inside them, as set in [3.4.1](#341-spacing-scale).
+
+It groups by common region only where space is not enough, with a panel: an area with the [surface](#321-palette-and-roles) background and a thin rule around it, such as the calculation details below a price. A panel adds lines and color to the screen, so it is used sparingly, as explained in [4](#4-patterns-to-avoid).
+
+It groups by similarity always: elements with the same role, such as all the values of a column, look the same, and elements with different roles look different.
+
+#### 3.4.3 Layout and responsiveness
+
+The layout of a screen is the arrangement of its areas. Every screen of finmathly has two (2): a [top bar](#381-the-top-bar) and, below it, a content area.
+
+The content area holds the screen itself. It is at most 1,180 pixels wide and centered on a large monitor, so that the eye does not have to cross the whole monitor to follow a row. The top bar above it is set in [3.8.1](#381-the-top-bar).
+
+Responsiveness is the ability of a layout to adapt to the width of the screen. finmathly is a web application, and every screen works well from a width of 320 pixels, the width of a small phone, up to a large monitor.
+
+The width at which a layout changes is called a breakpoint, and finmathly has one (1), at 896 pixels. It is the width that the top bar needs to hold its navigation in Portuguese, whose labels are longer than the English ones: about 830 pixels, plus the side margins of the content area. From 896 pixels up, the fields of a form sit in two (2) columns. Below 896 pixels:
+
+1. the fields of a form stack in one (1) column;
+2. the navigation and the account panel move behind the menu button of the [top bar](#381-the-top-bar); when no one is signed in, the selectors move there, and the button "Sign in" stays in the bar;
+3. a table wider than the screen slides sideways inside its own area, while the rest of the page stays in place.
+
+Two (2) alternatives were discarded: (i) a breakpoint at 720 pixels, the width below which two (2) columns of fields no longer fit, because the top bar would overflow below 896 pixels; and (ii) a second breakpoint for the top bar alone, which would give two (2) widths to remember and test.
+
+### 3.5 Shape, icons and motion
+
+Beyond color, letters and space, a screen is also made of shapes, small images and changes over time. finmathly keeps all three (3) to a minimum, in keeping with its sober [personality](#311-personality-and-references), and the three (3) parts below set them.
+
+#### 3.5.1 Corners, borders and shadows
+
+The shape of an element is set by three (3) things: (i) its corners; (ii) its border; and (iii) its shadow. The corners can be square or rounded. The border is the line around the element. The shadow is a soft dark area below the element, which makes it look raised above the page.
+
+The roundness of a corner is measured by its radius: the larger the radius, the rounder the corner. Fields and buttons have a radius of 2 pixels, so their corners are almost square. Every other element, such as a panel, a [dialog](#3610-confirmation-dialogs) or a [message box](#366-message-boxes), has square corners. Square shapes recall printed reports and tables, as in the [references](#311-personality-and-references). The discarded alternative was large rounded corners, common in consumer apps, which would soften the sober look that the [personality](#311-personality-and-references) asks for.
+
+Every [rule](#321-palette-and-roles), the printing term for a thin line, and every border is 1 pixel wide, except: (i) the left border of a message box, 4 pixels wide, as set in [3.6.6](#366-message-boxes); (ii) the bar of the [accent](#321-palette-and-roles) that marks what is chosen, active or current, 2 pixels wide, as set in [3.6.3](#363-buttons-and-links), [3.6.5](#365-combo-box) and [3.8.1](#381-the-top-bar); and (iii) the focus, set in [3.6.1](#361-states). A panel is set apart from the page by a thin rule around it, never by a shadow.
+
+A shadow makes an element look raised above the page, and a raised element suggests that the page behind it is blocked until the user answers. So the only element with a shadow is a [dialog](#3610-confirmation-dialogs), which does block the page. Its shadow is a blur of 24 pixels, shifted 8 pixels down, in the color of the [backdrop](#321-palette-and-roles). In the dark theme, a shadow barely shows on the dark page, so the dialog also gets a thin rule around it.
+
+Some other elements also open above the page without blocking it: a [concept tip](#3613-concept-tips), the list of a [combo box](#365-combo-box), the account panel of the [top bar](#381-the-top-bar), the navigation menu on a phone and a [message box](#366-message-boxes). They have a thin rule around them, but no shadow, because the user can go on using the page behind them. The first four (4) have the [surface](#321-palette-and-roles) background, and a message box has the background of its level.
+
+#### 3.5.2 Icons
+
+An icon is a small image that stands for an action or an idea, such as an × that closes a box. finmathly uses an icon only where a word would not fit, because most of its actions are clearer as words. It has four (4) icons, each with one (1) meaning:
+
+1. the information icon, a lowercase i in a circle, which opens a [concept tip](#3613-concept-tips);
+2. the menu icon, three (3) horizontal lines, which opens the navigation on a phone, as set in [3.8.1](#381-the-top-bar);
+3. the close icon, an ×, which closes a [message box](#366-message-boxes);
+4. the open icon, an arrow that points down, at the right end of a [combo box](#365-combo-box) and of the account button of the [top bar](#381-the-top-bar), which shows that they open a list or a panel below them.
+
+The menu icon stays the same while the menu is open, and the same button closes it, as Esc does, so that the × keeps its one (1) meaning. The search field of a list has no icon, because its label already says "Search".
+
+None of them is used for anything else, so that the user learns its meaning once and trusts it on every screen. Each comes with an accessible name, a text that a screen reader reads in its place. A new icon is a decision recorded here, as a new color is in [3.2.1](#321-palette-and-roles).
+
+Every icon is a drawing in SVG, a format of images for the web, and never a character typed as text. A character that IBM Plex does not have would be drawn by another font of the computer, and so would look different from one (1) computer to the next.
+
+#### 3.5.3 Motion
+
+Motion is any change on the screen that happens over time, such as a color that fades or an element that slides. It helps the eye follow a change that it could miss, but it also pulls the eye away from the task, and it slows down what the user does many times a day.
+
+How often a change happens decides how much it may move: the more often, the less. The Nielsen Norman Group advises that [the more frequent an animation, the more subtle and shorter it should be↗](https://www.nngroup.com/articles/animation-duration/), and Apple advises to [avoid adding motion to interactions that occur frequently↗](https://developer.apple.com/design/human-interface-guidelines/motion). The users of finmathly repeat the same tasks many times a day, as described in [2.2](#22-users-and-their-tasks), so most changes have no motion at all.
+
+Three (3) kinds of change appear instantly, with no animation: (i) what follows the mouse or the keyboard, such as the [states](#361-states) of hover, press and focus, and the active option of a [combo box](#365-combo-box); (ii) what opens where the user acts, both when it opens and when it closes: the list of a combo box, a [concept tip](#3613-concept-tips), the account panel and the navigation menu on a phone, set in [3.8.1](#381-the-top-bar); and (iii) content that takes its place on the page, such as a new screen, a new [result](#373-the-price-calculation-screen), a [note](#3612-notes) or a [validation error](#262-messages-and-notes). In the first two (2), the eye is already where the change happens, and a fade would only lag behind the hand. In the third, the place of the content already guides the eye, as set in [2.4.3](#243-layout-shift), and a fade would only delay the reading of a value.
+
+No change of color is animated, so a change of [theme](#322-light-and-dark-themes) reaches the whole screen in the same instant, and an out-of-date result turns to the [muted ink](#321-palette-and-roles) as soon as an input changes. The discarded alternative was a 100-millisecond fade on every change of color. It would have three (3) effects: (i) a trail of rows still changing color behind a mouse that crosses a [table](#367-tables); (ii) a focus that lags behind the Tab key; and (iii) a change of theme that reaches some elements later than others.
+
+Two (2) elements fade, which changes only their opacity, how transparent they are, never their position or size: (i) a [message box](#366-message-boxes), because it appears away from where the user acted; and (ii) a [dialog](#3610-confirmation-dialogs) with its [backdrop](#321-palette-and-roles), because the backdrop darkens the whole screen. Each fades in over 200 milliseconds and out over 100 milliseconds, starting fast and slowing down at the end, a curve called ease-out. The Nielsen Norman Group recommends [200 to 300 milliseconds when a modal window comes into view, a shorter exit than entrance, and ease-out for objects entering the screen↗](https://www.nngroup.com/articles/animation-duration/). The discarded alternative was to show both at once, which would make a message box blink into the corner and the screen darken in a flash.
+
+A fade never makes the user wait: a message box or a dialog can be read and used from the first moment of its fade, and the focus moves into a dialog at once, because Apple asks not to [make people wait for an animation to complete before they can do anything↗](https://developer.apple.com/design/human-interface-guidelines/motion). A message box fades where it stands, without sliding in. A slide [would draw the eye to it faster↗](https://www.nngroup.com/articles/animation-usability/), which suits an alarm, but a message box appears after every save, and an error needs no movement to be found, because it has its own color and word and stays until the user closes it, as set in [3.6.6](#366-message-boxes).
+
+Two (2) changes repeat while the system works, so that the user sees that it has not frozen: (i) a [skeleton](#3611-skeletons) fades between half and fully visible, slowly at both ends, a curve called ease-in-out; and (ii) the dots of a [loading state](#361-states) appear one (1) at a time. Both follow one (1) rhythm of 1.5 seconds, a full pulse of the skeleton and a full round of the three (3) dots, so that waiting looks the same everywhere. Both appear only after 400 milliseconds, as set in [2.4.2](#242-response-time), so a fast save shows no dots, and the dots are the only motion inside a button.
+
+The page scrolls smoothly, with the smooth scrolling of the browser, in two (2) cases: (i) to the first invalid field, as set in [3.6.4](#364-fields); and (ii) to a new result whose top is out of view, as set in [3.7.3](#373-the-price-calculation-screen). A smooth scroll shows [that the content is on the same page, and where↗](https://www.nngroup.com/articles/animation-purpose-ux/). The discarded alternative was a jump, after which the user could take the new view for a new screen.
+
+Nothing slides, grows, shrinks, bounces, blurs or appears from one side, and no group of elements, such as the rows of a table, appears one (1) after another. None of these tells the user more than the place of an element and a fade already tell, and each draws the eye to the motion instead of the content.
+
+Some users ask their operating system for less motion, for example because motion makes them dizzy. The browser passes that setting on to the page, under the name [`prefers-reduced-motion`↗](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-reduced-motion), and for those users the page scrolls at once, and a skeleton and the dots stay still. The fades remain, because they move nothing: WCAG does not count a change of opacity as [motion↗](https://www.w3.org/TR/WCAG22/#dfn-motion-animation), and Apple recommends [replacing transitions that move with fades↗](https://developer.apple.com/design/human-interface-guidelines/accessibility) for those users. The discarded alternative was to turn the fades off too. That would bring back the sudden darkening behind a dialog, and it would spare those users no movement, because a fade moves nothing.
+
+### 3.6 Components
+
+A component is a reusable part of a screen, such as a button or a table, built from the decisions of [3.2](#32-color) to [3.5](#35-shape-icons-and-motion). Every screen is assembled from components, so a component is decided once and looks the same everywhere. The thirteen (13) parts below start with what every component shares, its states and its click targets, and then set each component and each way of showing data, from buttons and links to [notes](#3612-notes) and [concept tips](#3613-concept-tips).
+
+The frontend is written in TypeScript, a version of JavaScript that checks the types of its values, and React, a library that builds an interface from components. It builds its own components from the [tokens](#5-design-tokens), without a component library. The discarded alternative was a component library, which brings its own corners, shadows, colors and messages, and every screen would need extra work to override them and follow this skill.
+
+#### 3.6.1 States
+
+A state is a condition of a component that changes how it looks, so that the user sees what the component is doing. Every component of finmathly has these seven (7) states, when they apply:
+
+1. normal, at rest;
+2. hover, when the mouse is over it;
+3. focus, when the keyboard is on it;
+4. error, when a field holds an invalid value;
+5. loading, while an action or the content of a screen waits for the API;
+6. empty, when a list, a table or a result has nothing to show;
+7. failed, when content did not load, as set in [3.6.11](#3611-skeletons).
+
+The normal state needs no rule of its own: it is the component as the rest of this skill sets it.
+
+When the mouse is over a component, the [primary button](#363-buttons-and-links) and a link take the [accent hover](#321-palette-and-roles), a darker green. A [secondary button](#363-buttons-and-links) and a row of a list take the [soft accent](#321-palette-and-roles) background, a very light green. In a [combo box](#365-combo-box), the option under the mouse becomes the active option, as set in [3.6.5](#365-combo-box). The pressed look is part of the hover state: a button also takes its hover color while it is pressed. A touch screen has no hover, so this color is what shows a tap during the 400 milliseconds before the loading state appears, as [2.4.1](#241-feedback-for-every-action) requires. These colors change at once, as set in [3.5.3](#353-motion). The discarded alternative was a button that shrinks a little when pressed, which is motion that [3.5.3](#353-motion) rules out.
+
+The focus is the mark that shows where the keyboard is. In finmathly, it is an outline of 2 pixels in the [accent](#321-palette-and-roles), drawn 2 pixels away from the component, so that it shows even around the primary button, which is filled with the same green. WCAG requires at level AA that [the focus be visible↗](https://www.w3.org/TR/WCAG22/#focus-visible) and [not entirely hidden by other content↗](https://www.w3.org/TR/WCAG22/#focus-not-obscured-minimum), such as the [top bar](#381-the-top-bar) or a [message box](#366-message-boxes), and finmathly never hides any part of it. The 2 pixels come from the [criterion for the appearance of the focus↗](https://www.w3.org/TR/WCAG22/#focus-appearance), at level AAA.
+
+A field with an invalid value has a border and a validation error in the [error color](#321-palette-and-roles), as set in [3.6.4](#364-fields).
+
+Where a wait shows depends on what started it: (i) an action that the user starts with a button, whether it changes data or only reads it, shows it on that button; and (ii) any other wait, such as for the data of a screen that opens, the rows of a search or the rules of a [modality](../../../README.md#2112-modalities) just chosen, shows a [skeleton](#3611-skeletons) in the place of the content that is coming. The user learns one (1) rule, and the response appears where the eye already is, as set in [2.4.1](#241-feedback-for-every-action). The discarded alternative split actions by whether they change data. Under it, the button that calculates a price showed no loading state and only stopped responding, like a broken button, and a skeleton stood for an action that the user had started, a use that the Nielsen Norman Group [reserves for full-page loads↗](https://www.nngroup.com/articles/skeleton-screens/).
+
+While an action waits, its button cannot be activated again, and after 400 milliseconds, as set in [2.4.2](#242-response-time), its text names the action in progress, ending with an ellipsis, such as "Saving security…", "Deleting modality…" or "Calculating prices…". The button is as wide as the longest of its texts in the language of the user, which is the text set in [2.4.2](#242-response-time) for a long wait, such as "Still saving security…", so that a change of text moves nothing. It stays in the keyboard order, marked as unavailable with [`aria-disabled`↗](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-disabled). It never uses the `disabled` attribute of HTML, which removes the button from the keyboard order, so the focus would leave the button that the user just pressed.
+
+The three (3) dots of the ellipsis appear one (1) at a time, in a loop, so that the user sees that the system is still working, in the rhythm set in [3.5.3](#353-motion). A screen reader reads the text once, not each dot. Its text then changes, and the action ends, as set in [2.4.2](#242-response-time). It has no spinner, the turning circle that many apps show, because the dots already do its job with less motion.
+
+In a list or a table with no rows, a [note](#3612-notes) takes the place of the whole table, its header included, and says why, such as "No modality is registered yet." or, after a search, "No security matches “NTN-Z”.". Without the header, a screen reader does not read every column name before it reaches the note, as [Carbon, the design system of IBM, points out↗](https://www.carbondesignsystem.com/building-blocks/core/patterns/empty-states). The note does not repeat the button that registers the first record, which the list screen already has as its [primary button](#363-buttons-and-links), because a screen has at most one (1). A list that did not load never shows this note, which would say that there are no records, as set in [3.6.11](#3611-skeletons).
+
+A component that lacks any of these states, where it applies, is not finished.
+
+#### 3.6.2 Affordance and click targets
+
+Affordance is the quality of an element that shows how it can be used: a button looks pressable, a link looks clickable and a field looks fillable. Without it, the user does not find the action, or tries to click what does nothing.
+
+In finmathly, buttons, links and fields have the shapes set in [3.6.3](#363-buttons-and-links) and [3.6.4](#364-fields), and text that is not clickable is never underlined or in the [accent](#321-palette-and-roles).
+
+A click target is the area of an element that responds to a click or a tap, such as the whole surface of a button. [Fitts's Law↗](https://lawsofux.com/fittss-law/) states that a target is faster to reach the larger and the closer it is, and a small target is easy to miss. WCAG sets a [minimum target of 24 by 24 pixels↗](https://www.w3.org/TR/WCAG22/#target-size-minimum).
+
+With a mouse, finmathly makes every button and every field at least 32 pixels high, and a [primary button](#363-buttons-and-links), the button of the main action of a screen, 40 pixels high. A button or a field is as wide as its text and the layout require, which always makes it wider than it is high. The exception is a button with only an icon, such as the information icon, which is also at least 32 pixels wide. A link inside a sentence or a table cell keeps the height of its line, as [WCAG allows↗](https://www.w3.org/TR/WCAG22/#target-size-minimum).
+
+A finger is less precise than a mouse, so when the user touches the screen, which CSS detects with [`pointer: coarse`↗](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/pointer), every button and every field is at least 44 pixels high, and a button at least 44 pixels wide, as [Apple recommends↗](https://developer.apple.com/design/human-interface-guidelines/accessibility) for a target of 44 by 44. A link inside a sentence keeps the height of its line here too. The discarded alternative was 44 pixels everywhere, which would waste the [density](#22-users-and-their-tasks) that the analysts need on a large screen.
+
+#### 3.6.3 Buttons and links
+
+A button does something on the screen, such as saving a record. A link takes the user to another screen. Keeping the two (2) apart tells the user, before clicking, whether they will stay or leave. finmathly has two (2) kinds of button and one (1) kind of link:
+
+1. the primary button, filled with the [accent](#321-palette-and-roles), for the main action of a screen, such as "Save security". Its fill, a solid block where every other button has only a border, sets it apart even for a user who does not see its color, and with a mouse it is also taller, as set in [3.6.2](#362-affordance-and-click-targets);
+2. the secondary button, with an accent border and no fill, for any other action, such as "Add event";
+3. the link, underlined and in the accent, for going to a screen that shows data, such as "Price calculation", which opens the [price calculation screen](#373-the-price-calculation-screen).
+
+A screen has at most one (1) primary button, and so does a dialog, so that the main action is always clear. Creating or closing a record is an action, even though it changes the screen, so it uses a button and not a link.
+
+The text of a button says the action and its object, as set in [2.6.1](#261-voice). A button that only says "OK" or "Yes" forces the user to read the rest of the screen to know what it does.
+
+A selector, such as the language and the theme in the account panel of the [top bar](#381-the-top-bar), is a group of two (2) buttons, of which one (1) is chosen. The chosen one has a bar 2 pixels high in the [accent](#321-palette-and-roles) under it, as the current link of the navigation has, and is marked as chosen for screen readers. The discarded alternative was to mark the chosen option only with the [soft accent](#321-palette-and-roles) background. Its contrast with the paper is 1.10:1, below the [3:1 that WCAG requires for a state↗](https://www.w3.org/TR/WCAG22/#non-text-contrast).
+
+#### 3.6.4 Fields
+
+A field is where the user types or chooses a value, such as the market rate. Every field has a label above it, which names what the field asks for, and the box where the user types, with a border in the [strong rule](#321-palette-and-roles). Below the box, it has up to three (3) lines, in the order set below. A field that chooses a value from a list is set in [3.6.5](#365-combo-box).
+
+The label is always visible above the field. It is never written inside the box, as a hint that disappears when the user starts to type, because the user would lose what the field asks for.
+
+A field with an invalid value has a border in the error color and, below it, its [validation error](#262-messages-and-notes), in the error color, with no background. The error is tied to the field, so that a screen reader reads both together. It appears when the user leaves the field or presses the [primary button](#363-buttons-and-links) of the form, never while the user is still typing, and it goes as soon as the value is valid.
+
+Below its box, a field shows, in this order: (i) the decimal reference, a line that shows a rate or a percentage as a decimal, set below; (ii) its validation error, when its value is invalid; and (iii) its [note](#3612-notes), when it has one.
+
+When the user presses the primary button of a form, such as "Save security" or "Calculate prices", with invalid fields, the frontend sends nothing. The focus moves to the first invalid field, and the page scrolls to it if it is out of view, so that the user sees what to fix. The scroll is the smooth scrolling of the browser, one (1) of the few motions that [3.5.3](#353-motion) allows.
+
+Beyond these parts, a field follows the kind of value it holds. finmathly has four (4) kinds: (i) a number, such as the [face value at issue](../../../README.md#213-face-value-and-face-value-at-issue-vne); (ii) a rate or a percentage, such as the market rate and the index percentage, which is a number that the user types as a percentage; (iii) a date; and (iv) a month, for the reference date of a value of a [monthly index number](../../../README.md#216-index-its-values-and-index-factor).
+
+For every kind, the language changes only how the value is shown, never the value itself. If the user changes the language, every number, rate, percentage and date shows in the new format, and no value is altered.
+
+A number is typed as set in [2.5.1](#251-tolerant-input). While the user types, the box shows only digits, the minus sign and the decimal separator. When the user leaves the field, it shows the number with the thousands separator, as set in [README 3.8](../../../README.md#38-formats), such as `1.000,00` for the face value at issue of an NTN-B, so that a large number is easy to read. When the user comes back to the field, the separators disappear again.
+
+The discarded alternative was a mask that inserts the separators as the user types, common in banking apps. It works for amounts with a fixed number of decimal places, such as cents, but values in finmathly have a variable number, such as rates with six (6) places and [index values](../../../README.md#253-rounding-and-truncation) with any number.
+
+A rate or a percentage is a number, so it follows the rules above, but the user types it as a percentage, as set in [3.3.4](#334-financial-numbers), such as 13,5678 in Portuguese. Only these fields have, below the box, a line in the monospaced member of [IBM Plex](#331-typefaces) that shows the same value as the decimal that is sent to the API, such as `Decimal = 0.135678`. This line shows the value in the format of the API, with a point, in both languages, because it is the value that the API receives.
+
+This line exists because the [maximum number of decimal places](../../../README.md#253-rounding-and-truncation) of a rate or a percentage is counted in the decimal form, which the user does not see while typing a percentage. The other numbers have no such limit and need no line. The code gets the decimal by moving the decimal point two places to the left in the text, from 13.5678 to 0.135678, and never by a calculation, which could change the last digits of the number.
+
+A date is typed in the format of the language, as set in [README 3.8](../../../README.md#38-formats), such as `21/10/2026` in Portuguese and `10/21/2026` in English.
+
+A month is typed as its number and year, such as `11/2026` in both languages. The API receives the first day of that month, as set in [README 4.4.5](../../../README.md#445-index-and-index_value).
+
+A date and a month are only typed, never picked in a calendar. Two (2) alternatives were discarded: (i) the calendar that the browser draws, which follows the language of the browser and not that of finmathly, and which Firefox and Safari on a computer do not draw for a month; and (ii) a calendar drawn by finmathly, which would add a fifth icon and work for a field that analysts type faster.
+
+#### 3.6.5 Combo box
+
+A combo box is a field that combines typing and choosing: the user types part of a name, such as "NTN", and picks the option from the list that shrinks to match. The option the user is on, with the mouse or the keyboard, is the active option. It has the [soft accent](#321-palette-and-roles) background, a very light green, and a bar 2 pixels wide in the [accent](#321-palette-and-roles) on its left, because the background alone, at 1.18:1 against the [surface](#321-palette-and-roles) in the light theme and 1.21:1 in the dark theme, is below the [3:1 that WCAG requires for a state↗](https://www.w3.org/TR/WCAG22/#non-text-contrast), as explained in [3.6.3](#363-buttons-and-links). The way a combo box works with the keyboard and with screen readers follows the [combo box pattern↗](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/) of the W3C, the body that sets the standards of the web. Its list floats above the page, as set in [3.5.1](#351-corners-borders-and-shadows). The options of a combo box load with the screen that holds it, so that typing in it never waits for the API.
+
+finmathly uses a combo box whenever the user chooses one (1) item from a list: the [modality](../../../README.md#2112-modalities) of a security, its [index](../../../README.md#216-index-its-values-and-index-factor) and any other. Users register modalities and indexes, so both lists grow, and typing is faster than scrolling.
+
+There is only one (1) way to choose from a list, because the same thing must work the same way everywhere, as explained in [1](#1-what-a-design-system-is). The discarded alternative was a select, the list that the browser itself draws, for short lists such as the indexes. A select cannot be typed in, which makes it slow for a long list, and it would give the user two (2) ways to do the same thing.
+
+#### 3.6.6 Message boxes
+
+A message box is the component that shows a [message](#262-messages-and-notes). When it appears and what it says are set in [2.6.2](#262-messages-and-notes), and this section sets how it looks and behaves on the screen.
+
+A message box is a rectangle with a background, a left border 4 pixels wide, a thin rule around it, as set in [3.5.1](#351-corners-borders-and-shadows), and, for an error, a word that says its level. The sentence is in the [ink](#321-palette-and-roles), and every pair of text and background meets the contrast of [3.2.3](#323-contrast). Each level of [2.6.2](#262-messages-and-notes) has its own colors and word:
+
+1. information has the [paper](#321-palette-and-roles) background, a left border in the [muted ink](#321-palette-and-roles) and no word;
+2. error has the [soft error](#321-palette-and-roles) background, a left border in the [error color](#321-palette-and-roles) and the word "Error".
+
+In an error, color does not carry the level alone: the word and the border say it too, as required in [3.2.4](#324-message-colors). An information message needs no word, because it asks nothing of the user.
+
+A message box floats in the top right corner of the screen, below the [top bar](#381-the-top-bar), and stays there when the user scrolls, so that the user sees it wherever the page is. It is at most as wide as a paragraph, as set in [3.3.3](#333-line-height-and-line-length), so that it covers only a corner of the content, and it blocks nothing: the user can go on working with the page. On a phone, it takes the width of the screen. Because it covers part of the content, the page makes sure that it never covers the element that has the focus, as set in [3.6.1](#361-states).
+
+How long a message box stays depends on its level, because the more a message matters, the longer it must stay: (i) an information message disappears by itself after 5 seconds, because it only confirms what the user did; and (ii) an error stays until the user closes it, presses a button that starts another action or leaves the screen, because the user must read it and may need to act. The 5 seconds pause while the mouse is over the message or the focus is on it. An error stays while the user types in a field, because the user needs to know how to fix the value. The Nielsen Norman Group finds a message that disappears after a few seconds [appropriate for passive notifications, and a bad way to show an error↗](https://www.nngroup.com/articles/indicators-validations-notifications/).
+
+Every message box has a button with the [close icon](#352-icons), so that the user can remove it whenever it gets in the way, and no other button. The discarded alternative was an Undo button in the message box of a save or a deletion. It would keep an information message on the screen until the user closed it, and would be hard to reach with the keyboard in a box that disappears by itself. A deletion is confirmed beforehand instead, as set in [3.6.10](#3610-confirmation-dialogs), and a wrong save is corrected on the record screen, which stays open after it.
+
+A new message box replaces the one on the screen, so that boxes never pile up over the content. It fades in and out, as set in [3.5.3](#353-motion), and when it replaces another, the old one goes at once and the new one fades in, so that the user sees that a new message arrived even when it reads almost like the previous one.
+
+Every message box is announced to screen readers when it appears, as required in [2.7](#27-accessibility).
+
+#### 3.6.7 Tables
+
+A table shows records or values in rows and columns, and it is the main component of finmathly. It sits directly on the [paper](#321-palette-and-roles) and has only horizontal lines: a [strong rule](#321-palette-and-roles) under its header, the row with the names of the columns, and thin [rules](#321-palette-and-roles) between rows. It has no vertical lines and no rows in alternating colors, because the thin rules already guide the eye along a row, and more lines would only add noise, as explained in [4](#4-patterns-to-avoid).
+
+Numeric columns are aligned to the right and follow [3.3.4](#334-financial-numbers), and text and date columns are aligned to the left. A table wider than the screen slides sideways inside its own area, as set in [3.4.3](#343-layout-and-responsiveness). When a sideways swipe reaches the edge of such a table, it stops there, with the bounce that the browser draws, and does not pass on to the page.
+
+A row of a list opens its record, as in [2.3.4](#234-familiar-patterns). Its first cell is a [link](#363-buttons-and-links) to the record, so that the keyboard reaches it and the user can open it in a new tab. The whole row also opens the record when it is clicked, and takes the [soft accent](#321-palette-and-roles) background when the mouse is over it, as set in [3.6.1](#361-states).
+
+#### 3.6.8 Prices and calculation details
+
+A price, either the [unit price](../../../README.md#225-unit-price-pu) or the [par unit price](../../../README.md#224-par-unit-price-pu-par), is shown as a [key figure](#231-visual-hierarchy), a number shown on its own at the largest size of the [type scale](#332-type-scale-and-weights), with its label above it. When a security has both, the unit price is the key figure, and the par unit price is a secondary figure next to it.
+
+A result starts with a header that names what produced it: (i) the security, by its code, and the [version](../../../README.md#452-versioning-and-the-snapshots) that the calculation used, a link to that version in the [version history](#376-the-version-history); (ii) the calculation date; and (iii) the market rate, when the result has a unit price. The header is [read-only data](#369-read-only-data). It keeps a price meaningful wherever it is read, in a copy or next to inputs that have since changed. Its version also shows whether a change saved a moment ago has reached the calculation service yet, which takes a short interval, as explained in [README 3.3.4](../../../README.md#334-synchronization). Without it, a price could be read as the result of inputs that did not produce it.
+
+A price never appears without its calculation details, the steps that show how it was calculated, which the API returns with it. They sit in a [panel](#342-grouping) below the price, always visible, because hiding them behind a button would break [precision](#21-quality-attributes):
+
+1. the unit price comes with the payments of its [payment schedule](../../../README.md#223-payment-schedule) after the calculation date, each with its present value, and the unit price as their total. The API returns the total already rounded or truncated by the output rule of the [modality](../../../README.md#2112-modalities), the rule that sets the decimal places of a price, as explained in [README 2.5.3](../../../README.md#253-rounding-and-truncation). The frontend shows the total as it comes and never recalculates it;
+2. the par unit price comes with its components, shown as [read-only data](#369-read-only-data) in the order of its formula.
+
+When the API returns the [reading of a price](../../../README.md#23-reading-a-price), at par, at a premium or at a discount, the interface shows it in words, next to the values it compares: the two (2) prices or, without a par unit price, the unit price and the [face value at issue](../../../README.md#213-face-value-and-face-value-at-issue-vne) (VNE).
+
+#### 3.6.9 Read-only data
+
+Read-only data is a set of labels and values that the user cannot change on that screen, such as the rules of the [modality](../../../README.md#2112-modalities) of a security, shown on the record screen of the security. Each label sits above its value, aligned with the [fields](#364-fields) around it, but the value has no border, so that it never looks editable. Labels and values are the same as on the screen where that data is edited, so that the user recognizes them.
+
+#### 3.6.10 Confirmation dialogs
+
+A dialog is an area that opens above the screen, over the [backdrop](#321-palette-and-roles), and asks for a decision before the user goes on. It is the only element with a shadow, as set in [3.5.1](#351-corners-borders-and-shadows). The way it works with the keyboard and with screen readers follows the [dialog pattern of the W3C↗](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/).
+
+finmathly opens a dialog only before an action that loses work or deletes a record. Its title names the action, such as "Discard changes?" or "Delete modality?", and not "Are you sure?". Its buttons name their results, such as "Discard changes" and "Keep editing", never "Yes" and "No". The button that cancels the action, such as "Keep editing", is the [primary button](#363-buttons-and-links), and the keyboard starts on it, so that pressing Enter by mistake never loses anything. The dialog and its backdrop fade in and out together, as set in [3.5.3](#353-motion).
+
+While its action waits, a dialog stays open, with its button in the [loading state](#361-states), and it closes when the answer comes, whatever it is, so that a [message box](#366-message-boxes) never appears under the backdrop.
+
+When the user leaves a record screen with unsaved changes by one (1) of the first three (3) ways set in [3.8.3](#383-leaving-a-screen), or signs out, this dialog asks whether to discard them, so that the button that closes a record never discards work silently.
+
+#### 3.6.11 Skeletons
+
+A skeleton is a gray shape, in the [rule](#321-palette-and-roles) color, that takes the place and the size of content that is still loading. It shows that the content is coming and reserves its space, which prevents a [layout shift](#243-layout-shift).
+
+A skeleton is used only for a wait that no button started, such as the rows of a list, as set in [3.6.1](#361-states), and only after 400 milliseconds, as set in [2.4.2](#242-response-time). During an action started by a button, what the action will replace, such as a previous price, stays on the screen until the answer comes.
+
+While the content loads, the skeleton pulses, as set in [3.5.3](#353-motion), so that the user sees that the system is still working. The Nielsen Norman Group notes that such a [pulsating skeleton↗](https://www.nngroup.com/articles/skeleton-screens/) works like a wait animation and makes the wait feel shorter. It starts half visible: if the content arrives soon after, the skeleton shows only faintly instead of flashing, which the Nielsen Norman Group finds can make users [feel that they cannot keep up↗](https://www.nngroup.com/articles/skeleton-screens/). The content replaces the skeleton at once.
+
+When the content does not load, the failed state, its skeleton gives way to a [note](#3612-notes) that says so, such as "The securities did not load.", and the error, with how to fix it, goes to a [message box](#366-message-boxes), as set in [2.4.2](#242-response-time). The skeleton never gives way to the empty state of [3.6.1](#361-states), which would say that there is nothing to show.
+
+#### 3.6.12 Notes
+
+A note is the component that shows a [note](#262-messages-and-notes). When it appears and what it says are set in [2.6.2](#262-messages-and-notes), and this section sets how it looks and where it sits.
+
+A note is a sentence in the [muted ink](#321-palette-and-roles), at the size of notes in the [type scale](#332-type-scale-and-weights), with no background, no border and no icon, and at most as wide as a paragraph, as set in [3.3.3](#333-line-height-and-line-length). It looks like part of the page because it describes the screen itself. A [message box](#366-message-boxes) floats above the page because a message is not part of the screen.
+
+A note sits where the user looks for what it explains:
+
+1. in the place of what is absent, such as a field that the [modality](../../../README.md#2112-modalities) does not allow, as set in [3.7.2](#372-the-record-screen-of-a-security), or the table of a list with no rows, as set in [3.6.1](#361-states);
+2. below the field it concerns, after its [validation error](#364-fields), and tied to the field, so that a screen reader reads it after the label, as the [W3C advises for instructions↗](https://www.w3.org/WAI/tutorials/forms/instructions/);
+3. at the top of what it concerns as a whole, such as below the page title for a [locked record](#371-list-and-record-screens), or above a result whose inputs changed, as set in [3.7.3](#373-the-price-calculation-screen).
+
+The discarded alternative was a box with a background and a border. It would make a note look like a message box, and the user could no longer tell at a glance an explanation that stays from a message that goes.
+
+#### 3.6.13 Concept tips
+
+A concept tip is the component that shows the definition of a concept, set in [2.6.4](#264-concept-tips). It opens from a button with the [information icon](#352-icons), next to the name of the concept, by click, tap or keyboard. It never opens just because the mouse or the keyboard passes over it, so that it never covers content that the user did not ask to cover. It stays open until the user closes it with Esc, a second click or a click outside it. It floats above the page, with the [surface](#321-palette-and-roles) background and a thin rule around it, as set in [3.5.1](#351-corners-borders-and-shadows), and it is at most as wide as a paragraph, as set in [3.3.3](#333-line-height-and-line-length).
+
+### 3.7 Screens
+
+A screen is a whole page of finmathly, assembled from the [components](#36-components) of 3.6. Every kind of record that has screens of its own, which are securities, modalities and indexes, has the same two (2) screens, a list and a record, set in [3.7.1](#371-list-and-record-screens). Five (5) screens and views also have rules of their own: (i) the record screen of a security, whose fields change with its [modality](../../../README.md#2112-modalities), in [3.7.2](#372-the-record-screen-of-a-security); (ii) the price calculation screen, the only screen that calculates and the [home](#382-home-and-addresses), in [3.7.3](#373-the-price-calculation-screen); (iii) the landing page, the only screen built for a person who is not signed in, in [3.7.4](#374-the-landing-page); (iv) the not-found screen, in [3.7.5](#375-the-not-found-screen); and (v) the [version](../../../README.md#452-versioning-and-the-snapshots) history of a security and of an [index value](../../../README.md#445-index-and-index_value), in [3.7.6](#376-the-version-history). The return from the identity provider, which shows only "Signing in…", is set in [3.8.4](#384-signing-in-signing-out-and-the-end-of-a-session). How the user moves between them is set in [3.8](#38-navigation).
+
+#### 3.7.1 List and record screens
+
+Securities, modalities and indexes each have two (2) screens:
+
+1. a list screen, with a search field, a [primary button](#363-buttons-and-links) that creates a record, such as "Register security", and a table with one (1) row per record;
+2. a record screen, the same for creating and for editing, with the fields of the record, a primary button that saves it and a [secondary button](#363-buttons-and-links) that closes it, which asks before discarding unsaved changes, as set in [3.6.10](#3610-confirmation-dialogs).
+
+A record that exists only inside another record is edited on the record screen of its owner, as in the [class diagram](../../../README.md#41-class-diagram): the [events](../../../README.md#2110-events) on the record screen of the security, and the [index values](../../../README.md#216-index-its-values-and-index-factor) on the record screen of the index.
+
+An index can have thousands of values, so they form a table filtered by a range of reference dates, the most recent first, and each value is added or corrected and saved on its own, because each has its own [version](../../../README.md#452-versioning-and-the-snapshots), as explained in [README 4.4.5](../../../README.md#445-index-and-index_value). A correction changes only the value, so the reference date of a saved value is read-only. A new value of a monthly index number is chosen as a [month](#364-fields), because its reference date is always the first day of that month.
+
+A modality is [locked](../../../README.md#441-modality) while at least one (1) security refers to it, and an [index](../../../README.md#445-index-and-index_value) while at least one (1) security or index value refers to it.
+
+The record screens follow three (3) rules of the [README](../../../README.md#4-data-model): (i) a locked modality or index can be neither changed nor deleted, as explained below; (ii) a security or an index value is never deleted, only corrected, and an unlocked modality or index is deleted after a [confirmation dialog](#3610-confirmation-dialogs); and (iii) a save that conflicts with a newer version fails, as explained next.
+
+A save of a security or an index value fails when the stored version differs from the one the user read. Its error names both versions and who saved the newer one, such as "Security not saved. Version 5 was saved by maria.souza on 11/30/2026 at 2:32 PM, after you opened version 4. Please note your changes, reload the security and apply them again.". The screen keeps what the user typed. The secondary button "Reload security", at the top of the screen, opens the [confirmation dialog](#3610-confirmation-dialogs) "Discard changes?" and then shows the stored version. It reloads only the record, not the page, because reloading the page would also sign the user in again, as set in [README 3.7.6](../../../README.md#376-renewal-and-the-session-with-the-provider).
+
+The record screen of a security shows its version as [read-only data](#369-read-only-data), next to its code, with the link "Version history", and the table of index values shows the version of each value, with the button "Show history", both set in [3.7.6](#376-the-version-history), because a saved change, a refused save and a price all name a version. A save with nothing changed sends nothing and shows an information message, such as "Nothing changed, so the security is still version 4.", because the API makes no version for an update that changes nothing, as set in [README 4.5.2](../../../README.md#452-versioning-and-the-snapshots).
+
+The record screen of a locked modality or index shows its data as [read-only data](#369-read-only-data) and hides the buttons that save and delete it, instead of showing them disabled, as in [2.3.2](#232-cognitive-load). A [note](#262-messages-and-notes) at the top of the screen says why and what to do, such as "Securities refer to this modality, so it cannot be changed or deleted. To change its rules, please register a new modality and move the securities to it.". The values of a locked index are not locked: the user can still add and correct them, on the same screen.
+
+Someone else may link a security to a modality or an index while the user is editing it. The API then refuses the save with an error in a [message box](#366-message-boxes), and the screen shows the record again, now locked.
+
+After a save, the record screen stays open and shows the record as the API returned it, with its new version, so that the user sees what was saved, and its address becomes that of the record, as set in [3.8.2](#382-home-and-addresses). A new record whose code is taken shows an error such as "Security not saved. The code NTN-B-150531 was registered by maria.souza on 11/30/2026 at 2:32 PM. Please open that security from the list, or use another code.".
+
+A deletion shows a message, such as "Modality NTN-B deleted.", and then the list. When the API refuses it, because someone linked a security to the modality after the user opened it, the error says so, and the screen shows the record again, now locked. The note of a locked modality or index links to the securities that lock it, such as "Securities of this modality", which opens the list of securities filtered by it, so that the user can find the securities to move.
+
+A list shows its first fifty (50) records, in the order of their code, and, when there are more, the secondary button "Show more securities" at its end. The discarded alternative was a list that loads more as the user scrolls, which the Nielsen Norman Group does not recommend when users want to [find something specific↗](https://www.nngroup.com/articles/infinite-scrolling-tips/), the main use of these lists, together with the search. Every list shows when and by whom each record was last changed, and the list of indexes also shows the reference date of the latest value of each index, so that the user sees which index may lack a value just published. finmathly does not say that a value is late, because it does not know when each index is published.
+
+A new installation has no records, and a security needs a modality and, when it has an index, an index. So the empty list of securities says so in its [note](#3612-notes), such as "No security is registered yet. A security needs a registered modality and, when it has an index, a registered index.", and a [combo box](#365-combo-box) with no options says the same in a note below it.
+
+The values of an index open with the reference dates of the last twelve (12) months, the most recent first. The discarded alternative was every value, thousands for a daily rate. A value is added and corrected with the secondary button "Save value", because the screen already has its primary button, "Save index", and each save shows a message such as "IPCA value for October 2026 saved as version 1.". A new index gets its values only after it is saved, and a note in their place says so. An index without values has a note above the table, because its first value [locks](../../../README.md#445-index-and-index_value) it: "This index has no values yet. Once it has a value, it can no longer be changed or deleted.".
+
+A user whose account cannot change a kind of record sees its screens without the buttons that change it, as a locked record does, and a note at the top says why, such as "Your account can read securities but not change them. Please ask for access to change them.". When the API still refuses a change, because the permissions changed after the sign-in, the error says the same.
+
+#### 3.7.2 The record screen of a security
+
+The record screen of a security has four (4) sections, in this order: (i) identification, with the code, the name and the [modality](../../../README.md#2112-modalities); (ii) dates; (iii) remuneration, with the rates and the index; and (iv) [events](../../../README.md#2110-events), in a [table](#367-tables). Each section has a section title, as set in [3.3.2](#332-type-scale-and-weights), and the sections are separated by space, as set in [3.4.1](#341-spacing-scale).
+
+This is the only record screen whose fields change with another record. The modality is chosen first, in a [combo box](#365-combo-box), because its rules decide the rest of the screen. Choosing it shows its rules as [read-only data](#369-read-only-data) and hides the fields that the modality does not allow, as set in [2.3.2](#232-cognitive-load). A [note](#262-messages-and-notes), in the place of each hidden field, explains its absence, such as that of an index on a fixed-rate security.
+
+Changing the modality may hide fields in which the user has already typed values, and those values would be lost. So, before it hides them, finmathly opens a [confirmation dialog](#3610-confirmation-dialogs) that names the fields, such as "Change modality? The index and the index percentage will be cleared.", with the buttons "Change modality" and "Keep modality". When no typed value would be lost, the modality changes with no dialog.
+
+The link "Price calculation", which opens the [price calculation screen](#373-the-price-calculation-screen), sits at the top of the record screen of a saved security.
+
+#### 3.7.3 The price calculation screen
+
+The price calculation screen opens in four (4) ways: (i) as the [home](#382-home-and-addresses), after the sign-in or from the logo, with no security chosen; (ii) from the navigation of the [top bar](#381-the-top-bar), in the same way; (iii) from the record screen of a saved security, by the link "Price calculation", with that security chosen; and (iv) from an address that names a security and, after a calculation, its inputs, as set in [3.8.2](#382-home-and-addresses).
+
+It is one (1) screen, with three (3) parts from top to bottom: (i) the security, chosen in a [combo box](#365-combo-box), with the conventions that the calculation uses, shown as [read-only data](#369-read-only-data), as set in [2.3.3](#233-recognition-rather-than-recall); (ii) the inputs of the calculation, which are the [calculation date](#252-defaults) and, when the security has a unit price, the market rate, followed by the [primary button](#363-buttons-and-links) "Calculate prices"; and (iii) the result. The inputs and the button appear once a security is chosen, because the security decides which inputs exist and where they start, as set in [2.5.2](#252-defaults). The button submits the form, so that Enter in the calculation date or the market rate also calculates.
+
+A security saved a moment ago may not have reached the [calculation service](../../../README.md#333-read-side-the-calculation-service) yet, as explained in [README 3.3.4](../../../README.md#334-synchronization). When the calculation service does not know a security that the registry returns, the screen says so in an error, such as "NTN-B-150531 cannot be calculated yet. Its latest version has not yet reached the calculation service. Please calculate again, or see in its version history when that version was sent.", whose last words link to the [version history](#376-the-version-history).
+
+Inputs and result stay on the same screen for two (2) reasons: (i) the user sees which inputs produced the price, as asked in [2.3.3](#233-recognition-rather-than-recall); and (ii) the user can try another date or rate without going back. The discarded alternative was two (2) screens, one (1) for the inputs and one (1) for the result, which would hide the inputs behind the price and make every new try a trip back and forth.
+
+Before the first calculation, the screen has no result, and no [note](#3612-notes) stands in its place, because the labels and the button already say what to do. While a calculation runs, the button shows its [loading state](#361-states), "Calculating prices…", the inputs can still be changed, and the result on the screen, if there is one, stays as it is, as set in [3.6.11](#3611-skeletons). When the answer comes, the new result replaces the previous one, and a screen reader announces its [key figure](#231-visual-hierarchy), as required in [2.7](#27-accessibility). If the top of the result is out of view, as on a phone, the page scrolls to it. It does not scroll if the user has moved to a field since pressing the button, so that the page never moves away from a field in which the user is typing.
+
+When the user changes an input after a calculation, the result stays, so that the last price remains in view while the user tries another value. Its text turns to the [muted ink](#321-palette-and-roles), and a [note](#3612-notes) at its top says "This result is for the inputs in its header, which differ from the inputs above. Please press “Calculate prices” to update it.". The result is current again as soon as the form holds the values of its header, or when a new result replaces it. When the user changes the security, the result disappears, because the conventions above it then belong to another security.
+
+The discarded alternatives were: (i) to remove the result at the first change. A large block would vanish at a single keystroke, and the last price would disappear as the user compared it with the next, although the [header](#368-prices-and-calculation-details) already ties each price to its inputs; (ii) a button renamed "Recalculate", which would change its text when a result exists, not when it is out of date; and (iii) calculating as the user types, which would show prices for values that the user was still typing and turn each half-typed date into an error of the API.
+
+When a calculation fails, its error appears in a [message box](#366-message-boxes), as every error of the API does, and the screen keeps its inputs and its result, marked as out of date if their inputs differ. An error never removes a result, because the result is still correct for the inputs in its header.
+
+The screen shows the calculations that apply to the security, as set in [README 2.4](../../../README.md#24-what-finmathly-calculates-and-what-it-doesnt). When a calculation does not apply, a [note](#3612-notes) in the place of what is missing says why: (i) in the place of the market rate, for a security with an index, such as "This security has an index, so it has no unit price here: calculating one would require projecting the index."; and (ii) in the place of the par unit price, for a fixed-rate security without a contractual rate, such as "This security has no contractual rate, so it has no par unit price.". The unit price, or the only price that applies, comes first, as explained in [2.3.1](#231-visual-hierarchy), and its [calculation details](#368-prices-and-calculation-details) follow below it, as set in [3.6.8](#368-prices-and-calculation-details).
+
+#### 3.7.4 The landing page
+
+The landing page is the screen at the bare address of finmathly, `/`, for a person who is not signed in. When the browser opens `/`, the frontend first sends it to the [identity provider](../../../README.md#373-user-flow), the external service where users sign in, with the [`prompt=none`↗](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest) option of OpenID Connect, the sign-in standard that finmathly uses. The provider then returns at once without showing its page: with an authorization code if the person still has a session there, and the frontend signs the person in and opens the [home](#382-home-and-addresses); or with an error if not, and the frontend shows the landing page. A signed-in user never sees it, so it never stands between the user and the work.
+
+Its job is to show, in a few seconds, what finmathly is and that its numbers can be checked, and to lead to the sign-in. It shows this with a real result, never with words about one: a price of an NTN-F, a federal bond with a fixed rate, calculated by the API, with its inputs in its [header](#368-prices-and-calculation-details), its [calculation details](#368-prices-and-calculation-details) and the date on which it was calculated. The result is a real answer of the API, saved as a file in the frontend code and shown as it is, so that the page shows it before any sign-in. It is saved again whenever the calculation or the format of the answer changes. It is laid out with the same components as the [price calculation screen](#373-the-price-calculation-screen), so that the page is a true preview of the product. On this page, the version in the header is plain text, not a link, because the version history needs a sign-in.
+
+The landing page has five (5) parts, from top to bottom:
+
+1. the [top bar](#381-the-top-bar), with the logo, the language and theme [selectors](#363-buttons-and-links) and the [secondary button](#363-buttons-and-links) "Sign in";
+2. the opening, with the heading, one (1) sentence that says what finmathly does, the [primary button](#363-buttons-and-links) "Sign in" and, next to them, the recorded result;
+3. what finmathly calculates and what it does not, in the words of [README 2.4](../../../README.md#24-what-finmathly-calculates-and-what-it-doesnt), so that nobody signs in expecting a projection of an index;
+4. what makes each price checkable: every digit shown, the details of every price, the [version](../../../README.md#452-versioning-and-the-snapshots) of every security in each result, and the rules of each [modality](../../../README.md#2112-modalities) written down;
+5. the footer, with the version of finmathly and a link to its README.
+
+The heading is one (1) full sentence that says what finmathly does, such as "This reference system calculates the prices of Brazilian fixed-income securities and shows how it reached each one.", and not a slogan. finmathly has no sign-up, so the page never shows a sign-up button or form, which would lead nowhere.
+
+The page makes its impression through the decisions of this skill, and never through decoration: (i) the heading at the display size of the [type scale](#332-type-scale-and-weights), 40 pixels, used only here; (ii) two (2) columns aligned to the left and not centered, with the text on one (1) side and the result on the other, as in the Swiss Style of [3.1.1](#311-personality-and-references); (iii) 64 pixels of space between its parts, as set in [3.4.1](#341-spacing-scale); (iv) the [accent](#321-palette-and-roles) only on what the user acts on, as on every screen; and (v) the logo larger than in the top bar. It has no motion beyond that of [3.5.3](#353-motion): no number counts up, nothing slides in, because motion would delay the moment when the largest element of the page appears, which Google measures as [Largest Contentful Paint↗](https://web.dev/articles/lcp). The page is built beforehand as HTML, so that it shows at once when the frontend renders it, but at `/` it is rendered only after the provider answers that the person has no session there. It has the same landmarks, skip link and headings as every screen, as required in [2.7](#27-accessibility).
+
+#### 3.7.5 The not-found screen
+
+The not-found screen appears when an address names no screen, or a record that does not exist, such as an address changed by hand or a link to a [modality](../../../README.md#2112-modalities) that was deleted. It keeps the [top bar](#381-the-top-bar), so that the user can go on from it, and says what was not found and what to do, with a link to the list of that kind of record, such as "Modality not found. It may have been deleted, or its address may be wrong. Please look for it in the list of modalities.". The sentence does not name the record, because the address holds only its identifier, as set in [3.8.2](#382-home-and-addresses), and does not say that a security or an [index value](../../../README.md#445-index-and-index_value) may have been deleted, because they never are, as set in [README 4.2](../../../README.md#42-conventions). It never shows a list or a form empty, which would look like a screen that failed to load. A person who is not signed in sees it with the top bar of the [landing page](#374-the-landing-page), as set in [3.8.1](#381-the-top-bar).
+
+#### 3.7.6 The version history
+
+Every change to a security or to an [index value](../../../README.md#445-index-and-index_value) makes a new [version](../../../README.md#452-versioning-and-the-snapshots), and the API returns the history of those versions, as set in [README 4.2](../../../README.md#42-conventions). The version history shows it, read-only, for three (3) needs: (i) to check a price, whose [header](#368-prices-and-calculation-details) names the version that the calculation used; (ii) to see who changed what and when, which a reference system must show; and (iii) to see whether a version saved a moment ago has already been sent to the [calculation service](../../../README.md#333-read-side-the-calculation-service), as explained in [README 3.3.4](../../../README.md#334-synchronization). Whether a price already uses that version is shown by the version in the header of the result, as set in [3.6.8](#368-prices-and-calculation-details).
+
+The version history of a security is a screen of its own, opened by the link "Version history" next to the version on the record screen of the security, and from a version named in the header of a result. It has a [table](#367-tables) with one (1) row per version, the most recent first, and four (4) columns: (i) the version; (ii) who saved it; (iii) when; and (iv) when it was sent to the calculation service, or "Not yet" while it waits. A row opens that version below the table, as [read-only data](#369-read-only-data), in the four (4) sections of the [record screen](#372-the-record-screen-of-a-security), so that the user recognizes each value in its place. Each value that differs from the version before has the previous value below it, in the [muted ink](#321-palette-and-roles), such as "Was 13.5000% in version 4.", so that a change is told by words and not by color alone, as required in [3.2.4](#324-message-colors). The link "Back to security" returns to the record screen.
+
+An index value has few fields and few versions, so its history opens below its row, in the table of values of the [record screen of the index](#371-list-and-record-screens), with the button "Show history", which becomes "Hide history" while it is open. It has five (5) columns: the four (4) of the history of a security and, after the version, the value of that version.
+
+The version history only shows versions and never restores one, because restoring would be a new save, with its own version, which the user can do on the record screen. A [modality](../../../README.md#2112-modalities) and an [index](../../../README.md#216-index-its-values-and-index-factor) have no version, as set in [README 4.4.1](../../../README.md#441-modality) and [README 4.4.5](../../../README.md#445-index-and-index_value), so they have no version history.
+
+### 3.8 Navigation
+
+Navigation is the set of ways in which the user moves between screens. finmathly has few screens, so its navigation is flat: every kind of record and the price calculation are one (1) click away from anywhere, and the address of the browser names each screen, so that it can be kept, shared and opened again. The four (4) parts below set the [top bar](#381-the-top-bar), the home and the addresses of the screens, what happens when the user leaves a screen, and signing in and out.
+
+#### 3.8.1 The top bar
+
+The top bar is the band at the top of every screen, fixed when the page scrolls. From left to right, it holds: (i) the logo and the product name, a link to the [home](#382-home-and-addresses); (ii) the navigation, with the links "Price calculation", "Securities", "Modalities" and "Indexes", in this order, from the most used to the least; and (iii) the account button, a button with the name of the user and the open icon, which opens the account panel below it. The account panel holds: (i) the language [selector](#363-buttons-and-links), with the options PT and EN, whose accessible names, the text that a screen reader reads, are "Português" and "English", as set in [2.6.3](#263-languages-and-formats); (ii) the theme selector, with the options Light and Dark, as set in [3.2.2](#322-light-and-dark-themes); and (iii) the button "Sign out". On the [landing page](#374-the-landing-page), and on the [not-found screen](#375-the-not-found-screen) seen without signing in, the top bar has no navigation and no account button, only the logo, the selectors and the button "Sign in".
+
+The link of the current screen has a bar 2 pixels high in the [accent](#321-palette-and-roles) under it, and is marked with [`aria-current`↗](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-current) for screen readers. A record screen and a [version history](#376-the-version-history) mark the link of their list. The links of the navigation are never underlined, because their place in the bar already says that they are links.
+
+The first element that the keyboard reaches on every screen is a link, hidden until it has the focus, that skips the top bar and goes to the title of the screen, as [WCAG requires to bypass blocks that repeat↗](https://www.w3.org/TR/WCAG22/#bypass-blocks). Below the breakpoint of [3.4.3](#343-layout-and-responsiveness), the navigation and the account panel move behind the menu button, which opens them as a list below the bar; with no one signed in, the selectors move there instead, and the button "Sign in" stays in the bar.
+
+The discarded alternative was a side navigation, a column of links on the left. It suits a product with many sections, and in finmathly it would take, for four (4) links, the width that tables need.
+
+#### 3.8.2 Home and addresses
+
+The home is the screen that opens after the sign-in. In finmathly, it is the [price calculation screen](#373-the-price-calculation-screen), with no security chosen, because calculating a price is the main task, as set in [2.2](#22-users-and-their-tasks). It is also reached from the logo and from the first link of the navigation. The discarded alternative was a dashboard, a screen of counts and charts, such as the number of securities registered. A dashboard would show numbers that help no task, called vanity metrics, and would add one (1) more click before the work.
+
+Every screen has its own address, the path after the domain of finmathly, so that it can be kept, shared and opened again. In the table, `{id}` stands for the identifier of a record in the API, and not its code, because the code is a field that the user can change on the record screen, and a kept link would then lead to the [not-found screen](#375-the-not-found-screen):
+
+| Address | Screen |
+| --- | --- |
+| `/` | the [landing page](#374-the-landing-page) for a person who is not signed in; for a signed-in user, replaced with `/prices` |
+| `/signing-in` | the return from the [identity provider](../../../README.md#373-user-flow), which shows "Signing in…" and then the home or the screen that the user had asked for, as set in [3.8.4](#384-signing-in-signing-out-and-the-end-of-a-session) |
+| `/prices` | the [price calculation screen](#373-the-price-calculation-screen), the home |
+| `/prices?security={id}` | the price calculation screen with a security chosen, as opened from the record of that security |
+| `/prices?security={id}&date=2026-11-30&marketRate=0.135678` | the price calculation screen with the inputs of a calculation |
+| `/securities` | the list of securities |
+| `/securities?search=NTN-B` | the list of securities filtered by a search |
+| `/securities?modality={id}` | the list of the securities of a modality, as opened from a [locked modality](#371-list-and-record-screens) |
+| `/securities?index={id}` | the list of the securities of an index, as opened from a locked index |
+| `/securities/new` | the record screen of a new security |
+| `/securities/{id}` | the [record screen of a saved security](#372-the-record-screen-of-a-security) |
+| `/securities/{id}/history` | the [version history](#376-the-version-history) of a security |
+| `/securities/{id}/history?version=4` | the version history of a security with one (1) version open |
+| `/modalities` | the list of modalities |
+| `/modalities/new` | the record screen of a new modality |
+| `/modalities/{id}` | the record screen of a saved modality |
+| `/indexes` | the list of indexes, with the reference date of the latest value of each |
+| `/indexes/new` | the record screen of a new index |
+| `/indexes/{id}` | the record screen of a saved index, with its values |
+| any other address | the [not-found screen](#375-the-not-found-screen) |
+
+The paths are in English in both languages, so that a link works for a colleague who reads finmathly in the other language, and the language is never part of the address, because it is a choice of each user, as set in [2.6.3](#263-languages-and-formats). For the same reason, the values in an address follow the format of [README 3.8](../../../README.md#38-formats) and never that of a language, such as a date as `2026-11-30` and a rate as a decimal, `0.135678`. The values of an index, and their history, have no address of their own, because they are edited and read on the record screen of their index.
+
+The address also keeps the state that a user would want to share or open again: the price calculation screen keeps the security and, after a calculation, its inputs, so that a colleague who opens the link sees the same inputs and calculates the same price; and a list keeps its search. After the first save of a new record, its address, such as `/securities/new`, is replaced by that of the saved record, and after the deletion of a record, its address is replaced by that of its list, both with [`history.replaceState`↗](https://developer.mozilla.org/en-US/docs/Web/API/History/replaceState), so that the Back button of the browser never returns to a form that was already saved or to a record that no longer exists.
+
+When the screen changes, the focus moves to its title, so that a screen reader announces the new screen. The title of the page, the text that the tab of the browser shows, names the screen from the most specific to the least, such as "NTN-B-150531 – Securities – finmathly", so that the tabs of the browser can be told apart.
+
+#### 3.8.3 Leaving a screen
+
+The user leaves a screen in five (5) ways: (i) a link of the [top bar](#381-the-top-bar) or the [logo](#312-logo-and-product-name); (ii) a link on the screen, such as a row of a list; (iii) the Back or Forward button of the browser; (iv) closing or reloading the tab; and (v) signing out. When a record screen holds unsaved changes, the first three (3) ways open the [confirmation dialog](#3610-confirmation-dialogs) "Discard changes?". The fourth can only show the question of the browser itself, through the [`beforeunload`↗](https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event) event, whose text the page cannot change. The fifth is set in [3.8.4](#384-signing-in-signing-out-and-the-end-of-a-session).
+
+#### 3.8.4 Signing in, signing out and the end of a session
+
+The user signs in on the page of the [identity provider](../../../README.md#373-user-flow), never on a page of finmathly, as set in the README. The frontend passes the language of the user to the provider with the `ui_locales` option, so that its page opens in the same language. When the provider sends the user back, to the address `/signing-in`, the frontend shows "Signing in…" while it completes the sign-in. It then replaces that address, which carries a one-time code, with the address of the home or of the screen that the user had asked for, with `history.replaceState`, so that the code stays out of the history of the browser. An answer of the provider to `prompt=none` that says the person has no session, such as `login_required`, is not a failure: the frontend replaces `/signing-in` with `/` and shows the landing page with no message. When the sign-in fails in any other way, the user returns to the landing page with an error that says why, such as "Not signed in, because the identity provider did not answer. Please sign in again.".
+
+The button "Sign out", in the account panel of the [top bar](#381-the-top-bar), does three (3) things: (i) it discards the tokens of every tab of finmathly in the browser, which learn of it through a [`BroadcastChannel`↗](https://developer.mozilla.org/en-US/docs/Web/API/BroadcastChannel); (ii) it asks the provider to cancel the refresh token, described in [README 3.7.6](../../../README.md#376-renewal-and-the-session-with-the-provider); and (iii) it ends the session at the provider, with the [logout that the application starts↗](https://openid.net/specs/openid-connect-rpinitiated-1_0.html), so that the next person on the same computer cannot enter without typing the credentials. The user then sees the landing page with the message "Signed out. The next person on this computer must type the credentials to sign in.". A record screen with unsaved changes asks first, as set in [3.8.3](#383-leaving-a-screen).
+
+The tokens, the temporary credentials that prove that the user signed in, live only in the memory of the page, as set in [README 3.7.6](../../../README.md#376-renewal-and-the-session-with-the-provider), so a reload or a new tab must sign the user in again. While the session at the provider lasts, this happens through the provider, without a form. So that a reload never loses work, the frontend keeps the unsaved values of a record screen in [`sessionStorage`↗](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage), a storage of the browser that belongs to that tab only, and restores them after the sign-in, with a [note](#3612-notes) that says so. Signing out erases them.
+
+When the session ends while the user works, finmathly says so only at the next action that needs the API, and never interrupts the user before it. The action fails with an error that keeps every typed value on the screen, as the [AAA criterion for re-authenticating↗](https://www.w3.org/TR/WCAG22/#re-authenticating) asks, such as "Security not saved, because your session ended. Please sign in again. Your changes will be kept.", and the account button of the top bar gives way to the button "Sign in". Signing in again keeps the values in the same way as a reload.
+
+## 4. Patterns to avoid
+
+Some visual, behavioral and verbal patterns have become so common in AI-generated interfaces that they show that nobody made deliberate decisions about the screen. A pattern is not wrong in itself: it is wrong when it appears by habit, with no role. finmathly avoids these:
+
+| Pattern | Why it is avoided | What finmathly does instead |
+| --- | --- | --- |
+| Everything in a card | Boxes around every block flatten the [hierarchy](#231-visual-hierarchy) and waste space | Groups by space, and uses a panel only where space is not enough, as in [3.4.2](#342-grouping) |
+| A rule between every block | Rules everywhere make the screen noisy | Separates with space, and keeps rules for tables, fields and what has the surface background |
+| Many shades and transparencies of one (1) color | Colors outside the palette break its roles | Uses only the roles of [3.2.1](#321-palette-and-roles), where the backdrop is the only transparency |
+| Gradient and decorative backgrounds | They compete with the content | Uses the flat paper |
+| A colored left border as decoration | It suggests a state that does not exist | Uses it only for the level of a [message box](#366-message-boxes) |
+| Uppercase subtitles | Long uppercase text reads slowly | Uses uppercase only for table headers, as in [3.3.2](#332-type-scale-and-weights) |
+| Monospaced text everywhere | It makes reading slower, and Mono no longer marks identifiers | Uses Mono only where [3.3.1](#331-typefaces) lists it |
+| Made-up numbers and statistics | They destroy [trust](#21-quality-attributes) in a reference system | Shows only values that come from the API |
+| A vague headline, such as "The future of fixed income" | It says nothing that the user can check | Says what finmathly does, as in [3.7.4](#374-the-landing-page) |
+| Feature cards with an icon each | They repeat the same box with no hierarchy | Shows a real result and lists in text what makes each price checkable |
+| Testimonials, client logos and stock images or illustrations | They claim what the page cannot prove | Shows a price that the API calculated, with its details |
+| Translucent panels and blurred backgrounds | They lower contrast and look like every other product | Uses the flat paper and the rules of [3.5.1](#351-corners-borders-and-shadows) |
+| Content that slides or fades into place, one (1) element after another | It draws the eye to the motion and delays the content, on every visit | Shows content at once, and uses only the motion of [3.5.3](#353-motion) |
+| Every block centered on the page | Centered text has a ragged left edge that slows reading | Aligns text to the left, as in [3.7.4](#374-the-landing-page) |
+| Cheerful or apologetic interjections, such as "Oops", "All set" or "Great" | They add tone instead of facts, in a reference system | States the outcome and its version, as in [2.6.2](#262-messages-and-notes) |
+| A greeting, such as "Welcome back, Maria" | It delays the work and says nothing | Opens the home on the price calculation screen, as in [3.8.2](#382-home-and-addresses) |
+| Vague words of time or quantity, such as "soon", "a few" or "moments ago" | They cannot be checked | Gives the value, the version or the date, as in [2.6.1](#261-voice) |
+| A disabled field that a modality does not allow | It makes the user wonder why | Hides it and explains its absence in a [note](#3612-notes), as in [2.3.2](#232-cognitive-load) |
+| A result shown before the API confirms it | A result that disappears harms [trust](#21-quality-attributes) | Shows the [loading state](#361-states) and waits, as in [2.4.1](#241-feedback-for-every-action) |
+| A tip or a menu that opens on hover | It covers content that the user did not ask to cover | Opens on click, tap or keyboard, as in [3.6.13](#3613-concept-tips) |
+
+## 5. Design tokens
+
+### 5.1 Tokens in CSS
+
+A design token is a decision of the design system stored under a name, such as the [accent](#321-palette-and-roles) color stored as `--color-accent`. The code uses the name, never the value, so that a decision changes in one (1) place and every screen follows.
+
+In CSS, the tokens are [custom properties↗](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascading_variables/Using_custom_properties), defined once for the light theme and defined again, with the same names, for the dark theme. The dark values apply when the user chose the dark theme or, before any choice, when the operating system asks for it. A component never knows which theme is active, and no component has a literal color, typeface, size or space. The logo is the only exception, as explained in [3.1.2](#312-logo-and-product-name).
+
+```css
+:root {
+  color-scheme: light;
+  --color-accent: #0F5C57;
+  /* ... */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --color-accent: #5FB8AE;
+    /* ... */
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-accent: #5FB8AE;
+  /* ... */
+}
+```
+
+CSS cannot use a custom property inside a media query, the CSS rule that applies styles only under a condition, such as a screen width. So three (3) conditions are written there directly: (i) the breakpoint, as `56em`, which is 896 pixels at the default text size and follows the text size that the user set; (ii) `pointer: coarse`, under which `--height-control` and `--height-control-primary` are redefined to 44 pixels; and (iii) `prefers-reduced-motion: reduce`, under which the scrolls jump and the loops of [3.5.3](#353-motion) stop.
+
+The four (4) timing values of [2.4.2](#242-response-time) and [3.6.6](#366-message-boxes) are not used by CSS, so they are constants in one (1) TypeScript module, named as in [5.2](#52-token-names), and never written as literals in a component.
+
+### 5.2 Token names
+
+Each token is named by its role, never by its value, so that `--color-accent` stays correct if the [accent](#321-palette-and-roles) changes from green to another color. The spacing tokens are the exception: a step of the scale has no role other than its size.
+
+| Group | Tokens | Values in |
+| --- | --- | --- |
+| Color | `--color-paper`, `--color-surface`, `--color-ink`, `--color-ink-muted`, `--color-rule`, `--color-rule-strong`, `--color-accent`, `--color-accent-hover`, `--color-accent-soft`, `--color-on-accent`, `--color-error`, `--color-error-soft`, `--color-backdrop` | [3.2.1](#321-palette-and-roles) |
+| Typeface | `--font-sans`, `--font-mono` | [3.3.1](#331-typefaces) |
+| Size | `--font-size-display`, `--font-size-key-figure`, `--font-size-title`, `--font-size-figure`, `--font-size-body`, `--font-size-table`, `--font-size-small`, where the section title shares `--font-size-body`, and labels, notes and table headers share `--font-size-small`, because they have the same size | [3.3.2](#332-type-scale-and-weights) |
+| Weight | `--font-weight-regular`, `--font-weight-medium`, `--font-weight-semibold` | [3.3.2](#332-type-scale-and-weights) |
+| Letter spacing | `--letter-spacing-caps` | [3.3.2](#332-type-scale-and-weights) |
+| Line height | `--line-height-body`, `--line-height-table`, `--line-height-title`, the last one also used by figures | [3.3.3](#333-line-height-and-line-length) |
+| Space | `--space-4`, `--space-8`, `--space-12`, `--space-16`, `--space-20`, `--space-24`, `--space-32`, `--space-64` | [3.4.1](#341-spacing-scale) |
+| Width | `--width-content`, `--width-text` | [3.4.3](#343-layout-and-responsiveness) and [3.3.3](#333-line-height-and-line-length) |
+| Shape | `--radius-control`, `--border-width`, `--border-width-message`, `--border-width-current`, `--shadow-dialog` | [3.5.1](#351-corners-borders-and-shadows) |
+| Motion | `--duration-enter`, `--duration-exit`, `--duration-loop`, `--easing-fade`, `--easing-loop` | [3.5.3](#353-motion) |
+| Timing, in TypeScript | `DELAY_LOADING` (400 ms), `DELAY_STILL_WORKING` (10 s), `TIMEOUT_REQUEST` (30 s), `DURATION_MESSAGE` (5 s) | [2.4.2](#242-response-time) and [3.6.6](#366-message-boxes) |
+| Control | `--height-control`, `--height-control-primary`, `--focus-width`, `--focus-offset` | [3.6.2](#362-affordance-and-click-targets) and [3.6.1](#361-states) |
+
+## 6. How an agent builds and reviews a screen
+
+To build a screen, an agent follows these steps:
+
+1. read the parts of the [README](../../../README.md) that the screen touches, and use the terms of the [glossary](../../../README.md#26-glossary);
+2. name the task of the screen and, on a screen that calculates, its [key figure](#231-visual-hierarchy);
+3. if the screen has its own subsection of [3.7](#37-screens), apply it before the general rules;
+4. build the screen only from the [components](#36-components) and [tokens](#5-design-tokens) of this skill;
+5. stop and ask the person when the screen needs a decision that this skill does not record, and record the answer here before using it.
+
+To review a screen, an agent checks that:
+
+1. on a screen that calculates, the [key figure](#231-visual-hierarchy) is seen first;
+2. every number follows [3.3.4](#334-financial-numbers), and every price comes with its [calculation details](#368-prices-and-calculation-details);
+3. every text comes from the [dictionaries](#263-languages-and-formats), follows the [voice](#261-voice) and uses the terms of the glossary, and every value follows [README 3.8](../../../README.md#38-formats), in both languages;
+4. the screen works in both themes, uses each color only in its [role](#321-palette-and-roles), with the contrast of [3.2.3](#323-contrast), never carries information by color alone, as set in [3.2.4](#324-message-colors), and works at the width of a phone, as set in [3.4.3](#343-layout-and-responsiveness);
+5. every action gives feedback, and every area that waits for data keeps its height, as set in [2.4](#24-feedback-and-response-time), and every field follows [2.5](#25-forms);
+6. every component has its [states](#361-states) and follows its subsection of [3.6](#36-components), and the screen has at most one (1) [primary button](#363-buttons-and-links);
+7. every requirement of [2.7](#27-accessibility) is met;
+8. every path of [3.8](#38-navigation) ends on a screen with a defined state, and every list has its empty and failed states, as set in [3.6.1](#361-states) and [3.6.11](#3611-skeletons);
+9. every size, space, width, border, radius, shadow, duration and timing comes from a [token](#5-design-tokens), sizes stay on the [type scale](#332-type-scale-and-weights), and blocks are grouped by [space](#342-grouping);
+10. icons, corners, shadows and motion follow [3.5](#35-shape-icons-and-motion), including [reduced motion](#353-motion);
+11. the screen follows its own subsection of [3.7](#37-screens), if it has one;
+12. no [pattern to avoid](#4-patterns-to-avoid) appears.
