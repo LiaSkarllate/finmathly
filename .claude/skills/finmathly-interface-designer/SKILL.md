@@ -136,11 +136,9 @@ The discarded alternative was to make everything equally strong, with bold label
 
 [Cognitive load↗](https://www.nngroup.com/articles/minimize-cognitive-load/) is the mental effort needed to understand and use an interface. Every element on a screen adds a little, whether the user needs it or not.
 
-finmathly reduces it in two (2) ways.
+finmathly reduces it in two (2) ways: (i) a screen shows only what its task needs; and (ii) the same concept always has the same name, its name in the [glossary](../../../README.md#26-glossary).
 
-First, a screen shows only what its task needs. For example, a field that a [modality](../../../README.md#2112-modalities) does not allow is hidden, instead of shown disabled, which would make the user wonder why it cannot be filled, and a note explains its absence, as set in [3.7.2](#372-the-record-screen-of-a-security).
-
-Second, the same concept always has the same name, its name in the [glossary](../../../README.md#26-glossary).
+For example, a field that a [modality](../../../README.md#2112-modalities) does not allow is hidden, instead of shown disabled, which would make the user wonder why it cannot be filled, and a note explains its absence, as set in [3.7.2](#372-the-record-screen-of-a-security).
 
 The domain has complexity of its own, such as [index factors](../../../README.md#216-index-its-values-and-index-factor) and [day count conventions](../../../README.md#252-day-count-conventions), and the interface cannot remove it. It can only avoid adding more.
 
@@ -220,7 +218,7 @@ A label is the term of the glossary, with its unit when it has one, such as "Mar
 
 #### 2.6.2 Messages and notes
 
-Besides [labels and buttons](#261-voice), the interface writes two (2) kinds of sentence for the user: messages and notes. A message answers an action of the user and goes away once it has done its job. A note is part of the screen, stays next to what it explains and never disappears.
+Besides [labels and buttons](#261-voice), the interface writes two (2) kinds of sentence for the user: (i) messages; and (ii) notes. A message answers an action of the user and goes away once it has done its job. A note is part of the screen, stays next to what it explains and never disappears.
 
 A message appears when an action ends, in a [message box](#366-message-boxes), which floats above the page. An action that changes data, such as saving or deleting a record, always shows a message, even when the screen then shows the record or the list, because the user must be sure that the data changed, and the message states what the screen does not, such as the new version. An action that only reads, such as calculating a [price](#368-prices-and-calculation-details), shows no message when it works, because its result is the value on the screen.
 
@@ -391,7 +389,7 @@ A financial value shown for reading is never set in Mono, because Mono gives the
 
 In typography, type means letters, as in typeface. A type scale is the short, fixed list of text sizes that a product uses, and every text on every screen takes one (1) of them.
 
-A scale does two (2) things. It keeps sizes that are almost equal, such as 13 and 14 pixels, from appearing side by side, where they would look like a mistake. And it makes the size of a text tell its importance, as required by [visual hierarchy](#231-visual-hierarchy): the larger the text, the more it matters.
+A scale does two (2) things: (i) it keeps sizes that are almost equal, such as 13 and 14 pixels, from appearing side by side, where they would look like a mistake; and (ii) it makes the size of a text tell its importance, as required by [visual hierarchy](#231-visual-hierarchy), so that the larger the text, the more it matters.
 
 The table gives each role of text its size, in pixels (px), and its weight. A figure is a number shown on its own, outside a table, such as a price. The number after each weight is its value in CSS, where 400 is normal text and 700 is bold.
 
@@ -435,15 +433,15 @@ The line height and the width of body text also meet two (2) of the requirements
 
 #### 3.3.4 Financial numbers
 
-Numbers are the main content of finmathly. Four (4) rules make them exact and easy to compare.
+Numbers are the main content of finmathly. Four (4) rules make them exact and easy to compare: (i) the digits of a column line up; (ii) a numeric column is aligned to the right; (iii) a value shows every digit, unchanged; and (iv) a rate or a percentage is shown as a percentage. The paragraphs below explain each one.
 
-First, the digits of a column must line up. In a column of numbers, the eye compares units with units and tens with tens. That works only when every digit, from 0 to 9, has the same width, so that a 1 takes as much room as an 8. Such digits are called tabular figures. IBM Plex Sans already draws its digits this way. The code still asks for them, with the CSS property [`font-variant-numeric: tabular-nums`↗](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/font-variant-numeric), so that they also line up if the browser has to show another typeface.
+The first rule is that the digits of a column line up. In a column of numbers, the eye compares units with units and tens with tens. That works only when every digit, from 0 to 9, has the same width, so that a 1 takes as much room as an 8. Such digits are called tabular figures. IBM Plex Sans already draws its digits this way. The code still asks for them, with the CSS property [`font-variant-numeric: tabular-nums`↗](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/font-variant-numeric), so that they also line up if the browser has to show another typeface.
 
-Second, a numeric column is aligned to the right, as in a sum written on paper, so that units fall under units. When the values of a column have the same number of decimal places, their decimal separators also fall under each other.
+The second is that a numeric column is aligned to the right, as in a sum written on paper, so that units fall under units. When the values of a column have the same number of decimal places, their decimal separators also fall under each other.
 
-Third, a value shows every digit that the API returns, unchanged, as set in [README 3.8](../../../README.md#38-formats), and the frontend never rounds, cuts or recalculates it. This needs care in the code. The browser formats numbers with [`Intl.NumberFormat`↗](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat/NumberFormat), which by default keeps at most three (3) decimal places and drops the zeros at the end, so that `1000.00` would show as `1,000`. The code therefore sets the number of decimal places to that of each value. It also passes each value as the text that the API returns, never as a JavaScript number, which could change its last digits, so that the browser formats [the exact value of the text↗](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat/format).
+The third is that a value shows every digit that the API returns, unchanged, as set in [README 3.8](../../../README.md#38-formats), and the frontend never rounds, cuts or recalculates it. This needs care in the code. The browser formats numbers with [`Intl.NumberFormat`↗](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat/NumberFormat), which by default keeps at most three (3) decimal places and drops the zeros at the end, so that `1000.00` would show as `1,000`. The code therefore sets the number of decimal places to that of each value. It also passes each value as the text that the API returns, never as a JavaScript number, which could change its last digits, so that the browser formats [the exact value of the text↗](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat/format).
 
-Fourth, a rate or a percentage is shown and typed as a percentage, such as 13.5%, as set in [README 3.8](../../../README.md#38-formats), while the API works with decimals, such as 0.135. The label of a rate gives its period, `% p.a.` in English and `% a.a.` in Portuguese, both meaning per year, because every rate is an [effective annual rate](../../../README.md#251-effective-annual-rates). The [index percentage](../../../README.md#216-index-its-values-and-index-factor), which has no period, has only `%`.
+The fourth is that a rate or a percentage is shown and typed as a percentage, such as 13.5%, as set in [README 3.8](../../../README.md#38-formats), while the API works with decimals, such as 0.135. The label of a rate gives its period, `% p.a.` in English and `% a.a.` in Portuguese, both meaning per year, because every rate is an [effective annual rate](../../../README.md#251-effective-annual-rates). The [index percentage](../../../README.md#216-index-its-values-and-index-factor), which has no period, has only `%`.
 
 Some financial interfaces set the last decimal places smaller or lighter, to bring the integer part forward. finmathly does not, because the user checks exactly those last digits, and [precision](#21-quality-attributes) comes first.
 
@@ -479,7 +477,7 @@ It groups by similarity always: elements with the same role, such as all the val
 
 The layout of a screen is the arrangement of its areas. Every screen of finmathly has two (2): a top bar and, below it, a content area.
 
-The top bar holds the logo, the navigation, which is the set of links to the screens of securities, modalities and indexes, and, at its right, the selectors of language and theme. The top bar stays at the top of the screen when the user scrolls, so that the navigation is always within reach. The content area holds the screen itself. It is at most 1,180 pixels wide and centered on a large monitor, so that the eye does not have to cross the whole monitor to follow a row.
+The top bar holds the logo, the navigation, which is the set of links to the screens of securities, modalities, indexes and price calculation, and, at its right, the selectors of language and theme. The top bar stays at the top of the screen when the user scrolls, so that the navigation is always within reach. The content area holds the screen itself. It is at most 1,180 pixels wide and centered on a large monitor, so that the eye does not have to cross the whole monitor to follow a row.
 
 Responsiveness is the ability of a layout to adapt to the width of the screen. finmathly is a web application, and every screen works well from a width of 320 pixels, the width of a small phone, up to a large monitor.
 
@@ -495,7 +493,7 @@ Beyond color, letters and space, a screen is also made of shapes, small images a
 
 #### 3.5.1 Corners, borders and shadows
 
-The shape of an element is set by three (3) things: its corners, its border and its shadow. The corners can be square or rounded. The border is the line around the element. The shadow is a soft dark area below the element, which makes it look raised above the page.
+The shape of an element is set by three (3) things: (i) its corners; (ii) its border; and (iii) its shadow. The corners can be square or rounded. The border is the line around the element. The shadow is a soft dark area below the element, which makes it look raised above the page.
 
 The roundness of a corner is measured by its radius: the larger the radius, the rounder the corner. Fields and buttons have a radius of 2 pixels, so their corners are almost square. Every other element, such as a panel, a dialog or a message box, has square corners. Square shapes recall printed reports and tables, as in the [references](#311-personality-and-references). The discarded alternative was large rounded corners, common in consumer apps, which would soften the sober look that the [personality](#311-personality-and-references) asks for.
 
@@ -673,26 +671,48 @@ While the content loads, the skeleton fades slowly in and out, so that the user 
 
 ### 3.7 Screens
 
+A screen is a whole page of finmathly, assembled from the [components](#36-components) of 3.6. Every kind of record has the same two (2) screens, a list and a record, set in 3.7.1. Two (2) screens also have rules of their own: the record screen of a security, whose fields change with its modality, in 3.7.2, and the price calculation screen, the only screen that calculates, in 3.7.3.
+
 #### 3.7.1 List and record screens
 
 Securities, modalities and indexes each have two (2) screens:
 
 1. a list screen, with a search field, a primary button that creates a record, such as "Register security", and a table with one (1) row per record;
-2. a record screen, the same for creating and for editing, with the fields of the record, a primary button that saves it and a secondary button that closes it.
+2. a record screen, the same for creating and for editing, with the fields of the record, a primary button that saves it and a secondary button that closes it, which asks before discarding unsaved changes, as set in [3.6.10](#3610-confirmation-dialogs).
 
 A record that exists only inside another record is edited on the record screen of its owner, as in the [class diagram](../../../README.md#41-class-diagram): the [events](../../../README.md#2110-events) on the record screen of the security, and the [index values](../../../README.md#216-index-its-values-and-index-factor) on the record screen of the index.
 
 An index can have thousands of values, so they form a table filtered by a range of reference dates, the most recent first, and each value is added or corrected and saved on its own, because each has its own version, as explained in [README 4.4.5](../../../README.md#445-index-and-index_value). A correction changes only the value, so the reference date of a saved value is read-only, and a new value of a monthly index number is chosen as a month, because its reference date is always the first day of that month.
 
-The record screens also follow three (3) rules of the [README](../../../README.md#4-data-model): (i) a modality or an index that is [locked](../../../README.md#441-modality) shows its data as read-only data, with a note that says why it cannot be changed; (ii) a security or an index value is never deleted, only corrected, and a modality or an index is deleted only while it is not locked, after a [confirmation dialog](#3610-confirmation-dialogs); and (iii) a save of a security or an index value that the API rejects, because the stored version differs from the one the user read, shows an error message box that names the version the user read and asks the user to reload the record.
+The record screens also follow three (3) rules of the [README](../../../README.md#4-data-model): (i) a locked modality or index can be neither changed nor deleted, as explained below; (ii) a security or an index value is never deleted, only corrected, and a modality or an index is deleted only while it is not locked, after a [confirmation dialog](#3610-confirmation-dialogs); and (iii) a save of a security or an index value that the API rejects, because the stored version differs from the one the user read, shows an error [message box](#366-message-boxes) that names the version the user read and asks the user to reload the record.
+
+A modality is [locked](../../../README.md#441-modality) while at least one (1) security refers to it, and an [index](../../../README.md#445-index-and-index_value) while at least one (1) security or index value refers to it.
+
+The record screen of a locked modality or index shows its data as [read-only data](#369-read-only-data) and hides the buttons that save and delete it, instead of showing them disabled, as in [2.3.2](#232-cognitive-load). A [note](#262-messages-and-notes) at the top of the screen says why and what to do, such as "This modality has securities, so it cannot be changed or deleted. To change its rules, register a new modality and move the securities to it.". The values of a locked index are not locked: the user can still add and correct them, on the same screen.
+
+Someone else may link a security to a modality or an index while the user is editing it. The API then refuses the save with an error in a [message box](#366-message-boxes), and the screen shows the record again, now locked.
 
 #### 3.7.2 The record screen of a security
 
-The record screen of a security has four (4) sections: identification, dates, remuneration and events. Choosing the modality shows its rules as [read-only data](#369-read-only-data) and hides the fields that the modality does not allow. A note, in the place of the field, explains each absence, such as that of an index on a fixed-rate security.
+The record screen of a security has four (4) sections, in this order: (i) identification, with the code, the name and the [modality](../../../README.md#2112-modalities); (ii) dates; (iii) remuneration, with the rates and the index; and (iv) [events](../../../README.md#2110-events), in a [table](#367-tables). Each section has a section title, as set in [3.3.2](#332-type-scale-and-weights), and the sections are separated by space, as set in [3.4.1](#341-spacing-scale).
+
+This is the only record screen whose fields change with another record. The modality is chosen first, in a [combo box](#365-combo-box), because its rules decide the rest of the screen. Choosing it shows its rules as [read-only data](#369-read-only-data) and hides the fields that the modality does not allow, as set in [2.3.2](#232-cognitive-load). A [note](#262-messages-and-notes), in the place of each hidden field, explains its absence, such as that of an index on a fixed-rate security.
+
+Changing the modality may hide fields in which the user has already typed values, and those values would be lost. So, before it hides them, finmathly opens a [confirmation dialog](#3610-confirmation-dialogs) that names the fields, such as "Change modality? The index and the index percentage will be cleared.", with the buttons "Change modality" and "Keep modality". When no typed value would be lost, the modality changes with no dialog.
+
+The link "Calculate prices", which opens the [price calculation screen](#373-the-price-calculation-screen), sits at the top of the record screen of a saved security.
 
 #### 3.7.3 The price calculation screen
 
-The price calculation screen opens from the record screen of a security, by the link "Calculate prices", and shows the calculations that apply to it, as set in [README 2.4](../../../README.md#24-what-finmathly-calculates-and-what-it-doesnt). When a calculation does not apply, the screen says why instead of hiding it. The unit price, or the only price that applies, comes first and its [calculation details](#368-prices-and-calculation-details) follow below it, always visible, as explained in [2.3.1](#231-visual-hierarchy). Hiding the details behind a button would break [precision](#21-quality-attributes).
+The price calculation screen opens in two (2) ways: (i) from the navigation of the [top bar](#343-layout-and-responsiveness), with no security chosen yet; and (ii) from the record screen of a saved security, by the link "Calculate prices", with that security already chosen.
+
+It is one (1) screen, with three (3) parts from top to bottom: (i) the security, chosen in a [combo box](#365-combo-box), with the conventions that the calculation uses, shown as [read-only data](#369-read-only-data), as set in [2.3.3](#233-recognition-rather-than-recall); (ii) the inputs of the calculation, which are the [calculation date](#252-defaults) and, when the security has a unit price, the market rate, followed by the primary button "Calculate"; and (iii) the result.
+
+Inputs and result stay on the same screen for two (2) reasons: (i) the user sees which inputs produced the price, as asked in [2.3.3](#233-recognition-rather-than-recall); and (ii) the user can try another date or rate without going back. The discarded alternative was two (2) screens, one (1) for the inputs and one (1) for the result, which would hide the inputs behind the price and make every new try a trip back and forth.
+
+Before the first calculation, the result is empty, and a [note](#262-messages-and-notes) says what to fill in. While the calculation runs, the result shows a [skeleton](#3611-skeletons), and the button "Calculate" cannot be pressed again, as set in [2.4.1](#241-feedback-for-every-action). When the user changes the security or an input after a calculation, the result disappears and the screen returns to its state before the first calculation, so that a price is never shown next to inputs that did not produce it, as [precision](#21-quality-attributes) asks.
+
+The screen shows the calculations that apply to the security, as set in [README 2.4](../../../README.md#24-what-finmathly-calculates-and-what-it-doesnt). When a calculation does not apply, the screen says why in a note, instead of hiding it. The unit price, or the only price that applies, comes first and its [calculation details](#368-prices-and-calculation-details) follow below it, always visible, as explained in [2.3.1](#231-visual-hierarchy). Hiding the details behind a button would break precision.
 
 ## 4. Patterns to avoid
 
