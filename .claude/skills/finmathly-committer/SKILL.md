@@ -162,9 +162,9 @@ The scope names the part of finmathly that changed:
 | `database` | Changes made only of database migrations, with no change to the code that uses them |
 | `infra` | Terraform and AWS configuration |
 | `contract` | The snapshot JSON and index value message contracts shared by both services |
-| `skills` | The skills in `.claude/skills/` and the project instructions in `.claude/CLAUDE.md` |
+| `skills` | The skills in `.claude/skills/` |
 
-The scope is omitted when the change spans the whole project, as in `docs: ...` for `README.md`. A commit uses one (1) scope, because a change that needs two (2) is probably two (2) commits.
+The scope is omitted when the change spans the whole project, as in `docs: ...` for `README.md` or for the project instructions in `.claude/CLAUDE.md`. A commit uses one (1) scope, because a change that needs two (2) is probably two (2) commits.
 
 ### 5.3 Description
 
