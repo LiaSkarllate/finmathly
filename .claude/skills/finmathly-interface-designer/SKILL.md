@@ -822,7 +822,7 @@ Navigation is the set of ways in which the user moves between screens. finmathly
 
 #### 3.8.1 The top bar
 
-The top bar is the band at the top of every screen, fixed when the page scrolls. From left to right, it holds: (i) the logo and the product name, a link to the [home](#382-home-and-addresses); (ii) the navigation, with the links "Price calculation", "Securities", "Modalities" and "Indexes", in this order, from the most used to the least; and (iii) the account button, with the name of the user, which opens the account panel, with the language and theme [selectors](#363-buttons-and-links) and the button "Sign out".
+The top bar is the band at the top of every screen, fixed when the page scrolls. From left to right, it holds: (i) the logo and the product name, a link to the [home](#382-home-and-addresses); (ii) the navigation, with the links "Price calculation", "Securities", "Modalities" and "Indexes", in this order, from the most used to the least; and (iii) the account button, with the name of the user, which opens the account panel, with the language and theme [selectors](#363-buttons-and-links) and the button "Sign out". On the [landing page](#374-the-landing-page) and the not-found screen seen without signing in, the top bar has no navigation and no account button, only the logo, the selectors and the button "Sign in".
 
 The link of the current screen has a bar 2 pixels high in the [accent](#321-palette-and-roles) under it, and is marked with [`aria-current`↗](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-current) for screen readers. A record screen marks the link of its list. The links of the navigation are never underlined, because their place in the bar already says that they are links.
 
