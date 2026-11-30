@@ -144,6 +144,12 @@ The AI used in this repository is directed through skills: written instructions 
 
 The person behind the AI stays in control through code review. Every line of code is read and approved by that person before it is committed. Readable code is what makes this review possible, which is why analysability (readability) is treated as a requirement rather than a preference.
 
+Three (3) rules keep this README the source of truth for people and for the AI alike:
+
+1. when the code and this README differ, the README wins, unless the person behind the AI decides otherwise;
+2. a business rule that this README does not settle is never invented: the person decides it, and the README records it;
+3. a change to the [data model](#4-data-model), the [architecture](#3-system-design), the API or a message contract updates this README and the sources of its diagrams in `docs/` in the same change.
+
 ## 2. Business domain: fixed-income mathematics
 
 This section describes the business domain: the fixed-income concepts finmathly works with and the formulas it applies. finmathly aims to follow the conventions of the Brazilian fixed-income market, but it has its own model, which may differ from the market and differs from it significantly in four (4) points:
