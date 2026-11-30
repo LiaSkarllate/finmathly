@@ -140,7 +140,10 @@ Here, good design is reasoned about in five (5) steps:
 4. the [principle](#53-principles) that removes the cause;
 5. the [design pattern](#54-design-patterns) that offers a proven way to apply the principle.
 
-The AI used in this repository is directed through skills: written instructions that coding agents load whenever they work here. [`finmathly-strategic-coder`](.claude/skills/finmathly-strategic-coder/SKILL.md) is one (1) of these skills. It makes the AI program strategically, rather than tactically: the AI identifies the causes and symptoms of bad design and applies principles and design patterns to achieve the required quality attributes.
+The AI used in this repository is directed through [`.claude/CLAUDE.md`](.claude/CLAUDE.md), the instructions that Claude Code reads whenever it works here, and through skills, written instructions that it loads for a specific kind of task. `CLAUDE.md` describes the layout of the repository and makes the AI program strategically, rather than tactically: the AI identifies the causes and symptoms of bad design and applies principles and design patterns to achieve the required quality attributes. The skills are:
+
+1. [`finmathly-interface-designer`](.claude/skills/finmathly-interface-designer/SKILL.md), the design system of the frontend, used to design, build and review each screen;
+2. [`finmathly-committer`](.claude/skills/finmathly-committer/SKILL.md), the rules for branches, commits and pull requests.
 
 The person behind the AI stays in control through code review. Every line of code is read and approved by that person before it is committed. Readable code is what makes this review possible, which is why analysability (readability) is treated as a requirement rather than a preference.
 
