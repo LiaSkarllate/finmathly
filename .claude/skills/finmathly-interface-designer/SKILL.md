@@ -805,7 +805,7 @@ The landing page has five (5) parts, from top to bottom:
 1. the top bar, with the logo, the language and theme [selectors](#363-buttons-and-links) and the secondary button "Sign in";
 2. the opening, with the heading, one (1) sentence that says what finmathly does, the primary button "Sign in" and, next to them, the recorded result;
 3. what finmathly calculates and what it does not, in the words of [README 2.4](../../../README.md#24-what-finmathly-calculates-and-what-it-doesnt), so that nobody signs in expecting a projection of an index;
-4. four (4) differences from a market calculator: every digit shown, the details of every price, the version of every security in each result, and the rules of each modality written down;
+4. what makes each price checkable: every digit shown, the details of every price, the version of every security in each result, and the rules of each modality written down;
 5. the footer, with the version of finmathly and a link to its README.
 
 The heading says what finmathly does, such as "Prices of Brazilian fixed-income securities, with every step shown.", and not a slogan. finmathly has no sign-up, so the page never shows a sign-up button or form, which would lead nowhere.
@@ -892,7 +892,7 @@ Some visual patterns have become so common in AI-generated interfaces that they 
 | Monospaced text everywhere | It makes reading slower, and Mono no longer marks identifiers | Uses Mono only where [3.3.1](#331-typefaces) lists it |
 | Made-up numbers and statistics | They destroy [trust](#21-quality-attributes) in a reference system | Shows only values that come from the API |
 | A vague headline, such as "The future of fixed income" | It says nothing that the user can check | Says what finmathly does, as in [3.7.4](#374-the-landing-page) |
-| Feature cards with an icon each | They repeat the same box with no hierarchy | Shows a real result and lists the differences as text |
+| Feature cards with an icon each | They repeat the same box with no hierarchy | Shows a real result and lists in text what makes each price checkable |
 | Testimonials, client logos and stock images or illustrations | They claim what the page cannot prove | Shows a price that the API calculated, with its details |
 | Translucent panels and blurred backgrounds | They lower contrast and look like every other product | Uses the flat paper and the rules of [3.5.1](#351-corners-borders-and-shadows) |
 | Content that slides or fades into place, one (1) element after another | It draws the eye to the motion and delays the content, on every visit | Shows content at once, and uses only the motion of [3.5.3](#353-motion) |
