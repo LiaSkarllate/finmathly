@@ -814,7 +814,7 @@ The page makes its impression through the decisions of this skill, and never thr
 
 #### 3.7.5 The not-found screen
 
-The not-found screen appears when an address names no screen, or a record that does not exist, such as a security code typed by hand or a link to a record that was deleted. It keeps the top bar, so that the user can go on from it, and says what was not found and what to do, such as "Security NTN-B-150599 not found. It may have been deleted or its address may be wrong. Please look for it in the list of securities.", with a link to that list. It never shows a list or a form empty, which would look like a screen that failed to load.
+The not-found screen appears when an address names no screen, or a record that does not exist, such as an address changed by hand or a link to a modality that was deleted. It keeps the top bar, so that the user can go on from it, and says what was not found and what to do, with a link to the list of that kind of record, such as "Modality not found. It may have been deleted, or its address may be wrong. Please look for it in the list of modalities.". The sentence does not name the record, because the address holds only its identifier, as set in [3.8.2](#382-home-and-addresses), and does not say that a security or an index value may have been deleted, because they never are, as set in [README 4.2](../../../README.md#42-conventions). It never shows a list or a form empty, which would look like a screen that failed to load.
 
 ### 3.8 Navigation
 
