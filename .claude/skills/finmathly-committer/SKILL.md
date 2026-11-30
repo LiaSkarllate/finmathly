@@ -100,7 +100,7 @@ The commits follow three (3) rules:
 
 1. a refactoring comes before the feature that needs it;
 2. in a change to the contract between the services, the side that must accept the new format goes first, and every change stays backward compatible, so that each commit can be deployed on its own;
-3. commits already pushed to a shared branch are never rewritten, so a correction is a new commit.
+3. commits on `dev` and `main` are never rewritten, so a correction there is a new commit. On a short branch, before its pull request is merged, the history may be rewritten so that every commit follows this skill, and the branch is then pushed with `git push --force-with-lease`, which refuses to overwrite commits that someone else pushed in the meantime.
 
 ### 4.5 How to split in practice
 
@@ -141,11 +141,11 @@ The type states the main intent of the change:
 | `fix` | A bug fix |
 | `refactor` | A change of structure that keeps behavior, such as a rename, an extraction or moved code |
 | `test` | Adding or correcting tests only |
-| `docs` | Documentation only: the README, comments, the diagrams in `docs/` and the skills and instructions in `.claude/` |
+| `docs` | Documentation only: the README, comments, the diagrams in `docs/` and the project instructions in `.claude/CLAUDE.md` |
 | `perf` | A performance improvement, measured before and after |
 | `build` | Build system and dependencies (Maven, npm) |
 | `ci` | Continuous integration configuration |
-| `chore` | Maintenance that fits no other type, such as tooling and repository settings |
+| `chore` | Maintenance that fits no other type, such as tooling, repository settings and the skills in `.claude/skills/` |
 | `revert` | Reverting a previous commit |
 | `style` | Formatting only, with no change in meaning |
 
