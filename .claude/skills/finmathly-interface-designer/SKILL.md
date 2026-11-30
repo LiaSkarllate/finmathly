@@ -808,7 +808,7 @@ The landing page has five (5) parts, from top to bottom:
 4. four (4) differences from a market calculator: every digit shown, the details of every price, the version of every security in each result, and the rules of each modality written down;
 5. the footer, with the version of finmathly and a link to its README.
 
-The heading says what finmathly does, such as "Prices of Brazilian fixed-income securities, with every step shown.", and not a slogan. finmathly has no sign-up: access is given by the institution that runs it, so the page never shows a sign-up button or form that leads nowhere, and says how to get access below the "Sign in" button.
+The heading says what finmathly does, such as "Prices of Brazilian fixed-income securities, with every step shown.", and not a slogan. finmathly has no sign-up, so the page never shows a sign-up button or form, which would lead nowhere.
 
 The page makes its impression through the decisions of this skill, and never through decoration: (i) the heading at the display size of the [type scale](#332-type-scale-and-weights), 40 pixels, used only here; (ii) a grid aligned to the left and not centered, with the text on one (1) side and the result on the other, as in the Swiss Style of [3.1.1](#311-personality-and-references); (iii) 64 pixels of space between its parts, as set in [3.4.1](#341-spacing-scale); (iv) the [accent](#321-palette-and-roles) only on what the user acts on, as on every screen; and (v) the logo at its largest size. It has no motion beyond that of [3.5.3](#353-motion): no number counts up, nothing slides in, because motion would delay the largest element of the page, the moment that [Largest Contentful Paint↗](https://web.dev/articles/lcp) measures. The page is delivered as ready HTML, built beforehand, so that it shows before any script runs, and it has the same landmarks, skip link and headings as every screen, as required in [2.7](#27-accessibility).
 
@@ -834,7 +834,7 @@ The discarded alternative was a side navigation, a column of links on the left, 
 
 The home is the screen that opens after the sign-in and from the logo. In finmathly, it is the [price calculation screen](#373-the-price-calculation-screen), with no security chosen, because calculating a price is the main task, as set in [2.2](#22-users-and-their-tasks). The home is reached in two (2) ways, from the logo and from the first link of the navigation. The discarded alternative was a dashboard, a screen of counts and charts, such as the number of securities registered, which would show numbers that help no task, what is called a vanity metric, and put one (1) more click before the work.
 
-Every screen has its own address, the path after the domain of finmathly, so that it can be kept, shared and opened again. In the table, `{id}` stands for the identifier of a record in the API:
+Every screen has its own address, the path after the domain of finmathly, so that it can be kept, shared and opened again. In the table, `{id}` stands for the identifier of a record in the API, and not its code, because the code of a record can be changed, as can every field of a [security](../../../README.md#442-security), and a kept link would then lead to the [not-found screen](#375-the-not-found-screen):
 
 | Address | Screen |
 | --- | --- |
