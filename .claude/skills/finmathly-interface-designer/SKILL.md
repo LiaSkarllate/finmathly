@@ -834,7 +834,7 @@ The discarded alternative was a side navigation, a column of links on the left, 
 
 The home is the screen that opens after the sign-in and from the logo. In finmathly, it is the [price calculation screen](#373-the-price-calculation-screen), with no security chosen, because calculating a price is the main task, as set in [2.2](#22-users-and-their-tasks). The home is reached in two (2) ways, from the logo and from the first link of the navigation. The discarded alternative was a dashboard, a screen of counts and charts, such as the number of securities registered, which would show numbers that help no task, what is called a vanity metric, and put one (1) more click before the work.
 
-Every screen has its own address, the path after the domain of finmathly, so that it can be kept, shared and opened again. In the table, `{id}` stands for the identifier of a record in the API, and not its code, because the code of a record can be changed, as can every field of a [security](../../../README.md#442-security), and a kept link would then lead to the [not-found screen](#375-the-not-found-screen):
+Every screen has its own address, the path after the domain of finmathly, so that it can be kept, shared and opened again. In the table, `{id}` stands for the identifier of a record in the API, and not its code, because the code is a field that the user can change on the record screen, and a kept link would then lead to the [not-found screen](#375-the-not-found-screen):
 
 | Address | Screen |
 | --- | --- |
