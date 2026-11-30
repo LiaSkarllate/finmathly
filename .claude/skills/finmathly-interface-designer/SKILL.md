@@ -72,6 +72,7 @@ Every screen of finmathly is built from the same decisions: how it looks, how it
     - [3.7.3 The price calculation screen](#373-the-price-calculation-screen)
     - [3.7.4 The landing page](#374-the-landing-page)
     - [3.7.5 The not-found screen](#375-the-not-found-screen)
+    - [3.7.6 Version history](#376-version-history)
   - [3.8 Navigation](#38-navigation)
     - [3.8.1 The top bar](#381-the-top-bar)
     - [3.8.2 Home and addresses](#382-home-and-addresses)
@@ -683,7 +684,7 @@ A row of a list opens its record, as in [2.3.4](#234-familiar-patterns). Its fir
 
 A price, either the [unit price](../../../README.md#225-unit-price-pu) or the [par unit price](../../../README.md#224-par-unit-price-pu-par), is shown as a key figure, a number shown on its own at the largest size of the [type scale](#332-type-scale-and-weights), with its label above it. When a security has both, the unit price is the key figure, and the par unit price is a secondary figure next to it.
 
-A result starts with a header that names what produced it: (i) the security, by its code, and the version that the calculation used; (ii) the calculation date; and (iii) the market rate, when the result has a unit price. The header is [read-only data](#369-read-only-data). It keeps a price correct wherever it is read, in a copy or next to inputs that have since changed, and its version shows whether a change saved a moment ago has already reached the calculation, which takes a short interval, as explained in [README 3.3.4](../../../README.md#334-synchronization). Without it, a price could be read as the result of inputs that did not produce it.
+A result starts with a header that names what produced it: (i) the security, by its code, and the version that the calculation used, a link to that version in the [version history](#376-version-history); (ii) the calculation date; and (iii) the market rate, when the result has a unit price. The header is [read-only data](#369-read-only-data). It keeps a price correct wherever it is read, in a copy or next to inputs that have since changed, and its version shows whether a change saved a moment ago has already reached the calculation, which takes a short interval, as explained in [README 3.3.4](../../../README.md#334-synchronization). Without it, a price could be read as the result of inputs that did not produce it.
 
 A price never appears without its calculation details, the steps that show how it was calculated, which the API returns with it. They sit in a [panel](#342-grouping) below the price, always visible, as set in [3.7.3](#373-the-price-calculation-screen):
 
@@ -732,7 +733,7 @@ The discarded alternative was a box with a background and a border. It would mak
 
 ### 3.7 Screens
 
-A screen is a whole page of finmathly, assembled from the [components](#36-components) of 3.6. Every kind of record has the same two (2) screens, a list and a record, set in 3.7.1. Four (4) screens also have rules of their own: (i) the record screen of a security, whose fields change with its modality, in 3.7.2; (ii) the price calculation screen, the only screen that calculates and the [home](#382-home-and-addresses), in 3.7.3; (iii) the landing page, the only screen seen without signing in, in 3.7.4; and (iv) the not-found screen, in 3.7.5. How the user moves between them is set in [3.8](#38-navigation).
+A screen is a whole page of finmathly, assembled from the [components](#36-components) of 3.6. Every kind of record has the same two (2) screens, a list and a record, set in 3.7.1. Five (5) screens and views also have rules of their own: (i) the record screen of a security, whose fields change with its modality, in 3.7.2; (ii) the price calculation screen, the only screen that calculates and the [home](#382-home-and-addresses), in 3.7.3; (iii) the landing page, the only screen seen without signing in, in 3.7.4; (iv) the not-found screen, in 3.7.5; and (v) the version history of a security and of an index value, in 3.7.6. How the user moves between them is set in [3.8](#38-navigation).
 
 #### 3.7.1 List and record screens
 
@@ -747,7 +748,7 @@ An index can have thousands of values, so they form a table filtered by a range 
 
 The record screens also follow three (3) rules of the [README](../../../README.md#4-data-model): (i) a locked modality or index can be neither changed nor deleted, as explained below; (ii) a security or an index value is never deleted, only corrected, and a modality or an index is deleted only while it is not locked, after a [confirmation dialog](#3610-confirmation-dialogs); and (iii) a save of a security or an index value that the API rejects, because the stored version differs from the one the user read, shows an error [message box](#366-message-boxes) that names both versions and who saved the newer one, such as "Security not saved. Version 5 was saved by maria.souza on 11/30/2026 at 14:32, after you opened version 4. Please note your changes, reload the security and apply them again.". The screen keeps what the user typed, and the secondary button "Reload security", at the top of the screen, opens the [confirmation dialog](#3610-confirmation-dialogs) "Discard changes?" and then shows the stored version. It reloads the record and not the page, which would also sign the user in again, as set in [README 3.7.6](../../../README.md#376-renewal-and-the-session-with-the-provider).
 
-The record screen of a security shows its version as [read-only data](#369-read-only-data), next to its code, and the table of index values shows the version of each value, because a saved change, a refused save and a price all name a version. A save with nothing changed sends nothing and shows an information message, such as "Nothing changed, so the security is still version 4.", because the API makes no version for an update that changes nothing, as set in [README 4.5.2](../../../README.md#452-versioning-and-the-snapshots).
+The record screen of a security shows its version as [read-only data](#369-read-only-data), next to its code, with the link "Version history", and the table of index values shows the version of each value, with the button "Show history", both set in [3.7.6](#376-version-history), because a saved change, a refused save and a price all name a version. A save with nothing changed sends nothing and shows an information message, such as "Nothing changed, so the security is still version 4.", because the API makes no version for an update that changes nothing, as set in [README 4.5.2](../../../README.md#452-versioning-and-the-snapshots).
 
 A modality is [locked](../../../README.md#441-modality) while at least one (1) security refers to it, and an [index](../../../README.md#445-index-and-index_value) while at least one (1) security or index value refers to it.
 
@@ -819,6 +820,16 @@ The page makes its impression through the decisions of this skill, and never thr
 
 The not-found screen appears when an address names no screen, or a record that does not exist, such as an address changed by hand or a link to a modality that was deleted. It keeps the top bar, so that the user can go on from it, and says what was not found and what to do, with a link to the list of that kind of record, such as "Modality not found. It may have been deleted, or its address may be wrong. Please look for it in the list of modalities.". The sentence does not name the record, because the address holds only its identifier, as set in [3.8.2](#382-home-and-addresses), and does not say that a security or an index value may have been deleted, because they never are, as set in [README 4.2](../../../README.md#42-conventions). It never shows a list or a form empty, which would look like a screen that failed to load.
 
+#### 3.7.6 Version history
+
+Every change to a security or to an index value makes a new [version](../../../README.md#452-versioning-and-the-snapshots), and the API returns the history of those versions, as set in [README 4.2](../../../README.md#42-conventions). The version history shows it, read-only, for three (3) needs: (i) to check a price, whose [header](#368-prices-and-calculation-details) names the version that the calculation used; (ii) to see who changed what and when, which a reference system must show; and (iii) to see whether a version saved a moment ago has already been copied to the [calculation service](../../../README.md#333-read-side-the-calculation-service), as explained in [README 3.3.4](../../../README.md#334-synchronization).
+
+The version history of a security is a screen of its own, opened by the link "Version history" next to the version on the record screen of the security, and from a version named in the header of a result. It has a [table](#367-tables) with one (1) row per version, the most recent first, and four (4) columns: (i) the version; (ii) who saved it; (iii) when; and (iv) when it was copied to the calculation service, or "Not yet" while it waits. A row opens that version below the table, as [read-only data](#369-read-only-data), in the four (4) sections of the [record screen](#372-the-record-screen-of-a-security), so that the user recognizes each value in its place. Each value that differs from the version before has the previous value below it, in the [muted ink](#321-palette-and-roles), such as "Was 13.5000% in version 4.", so that a change is told by words and not by color alone, as required in [3.2.4](#324-message-colors). The link "Back to security" returns to the record screen.
+
+An index value has few fields and few versions, so its history opens below its row, in the table of values of the [record screen of the index](#371-list-and-record-screens), with the button "Show history", which becomes "Hide history" while it is open. It has the same four (4) columns and, in each row, the value of that version.
+
+The version history only shows versions and never restores one, because restoring would be a new save, with its own version, which the user can do on the record screen. A modality and an index have no version, as set in [README 4.4.1](../../../README.md#441-modality), so they have no version history.
+
 ### 3.8 Navigation
 
 Navigation is the set of ways in which the user moves between screens. finmathly has few screens, so its navigation is flat: every kind of record and the price calculation are one (1) click away from anywhere, and the address of the browser names each screen, so that it can be kept, shared and opened again.
@@ -827,7 +838,7 @@ Navigation is the set of ways in which the user moves between screens. finmathly
 
 The top bar is the band at the top of every screen, fixed when the page scrolls. From left to right, it holds: (i) the logo and the product name, a link to the [home](#382-home-and-addresses); (ii) the navigation, with the links "Price calculation", "Securities", "Modalities" and "Indexes", in this order, from the most used to the least; and (iii) the account button, with the name of the user, which opens the account panel, with the language and theme [selectors](#363-buttons-and-links) and the button "Sign out". On the [landing page](#374-the-landing-page) and the not-found screen seen without signing in, the top bar has no navigation and no account button, only the logo, the selectors and the button "Sign in".
 
-The link of the current screen has a bar 2 pixels high in the [accent](#321-palette-and-roles) under it, and is marked with [`aria-current`↗](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-current) for screen readers. A record screen marks the link of its list. The links of the navigation are never underlined, because their place in the bar already says that they are links.
+The link of the current screen has a bar 2 pixels high in the [accent](#321-palette-and-roles) under it, and is marked with [`aria-current`↗](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-current) for screen readers. A record screen and a version history mark the link of their list. The links of the navigation are never underlined, because their place in the bar already says that they are links.
 
 The first element that the keyboard reaches on every screen is a link, hidden until it has the focus, that skips the top bar and goes to the title of the screen, as [WCAG requires to bypass blocks that repeat↗](https://www.w3.org/TR/WCAG22/#bypass-blocks). Below the breakpoint of [3.4.3](#343-layout-and-responsiveness), the navigation and the account panel move behind the menu button, which opens them as a list below the bar.
 
@@ -852,6 +863,8 @@ Every screen has its own address, the path after the domain of finmathly, so tha
 | `/securities?index={id}` | the list of the securities of an index, as opened from a locked index |
 | `/securities/new` | the record screen of a new security |
 | `/securities/{id}` | the [record screen of a saved security](#372-the-record-screen-of-a-security) |
+| `/securities/{id}/history` | the [version history](#376-version-history) of a security |
+| `/securities/{id}/history?version=4` | the version history of a security with one (1) version open |
 | `/modalities` | the list of modalities |
 | `/modalities/new` | the record screen of a new modality |
 | `/modalities/{id}` | the record screen of a saved modality |
@@ -860,7 +873,7 @@ Every screen has its own address, the path after the domain of finmathly, so tha
 | `/indexes/{id}` | the record screen of a saved index, with its values |
 | any other address | the [not-found screen](#375-the-not-found-screen) |
 
-The paths are in English in both languages, so that a link works for a colleague who reads finmathly in the other language, and the language is never part of the address, because it is a choice of each user, as set in [2.6.3](#263-languages-and-formats). For the same reason, the values in an address follow the format of [README 3.8](../../../README.md#38-formats) and never that of a language, such as a date as `2026-11-30` and a rate as a decimal, `0.135678`. The values of an index have no address of their own, because they are edited on the record screen of their index.
+The paths are in English in both languages, so that a link works for a colleague who reads finmathly in the other language, and the language is never part of the address, because it is a choice of each user, as set in [2.6.3](#263-languages-and-formats). For the same reason, the values in an address follow the format of [README 3.8](../../../README.md#38-formats) and never that of a language, such as a date as `2026-11-30` and a rate as a decimal, `0.135678`. The values of an index, and their history, have no address of their own, because they are edited and read on the record screen of their index.
 
 The address also keeps the state that a user would want to share or open again: the price calculation screen keeps the security and, after a calculation, its inputs, so that a colleague who opens the link sees the same inputs and calculates the same price; and a list keeps its search. After the first save of a new record, its address, such as `/securities/new`, is replaced by that of the saved record, and after the deletion of a record, its address is replaced by that of its list, both with [`history.replaceState`↗](https://developer.mozilla.org/en-US/docs/Web/API/History/replaceState), so that the Back button of the browser never returns to a form that was already saved or to a record that no longer exists.
 
