@@ -18,5 +18,6 @@ Every change follows the strategic programming of [README 1](../README.md#1-appr
 3. prefer a small change that a person can review in full;
 4. review code through the five (5) steps of README 1: the quality attribute it hurts, its symptom, the cause of that symptom, the principle that removes the cause, and the design pattern when one applies;
 5. when a change alters the data model, the architecture, the API or a message contract, update the README and the diagram sources in `docs/` in the same commit, and run `docs/render.sh`.
+6. when a change to the frontend needs a design decision that the `finmathly-interface-designer` skill does not record, ask, and record the answer in that skill in the same commit.
 
 Everything in the repository is written in English, even when the user talks in another language. Commits and pull requests follow the `finmathly-committer` skill.
