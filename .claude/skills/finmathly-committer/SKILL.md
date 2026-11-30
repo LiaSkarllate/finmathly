@@ -92,7 +92,7 @@ Keep the changes together when they are:
 1. code and its tests. Tests that verify a change go in the same commit as the change, and a `test` commit is only for tests added to code that already exists;
 2. a change and everything that keeps the project working. Renaming a method and updating its callers is one (1) commit, because either half alone does not compile. The same holds for a JPA entity change and the database migration it needs, which takes the `backend` scope, while `database` is kept for changes made only of migrations;
 3. a change and the documentation of that same change. If a behavior changes, the README section or the comment that describes it changes in the same commit, so that the documentation is never wrong at any point in the history. A diagram follows the same rule: its source in `docs/` and its generated image go in the same commit;
-4. a change and its own corrections before it is pushed. Typos and small fixes to a commit not yet pushed are folded into it with an amend, instead of becoming "fix typo" commits.
+4. a change and its own corrections before its branch is merged. Typos and small fixes are folded into the commit they correct, with an amend or by rewriting the branch as set in [4.4](#44-order-of-the-commits), instead of becoming "fix typo" commits.
 
 ### 4.4 Order of the commits
 
