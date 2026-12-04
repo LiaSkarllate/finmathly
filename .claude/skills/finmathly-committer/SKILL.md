@@ -5,8 +5,6 @@ description: Use whenever creating a branch or a git commit, or opening or editi
 
 # Commits and pull requests in finmathly
 
-> This document is the result of a partnership between its author and AI. It was built over many iterations, in which the two studied each topic, drafted the text and revised it together. The author reviewed the final version in full.
-
 The history of a repository is documentation: it tells when, what and why something changed. This skill explains how finmathly writes that history, from the reasoning behind a good history down to the rules of each commit and pull request. It can be read from start to end, and each section can also be read on its own.
 
 - [1. Approach: the history as documentation](#1-approach-the-history-as-documentation)
