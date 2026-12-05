@@ -1,27 +1,27 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/500.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/600.css';
+import './styles/tokens.css';
+import './styles/base.css';
+import './styles/components.css';
+import './styles/screens.css';
 
-import App from './App';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { RouterProvider } from 'react-router-dom';
 
-import './index.css';
-import { RootStateProvider } from './store';
+import { router } from './App';
+import { PreferencesProvider } from './preferences/Preferences';
+import { SessionProvider } from './session/Session';
 
-const root = ReactDOM.createRoot(
-    document.getElementById("root") as HTMLElement
-);
-
-root.render(
-    <React.StrictMode>
-        <RootStateProvider>
-            <BrowserRouter
-                future={{
-                    v7_startTransition: true,
-                    v7_relativeSplatPath: true
-                }}
-            >
-                <App />
-            </BrowserRouter>
-        </RootStateProvider>
-    </React.StrictMode>
+createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+        <PreferencesProvider>
+            <SessionProvider>
+                <RouterProvider router={router} future={{ v7_startTransition: true }} />
+            </SessionProvider>
+        </PreferencesProvider>
+    </StrictMode>,
 );
