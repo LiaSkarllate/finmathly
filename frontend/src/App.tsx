@@ -22,6 +22,7 @@ import { IndexListScreen } from './screens/indexes/IndexListScreen';
 import { ModalityListScreen } from './screens/modalities/ModalityListScreen';
 import { ModalityScreen } from './screens/modalities/ModalityScreen';
 import { NotFoundScreen } from './screens/NotFoundScreen';
+import { PriceCalculationScreen } from './screens/prices/PriceCalculationScreen';
 import { SecurityHistoryScreen } from './screens/securities/SecurityHistoryScreen';
 import { SecurityListScreen } from './screens/securities/SecurityListScreen';
 import { SecurityScreen } from './screens/securities/SecurityScreen';
@@ -102,6 +103,7 @@ export const router = createBrowserRouter(
                 { path: '/', element: <Home /> },
                 { path: '/signing-in', element: <SigningInScreen /> },
                 gated('/no-access', <NoAccessScreen />),
+                gated('/prices', <PriceCalculationScreen />, 'calculation:read'),
                 gated('/securities', <SecurityListScreen />, READ),
                 gated('/securities/new', <SecurityScreen key="new" />, WRITE),
                 gated('/securities/:id', <SecurityScreen />, READ),

@@ -114,6 +114,7 @@ function Selectors({ labeled = false }: { labeled?: boolean }) {
 }
 
 const NAVIGATION: { to: string; text: Pair; needs: Permission }[] = [
+    { to: '/prices', text: TEXT.priceCalculation, needs: 'calculation:read' },
     { to: '/securities', text: TEXT.securities, needs: 'registry:read' },
     { to: '/modalities', text: TEXT.modalities, needs: 'registry:read' },
     { to: '/indexes', text: TEXT.indexes, needs: 'registry:read' },
