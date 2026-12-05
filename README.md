@@ -776,9 +776,17 @@ A price query calls the API of the [calculation service](#333-read-side-the-calc
 
 The registry service is the write side. It receives the commands: creating and changing [securities](#211-loan-and-security), [events](#2110-events), [modalities](#2112-modalities), [indexes](#216-index-its-values-and-index-factor) and [index values](#216-index-its-values-and-index-factor). It validates the data it receives, as listed in [4.6](#46-validations), and stores it in normalized form, in a [relational database](#324-databases). It is the source of truth of the system.
 
+It also answers the reads of the registry screens of the frontend: a record and its version history, the lists of securities, modalities and indexes, and the values of an index.
+
+A list comes in pages of 50 records, in the order of their code, and the frontend asks for the next page when the user scrolls near the end of the list. Each page starts after the code of the last record of the previous one, a method called [keyset pagination↗](https://use-the-index-luke.com/no-offset). It reads only the rows of the page, through the database index of the unique `code`, as explained in [4.3](#43-database-indexes), and it never repeats or skips a record when another one is added or deleted between two (2) pages. A record whose code changes between two (2) pages may move across the page already read, so it may appear twice or not at all, which a new search corrects.
+
+A search finds the records whose code starts with the text typed, without regard to case. The text typed is matched as it is: `%` and `_`, which a search by the start of a text in PostgreSQL reads as wildcards, and `\`, which it reads as the escape character, are escaped first. The registry service applies the search before it splits the list into pages, so that it also finds the records of pages not yet loaded. It searches the code alone: the code is unique and short and follows the way the market writes it, such as NTN-B, while a name is free text that two (2) users may write differently. The list of securities can also be filtered by modality and by index, alone or together with the search, through the database indexes on `modality_id` and `index_id`, the same ones that check the locks, as explained in [4.3](#43-database-indexes).
+
+The values of an index also come in pages of 50, from the most recent reference date backwards: each page starts before the reference date of the last value of the previous one, through the database index of the unique combination of index and reference date, as explained in [4.3](#43-database-indexes). A search by reference date finds the value of that date, through the same database index.
+
 #### 3.3.3 Read side: the calculation service
 
-The calculation service is the read side. It answers the queries: the [par unit price](#224-par-unit-price-pu-par) (PU par) and the [unit price](#225-unit-price-pu) (PU) of a [security](#211-loan-and-security) on a given date. It reads only [its own database](#324-databases), where the data is already shaped for these queries, in the form of the latest [snapshot](#452-versioning-and-the-snapshots) of each security and of each [index value](#216-index-its-values-and-index-factor). It never reads the registry database and never calls the registry API.
+The calculation service is the read side. It answers the queries: (i) the [par unit price](#224-par-unit-price-pu-par) (PU par) and the [unit price](#225-unit-price-pu) (PU) of a [security](#211-loan-and-security) on a given date; and (ii) the list of the securities it can calculate, each with the rules of its [modality](#2112-modalities) and with its [index](#216-index-its-values-and-index-factor), which the price calculation screen of the frontend shows. A newly saved security enters that list only once its snapshot arrives, as explained in [3.3.4](#334-synchronization). It reads only [its own database](#324-databases), where the data is already shaped for these queries, in the form of the latest [snapshot](#452-versioning-and-the-snapshots) of each security and of each [index value](#216-index-its-values-and-index-factor). It never reads the registry database and never calls the registry API.
 
 Prices are not stored. Each price is calculated and returned on request, so no stored price can become outdated.
 
@@ -806,7 +814,7 @@ A message that keeps failing does not expire unnoticed: the queue has a [dead-le
 
 CQRS lets finmathly [scale](#312-scalability) reads without scaling writes, answer quickly with data that is already in the shape of the query, and give each side the database that fits its own requirements. Above all, it keeps a spike of price queries away from the [registry service](#332-write-side-the-registry-service), as explained in [3.1.2](#312-scalability).
 
-The [registry service](#332-write-side-the-registry-service) needs integrity across tables, transactions and varied queries, which call for a relational database. The [calculation service](#333-read-side-the-calculation-service) makes two (2) fixed lookups by key and must scale by itself during a spike, which calls for a non-relational database. 
+The [registry service](#332-write-side-the-registry-service) needs integrity across tables, transactions and varied queries, which call for a relational database. The [calculation service](#333-read-side-the-calculation-service) makes three (3) fixed reads by key, the security, the index values between two (2) dates and the latest value of each index, and one (1) scan, which lists its securities, and must scale by itself during a spike, which calls for a non-relational database. 
 
 ### 3.4 Transactional outbox
 
@@ -1167,7 +1175,7 @@ A [modality](#2112-modalities) or an [index](#216-index-its-values-and-index-fac
 
 PostgreSQL automatically creates one (1) database index for each primary key and for each unique constraint, on its columns, and these database indexes cover most of the searches. In this section, an index of the domain, such as the IPCA, is always called an [index](#216-index-its-values-and-index-factor) of finmathly, to keep the two (2) meanings apart. The unique constraints of [`event`](#443-event), [`index_value`](#445-index-and-index_value), [`security_history`](#444-security_history) and [`index_value_history`](#446-index_value_history) combine more than one (1) column, and their first column is the [foreign key↗](https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-FK) that references the security, the index of finmathly or the index value. A database index on several columns [also serves a search on its first column alone↗](https://www.postgresql.org/docs/current/indexes-multicolumn.html), so these database indexes also find the rows of a [security](#211-loan-and-security), an index of finmathly or an [index value](#216-index-its-values-and-index-factor).
 
-Four (4) more database indexes are created explicitly, because PostgreSQL does not create them automatically. Two (2) of them are on the two (2) foreign keys of `security`, `modality_id` and `index_id`. They find the securities of a [modality](#2112-modalities) or of an index of finmathly, which are the searches that check the [modality lock](#441-modality) and the [index lock](#445-index-and-index_value):
+Four (4) more database indexes are created explicitly, because PostgreSQL does not create them automatically. Two (2) of them are on the two (2) foreign keys of `security`, `modality_id` and `index_id`. They find the securities of a [modality](#2112-modalities) or of an index of finmathly, which are the searches that check the [modality lock](#441-modality) and the [index lock](#445-index-and-index_value) and that filter the list of securities, as explained in [3.3.2](#332-write-side-the-registry-service):
 
 ```sql
 CREATE INDEX security_modality_id_idx ON security (modality_id);
@@ -1267,7 +1275,7 @@ The `index_value_snapshot` table holds one (1) item per [index value](#216-index
 
 Each item also carries the `indexCode`, the `valueType`, the `value` and the `version` that the [conditional write](#334-synchronization) compares. The pair of index and date identifies one (1) index value, as the unique constraint of [`index_value`](#445-index-and-index_value) does in PostgreSQL.
 
-Each key follows the way the calculation reads the data. A price is requested for one (1) security, so `security_snapshot` is read by the id of the security. The calculation reads the values of one (1) index between two (2) dates, so `index_value_snapshot` is read by the id of the index and a range of dates, in a single [query↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.Pagination.html), read page by page when the range holds more than 1 MB of values.
+Each key follows the way the calculation service reads the data. A price is requested for one (1) security, so `security_snapshot` is read by the id of the security. To list the securities it can calculate, the calculation service reads the whole table with a [scan↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Scan.html), page by page when the table holds more than 1 MB, which suits a table of a few thousand items, one (1) per security. The calculation reads the values of one (1) index between two (2) dates, so `index_value_snapshot` is read by the id of the index and a range of dates, in a single [query↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.Pagination.html), read page by page when the range holds more than 1 MB of values. The list of the securities shows the reference date of the latest value of each index, so `index_value_snapshot` is also read by the id of the index alone, in a query that returns its items from the latest date and stops at the first one.
 
 DynamoDB has no foreign keys, so both snapshots store the id of the index as a plain value, and it is the [registry service](#332-write-side-the-registry-service) that guarantees the index exists. The code of the index travels next to its id only as information, so that items and messages stay readable.
 
@@ -1290,7 +1298,7 @@ The version also provides [optimistic locking↗](https://jakarta.ee/specificati
 
 Every time a security is created or changed, or an index value is created or corrected, its version is set to $1$ or increased by $1$, and in the same transaction a new row is added to its history table, [`security_history`](#444-security_history) or [`index_value_history`](#446-index_value_history). This history records who changed what and when. It does not model contract changes over time.
 
-A snapshot is a complete copy of the state of something at one (1) version, with everything the calculation needs from it. finmathly has two (2) kinds: (i) the security snapshot carries the data of the security, the rules of its [modality](#2112-modalities) that the calculation needs, the id, the code and the [value type](#216-index-its-values-and-index-factor) of its [index](#216-index-its-values-and-index-factor), and its event schedule; and (ii) the index value snapshot carries the id and the code of the index, the [reference date](#216-index-its-values-and-index-factor), the value type, the value and the version of an index value.
+A snapshot is a complete copy of the state of something at one (1) version, with everything the calculation needs from it. finmathly has two (2) kinds: (i) the security snapshot carries the data of the security, the id and the code of its [modality](#2112-modalities) with the rules of that modality that the calculation needs, the id, the code and the [value type](#216-index-its-values-and-index-factor) of its [index](#216-index-its-values-and-index-factor), and its event schedule; and (ii) the index value snapshot carries the id and the code of the index, the [reference date](#216-index-its-values-and-index-factor), the value type, the value and the version of an index value.
 
 Each snapshot is stored as JSON in a history table, sent to the queue and copied into a table of the [calculation service](#333-read-side-the-calculation-service): the security snapshot through [`security_history`](#444-security_history) and `security_snapshot`, and the index value snapshot through [`index_value_history`](#446-index_value_history) and `index_value_snapshot`.
 
@@ -1305,6 +1313,9 @@ Its event schedule holds ten (10) interest payments, one (1) on every coupon dat
   "securityId": "0192f4a1-7c3e-7b2a-9d41-5e8f2c6a1b03",
   "version": 1,
   "code": "NTN-B-150531",
+  "name": "NTN-B May 2031",
+  "modalityId": "0192f49f-1a2b-7c3d-8e4f-5a6b7c8d9e01",
+  "modalityCode": "NTN-B",
   "category": "HYBRID",
   "indexFactorApplication": "OUTSTANDING_FACE_VALUE",
   "hasContractualRate": true,
