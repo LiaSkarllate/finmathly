@@ -160,7 +160,7 @@ Three (3) rules keep this README the source of truth for people and for the AI a
 
 1. when the code and this README differ, the README wins, unless the person behind the AI decides otherwise;
 2. a business rule that this README does not settle is never invented: the person decides it, and the README records it;
-3. a change to the [data model](#4-data-model), the [architecture](#3-system-design), the API or a message contract updates this README and the sources of its diagrams in `docs/` in the same change.
+3. a change to the [data model](#4-data-model), to the [architecture](#3-system-design), [CI/CD](#36-cicd) included, to the [API](#37-api) or to the format of a [snapshot](#452-versioning-and-the-snapshots) also updates, in the same change, what describes it: this README, the [contract of the API](#372-the-contract-openapi-and-swagger) in `docs/api/openapi.yaml` and the sources of the diagrams of this README in `docs/`.
 
 ## 2. Business domain: fixed-income mathematics
 
