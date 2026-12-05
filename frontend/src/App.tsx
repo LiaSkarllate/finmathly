@@ -22,6 +22,9 @@ import { IndexListScreen } from './screens/indexes/IndexListScreen';
 import { ModalityListScreen } from './screens/modalities/ModalityListScreen';
 import { ModalityScreen } from './screens/modalities/ModalityScreen';
 import { NotFoundScreen } from './screens/NotFoundScreen';
+import { SecurityHistoryScreen } from './screens/securities/SecurityHistoryScreen';
+import { SecurityListScreen } from './screens/securities/SecurityListScreen';
+import { SecurityScreen } from './screens/securities/SecurityScreen';
 
 function Frame() {
     const { checking, check } = useSession();
@@ -99,6 +102,10 @@ export const router = createBrowserRouter(
                 { path: '/', element: <Home /> },
                 { path: '/signing-in', element: <SigningInScreen /> },
                 gated('/no-access', <NoAccessScreen />),
+                gated('/securities', <SecurityListScreen />, READ),
+                gated('/securities/new', <SecurityScreen key="new" />, WRITE),
+                gated('/securities/:id', <SecurityScreen />, READ),
+                gated('/securities/:id/history', <SecurityHistoryScreen />, READ),
                 gated('/modalities', <ModalityListScreen />, READ),
                 gated('/modalities/new', <ModalityScreen key="new" />, WRITE),
                 gated('/modalities/:id', <ModalityScreen />, READ),
