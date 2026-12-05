@@ -1,6 +1,6 @@
 ---
 name: finmathly-committer
-description: Use whenever creating a branch or a git commit, or opening or editing a pull request, in the finmathly repository, to decide how to name branches, to split or group the changes into commits, to write each message in the Conventional Commits format with finmathly's types, scopes and wording rules, and to write the title and description of each pull request.
+description: Use whenever creating a branch or a git commit, or opening, editing or merging a pull request, in the finmathly repository, to decide how to name branches, to split or group the changes into commits, to write each message in the Conventional Commits format with finmathly's types, scopes and wording rules, and to write the title and description of each pull request.
 ---
 
 # Commits and pull requests in finmathly
@@ -87,7 +87,7 @@ Split the changes when:
 
 Keep the changes together when they are:
 
-1. code and its tests. Tests that verify a change go in the same commit as the change, and a `test` commit is only for tests added to code that already exists;
+1. code and its tests. Tests that verify a change go in the same commit as the change, and a `test` commit is only for tests added to, or corrected in, code that already exists;
 2. a change and everything that keeps the project working. Renaming a method and updating its callers is one (1) commit, because either half alone does not compile. The same holds for a JPA entity change and the database migration it needs, which takes the `backend` scope, while `database` is kept for changes made only of migrations;
 3. a change and the documentation of that same change. If a behavior changes, the README section or the comment that describes it changes in the same commit, so that the documentation is never wrong at any point in the history. A diagram follows the same rule: its source in `docs/` and its generated image go in the same commit;
 4. a change and its own corrections before its branch is merged. Typos and small fixes are folded into the commit they correct, with an amend or by rewriting the branch as set in [4.4](#44-order-of-the-commits), instead of becoming "fix typo" commits.
@@ -122,9 +122,9 @@ This principle removes the cause of empty messages. The header says what changed
 ```
 <type>[(<scope>)][!]: <description>
 
-<body>
+[<body>]
 
-<footer>
+[<footer>]
 ```
 
 The header is required and is a single line of at most 72 characters. The body and the footer are optional, each separated by one (1) blank line.
@@ -159,7 +159,7 @@ The scope names the part of finmathly that changed:
 | `frontend` | The React frontend |
 | `database` | Changes made only of database migrations, with no change to the code that uses them |
 | `infra` | Terraform and AWS configuration |
-| `contract` | The snapshot JSON and index value message contracts shared by both services |
+| `contract` | The formats of the security snapshot and of the index value snapshot, the contract shared by both services |
 | `skills` | The skills in `.claude/skills/` |
 
 The scope is omitted when the change spans the whole project, as in `docs: ...` for `README.md` or for the project instructions in `.claude/CLAUDE.md`. A commit uses one (1) scope, because a change that needs two (2) is probably two (2) commits.
@@ -192,9 +192,9 @@ The footer holds three (3) kinds of line:
 
 Footer tokens use `-` in place of spaces, as in `Reviewed-by:`. Only `BREAKING CHANGE` keeps its space, and it is always uppercase.
 
-In finmathly, the version number does not come from commit types: builds count merges into `dev`, and the major version goes up only when the OpenAPI comparison of [README 3.6.1](../../../README.md#361-version-numbers) finds a breaking change. `!` and `BREAKING CHANGE` document that change for readers; they do not set the number.
+In finmathly, the version number does not come from commit types: builds count the merges into `dev` that change the code, and the major version goes up only when the OpenAPI comparison of [README 3.6.1](../../../README.md#361-version-numbers) finds a breaking change. `!` and `BREAKING CHANGE` document that change for readers; they do not set the number.
 
-The snapshot JSON and the index value messages must stay backward compatible, so a change to them is not breaking, and `BREAKING CHANGE` is never a way around that rule.
+The snapshots must stay backward compatible, as explained in [README 4.5.2](../../../README.md#452-versioning-and-the-snapshots), so a change to them is not breaking, and `BREAKING CHANGE` is never a way around that rule.
 
 ### 5.6 Examples
 
