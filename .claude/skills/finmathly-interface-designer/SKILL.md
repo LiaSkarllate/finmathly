@@ -276,7 +276,7 @@ A note has no level, because it never reports a failure. When the state it expla
 
 Values that come from another record, such as the rules of a modality on the record screen of a security, are neither messages nor notes, even when they explain the screen: they are shown as [read-only data](#369-read-only-data).
 
-Every message, validation error and note is written in the [dictionary](#263-languages-and-formats) of each language, with one (1) sentence for each type of message, error or note. An error of the API comes in the standard format [Problem Details↗](https://www.rfc-editor.org/rfc/rfc9457.html), which gives its type and puts each value in its own field, as set in [README 3.8](../../../README.md#38-formats), and the dictionary fills the sentence of its type with those values, in the format of the language. An error that the frontend raises has its own type in the dictionary.
+Every message, validation error and note is written in the [text catalog](#263-languages-and-formats), in both languages, with one (1) sentence for each type of message, error or note. An error of the API comes in the standard format [Problem Details↗](https://www.rfc-editor.org/rfc/rfc9457.html), which gives its type and puts each value in its own field, as set in [README 3.8](../../../README.md#38-formats), and the text catalog fills the sentence of its type with those values, in the format of the language. An error that the frontend raises has its own type in the text catalog.
 
 #### 2.6.3 Languages and formats
 
@@ -296,7 +296,7 @@ A change of language changes texts, never the layout around them:
 
 The discarded alternative, for this last item, was to reserve for each of these texts the space of its longer version, which would leave empty space in the language with the shorter text.
 
-All visible text comes from a dictionary, a file that holds every text of the interface in one (1) language, so that no screen has text written in its code. Every label uses the term of the [glossary](../../../README.md#26-glossary) in its language, as set in [2.6.1](#261-voice). A code of the API, such as `BUSINESS_252`, is never shown as it comes: it has a label in each language, such as "Dias úteis sobre 252" and "Business days over 252".
+All visible text comes from the text catalog, the files in `frontend/src/text` that hold every text of the interface with its two (2) languages side by side, so that no screen has text written in its code and no text exists in only one (1) language. The usual name, message catalog, is not used, because here a message is only the text that reports what happened, as set in [2.6.2](#262-messages-and-notes), and the name dictionary is not used either, because a dictionary in code is any map of keys to values, and the README already has a [glossary](../../../README.md#26-glossary) of terms. Every label uses the term of the [glossary](../../../README.md#26-glossary) in its language, as set in [2.6.1](#261-voice). A code of the API, such as `BUSINESS_252`, is never shown as it comes: it has a label in each language, such as "Dias úteis sobre 252" and "Business days over 252".
 
 #### 2.6.4 Concept tips
 
@@ -1255,7 +1255,7 @@ To review a screen, an agent checks that:
 
 1. on a screen that calculates, the [key figure](#231-visual-hierarchy) is seen first;
 2. every number follows [3.3.4](#334-financial-numbers), and every price comes with its [calculation details](#368-prices-and-calculation-details);
-3. every text comes from the [dictionaries](#263-languages-and-formats), follows the [voice](#261-voice) and uses the terms of the glossary, and every value follows [README 3.8](../../../README.md#38-formats), in both languages, and a change of language or of theme calls no API, keeps what the user typed and moves only text that wraps, as set in [2.6.3](#263-languages-and-formats);
+3. every text comes from the [text catalog](#263-languages-and-formats), follows the [voice](#261-voice) and uses the terms of the glossary, and every value follows [README 3.8](../../../README.md#38-formats), in both languages, and a change of language or of theme calls no API, keeps what the user typed and moves only text that wraps, as set in [2.6.3](#263-languages-and-formats);
 4. the screen works in both themes, uses each color only in its [role](#321-palette-and-roles), with the contrast of [3.2.3](#323-contrast), never carries information by color alone, as set in [3.2.4](#324-message-colors), and works at the width of a phone, as set in [3.4.3](#343-layout-and-responsiveness);
 5. every action gives feedback, and every area that waits for data keeps its height, as set in [2.4](#24-feedback-and-response-time), and every field follows [2.5](#25-forms);
 6. every component has its [states](#361-states) and follows its subsection of [3.6](#36-components), and the screen has at most one (1) [primary button](#363-buttons-and-links);
