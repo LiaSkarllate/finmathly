@@ -78,8 +78,8 @@ This document explains what finmathly contains, how it was designed and why it w
   - [3.7 Authentication and authorization](#37-authentication-and-authorization)
     - [3.7.1 User and machine access](#371-user-and-machine-access)
     - [3.7.2 OAuth 2.0 and OpenID Connect](#372-oauth-20-and-openid-connect)
-    - [3.7.3 User flow](#373-user-flow)
-    - [3.7.4 Machine flow](#374-machine-flow)
+    - [3.7.3 Authorization code flow](#373-authorization-code-flow)
+    - [3.7.4 Client credentials flow](#374-client-credentials-flow)
     - [3.7.5 Check of a call](#375-check-of-a-call)
     - [3.7.6 Renewal and the session with the provider](#376-renewal-and-the-session-with-the-provider)
     - [3.7.7 CSRF and XSS](#377-csrf-and-xss)
@@ -738,7 +738,7 @@ The two (2) public subnets, 10.0.1.0/24 in zone a and 10.0.3.0/24 in zone b, sha
 
 The private route tables also have a route whose target is the gateway endpoint and whose destination is the DynamoDB [prefix list↗](https://docs.aws.amazon.com/vpc/latest/userguide/managed-prefix-lists.html), a set of IP ranges that AWS keeps with the addresses of DynamoDB in the region. This route is more specific than the route to 0.0.0.0/0, so traffic to DynamoDB goes straight to the gateway endpoint instead of the NAT Gateway, and the endpoint delivers it to DynamoDB without leaving the network of AWS.
 
-In both paths of the diagram, detailed in [3.2.6](#326-path-of-a-registration) and [3.2.7](#327-path-of-a-price-query), the call arrives from the Internet through the Internet Gateway at a node of the load balancer, in a public subnet (1, 2). The load balancer reaches the tasks, on the instances of the private subnets, through the route `local` (3, 8), and the registry service reaches RDS in the same way (4). The traffic to SQS (5, 6), to ECR and to ECS matches only the route to 0.0.0.0/0 of the private route table, so it goes to the NAT Gateway of the zone, and from there to the Internet Gateway. The traffic to DynamoDB (7, 9) matches the route to the prefix list and goes through the gateway endpoint. The diagram shortens the path to SQS and ECR, drawing it from the NAT Gateway straight to them. The table below lists all the routes.
+In both paths of the diagram, detailed in [3.2.6](#326-path-of-a-registration) and [3.2.7](#327-path-of-a-price-query), the call arrives from the Internet through the Internet Gateway at a node of the load balancer, in a public subnet (1, 2). The load balancer reaches the tasks, on the instances of the private subnets, through the route `local` (3, 8), and the registry service reaches RDS in the same way (4). The traffic to SQS (5, 6), to ECR, to ECS and to the [identity provider](#37-authentication-and-authorization), from which the services fetch its public key, as explained in [3.7.5](#375-check-of-a-call), matches only the route to 0.0.0.0/0 of the private route table, so it goes to the NAT Gateway of the zone, and from there to the Internet Gateway. The traffic to DynamoDB (7, 9) matches the route to the prefix list and goes through the gateway endpoint. The diagram shortens the path to SQS and ECR, drawing it from the NAT Gateway straight to them. The table below lists all the routes.
 
 <details>
 <summary>Route tables</summary>
@@ -758,7 +758,7 @@ In both paths of the diagram, detailed in [3.2.6](#326-path-of-a-registration) a
 
 #### 3.2.6 Path of a registration
 
-The numbers in parentheses are the steps drawn in the diagram of [3.2](#32-production-on-aws). A registration starts when the browser, or a bank system, calls the API of the [registry service](#332-write-side-the-registry-service), for example, to register a [security](#211-loan-and-security) (1). The call enters the VPC through the Internet Gateway, which hands it to the load balancer (2). The load balancer then picks, in the [target group](#322-load-balancing) of the registry service, a healthy task in either zone and forwards the call to it (3), and the registry service reads and writes RDS. The response returns along the same path.
+The numbers in parentheses are the steps drawn in the diagram of [3.2](#32-production-on-aws). A registration starts when the browser calls the API of the [registry service](#332-write-side-the-registry-service), for example, to register a [security](#211-loan-and-security) (1). The call enters the VPC through the Internet Gateway, which hands it to the load balancer (2). The load balancer then picks, in the [target group](#322-load-balancing) of the registry service, a healthy task in either zone and forwards the call to it (3), and the registry service reads and writes RDS. The response returns along the same path.
 
 When a [security](#211-loan-and-security) is created or changed, the [registry service](#332-write-side-the-registry-service) writes the new [version](#452-versioning-and-the-snapshots) and its [snapshot](#452-versioning-and-the-snapshots) in a single transaction (4), and a [relay](#342-solution), as detailed in [3.4.2](#342-solution), then publishes the snapshot to the queue through the [NAT Gateway](#325-network) of its zone (5). The same process applies when an [index value](#216-index-its-values-and-index-factor) is created or corrected. The [calculation service](#333-read-side-the-calculation-service) consumes the queue, also through the NAT Gateway (6), and updates its copy in DynamoDB through the gateway endpoint (7), discarding any snapshot that is not newer than the one it already holds, as detailed in [3.3.4](#334-synchronization).
 
@@ -882,7 +882,7 @@ The pods of the services and of the frontend are set to check ECR for their imag
 
 Both environments serve files of the frontend built from the same code, so each serves, next to them, a small configuration file with the address of its API, which the frontend reads when it opens. That file belongs to its environment: it is not copied with the files of a [release](#361-version-numbers), and it is served without cache, so a change takes effect at once. In production, where the frontend and the API have different addresses, the API allows the calls of the frontend ([CORS↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)).
 
-Both environments are served over HTTPS, each at a domain of its own, because a browser does not let a secure page call an insecure API, and the cryptography that [PKCE](#373-user-flow) needs exists only on a secure page. In production, CloudFront and the load balancer end the HTTPS connection, and in staging, Traefik does.
+Both environments are served over HTTPS, each at a domain of its own, because a browser does not let a secure page call an insecure API, and the cryptography that [PKCE](#373-authorization-code-flow) needs exists only on a secure page. In production, CloudFront and the load balancer end the HTTPS connection, and in staging, Traefik does.
 
 ### 3.6 CI/CD
 
@@ -1015,11 +1015,13 @@ finmathly does not check credentials itself. It delegates that check to an ident
 
 #### 3.7.1 User and machine access
 
-finmathly supports two (2) kinds of access: (i) user access, in which a person uses finmathly through the browser, and the frontend calls the API on behalf of that person; and (ii) machine access, in which a bank system calls the API directly, with no person involved.
+finmathly supports two (2) kinds of access: (i) user access, in which a person uses finmathly through the browser, and the frontend calls the API on behalf of that person; and (ii) machine access, also called machine-to-machine access, in which a bank system calls the API directly, with no person involved.
 
 The provider supports OAuth 2.0, an open standard that defines how an application obtains tokens to call an API, as detailed in [3.7.2](#372-oauth-20-and-openid-connect). OAuth 2.0 calls that application a client. In finmathly, the frontend is the client in user access, and the bank system is the client in machine access. The frontend acts on behalf of a user, while the bank system acts on its own behalf.
 
-Each client has a registration with the provider, as explained in [3.7](#37-authentication-and-authorization). That registration gives the client a client ID, which identifies it. OAuth 2.0 then distinguishes two (2) kinds of client: (i) a confidential client, which runs on a server and can keep a secret, so it also has a client secret, which serves as its password; and (ii) a public client, which runs where anyone can read its code, such as a browser, so it has no secret. The bank system is a confidential client, and the frontend is a public client.
+Each client has a registration with the provider, as explained in [3.7](#37-authentication-and-authorization). That registration gives the client a client ID, which identifies the application, and not a user: the frontend has one (1) client ID, the same for every user who signs in through it, and what differs from one (1) user to another are the tokens that the provider issues to each, as explained in [3.7.2](#372-oauth-20-and-openid-connect). The client ID is not a secret: it travels in the address that opens the sign-in page, as explained in [3.7.3](#373-authorization-code-flow), and anyone who reads the code of the frontend can see it. It therefore identifies the client but does not authenticate it, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-2.2).
+
+OAuth 2.0 then distinguishes two (2) kinds of client, by whether the client can keep a secret, which depends on where the application runs, and not on the flow that it uses: (i) a confidential client, which runs on a server, so it can keep a secret and also has a client secret, which serves as its password and authenticates it; and (ii) a public client, which runs where anyone can read its code, such as a browser, so it cannot keep a secret and has none. The bank system is a confidential client, and the frontend is a public client.
 
 Each kind of access therefore has its own credentials. In user access, the user has user credentials: a username and a password. The frontend identifies itself only by its client ID, so the provider authenticates the user, not the frontend. In machine access, the bank system has machine credentials: its client ID and its client secret, which are the credentials of the client itself.
 
@@ -1029,38 +1031,59 @@ In both kinds of access, the credentials go only to the provider, which returns 
 
 The identity provider supports two (2) open standards, so the frontend and the services can use libraries that already implement them.
 
-[OAuth 2.0↗](https://oauth.net/2/) defines how a client obtains an access token to call an API, on behalf of a user or on its own behalf. Each way of obtaining a token is called a flow, and finmathly uses two (2) of them, one (1) for each kind of access: the user flow, detailed in [3.7.3](#373-user-flow), and the machine flow, detailed in [3.7.4](#374-machine-flow).
+[OAuth 2.0↗](https://oauth.net/2/) defines how a client obtains an access token to call an API, on behalf of a user or on its own behalf. OAuth 2.0 calls each way of obtaining a token a grant, and the steps of a grant are known as its flow. A flow is not a kind of access of [3.7.1](#371-user-and-machine-access): the kind of access says who calls the API, a person through the frontend or a bank system, while the flow says how the client obtains the token. Which flow a client uses depends on whose behalf it acts on, so finmathly uses one (1) flow for each kind of access: the authorization code flow, for user access, detailed in [3.7.3](#373-authorization-code-flow), and the client credentials flow, for machine access, detailed in [3.7.4](#374-client-credentials-flow).
 
-An access token represents the access granted to a client, on behalf of a user or on its own behalf. It carries the permissions that the provider grants to that user or bank system, and the API uses it in every call, both to authenticate and to authorize, as detailed in [3.7.5](#375-check-of-a-call).
+An access token represents the access granted to a client, on behalf of a user or on its own behalf. It carries the permissions that the provider grants to that user or bank system, which OAuth 2.0 calls scopes, and the API uses it in every call, both to authenticate and to authorize, as detailed in [3.7.5](#375-check-of-a-call).
 
-[OpenID Connect↗](https://openid.net/developers/how-connect-works/) is a layer on top of OAuth 2.0. OAuth 2.0 gives the client an access token, which is meant for the API, but does not define how the client learns who signed in. OpenID Connect adds the ID token, which is meant for the client and tells it who signed in. Of the two (2) flows, only the user flow uses OpenID Connect, because the machine flow involves no person, as explained in [3.7.1](#371-user-and-machine-access).
+[OpenID Connect↗](https://openid.net/developers/how-connect-works/) is a layer on top of OAuth 2.0. OAuth 2.0 gives the client an access token, which is meant for the API, but does not define how the client learns who signed in. OpenID Connect adds the ID token, which is meant for the client and tells it who signed in. Of the two (2) flows, only the authorization code flow uses OpenID Connect, because the client credentials flow involves no person, as explained in [3.7.1](#371-user-and-machine-access).
 
 The two (2) flows involve three (3) types of tokens:
 
 1. the access token, which the client sends to the API in every call. It is valid for a few minutes, and both the frontend and the bank systems use it;
-2. the refresh token, which the frontend sends only to the provider, to obtain a new access token when the current one expires. It is valid for hours and exists only in the user flow. In the machine flow, the bank system obtains a new access token with its machine credentials instead;
-3. the ID token, which comes from OpenID Connect and tells the frontend who signed in, so that the page can, for example, show the name of the user. It exists only in the user flow and is never sent to the API.
+2. the refresh token, which the frontend sends only to the provider, to obtain a new access token when the current one expires. It is valid for hours and exists only in the authorization code flow. In the client credentials flow, the bank system obtains a new access token with its machine credentials instead;
+3. the ID token, which comes from OpenID Connect and tells the frontend who signed in, so that the page can, for example, show the name of the user. It exists only in the authorization code flow and is never sent to the API.
 
 The access token is short-lived because the services cannot cancel an access token once it is issued, as explained in [3.7.5](#375-check-of-a-call). The refresh token exists so that the short life of the access token does not send the user back to the sign-in page every few minutes.
 
-#### 3.7.3 User flow
+#### 3.7.3 Authorization code flow
 
-The user flow is the [authorization code flow with PKCE↗](https://oauth.net/2/pkce/) of OAuth 2.0. It takes four (4) steps:
+The [authorization code flow↗](https://oauth.net/2/grant-types/authorization-code/) is the flow of OAuth 2.0 in which a client obtains tokens on behalf of a user, who signs in on the page of the provider. finmathly uses it for user access, in which the frontend is the client. It takes four (4) steps:
 
 1. the frontend sends the browser to the sign-in page of the provider, which has its own address and is not a page of the frontend;
 2. the user types the user credentials on that page, and the provider checks them;
 3. the provider sends the browser back to the frontend, with an authorization code in the address. The authorization code gives the flow its name, is short-lived and works only once;
 4. the frontend exchanges the authorization code for the three (3) tokens listed in [3.7.2](#372-oauth-20-and-openid-connect), in a direct call to the provider.
 
+In step 1, the page itself goes to the provider, and in step 3 it comes back, in the same tab, and not in a new tab or a pop-up window, for two (2) reasons: (i) browsers block a pop-up window that a click did not open, and the frontend also starts this flow when it opens, with no click, as explained in [3.7.6](#376-renewal-and-the-session-with-the-provider); and (ii) the address bar of the tab shows the address of the provider, where the user can check it before typing the password. Since the page leaves, its memory is lost in step 1. What the frontend needs back in step 4, the code verifier explained below and the address that the user opened, it keeps in the [`sessionStorage`↗](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage) of the tab, which survives the trip to the provider and back but belongs to that tab alone, so that no other tab reads it. The frontend removes it once step 4 is done.
+
 In step 1, the frontend also tells the provider the language that the user chose in finmathly, with the [`ui_locales`↗](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest) parameter of OpenID Connect, so that the sign-in page opens in that language, as far as the provider offers it.
 
 The tokens do not travel in the address of step 3, because the browser keeps addresses in its history. Once it has the tokens, the frontend removes the authorization code from the address with [`history.replaceState`↗](https://developer.mozilla.org/en-US/docs/Web/API/History/replaceState), so that the code does not stay in the history either.
 
-In step 4, the frontend hands the authorization code to the provider and receives the tokens in return. Before it returns the tokens, the provider must be sure that the authorization code comes from the frontend that started the sign-in, and not from someone who may have intercepted it in step 3. The frontend cannot prove it with a client secret, because it is a public client, as explained in [3.7.1](#371-user-and-machine-access). PKCE (Proof Key for Code Exchange) gives that proof without a secret.
+In step 4, the frontend hands the authorization code to the provider and receives the tokens in return. Before it returns the tokens, the provider must be sure that the authorization code comes from the frontend that started the sign-in, and not from someone who may have intercepted it in step 3. [PKCE (Proof Key for Code Exchange)↗](https://www.rfc-editor.org/rfc/rfc7636) gives that proof, and works in three (3) parts:
 
-#### 3.7.4 Machine flow
+1. at each sign-in, the frontend draws a code verifier, `code_verifier`, a random string of 43 to 128 characters, which it keeps in the tab until step 4, as explained above, and shows to no one before then;
+2. in step 1, it sends the code challenge, `code_challenge`: the SHA-256 hash of the code verifier, written in [Base64url↗](https://www.rfc-editor.org/rfc/rfc4648#section-5), with the parameter `code_challenge_method=S256`, which names that calculation;
+3. in step 4, it sends the code verifier itself, and the provider calculates the hash of that code verifier again, compares it with the code challenge of step 1, and returns the tokens only when the two (2) match.
 
-The machine flow is the [client credentials flow↗](https://oauth.net/2/grant-types/client-credentials/) of OAuth 2.0. The name says that the client obtains the token with its own credentials, and not with the credentials of a user. It takes one (1) step: the bank system, a confidential client, presents its machine credentials to the provider, in a direct call, and receives an access token. The machine flow has none of the four (4) steps of the user flow, because no person signs in: there is no browser, no sign-in page and no authorization code. The bank system receives no refresh token and no ID token, as explained in [3.7.2](#372-oauth-20-and-openid-connect).
+Whoever intercepts the authorization code in step 3 lacks the code verifier, and cannot work it out from the code challenge, because a hash cannot be reversed. That is also why step 1 carries the hash and not the code verifier: the address of step 1 passes through the browser and can be read on its way, such as in the history of the browser, and the code verifier must stay unknown until step 4.
+
+PKCE belongs to the authorization code flow, and not to a kind of client: [RFC 9700↗](https://www.rfc-editor.org/rfc/rfc9700#section-2.1.1) makes it mandatory for a public client and recommends it for a confidential one. The client credentials flow does not use it, because it has no authorization code to protect, as explained in [3.7.4](#374-client-credentials-flow).
+
+PKCE does not replace the client secret, because the two (2) prove different things: the client secret authenticates the client, showing which application asks for the tokens; PKCE shows that whoever exchanges the authorization code is whoever started that sign-in. The frontend presents only PKCE, because as a public client it has no secret, as explained in [3.7.1](#371-user-and-machine-access). A confidential client that uses this flow, such as the BFF of [3.7.7](#377-csrf-and-xss), presents its client secret in step 4 and, as recommended, PKCE as well.
+
+#### 3.7.4 Client credentials flow
+
+The [client credentials flow↗](https://oauth.net/2/grant-types/client-credentials/) is the flow of OAuth 2.0 in which a client obtains an access token on its own behalf, with its own credentials, its client ID and its client secret, and not with the credentials of a user, which gives the flow its name. finmathly uses it for machine access, in which the bank system is the client. It takes one (1) step: the bank system presents its machine credentials to the provider, in a direct call, and receives an access token. It has none of the four (4) steps of the authorization code flow, because no person signs in: there is no browser, no sign-in page, no authorization code and therefore no PKCE. The bank system receives no refresh token and no ID token, as explained in [3.7.2](#372-oauth-20-and-openid-connect).
+
+Only a confidential client may use this flow, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-4.4), because the client proves who it is with credentials that only a confidential client can keep. A confidential client that acts on behalf of a user does not use it either: the token would represent the client itself, and not the user, so the API could not tell which user made the call. Such a client uses the authorization code flow, as a BFF would, as explained in [3.7.7](#377-csrf-and-xss).
+
+Two (2) independent questions therefore place every client: on whose behalf it acts, which decides the flow; and whether it can keep a secret, which decides the kind of client and, with it, what the client presents to the provider. The table crosses them:
+
+| Flow | Public client | Confidential client |
+| --- | --- | --- |
+| Authorization code flow, on behalf of a user | the frontend of finmathly: client ID and PKCE | a [BFF](#377-csrf-and-xss): client ID, client secret and, as recommended, PKCE; finmathly has none |
+| Client credentials flow, on its own behalf | not allowed | the bank system: client ID and client secret |
 
 #### 3.7.5 Check of a call
 
@@ -1070,7 +1093,19 @@ The access token is a [JSON Web Token (JWT)↗](https://jwt.io/introduction), a 
 
 For authentication, each service checks four (4) things in the token: (i) the signature, checked with that public key and only with the algorithm that the service expects, which shows that the provider issued the token and that nobody changed it; (ii) the expiry, and the not-before time when the token has one; (iii) the token issuer, which must be the provider of that environment; and (iv) the audience, which must be the API of finmathly. A call without a valid token receives the status [401↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401).
 
-For authorization, the service reads the permissions that the token also carries, and compares them with what the call needs. A call without the permission receives the status [403↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403).
+For authorization, the service reads the scopes that the token also carries, in its `scope` claim, the field of its data that [RFC 9068↗](https://www.rfc-editor.org/rfc/rfc9068#section-2.2.3) sets for them, and compares them with the scope that the operation needs. A call without that scope receives the status [403↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403).
+
+A [scope↗](https://oauth.net/2/scope/) is the name that OAuth 2.0 gives to a permission carried by a token. The provider grants three (3) scopes, each named after the service it opens and what it allows there:
+
+1. `registry:read`, to read securities, modalities, indexes and index values in the registry service;
+2. `registry:write`, to create, change and delete them;
+3. `calculation:read`, to use the calculation service: to calculate prices and to list the securities that it can calculate.
+
+Each one (1) is granted on its own, so that every user and every bank system receives only what it uses: a user who only calculates prices receives `calculation:read`; a user who also checks the registry receives `registry:read` as well; a user who registers receives the three (3); and a bank system receives only `calculation:read`.
+
+None of them receives `registry:write` without `registry:read`, because every change starts from the record that was read. The frontend therefore treats an account that has `registry:write` alone as an account without access to the registry.
+
+A client names the scopes that it asks for when it obtains a token, and the provider grants only those of the user or the bank system. The frontend asks for the three (3) in step 1 of [3.7.3](#373-authorization-code-flow) and reads the ones granted in the answer of step 4, so that it shows only what the user can do. That answer lists the scopes granted whenever they differ from the ones asked for, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-5.1), so an answer without them grants the three (3). The services still check every call, because the frontend only shows and never grants.
 
 The service does not call the provider for each check: the token holds the data that the check needs, and the service keeps the public key of the provider in a cache, fetching it again when a token names a key it does not know. The services therefore keep no session, that is, no record of who has signed in, so any [task](#321-containers-on-amazon-ecs) can answer any call. Since the check does not ask the provider about the token, a service also cannot cancel an access token that was already issued, which is why that token is valid for only a few minutes.
 
@@ -1078,24 +1113,26 @@ The service does not call the provider for each check: the token holds the data 
 
 The frontend keeps the tokens only in the memory of the page. When the access token expires, the frontend sends the refresh token to the provider and receives a new access token and a new refresh token, which replaces the previous one, and the user notices nothing. The frontend does this again every time the access token expires, while the refresh token is valid.
 
-The frontend loses the tokens in two (2) cases: (i) the user closes, reloads or leaves the page, which erases the memory of the page; and (ii) the refresh token expires or is cancelled. In both cases, the frontend starts the user flow again, from step 1 of [3.7.3](#373-user-flow).
+The frontend loses the tokens in two (2) cases: (i) the user closes, reloads or leaves the page, which erases the memory of the page; and (ii) the refresh token expires or is cancelled. In case (i), the frontend starts the authorization code flow again when the page opens, as explained below. In case (ii), the screen stays open, and the call that failed tells the user that the session ended; the user starts the authorization code flow again, from step 1 of [3.7.3](#373-authorization-code-flow), with the button that signs in. The browser keeps nothing that the user typed, so the changes not yet saved on that screen are lost when the browser goes to the provider.
 
-Starting the user flow again does not always make the user type the user credentials again, because of the session with the provider. A session is the record that the provider keeps of a browser in which a user has signed in. The provider opens it on the first sign-in, and keeps it for a limited time.
+Starting the authorization code flow again does not always make the user type the user credentials again, because of the session with the provider. A session is the record that the provider keeps of a browser in which a user has signed in. The provider opens it on the first sign-in, and keeps it for a limited time.
 
 The browser keeps a cookie that identifies that session. The cookie belongs to the address of the provider, so the browser sends it back on every visit to the sign-in page, and neither the frontend nor the API ever receives it.
 
-When the user flow starts again, the session decides whether the user types the user credentials:
+When the authorization code flow starts again, the session decides whether the user types the user credentials:
 
-1. while the session is valid, the provider skips step 2 of [3.7.3](#373-user-flow). It does not show the form, and sends the browser back at once with a new authorization code, which the frontend exchanges for new tokens. The browser goes to the sign-in page and comes back, and the user types nothing;
+1. while the session is valid, the provider skips step 2 of [3.7.3](#373-authorization-code-flow). It does not show the form, and sends the browser back at once with a new authorization code, which the frontend exchanges for new tokens. The browser goes to the sign-in page and comes back, and the user types nothing;
 2. when the session has expired, the provider shows the form, and the user types the user credentials again, as on the first sign-in.
 
-The same session lets the frontend find out, when it opens with no tokens, whether the user is still signed in, without showing the sign-in page to someone who is not. It starts the user flow with the [`prompt=none`↗](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest) parameter of OpenID Connect, which asks the provider never to show its form: (i) while the session is valid, the provider sends the browser back with an authorization code, as in item 1 above, and the user goes straight to finmathly; and (ii) when there is no valid session, the provider sends the browser back at once with the error `login_required` instead of a code, and the frontend shows its own first page, from which the user starts the sign-in.
+The same session lets the frontend find out, when it opens with no tokens at the root address, its first page, whether the user is still signed in, without showing the sign-in page to someone who is not. It starts the authorization code flow with the [`prompt=none`↗](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest) parameter of OpenID Connect, which asks the provider never to show its form: (i) while the session is valid, the provider sends the browser back with an authorization code, as in item 1 above, and the user goes straight to finmathly; and (ii) when there is no valid session, the provider sends the browser back at once with the error `login_required` instead of a code, and the frontend shows its first page, from which the user starts the sign-in.
+
+When the frontend opens with no tokens at the address of any other screen, such as a link to a security that someone shared, it starts the authorization code flow at once, without `prompt=none`, because the user who opens that address wants that screen and not the first page. The provider shows its form only when the session has expired, as in item 2 above, and after step 4 of [3.7.3](#373-authorization-code-flow) the frontend opens the address that the user opened. An address that names no screen of the frontend checks the session with `prompt=none`, as the root address does, and shows that the page does not exist, whether or not the user is signed in.
 
 Signing out ends the session with the provider too, and not only the tokens in the frontend. Otherwise, the next person to open finmathly in the same browser would enter without typing any credentials, through item 1 above. When the user signs out, the frontend: (i) erases its tokens, and tells every other tab of finmathly in the same browser to erase theirs, through a [`BroadcastChannel`↗](https://developer.mozilla.org/en-US/docs/Web/API/BroadcastChannel); (ii) asks the provider to cancel the refresh token, through the [revocation endpoint↗](https://www.rfc-editor.org/rfc/rfc7009) of OAuth 2.0; and (iii) sends the browser to the provider to end the session, as set in [RP-initiated logout↗](https://openid.net/specs/openid-connect-rpinitiated-1_0.html), with the ID token, which shows the provider which session to end, and the address of finmathly to which the provider sends the browser back. How long a session lasts is set in the configuration of the provider.
 
 No other session exists in the authentication of finmathly: this one belongs to the provider, and the services keep none, as explained in [3.7.5](#375-check-of-a-call).
 
-All of this applies only to the user flow. In the machine flow, the bank system has no refresh token and no session: when its access token expires, it repeats the one (1) step of [3.7.4](#374-machine-flow) and receives a new access token.
+All of this applies only to the authorization code flow. In the client credentials flow, the bank system has no refresh token and no session: when its access token expires, it repeats the one (1) step of [3.7.4](#374-client-credentials-flow) and receives a new access token.
 
 #### 3.7.7 CSRF and XSS
 
@@ -1111,9 +1148,9 @@ The cookie of the session with the provider, described in [3.7.6](#376-renewal-a
 
 In [cross-site scripting (XSS)↗](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS), an attacker exploits a flaw in a page to run a script inside it, for example a text that contains a script, which the page later shows as code. The frontend prevents it: it shows every text through React, which treats it as text and never as code, so such a script does not run. The frontend never uses `dangerouslySetInnerHTML` and never puts a text received from outside in an address such as `href`, the main cases in which React does not give this protection.
 
-If a flaw still let a script run, that script would act as the frontend, so it could read the tokens that the frontend keeps in the memory of the page, as explained in [3.7.6](#376-renewal-and-the-session-with-the-provider). Two (2) facts limit the damage of a stolen token: (i) a stolen access token expires in a few minutes; and (ii) the provider can cancel a stolen refresh token once it detects its reuse. Neither fact stops a script from starting a new user flow: while the session with the provider is valid, the script obtains new tokens of its own.
+If a flaw still let a script run, that script would act as the frontend, so it could read the tokens that the frontend keeps in the memory of the page, as explained in [3.7.6](#376-renewal-and-the-session-with-the-provider). Two (2) facts limit the damage of a stolen token: (i) a stolen access token expires in a few minutes; and (ii) the provider can cancel a stolen refresh token once it detects its reuse. Neither fact stops a script from starting a new authorization code flow: while the session with the provider is valid, the script obtains new tokens of its own.
 
-Stopping a script from obtaining tokens would take a server between the frontend and the API. That server is called a [backend for frontend (BFF)↗](https://www.rfc-editor.org/rfc/rfc10017.html#section-6.1). It signs the user in as a confidential client, keeps the tokens to itself, and gives the browser only a session cookie that scripts cannot read. The browser then sends every call to the BFF with that cookie, and the BFF calls the API with the access token.
+Stopping a script from obtaining tokens would take a server between the frontend and the API. That server is called a [backend for frontend (BFF)↗](https://www.rfc-editor.org/rfc/rfc10017.html#section-6.1). It signs the user in with the same authorization code flow of [3.7.3](#373-authorization-code-flow), but as a confidential client, with a client secret, as summarized in [3.7.4](#374-client-credentials-flow). It keeps the tokens to itself, and gives the browser only a session cookie that scripts cannot read. The browser then sends every call to the BFF with that cookie, and the BFF calls the API with the access token.
 
 A BFF does not solve everything: (i) a script injected by XSS can still make calls through the page while the page is open, although it cannot take the tokens away; and (ii) the session cookie brings back the risk of CSRF, so the BFF needs its own protection against it. finmathly has no BFF: its frontend is a set of static files that calls the API directly, as explained in [3.2](#32-production-on-aws).
 
