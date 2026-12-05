@@ -115,6 +115,7 @@ function Selectors({ labeled = false }: { labeled?: boolean }) {
 
 const NAVIGATION: { to: string; text: Pair; needs: Permission }[] = [
     { to: '/modalities', text: TEXT.modalities, needs: 'registry:read' },
+    { to: '/indexes', text: TEXT.indexes, needs: 'registry:read' },
 ];
 
 const sectionOf = (path: string) => (/^\/securit/.test(path) ? '/securities' : /^\/modalit/.test(path) ? '/modalities' : /^\/index/.test(path) ? '/indexes' : /^\/prices/.test(path) ? '/prices' : '');

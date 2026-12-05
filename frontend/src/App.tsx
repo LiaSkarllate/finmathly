@@ -16,6 +16,9 @@ import { pick } from './text/language';
 import { LandingScreen } from './screens/entry/LandingScreen';
 import { NoAccessScreen } from './screens/entry/NoAccessScreen';
 import { SigningInScreen } from './screens/entry/SigningInScreen';
+import { IndexScreen } from './screens/indexes/IndexScreen';
+import { IndexValuesScreen } from './screens/indexes/IndexValuesScreen';
+import { IndexListScreen } from './screens/indexes/IndexListScreen';
 import { ModalityListScreen } from './screens/modalities/ModalityListScreen';
 import { ModalityScreen } from './screens/modalities/ModalityScreen';
 import { NotFoundScreen } from './screens/NotFoundScreen';
@@ -99,6 +102,10 @@ export const router = createBrowserRouter(
                 gated('/modalities', <ModalityListScreen />, READ),
                 gated('/modalities/new', <ModalityScreen key="new" />, WRITE),
                 gated('/modalities/:id', <ModalityScreen />, READ),
+                gated('/indexes', <IndexListScreen />, READ),
+                gated('/indexes/new', <IndexScreen key="new" />, WRITE),
+                gated('/indexes/:id', <IndexScreen />, READ),
+                gated('/indexes/:id/values', <IndexValuesScreen />, READ),
                 { path: '*', element: <NotFoundScreen />, handle: { unknown: true } },
             ],
         },
