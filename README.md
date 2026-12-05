@@ -490,6 +490,8 @@ The market rate always has a fixed base because it discounts each payment over t
 
 Neither convention applies to the [index factor](#216-index-its-values-and-index-factor), which is calculated by the rule of the [index value type](#216-index-its-values-and-index-factor) of the index, as explained in [2.1.6](#216-index-its-values-and-index-factor). A daily rate such as the DI rate, for example, always compounds per business day, out of the $252$ in a year, whatever the modality says.
 
+Every count of business days, by a convention or by the index factor of a daily rate, and every check of whether a date is a business day take the holidays from one (1) list, the holiday calendar. finmathly packages with its code the [list of national holidays of ANBIMA↗](https://www.anbima.com.br/feriados/), the Brazilian Financial and Capital Markets Association, which covers the years from 2001 to 2099. The first and last days of those years, 1 January 2001 and 31 December 2099, therefore bound every count and every check. Outside those years, finmathly cannot tell a business day from a holiday, and a holiday counted as a business day would change a price without any warning, so it refuses every count or check that needs a date outside them, as listed in [4.6](#46-validations). This is the early failure explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure).
+
 #### 2.5.3 Cut rules
 
 A calculation produces numbers with more decimal places than a price needs, so a number may be cut to a fixed number of places in one (1) of two (2) ways, called the cut: (i) rounding, which keeps the nearest value and, in a tie, the one farther from zero, so $2.6789$ becomes $2.68$ at two (2) places; or (ii) truncation, which drops the extra places, so $2.6789$ becomes $2.67$ at two (2) places. The official methodologies do not name the rule for a tie, so this one is a choice of finmathly. Cutting at every step and cutting only at the end give different results, so a cut rule says how a value is cut, rounded or truncated, at how many places, and where it applies.
@@ -567,6 +569,7 @@ A dash means that the value is not applicable.
 | [Floating-rate](#2111-categories) | Pós-fixado | `FLOATING_RATE` | `modality.category` |
 | [Future value](#221-compound-interest) | Montante | `futureValue` | — |
 | [Grace period](#2110-events) | Carência | `gracePeriod` | — |
+| [Holiday calendar](#252-day-count-conventions) | Calendário de feriados | `HolidayCalendar` | — |
 | [Hybrid](#2111-categories) | Híbrido | `HYBRID` | `modality.category` |
 | [Index](#216-index-its-values-and-index-factor) | Indexador | `index` | `index` |
 | [Index factor](#216-index-its-values-and-index-factor) | Fator do indexador | `indexFactor` | — |
@@ -1452,13 +1455,14 @@ The backend validates the whole security every time it is created or changed, ag
 - for an index of [monthly index numbers](#216-index-its-values-and-index-factor), every event date and the maturity date fall on a monthly anniversary of the date from which the months are counted, the adjustment start date when the index factor multiplies the outstanding face value (VNe), or the compounding start date when it multiplies the rate factor, since finmathly accepts only whole months, as explained in [2.1.6](#216-index-its-values-and-index-factor);
 - when the convention of the contractual rate is business days over a semiannual period, every [interest period](#222-compounding-factor-of-a-security) lasts exactly six (6) months, from a monthly anniversary to the sixth one after it, with the anniversaries taken from the date from which the months are counted, for an index of monthly index numbers, or from the compounding start date otherwise, as explained in [2.5.2](#252-day-count-conventions).
 
-The backend also validates three (3) rules of the other data: (i) a modality or an index is changed only while it is not locked, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value), and its deletion while locked is refused by the foreign keys; (ii) the reference date of an index value is the first day of a month for a monthly index number and a business day for a daily rate, and its value is greater than $0$ for a monthly index number and greater than $-1$ for a daily rate, as explained in [2.1.6](#216-index-its-values-and-index-factor); and (iii) a correction of an index value changes its value, and only its value, never its index or its reference date, because the pair of index and date is its key in DynamoDB, as explained in [4.5.1](#451-keys-and-items).
+The backend also validates four (4) rules of the other data: (i) a modality or an index is changed only while it is not locked, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value), and its deletion while locked is refused by the foreign keys; (ii) the reference date of an index value is the first day of a month for a monthly index number and a business day for a daily rate, and its value is greater than $0$ for a monthly index number and greater than $-1$ for a daily rate, as explained in [2.1.6](#216-index-its-values-and-index-factor); (iii) the reference date of a daily rate falls inside the years that the [holiday calendar](#252-day-count-conventions) covers, because outside them the registry service cannot tell whether that date is a business day, as explained in [2.5.2](#252-day-count-conventions); and (iv) a correction of an index value changes its value, and only its value, never its index or its reference date, because the pair of index and date is its key in DynamoDB, as explained in [4.5.1](#451-keys-and-items).
 
 The [calculation service](#333-read-side-the-calculation-service) rejects a request when:
 
 - the calculation date is before the issue date or the compounding start date, or after the maturity date, as explained in [2.1.2](#212-dates);
 - the security is indexed to a monthly index number and the calculation date is not a monthly anniversary, as explained in [2.1.6](#216-index-its-values-and-index-factor);
 - the calculation needs an index value not yet published, as explained in [2.2.4](#224-par-unit-price-pu-par);
+- a count of [business days](#252-day-count-conventions), by a day count convention or by the [index factor](#216-index-its-values-and-index-factor) of a daily rate, needs a date outside the years that the [holiday calendar](#252-day-count-conventions) covers, as explained in [2.5.2](#252-day-count-conventions);
 - the market rate is less than or equal to $-1$, as explained in [2.2.5](#225-unit-price-pu);
 - the market rate has more decimal places than the input limit of the modality allows, as explained in [2.5.3](#253-cut-rules);
 - an intermediate amortization would leave the outstanding face value (VNe) zero or negative, or the debt negative, which a negative rate or an interest capitalization can cause, as explained in [2.2.4](#224-par-unit-price-pu-par);
@@ -1574,8 +1578,9 @@ The contract of the calculation of the [par unit price](#224-par-unit-price-pu-p
  * Calculates the par unit price (PU par) of one unit of the security on the calculation date.
  * Fails, with a message that names the problem, when the calculation date is outside the life
  * of the security or, for a monthly index number, is not a monthly anniversary, when a needed
- * index value has not been published yet, when the security has no PU par, or when the schedule
- * leaves an invalid outstanding face value, debt or period factor.
+ * index value has not been published yet, when a count of business days needs a date outside
+ * the holiday calendar, when the security has no PU par, or when the schedule leaves an invalid
+ * outstanding face value, debt or period factor.
  *
  * @param snapshot        the security, with its contractual rules and its events
  * @param calculationDate the date of the price
@@ -1634,7 +1639,8 @@ Counting days follows the first approach. Each way of counting is a class that i
 
 ```java
 public interface DayCounter {
-    // Counts the days from start to end: start is counted, end is not. Rejects an end before the start.
+    // Counts the days from start to end: start is counted, end is not.
+    // Rejects an end before the start, and a day it cannot classify, such as one outside the years of a holiday calendar.
     long daysBetween(LocalDate start, LocalDate end);
 }
 
@@ -1680,7 +1686,7 @@ public final class BusinessDayCounter implements DayCounter {
 }
 ```
 
-`BusinessDayCounter` knows what a business day is, and `HolidayCalendar` knows which dates are holidays. `HolidayCalendar.NATIONAL` holds the national holidays, read once from a file packaged with the code, with one (1) date per line. Each counter needs a single instance, so each one offers it as a constant. The constructor of `CalendarDayCounter` is private, so `INSTANCE` is its only instance. The constructor of `BusinessDayCounter` is visible only inside its package, so the rest of the system uses `NATIONAL`, while a test in the same package can build a counter with a small calendar of its own.
+`BusinessDayCounter` knows what a business day is, and `HolidayCalendar` knows which dates are holidays. `HolidayCalendar.NATIONAL` holds the national holidays, read once from a file packaged with the code, with one (1) date per line: the dates of the list of ANBIMA for the years from 2001 to 2099, as explained in [2.5.2](#252-day-count-conventions). The calendar takes the first and last years it covers from the file itself, and `isHoliday` rejects a date outside them, since it cannot tell whether that date is a holiday, so `daysBetween` rejects a count that reaches such a date. Each counter needs a single instance, so each one offers it as a constant. The constructor of `CalendarDayCounter` is private, so `INSTANCE` is its only instance. The constructor of `BusinessDayCounter` is visible only inside its package, so the rest of the system uses `NATIONAL`, while a test in the same package can build a counter with a small calendar of its own.
 
 The code that needs a count of days holds a `DayCounter` and calls `daysBetween` without knowing which counter it is. Each [day count convention](#252-day-count-conventions), for example, holds the counter of its type of day and what defines its base, and divides the days by the base to get the term in years. The example leaves out details that [5.3.7.3](#5373-liskov-substitution-implementations-that-keep-the-contract) shows:
 
