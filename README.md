@@ -1166,9 +1166,9 @@ Dates follow [ISO 8601↗](https://www.iso.org/iso-8601-date-and-time-format.htm
 
 Errors follow [Problem Details↗](https://www.rfc-editor.org/rfc/rfc9457), the format of RFC 9457, with each value of the message in its own field, so that the frontend can build the message in the language of the user, as explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure).
 
-The frontend has two (2) languages, identified by [BCP 47↗](https://www.rfc-editor.org/info/bcp47) tags: Portuguese (`pt-BR`) and English (`en-US`). It shows each value in the format of the language of the user: `pt-BR` shows `1.004,567891` and `21/10/2026`, and `en-US` shows `1,004.567891` and `10/21/2026`.
+The frontend has two (2) languages, identified by [BCP 47↗](https://www.rfc-editor.org/info/bcp47) tags: Portuguese (`pt-BR`) and English (`en-US`). It shows each value in the format of the language of the user: `pt-BR` shows `1004,567891` and `21/10/2026`, and `en-US` shows `1004.567891` and `10/21/2026`. Numbers have no thousands separator in either language, because the thousands separator of one (1) language is the decimal separator of the other: `1,040` is one thousand and forty in `en-US`, but reads as one point zero four in `pt-BR`. Without it, the only mark in a number is the decimal separator of the language.
 
-The frontend shows a date with a time in the time zone of the browser, such as `America/Sao_Paulo`, which the language tag does not determine. For example, the time `"2026-10-21T14:30:15.123456Z"` shows as 11:30:15 to a user in São Paulo and as 10:30:15 to a user in Manaus, both in `pt-BR`.
+The frontend shows a date with a time in the time zone of the browser, such as `America/Sao_Paulo`, which the language tag does not determine. For example, the time `"2026-10-21T14:30:15.123456Z"` shows as 11:30 (GMT-3) to a user in São Paulo and as 10:30 (GMT-4) to a user in Manaus, both in `pt-BR`, in hours and minutes followed by the offset of the time zone from UTC, so that a time read by users in two (2) zones is never taken for the same moment.
 
 In each language, the frontend uses the term of each concept in that language in the [glossary](#26-glossary).
 
