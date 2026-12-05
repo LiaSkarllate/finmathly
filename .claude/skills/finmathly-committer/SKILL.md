@@ -1,11 +1,11 @@
 ---
 name: finmathly-committer
-description: Use whenever creating a branch or a git commit, or opening, editing or merging a pull request, in the finmathly repository, to decide how to name branches, to split or group the changes into commits, to write each message in the Conventional Commits format with finmathly's types, scopes and wording rules, and to write the title and description of each pull request.
+description: Use whenever creating or rewriting a branch, creating a git commit, or opening, editing or merging a pull request, in the finmathly repository, to decide how to name a branch and when to rewrite it, to split or group the changes into commits, to write each message in the Conventional Commits format with finmathly's types, scopes and wording rules, and to write the title and description of each pull request.
 ---
 
 # Commits and pull requests in finmathly
 
-The history of a repository is documentation: it tells when, what and why something changed. This skill explains how finmathly writes that history, from the reasoning behind a good history down to the rules of each commit and pull request. It can be read from start to end, and each section can also be read on its own.
+The history of a repository is documentation: it tells when, what and why something changed. This skill explains how finmathly writes that history, from the reasoning behind a good history down to the rules of each branch, commit and pull request. It can be read from start to end, and each section can also be read on its own.
 
 - [1. Approach: the history as documentation](#1-approach-the-history-as-documentation)
 - [2. Quality requirements](#2-quality-requirements)
@@ -24,11 +24,12 @@ The history of a repository is documentation: it tells when, what and why someth
   - [5.4 Body](#54-body)
   - [5.5 Footer](#55-footer)
   - [5.6 Examples](#56-examples)
-- [6. Pull requests](#6-pull-requests)
+- [6. Branches and pull requests](#6-branches-and-pull-requests)
   - [6.1 Branches](#61-branches)
-  - [6.2 Title](#62-title)
-  - [6.3 Description](#63-description)
-  - [6.4 Merge](#64-merge)
+  - [6.2 Rewriting a short branch](#62-rewriting-a-short-branch)
+  - [6.3 Title](#63-title)
+  - [6.4 Description](#64-description)
+  - [6.5 Merge](#65-merge)
 
 ## 1. Approach: the history as documentation
 
@@ -42,7 +43,7 @@ AI tends to commit as it programs: it finishes a request and records everything 
 4. the [principle](#4-principles) that removes the cause;
 5. the [convention](#5-conventional-commits) that offers a proven way to apply the principle.
 
-The person behind the AI stays in control: commits and pull requests are made only when that person asks, under the git identity configured by the environment, which is never changed.
+The person behind the AI stays in control: commits, pull requests, merges, deletions of branches and force pushes are made only when that person asks, under the git identity configured by the environment, which is never changed.
 
 Everything in the repository is written in English: code, comments, commit messages, pull requests and documentation, even when the user talks in another language.
 
@@ -90,7 +91,7 @@ Keep the changes together when they are:
 1. code and its tests. Tests that verify a change go in the same commit as the change, and a `test` commit is only for tests added to, or corrected in, code that already exists;
 2. a change and everything that keeps the project working. Renaming a method and updating its callers is one (1) commit, because either half alone does not compile. The same holds for a JPA entity change and the database migration it needs, which takes the `backend` scope, while `database` is kept for changes made only of migrations;
 3. a change and the documentation of that same change. If a behavior changes, the README section or the comment that describes it changes in the same commit, so that the documentation is never wrong at any point in the history. A diagram follows the same rule: its source in `docs/` and its generated image go in the same commit;
-4. a change and its own corrections before its branch is merged. Typos and small fixes are folded into the commit they correct, with an amend or by rewriting the branch as set in [4.4](#44-order-of-the-commits), instead of becoming "fix typo" commits.
+4. a change and its own corrections before its branch is merged. Typos and small fixes are folded into the commit they correct, with an amend or by rewriting the branch as set in [6.2](#62-rewriting-a-short-branch), instead of becoming "fix typo" commits.
 
 ### 4.4 Order of the commits
 
@@ -98,7 +99,7 @@ The commits follow three (3) rules:
 
 1. a refactoring comes before the feature that needs it;
 2. in a change to the contract between the services, the side that must accept the new format goes first, and every change stays backward compatible, so that each commit can be deployed on its own;
-3. commits on `dev` and `main` are never rewritten, so a correction there is a new commit. On a short branch, before its pull request is merged, the history may be rewritten so that every commit follows this skill, and the branch is then pushed with `git push --force-with-lease`, which refuses to overwrite commits that someone else pushed in the meantime.
+3. commits on `dev` and `main` are never rewritten, so a correction there is a new commit. A short branch may be rewritten until its pull request is merged, so that every commit follows this skill, as explained in [6.2](#62-rewriting-a-short-branch).
 
 ### 4.5 How to split in practice
 
@@ -244,22 +245,39 @@ BREAKING CHANGE: clients of the calculation API must read price instead
 of unitPrice.
 ```
 
-## 6. Pull requests
+## 6. Branches and pull requests
 
-A pull request tells the story of a set of commits, for the person who decides whether to merge it. In finmathly, each short branch goes to `dev` through a pull request, and `dev` goes to `main` only in releases, as explained in [README 3.6](../../../README.md#36-cicd).
+A short branch holds one (1) change while its author, the AI or a person, makes it, and its pull request tells the story of its commits to the person who decides whether to merge it.
 
 ### 6.1 Branches
 
-Work happens on a short branch created from `dev`, never directly on `dev` or `main`. Its name starts with the type of the change and says what is specific to finmathly, as in `feat/par-unit-price` or `chore/refine-finmathly-skills`. A later branch on the same subject as a merged one takes the same name with a number, as in `docs/readme-revision-2`. A change made only of documentation or skills, about a subject apart from any code change, goes in its own branch and pull request. Documentation that describes a code change travels with that change, as in [4.3](#43-when-to-keep-together).
+finmathly follows a simplified [Git Flow↗](https://nvie.com/posts/a-successful-git-branching-model/), as explained in [README 3.6](../../../README.md#36-cicd), with three (3) kinds of branch:
 
-### 6.2 Title
+1. `dev`, the branch of development, which receives every change through a pull request. A merge into `dev` that changes the code becomes a build, which runs in staging;
+2. `main`, the branch of releases, which receives only `dev`. A merge into `main` that brings new builds becomes a release, which runs in production;
+3. a short branch, which the author creates from `dev` for one (1) change. It reaches `dev` through a pull request and is deleted after the merge, as set in [6.5](#65-merge).
+
+`dev` and `main` are protected branches: nobody commits on them directly, and GitHub lets a person merge a pull request into them only after the continuous integration passes.
+
+The name of a short branch starts with the type of its change and says what is specific to finmathly, as in `feat/par-unit-price` or `chore/refine-finmathly-skills`. A later branch on the same subject as a merged one takes the same name with a number, as in `docs/readme-revision-2`. A change made only of documentation or skills, about a subject apart from any code change, goes in its own branch and pull request. Documentation that describes a code change travels with that change, as in [4.3](#43-when-to-keep-together).
+
+### 6.2 Rewriting a short branch
+
+Until its pull request is merged, a short branch belongs to its author, who may rewrite its history so that every commit follows this skill: the author folds a correction into the commit it corrects, reorders commits or splits one (1) in two (2), as set in [4](#4-principles). How the author rewrites it depends on where the branch is:
+
+1. a branch that exists only on the author's machine is rewritten there, and nothing else changes;
+2. a branch already on GitHub is rewritten on the machine and then pushed with [`git push --force-with-lease`↗](https://git-scm.com/docs/git-push), which replaces the history on GitHub only if nobody pushed to the branch since the author last fetched it. Anyone else with a copy of the branch then holds the old history, so the author tells them before rewriting.
+
+Nobody rewrites `dev` or `main`, for three (3) reasons: every short branch starts from `dev`; `main` receives only `dev`; and the git tags of the builds and the releases mark their commits, as explained in [README 3.6.3](../../../README.md#363-tags). A correction reaches them as a new commit, through a short branch and a pull request like any change, and a merged change is undone with [`git revert`↗](https://git-scm.com/docs/git-revert).
+
+### 6.3 Title
 
 The title follows the format of a commit header, in Conventional Commits, as explained in [5](#5-conventional-commits), such as `docs: revise the README and the architecture diagrams`.
 
-### 6.3 Description
+### 6.4 Description
 
 The description is simple Markdown: short paragraphs and bulleted or numbered lists, with no headings, tables or diagrams. It says what changes and why, how the change was checked, and anything the reviewer must know before merging. It does not list every commit or file. When these skills are available, its text is revised with the `rewriter` skill and then with the `stop-slop` skill, keeping every fact.
 
-### 6.4 Merge
+### 6.5 Merge
 
 A pull request is merged with a merge commit and is never squashed, so that its commits stay in the history. The merge commit keeps the default message of GitHub, and changelogs read the title of the pull request, which follows Conventional Commits. Its source branch is deleted after the merge, except `dev` and `main`.
