@@ -1,27 +1,7 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
 
-import App from './App';
-
-import './index.css';
-import { RootStateProvider } from './store';
-
-const root = ReactDOM.createRoot(
-    document.getElementById("root") as HTMLElement
-);
-
-root.render(
-    <React.StrictMode>
-        <RootStateProvider>
-            <BrowserRouter
-                future={{
-                    v7_startTransition: true,
-                    v7_relativeSplatPath: true
-                }}
-            >
-                <App />
-            </BrowserRouter>
-        </RootStateProvider>
-    </React.StrictMode>
+createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+    </StrictMode>,
 );

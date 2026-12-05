@@ -21,3 +21,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# generated from docs/api/openapi.yaml by the build (README 3.9.1)
+src/api/generated/
