@@ -10,6 +10,8 @@ For now, the calculation service offers two (2) calculations: (i) the [par unit 
 
 More calculations are planned for the same service as finmathly grows, as explained in [2.4](#24-what-finmathly-calculates-and-what-it-doesnt).
 
+finmathly is open source, released under the [Apache License 2.0](LICENSE).
+
 This document explains what finmathly contains, how it was designed and why it was designed that way.
 
 - [1. Approach: strategic programming with AI](#1-approach-strategic-programming-with-ai)
