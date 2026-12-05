@@ -35,6 +35,7 @@ class Modality {
   boolean allowsInterestPayment
   boolean allowsAmortization
   boolean allowsInterestCapitalization
+  int version
   Instant createdAt
   String createdBy
   Instant updatedAt
@@ -87,6 +88,7 @@ class Index {
   String code
   String name
   IndexValueType valueType
+  int version
   Instant createdAt
   String createdBy
   Instant updatedAt
