@@ -42,7 +42,7 @@ This document explains what finmathly contains, how it was designed and why it w
   - [2.5 Rate and time conventions](#25-rate-and-time-conventions)
     - [2.5.1 Effective annual rates](#251-effective-annual-rates)
     - [2.5.2 Day count conventions](#252-day-count-conventions)
-    - [2.5.3 Rounding and truncation](#253-rounding-and-truncation)
+    - [2.5.3 Cut rules](#253-cut-rules)
   - [2.6 Glossary](#26-glossary)
 - [3. System design](#3-system-design)
   - [3.1 Quality requirements](#31-quality-requirements)
@@ -161,7 +161,7 @@ This section describes the business domain: the fixed-income concepts finmathly 
 1. the [index percentage](#216-index-its-values-and-index-factor), which finmathly accepts for any index, the IPCA included, and applies to the variation of each period, as detailed in [2.1.6](#216-index-its-values-and-index-factor);
 2. the [categories](#2111-categories), a classification specific to finmathly, as detailed in [2.1.11](#2111-categories);
 3. the [monthly index numbers](#216-index-its-values-and-index-factor), such as the IPCA, which the market prorates over a partial month and finmathly does not, so it accepts only whole months, as detailed in [2.1.6](#216-index-its-values-and-index-factor);
-4. the [rounding and truncation](#253-rounding-and-truncation), for which finmathly has only three (3) stages of a calculation, with one (1) rule for each, while the market sets a rule for each value, as detailed in [2.5.3](#253-rounding-and-truncation).
+4. the [input limit and the cut rules](#253-cut-rules), for which finmathly has only three (3) stages of a calculation, with one (1) rule for each, while the market sets a rule for each value, as detailed in [2.5.3](#253-cut-rules).
 
 Several names in this section, such as PU or VNE, are abbreviations of the Portuguese names that the Brazilian market uses, listed in the [glossary](#26-glossary). In every formula and every calculation, each rate and percentage is written as a decimal, so $100$ per cent is written as $1.00$, as explained in [2.5](#25-rate-and-time-conventions).
 
@@ -301,7 +301,7 @@ This classification is specific to finmathly.
 
 #### 2.1.12 Modalities
 
-The rules shared by a kind of [security](#211-loan-and-security) are held by a modality. A modality defines: (i) the [category](#2111-categories); (ii) the [index factor application](#216-index-its-values-and-index-factor), that is, where the index factor applies; (iii) whether there is a [contractual rate](#219-contractual-rate-and-rate-factor); (iv) the [day count conventions](#252-day-count-conventions) of the contractual rate and of the [market rate](#225-unit-price-pu); (v) the rules of [rounding and truncation](#253-rounding-and-truncation); and (vi) which [event types](#2110-events) are allowed.
+The rules shared by a kind of [security](#211-loan-and-security) are held by a modality. A modality defines: (i) the [category](#2111-categories); (ii) the [index factor application](#216-index-its-values-and-index-factor), that is, where the index factor applies; (iii) whether there is a [contractual rate](#219-contractual-rate-and-rate-factor); (iv) the [day count conventions](#252-day-count-conventions) of the contractual rate and of the [market rate](#225-unit-price-pu); (v) the [input limit and the cut rules](#253-cut-rules); and (vi) which [event types](#2110-events) are allowed.
 
 For example, every NTN-B follows the same modality, and each NTN-B, such as the one maturing in 2031, is a security of that modality.
 
@@ -489,21 +489,25 @@ The market rate always has a fixed base because it discounts each payment over t
 
 Neither convention applies to the [index factor](#216-index-its-values-and-index-factor), which is calculated by the rule of the [index value type](#216-index-its-values-and-index-factor) of the index, as explained in [2.1.6](#216-index-its-values-and-index-factor). A daily rate such as the DI rate, for example, always compounds per business day, out of the $252$ in a year, whatever the modality says.
 
-#### 2.5.3 Rounding and truncation
+#### 2.5.3 Cut rules
 
-A calculation produces numbers with more decimal places than a price needs, so a number may be cut to a fixed number of places in one (1) of two (2) ways: (i) rounding, which keeps the nearest value and, in a tie, the one farther from zero, so $2.6789$ becomes $2.68$ at two (2) places; or (ii) truncation, which drops the extra places, so $2.6789$ becomes $2.67$ at two (2) places. The official methodologies do not name the rule for a tie, so this one is a choice of finmathly. Cutting at every step and cutting only at the end give different results, so a rule must also say where it applies.
+A calculation produces numbers with more decimal places than a price needs, so a number may be cut to a fixed number of places in one (1) of two (2) ways, called the cut: (i) rounding, which keeps the nearest value and, in a tie, the one farther from zero, so $2.6789$ becomes $2.68$ at two (2) places; or (ii) truncation, which drops the extra places, so $2.6789$ becomes $2.67$ at two (2) places. The official methodologies do not name the rule for a tie, so this one is a choice of finmathly. Cutting at every step and cutting only at the end give different results, so a cut rule says how a value is cut, rounded or truncated, at how many places, and where it applies.
 
-The market sets a rule for each value of each kind of security. The [Treasury methodology↗](https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/26310_1658601/Metodologia%20de%20Calculo%20-%20290424.pdf), for example, truncates the term in years of an [LTN](#224-par-unit-price-pu-par), its business days divided by $252$, at fourteen (14) places, and its unit price (PU) at six (6). finmathly has its own model, with three (3) stages, each with one (1) rule, defined by the [modality](#2112-modalities):
+The market sets a cut rule for each value of each kind of security. The [Treasury methodology↗](https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/26310_1658601/Metodologia%20de%20Calculo%20-%20290424.pdf), for example, truncates the term in years of an [LTN](#224-par-unit-price-pu-par), its business days divided by $252$, at fourteen (14) places, and its unit price (PU) at six (6). finmathly has its own model, with three (3) stages, each with one (1) rule, defined by the [modality](#2112-modalities): a limit for the input and a cut rule for each of the other two (2).
 
-1. the input, made of the [contractual rate](#219-contractual-rate-and-rate-factor), the [index percentage](#216-index-its-values-and-index-factor) and the [market rate](#225-unit-price-pu), has a maximum number of decimal places and rejects a value with more;
-2. the intermediate stage, made of every value calculated on the way to a price, such as the [term in years](#221-compound-interest), the factors, the [adjusted face value](#218-adjusted-face-value-vna) (VNA), the interest and the present values, all of which are cut by the same rule: rounded or truncated at a number of decimal places, or left uncut;
-3. the output, made of the [par unit price](#224-par-unit-price-pu-par) (PU par) and the [unit price](#225-unit-price-pu) (PU), both cut by the same rule: rounded or truncated at a number of decimal places, or left uncut.
+1. the input, every value that the user types, made of the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE), the [contractual rate](#219-contractual-rate-and-rate-factor), the [index percentage](#216-index-its-values-and-index-factor), the [amortization fraction](#214-amortizations) and the [market rate](#225-unit-price-pu), has an input limit, a maximum number of decimal places, and rejects a value with more. The limit refuses a value instead of cutting it, so it is not a cut rule;
+2. the intermediate stage, made of every value calculated on the way to a price, such as the [term in years](#221-compound-interest), the [variations](#216-index-its-values-and-index-factor), the factors, the [outstanding face value](#215-outstanding-face-value-vne) (VNe), the [adjusted face value](#218-adjusted-face-value-vna) (VNA), the interest and the present values, all of which are cut by the same rule, the intermediate cut rule: rounded or truncated at a number of decimal places, or left uncut;
+3. the output, made of the [par unit price](#224-par-unit-price-pu-par) (PU par) and the [unit price](#225-unit-price-pu) (PU), both cut by the same rule, the output cut rule: rounded or truncated at a number of decimal places, or left uncut.
 
-The places are counted in the decimal form in which every rate and percentage is written, as explained in [2.5](#25-rate-and-time-conventions), so $0.135678$ has six (6) places. [Index values](#216-index-its-values-and-index-factor) and [face values](#213-face-value-and-face-value-at-issue-vne) are accepted as given, with any number of places.
+The intermediate cut rule reaches every value on the way to the price, the payments and their present values included. A variation is one (1) value, the ratio of two (2) index values minus $1$ or $(1 + \text{index value})^{1/252}$ minus $1$, so it is cut once, after the $1$ is subtracted, and neither the ratio nor the power is cut on its own. In a security that pays interest every six (6) months, with a contractual rate of $10\%$ a year and an intermediate cut rule that truncates at fourteen (14) places, the rate factor of a coupon is $1.04880884817015$, the coupon itself, which is its interest per $1000$ of face value, is $48.80884817015000$, and the present value of each payment is cut at fourteen (14) places too, while the unit price (PU) is cut by the output cut rule, at six (6).
 
-A price that is a sum, such as the unit price (PU) as the sum of the present values, adds the values already cut at the intermediate stage, and the sum is then cut by the output rule. A value left uncut keeps the working precision of every calculation, $34$ significant digits.
+The places are counted in the decimal form in which every rate, percentage and fraction is written, as explained in [2.5](#25-rate-and-time-conventions), so $0.135678$ has six (6) places. The input limit is at least two (2) places, because a whole percentage, such as $13\%$, has two (2) places in the decimal form, $0.13$, and a smaller limit would refuse it. [Index values](#216-index-its-values-and-index-factor) are accepted as given, with any number of places, because an index serves securities of many modalities, each with its own input limit, and its values come from the source that publishes them.
 
-Because the market uses a different rule for each value, a price calculated by finmathly may differ from the official price in its last decimal places.
+A value of the input keeps the places that the user typed: the input limit only refuses a value with more places, and nothing completes it with zeros, so a market rate typed as $0.105$ under an input limit of six (6) places stays $0.105$. A value of the intermediate stage or of the output is never typed: it is calculated and carries all the places of its cut rule, completed with zeros. A value of the intermediate stage under an intermediate cut rule of fourteen (14) places has fourteen (14) places, and a unit price (PU) under an output cut rule of six (6) places has six (6). The zeros keep the reader from taking $1004.57$ for a price cut at two (2) places when it was cut at six (6): $1004.570000$ says so. A value left uncut and an index value keep the places they have.
+
+A price that is a sum, such as the unit price (PU) as the sum of the present values, adds the values already cut at the intermediate stage, and the sum is then cut by the output cut rule. A value left uncut keeps the working precision of every calculation, $34$ significant digits.
+
+Because the market uses a different cut rule for each value, a price calculated by finmathly may differ from the official price in its last decimal places.
 
 ### 2.6 Glossary
 
@@ -538,6 +542,7 @@ A dash means that the value is not applicable.
 | [Compounding factor](#221-compound-interest) | Fator de capitalização | `compoundingFactor` | — |
 | [Compounding start date](#212-dates) | Data de início da rentabilidade | `compoundingStartDate` | `security.compounding_start_date` |
 | [Contractual rate](#219-contractual-rate-and-rate-factor) | Taxa do contrato | `contractualRate` | `security.contractual_rate` |
+| [Cut rule](#253-cut-rules) | Regra de corte | `CutRule` | `modality.intermediate_cut_rule`, `modality.output_cut_rule` |
 | [Daily rate](#216-index-its-values-and-index-factor) | Taxa diária | `DAILY_RATE` | `index.value_type` |
 | [Day count convention](#252-day-count-conventions) | Convenção de contagem de dias | `contractualRateDayCountConvention`, `marketRateDayCountConvention` | `modality.contractual_rate_day_count_convention`, `modality.market_rate_day_count_convention` |
 | [Debt](#223-payment-schedule) | Dívida | — | — |
@@ -564,11 +569,13 @@ A dash means that the value is not applicable.
 | [Index percentage](#216-index-its-values-and-index-factor) | Percentual do indexador | `indexPercentage` | `security.index_percentage` |
 | [Index value](#216-index-its-values-and-index-factor) | Valor do indexador | `indexValue`, `value` | `index_value`, `index_value.value` |
 | [Index value type](#216-index-its-values-and-index-factor) | Tipo de valor do indexador | `valueType`, `indexValueType` | `index.value_type` |
+| [Input limit](#253-cut-rules) | Limite de entrada | `inputDecimalPlaces` | `modality.input_decimal_places` |
 | [Interest](#221-compound-interest) | Juros | `interest` | — |
 | [Interest capitalization](#2110-events) | Incorporação de juros | `INTEREST_CAPITALIZATION` | `event.event_type` |
 | [Interest payment, coupon payment](#2110-events) | Pagamento de juros, pagamento de cupom | `INTEREST_PAYMENT` | `event.event_type` |
 | [Interest period](#222-compounding-factor-of-a-security) | Período de juros | `interestPeriod` | — |
 | [Intermediate amortization](#214-amortizations), amortization in the event schedule | Amortização intermediária, amortização na agenda de eventos | `AMORTIZATION` | `event.event_type` |
+| [Intermediate cut rule](#253-cut-rules) | Regra de corte intermediária | `intermediateCutRule` | `modality.intermediate_cut_rule` |
 | [Investor](#211-loan-and-security) | Investidor | `investor` | — |
 | [Issue date](#212-dates) | Data de emissão | `issueDate` | `security.issue_date` |
 | [Issuer](#211-loan-and-security) | Emissor | `issuer` | — |
@@ -580,6 +587,7 @@ A dash means that the value is not applicable.
 | [Monetary adjustment](#217-adjustment-factor-and-monetary-adjustment) | Atualização monetária, correção monetária | `monetaryAdjustment` | — |
 | [Monthly anniversary](#216-index-its-values-and-index-factor) | Aniversário mensal | — | — |
 | [Monthly index number](#216-index-its-values-and-index-factor) | Número-índice mensal | `MONTHLY_INDEX_NUMBER` | `index.value_type` |
+| [Output cut rule](#253-cut-rules) | Regra de corte de saída | `outputCutRule` | `modality.output_cut_rule` |
 | [Outstanding face value](#215-outstanding-face-value-vne) | Saldo do valor nominal (VNe) | `outstandingFaceValue`, `OUTSTANDING_FACE_VALUE` | `modality.index_factor_application`, `security.amortization_base` |
 | [Par unit price](#224-par-unit-price-pu-par) | PU ao par | `parUnitPrice` | — |
 | [Payment](#2110-events) | Pagamento | `payment` | — |
@@ -591,11 +599,11 @@ A dash means that the value is not applicable.
 | [Principal](#211-loan-and-security) | Principal | `principal` | — |
 | [Rate factor](#219-contractual-rate-and-rate-factor) | Fator da taxa | `rateFactor`, `RATE_FACTOR` | `modality.index_factor_application` |
 | [Reference date](#216-index-its-values-and-index-factor) | Data de referência | `referenceDate` | `index_value.reference_date` |
-| [Rounding](#253-rounding-and-truncation) | Arredondamento | `ROUND` | `modality.intermediate_rounding`, `modality.output_rounding` |
+| [Rounding](#253-cut-rules) | Arredondamento | `ROUND` | `modality.intermediate_cut_rule`, `modality.output_cut_rule` |
 | [Security](#211-loan-and-security) | Título | `security` | `security` |
 | [Source of interest](#2112-modalities) | Fonte de juros | — | — |
 | [Term in years](#221-compound-interest) | Prazo em anos | `termInYears` | — |
-| [Truncation](#253-rounding-and-truncation) | Truncamento | `TRUNCATE` | `modality.intermediate_rounding`, `modality.output_rounding` |
+| [Truncation](#253-cut-rules) | Truncamento | `TRUNCATE` | `modality.intermediate_cut_rule`, `modality.output_cut_rule` |
 | [Unit](#211-loan-and-security) | Unidade | `unit` | — |
 | [Unit price](#225-unit-price-pu) | Preço unitário (PU) | `unitPrice` | — |
 | [Variation](#216-index-its-values-and-index-factor) | Variação | `variation` | — |
@@ -1172,7 +1180,9 @@ The frontend shows a date with a time in the time zone of the browser, such as `
 
 In each language, the frontend uses the term of each concept in that language in the [glossary](#26-glossary).
 
-The frontend calculates nothing. Every value it shows, totals included, such as the total of the [payment schedule](#223-payment-schedule), comes ready from the API, already [cut by the output rule](#253-rounding-and-truncation), when it has one.
+The API stores and returns each value of the input as the user typed it, after checking it against the input limit, and returns each value of the intermediate stage and of the output with all the places of its cut rule, completed with zeros, as explained in [2.5.3](#253-cut-rules). The frontend changes the form of a value and never the value. It sends each value that the user types with exactly the decimal places that the user typed, because the input limit counts them, and checks the input limit before sending, so that the user learns of an extra place before saving. It only: (i) writes the decimal separator as a point; (ii) moves the point two (2) places to the left in a rate or a percentage, as explained above; and (iii) drops the zeros at the left of the integer part, which carry no value, so that `007,50` typed in `pt-BR` goes as `"7.50"`. It shows each value that the API returns with every digit it comes with, and only writes the decimal separator of the language and, in a rate or a percentage, moves the point two (2) places to the right, so a market rate of `"0.105"` shows as `10.5%`, with two (2) places less than its decimal form.
+
+The frontend calculates nothing. Every value it shows, totals included, such as the total of the [payment schedule](#223-payment-schedule), comes ready from the API, already [cut by the output cut rule](#253-cut-rules), when it has one.
 
 ## 4. Data model
 
@@ -1242,7 +1252,7 @@ The flag `hasContractualRate` is always present, and its value depends on the ca
 
 The [day count conventions](#252-day-count-conventions) take two (2) attributes, as explained in [2.5.2](#252-day-count-conventions): (i) `contractualRateDayCountConvention`, which is `BUSINESS_252`, `ACTUAL_365`, `ACTUAL_360` or `BUSINESS_SEMIANNUAL`, and is filled if, and only if, `hasContractualRate` is true; and (ii) `marketRateDayCountConvention`, which is `BUSINESS_252`, `ACTUAL_365` or `ACTUAL_360`, and is filled if, and only if, the modality is fixed-rate.
 
-The [rounding and truncation](#253-rounding-and-truncation) rules take five (5) attributes: (i) `inputDecimalPlaces`, the maximum number of decimal places of the contractual rate, the index percentage and the market rate, or `null` for any number; (ii) `intermediateRounding` and `outputRounding`, each `ROUND`, `TRUNCATE` or `NONE`; and (iii) `intermediateDecimalPlaces` and `outputDecimalPlaces`, filled only when the matching rule is not `NONE`.
+The [input limit and the cut rules](#253-cut-rules) take five (5) attributes: (i) `inputDecimalPlaces`, the input limit, the maximum number of decimal places of the face value at issue (VNE), the contractual rate, the index percentage, the amortization fraction and the market rate, at least $2$, or `null` for any number; (ii) `intermediateCutRule` and `outputCutRule`, each `ROUND`, `TRUNCATE` or `NONE`; and (iii) `intermediateDecimalPlaces` and `outputDecimalPlaces`, filled only when the matching rule is not `NONE`.
 
 The [event types](#2110-events) a modality allows are recorded in three (3) boolean attributes, all false by default: (i) `allowsInterestPayment`, for `INTEREST_PAYMENT` events; (ii) `allowsAmortization`, for `AMORTIZATION` events; and (iii) `allowsInterestCapitalization`, for `INTEREST_CAPITALIZATION` events. A [modality without a source of interest](#2112-modalities) allows no interest payment and no interest capitalization: a fixed-rate modality without a contractual rate, or a floating-rate modality whose index factor multiplies the outstanding face value (VNe). These attributes become columns rather than a separate table because the event types are few, defined by the market and stable, as explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code), so a join table would add a table, joins and code without adding any rule.
 
@@ -1359,9 +1369,9 @@ Its event schedule holds ten (10) interest payments, one (1) on every coupon dat
   "contractualRateDayCountConvention": "BUSINESS_SEMIANNUAL",
   "marketRateDayCountConvention": null,
   "inputDecimalPlaces": 8,
-  "intermediateRounding": "TRUNCATE",
+  "intermediateCutRule": "TRUNCATE",
   "intermediateDecimalPlaces": 14,
-  "outputRounding": "TRUNCATE",
+  "outputCutRule": "TRUNCATE",
   "outputDecimalPlaces": 6,
   "faceValueAtIssue": "1000.00",
   "issueDate": "2026-01-14",
@@ -1417,7 +1427,7 @@ PostgreSQL enforces the rules of a single row:
 - `NOT NULL` on the columns that are always required;
 - the primary keys and the unique constraints, as explained in [4.3](#43-database-indexes);
 - `CHECK` constraints on the values of every enumeration, which for the [day count conventions](#252-day-count-conventions) accept all four (4) values in `contractual_rate_day_count_convention` and only the three (3) with a fixed base in `market_rate_day_count_convention`, as explained in [2.5.2](#252-day-count-conventions);
-- `CHECK` constraints on each [modality](#2112-modalities): the [index factor application](#216-index-its-values-and-index-factor) is filled if, and only if, the modality is [floating-rate](#2111-categories) or [hybrid](#2111-categories), `has_contractual_rate` is false for floating-rate modalities and true for hybrid ones, a modality without a [contractual rate](#219-contractual-rate-and-rate-factor) whose index factor application is not `RATE_FACTOR`, that is, a modality without a [source of interest](#2112-modalities), allows no interest payment and no interest capitalization, `contractual_rate_day_count_convention` is filled if, and only if, `has_contractual_rate` is true, `market_rate_day_count_convention` is filled if, and only if, the modality is fixed-rate, and `intermediate_decimal_places` and `output_decimal_places` are filled if, and only if, the matching rule is not `NONE`, and every column of decimal places is not negative;
+- `CHECK` constraints on each [modality](#2112-modalities): the [index factor application](#216-index-its-values-and-index-factor) is filled if, and only if, the modality is [floating-rate](#2111-categories) or [hybrid](#2111-categories), `has_contractual_rate` is false for floating-rate modalities and true for hybrid ones, a modality without a [contractual rate](#219-contractual-rate-and-rate-factor) whose index factor application is not `RATE_FACTOR`, that is, a modality without a [source of interest](#2112-modalities), allows no interest payment and no interest capitalization, `contractual_rate_day_count_convention` is filled if, and only if, `has_contractual_rate` is true, `market_rate_day_count_convention` is filled if, and only if, the modality is fixed-rate, and `intermediate_decimal_places` and `output_decimal_places` are filled if, and only if, the matching rule is not `NONE`, every column of decimal places is not negative, and `input_decimal_places`, when filled, is at least $2$, as explained in [2.5.3](#253-cut-rules);
 - `CHECK` constraints on each [security](#211-loan-and-security): the [issue date](#212-dates) and the [compounding start date](#212-dates) are before the [maturity date](#212-dates), the [adjustment start date](#212-dates), when present, is not after the compounding start date, the contractual rate, when present, is greater than $-1$, as explained in [2.2.4](#224-par-unit-price-pu-par), the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) is greater than $0$, the index percentage, when present, is greater than $0$, the index and the index percentage are both present or both absent, and the adjustment start date requires an index;
 - `CHECK` constraints on each [event](#2110-events): the [amortization fraction](#214-amortizations) is present if, and only if, the event is an `AMORTIZATION`, and it is greater than $0$ and less than $1$, since an intermediate amortization repays only part of the face value, as explained in [2.1.4](#214-amortizations);
 - foreign keys with `ON DELETE RESTRICT`, as explained in [4.2](#42-conventions).
@@ -1427,7 +1437,7 @@ The backend validates the whole security every time it is created or changed, ag
 - a fixed-rate security is without an index and an index percentage, and a floating-rate or hybrid security has an [index](#216-index-its-values-and-index-factor) and an [index percentage](#216-index-its-values-and-index-factor);
 - the contractual rate is present if, and only if, `hasContractualRate` is true in the modality;
 - the adjustment start date is present if, and only if, the index factor application of the modality is `OUTSTANDING_FACE_VALUE`, as explained in [4.4.2](#442-security);
-- the contractual rate and the index percentage have no more decimal places than the `inputDecimalPlaces` of the modality, when it is set, as explained in [2.5.3](#253-rounding-and-truncation);
+- the face value at issue (VNE), the contractual rate, the index percentage and each amortization fraction have no more decimal places than the `inputDecimalPlaces` of the modality, when it is set, as explained in [2.5.3](#253-cut-rules);
 - every event is of a type that the modality allows;
 - an interest payment and an interest capitalization never fall on the same date, as explained in [2.2.3](#223-payment-schedule);
 - the serialized snapshot does not exceed 350 KB, as explained in [4.5.1](#451-keys-and-items);
@@ -1445,7 +1455,7 @@ The [calculation service](#333-read-side-the-calculation-service) rejects a requ
 - the security is indexed to a monthly index number and the calculation date is not a monthly anniversary, as explained in [2.1.6](#216-index-its-values-and-index-factor);
 - the calculation needs an index value not yet published, as explained in [2.2.4](#224-par-unit-price-pu-par);
 - the market rate is less than or equal to $-1$, as explained in [2.2.5](#225-unit-price-pu);
-- the market rate has more decimal places than the input rule of the modality allows, as explained in [2.5.3](#253-rounding-and-truncation);
+- the market rate has more decimal places than the input limit of the modality allows, as explained in [2.5.3](#253-cut-rules);
 - an intermediate amortization would leave the outstanding face value (VNe) zero or negative, or the debt negative, which a negative rate or an interest capitalization can cause, as explained in [2.2.4](#224-par-unit-price-pu-par);
 - a period factor of the index is less than or equal to $0$, as explained in [2.1.6](#216-index-its-values-and-index-factor);
 - a unit price (PU) is requested for a security that is not fixed-rate, as explained in [2.2.5](#225-unit-price-pu);
@@ -1471,7 +1481,7 @@ Testability means that each part of the code can be tested on its own. In finmat
 
 Correctness means that the prices are right. Several choices serve it directly: (i) [precise names](#533-precise-and-consistent-names), so that [business days](#252-day-count-conventions) are never confused with [calendar days](#252-day-count-conventions); (ii) [errors](#536-errors-defined-out-of-existence-and-early-failure) that are either made impossible or reported at once; (iii) [tests](#539-refactoring-protected-by-tests) built on reference values published by the [Treasury](#212-dates); and (iv) `BigDecimal`, the Java type for exact decimal numbers, for every amount and rate.
 
-A [rounding](#253-rounding-and-truncation) rule breaks a tie with `RoundingMode.HALF_UP`. Each division uses [`MathContext.DECIMAL128`↗](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/MathContext.html#DECIMAL128), as shown in [5.3.7.3](#5373-liskov-substitution-implementations-that-keep-the-contract), because a division such as 1/365 never ends. That context breaks a tie at its last digit with `HALF_EVEN`, and `HALF_UP` applies only to the cut by a rounding rule. Each fractional power, such as $(1 + i)^n$ with $n = 124/252$, comes from the [big-math↗](https://github.com/eobermuhlner/big-math) library, with the same precision, because `BigDecimal` cannot calculate it.
+A [cut rule](#253-cut-rules) that rounds breaks a tie with `RoundingMode.HALF_UP`. Each division uses [`MathContext.DECIMAL128`↗](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/MathContext.html#DECIMAL128), as shown in [5.3.7.3](#5373-liskov-substitution-implementations-that-keep-the-contract), because a division such as 1/365 never ends. That context breaks a tie at its last digit with `HALF_EVEN`, and `HALF_UP` applies only to a cut by rounding. Each fractional power, such as $(1 + i)^n$ with $n = 124/252$, comes from the [big-math↗](https://github.com/eobermuhlner/big-math) library, with the same precision, because `BigDecimal` cannot calculate it.
 
 #### 5.1.4 Efficiency
 
@@ -1564,14 +1574,14 @@ The contract of the calculation of the [par unit price](#224-par-unit-price-pu-p
  *
  * @param snapshot        the security, with its contractual rules and its events
  * @param calculationDate the date of the price
- * @return the PU par of one unit, cut by the output rule of the security
+ * @return the PU par of one unit, cut by the output cut rule of the security
  */
 BigDecimal calculateParUnitPrice(SecuritySnapshot snapshot, LocalDate calculationDate) {
     // ...
 }
 ```
 
-The signature alone does not say that the price is for one (1) unit, that it is cut by the output rule explained in [2.5.3](#253-rounding-and-truncation), or when the method fails. The comment says it.
+The signature alone does not say that the price is for one (1) unit, that it is cut by the output cut rule explained in [2.5.3](#253-cut-rules), or when the method fails. The comment says it.
 
 A comment describes the contract, not the product. It says that "the queue delivers each message at least once and without ordering" rather than naming SQS, so that it stays true if the queue product changes. The line comment that explains the [conditional write](#334-synchronization) is an example:
 
@@ -1842,7 +1852,7 @@ public enum DaysOverPeriodBase implements DayCountConvention {
 
 `DaysOverFixedBase` answers the operation of the interface by calling its own operation of two (2) dates, which leaves out the end of the period, since its base does not depend on it. It still gives the right term, so it keeps the contract.
 
-Each constant declares its counter and its base, or its number of periods in a year, so a new convention is one (1) more constant in each service and a wider `CHECK`, with a new counter when it counts days in a new way, as explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code). `divide` keeps the working precision of every calculation, as explained in [2.5.3](#253-rounding-and-truncation).
+Each constant declares its counter and its base, or its number of periods in a year, so a new convention is one (1) more constant in each service and a wider `CHECK`, with a new counter when it counts days in a new way, as explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code). `divide` keeps the working precision of every calculation, as explained in [2.5.3](#253-cut-rules).
 
 A [modality](#2112-modalities) declares the convention of each rate with the type that the rate needs:
 

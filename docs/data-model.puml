@@ -28,9 +28,9 @@ class Modality {
   DayCountConvention contractualRateDayCountConvention
   DaysOverFixedBase marketRateDayCountConvention
   Integer inputDecimalPlaces
-  RoundingRule intermediateRounding
+  CutRule intermediateCutRule
   Integer intermediateDecimalPlaces
-  RoundingRule outputRounding
+  CutRule outputCutRule
   Integer outputDecimalPlaces
   boolean allowsInterestPayment
   boolean allowsAmortization
