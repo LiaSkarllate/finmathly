@@ -279,7 +279,7 @@ Until its pull request is merged, a short branch belongs to its author, who may 
 1. a branch that exists only on the author's machine is rewritten there, and nothing else changes;
 2. a branch already on GitHub is rewritten on the machine and then pushed with [`git push --force-with-lease`↗](https://git-scm.com/docs/git-push), which replaces the history on GitHub only if nobody pushed to the branch since the author last fetched it. Anyone else with a copy of the branch then holds the old history, so the author tells them before rewriting.
 
-Nobody rewrites `dev` or `main`, for three (3) reasons: every short branch starts from `dev`, directly or through a stack; `main` receives only `dev`; and the git tags of the builds and the releases mark their commits, as explained in [README 3.6.3](../../../README.md#363-tags). A correction reaches them as a new commit, through a short branch and a pull request like any change, and a merged change is undone with [`git revert`↗](https://git-scm.com/docs/git-revert).
+Nobody rewrites `dev` or `main`, for three (3) reasons: every short branch starts from `dev`, directly or through a stack; `main` receives only `dev`; and the git tags of the builds and the releases mark their commits, as explained in [README 3.6.3](../../../README.md#363-tags). A correction reaches them as a new commit, through a short branch and a pull request like any change, and a merged change is undone with [`git revert`↗](https://git-scm.com/docs/git-revert). The ruleset of the repository also refuses a force push to them, as explained in [README 3.6](../../../README.md#36-cicd).
 
 ### 6.3 Stacked pull requests
 
@@ -291,13 +291,15 @@ Each part has its own short branch, with a name that says the part. The author c
 2. `feat/frontend-components`, created from `feat/frontend-setup`;
 3. `feat/frontend-screens`, created from `feat/frontend-components`.
 
+A part builds on another when it needs files of that part. Two (2) parts that build on the same part, but not on each other, both start from its branch, side by side, such as the first version of the frontend and a revision of its design skill, which both need the API contract below them and none of each other's files. The person who decides can then merge them in any order.
+
 The pull request of each part takes the branch below it as its base, the branch it asks to be merged into. GitHub then shows in it only the commits of that part, and the reviewer reads the stack from the bottom, one (1) part per sitting.
 
 The person who decides merges the stack from the bottom, one (1) pull request at a time, always into `dev`:
 
-1. that person merges the lowest pull request into `dev` and deletes its branch, as set in [6.6](#66-merge);
-2. GitHub [retargets↗](https://github.blog/changelog/2020-05-19-pull-request-retargeting) the next pull request, so that its base becomes `dev`;
-3. that person merges that pull request in turn, under the same rules as any pull request to `dev`.
+1. that person merges the lowest pull request into `dev`, and the repository deletes its branch, as set in [6.6](#66-merge);
+2. GitHub [retargets↗](https://github.blog/changelog/2020-05-19-pull-request-retargeting) each pull request whose base was that branch, so that its base becomes `dev`;
+3. that person merges each of those pull requests in turn, under the same rules as any pull request to `dev`.
 
 Each part must therefore build and pass its tests on its own, as every commit must under [4.1](#41-one-logical-change-per-commit). Nobody merges a pull request of a stack into the branch below it, because the part below would then carry both parts into `dev`, under a review that saw only one (1).
 
@@ -305,7 +307,7 @@ The stack relies on the merge commit of [6.6](#66-merge), which keeps the commit
 
 When the author rewrites a part, as set in [6.2](#62-rewriting-a-short-branch), the parts above it still start from its old commits. The author checks out the top branch of the stack, makes sure that no other worktree has a branch of the stack checked out, and runs [`git rebase -i --update-refs dev`↗](https://git-scm.com/docs/git-rebase), which moves every branch of the stack along with the commits it rewrites. The author then pushes each branch with `--force-with-lease`.
 
-A stack costs least when the author plans it before the work starts, with each part one (1) subject that builds on its own. Splitting a finished branch afterwards means building intermediate states that never existed and testing each of them.
+A stack costs least when the author plans it before the work starts, with each part one (1) subject that builds on its own. Splitting a finished branch afterwards costs little only when each part ends at a commit that already exists, as when a revision of the README is split from the API contract that comes after it. A split anywhere else means building intermediate states that never existed and testing each of them.
 
 ### 6.4 Title
 
@@ -313,15 +315,15 @@ The title follows the format of a commit header, in Conventional Commits, as exp
 
 ### 6.5 Description
 
-The description is simple Markdown: short paragraphs and bulleted or numbered lists, with no headings, tables or diagrams. It says what changes and why, how the change was checked, and anything the reviewer must know before merging. It does not list every commit or file.
+The description is simple Markdown: short paragraphs and bulleted or numbered lists, with no headings, tables or diagrams. It says what changes and why, how the change was checked, and anything the reviewer must know before merging, such as a pull request outside its stack that must be merged first. It does not list every commit or file.
 
 Two (2) kinds of pull request start with one (1) more line:
 
-1. a pull request of a [stack](#63-stacked-pull-requests) says which part it is and links the pull request below it, as in "Part 2 of 3, after #12.";
+1. a pull request of a [stack](#63-stacked-pull-requests) says which part it is and links the pull request below it, as in "Part 2 of 3, after #12.". Two (2) parts side by side, as set in [6.3](#63-stacked-pull-requests), take the same number;
 2. a pull request above the limit of [4.7](#47-small-pull-requests) declares the exception and its reason, as in "Exception to the limit of 1,000 lines: the first version of the frontend, which nobody planned as a stack.", and then guides the reading, with the order of its parts and the files that the reviewer may skip, such as generated ones.
 
 The author revises the text of the description with the `rewriter` skill and then with the `stop-slop` skill, keeping every fact. Both passes are required: when either skill is missing, the AI neither opens the pull request nor changes its description, and tells the person behind it which skill is missing.
 
 ### 6.6 Merge
 
-A pull request is merged with a merge commit and is never squashed, so that its commits stay in the history and a [stack](#63-stacked-pull-requests) keeps working. The merge commit keeps the default message of GitHub, and changelogs read the title of the pull request, which follows Conventional Commits. Its source branch is deleted after the merge, except `dev` and `main`.
+A pull request is merged with a merge commit, so that its commits stay in the history and a [stack](#63-stacked-pull-requests) keeps working. The repository allows no squash and no rebase merge, as explained in [README 3.6](../../../README.md#36-cicd). The merge commit keeps the default message of GitHub, and changelogs read the title of the pull request, which follows Conventional Commits. The repository deletes the source branch of a pull request after the merge, and its ruleset keeps `dev` and `main` from being deleted.
