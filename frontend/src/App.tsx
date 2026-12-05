@@ -16,6 +16,8 @@ import { pick } from './text/language';
 import { LandingScreen } from './screens/entry/LandingScreen';
 import { NoAccessScreen } from './screens/entry/NoAccessScreen';
 import { SigningInScreen } from './screens/entry/SigningInScreen';
+import { ModalityListScreen } from './screens/modalities/ModalityListScreen';
+import { ModalityScreen } from './screens/modalities/ModalityScreen';
 import { NotFoundScreen } from './screens/NotFoundScreen';
 
 function Frame() {
@@ -94,6 +96,9 @@ export const router = createBrowserRouter(
                 { path: '/', element: <Home /> },
                 { path: '/signing-in', element: <SigningInScreen /> },
                 gated('/no-access', <NoAccessScreen />),
+                gated('/modalities', <ModalityListScreen />, READ),
+                gated('/modalities/new', <ModalityScreen key="new" />, WRITE),
+                gated('/modalities/:id', <ModalityScreen />, READ),
                 { path: '*', element: <NotFoundScreen />, handle: { unknown: true } },
             ],
         },
