@@ -433,7 +433,7 @@ A [fixed-rate](#2111-categories) security without a contractual rate and without
 
 $$PU = \frac{\text{face value at issue}}{(1+i_m)^{n}}$$
 
-Only fixed-rate securities have future [payments](#2110-events) known in advance, as explained in [2.1.11](#2111-categories). With an index, the future payments depend on future index values, which are unknown, so fixed-rate securities are the only ones whose unit price (PU) finmathly calculates.
+Only fixed-rate securities have future [payments](#2110-events) known in advance, as explained in [2.1.11](#2111-categories), and they are the only ones whose unit price (PU) finmathly calculates. Leaving out the unit price (PU) of a security with an index is a decision of scope, to keep the system limited. Pricing it would take rules that finmathly does not define, which differ for each index: the Treasury, in its [calculation methodology↗](https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/26310_1658601/Metodologia%20de%20Calculo%20-%20290424.pdf), for example, quotes an NTN-B at a real yield and an LFT at a premium over the Selic rate, and multiplies the quote by the face value updated by the index up to the calculation date.
 
 The market rate may be negative. The formula is valid for any rate greater than $-1$, so only rates less than or equal to $-1$ are rejected.
 
@@ -447,9 +447,9 @@ A fixed-rate security without a contractual rate has no par unit price (PU par),
 
 ### 2.4 What finmathly calculates and what it doesn't
 
-The [calculation service](#333-read-side-the-calculation-service) currently offers two (2) calculations: (i) the [par unit price](#224-par-unit-price-pu-par) (PU par) of every security with a contractual remuneration (a contractual rate, an index, or both), using historical [index values](#216-index-its-values-and-index-factor); and (ii) the [unit price](#225-unit-price-pu) (PU) of [fixed-rate](#2111-categories) securities, with or without a contractual rate, at a [market rate](#225-unit-price-pu) supplied by the user. New calculations will be added to the same service.
+The [calculation service](#333-read-side-the-calculation-service) currently offers two (2) calculations: (i) the [par unit price](#224-par-unit-price-pu-par) (PU par) of every security with a contractual remuneration (a contractual rate, an index, or both), using historical [index values](#216-index-its-values-and-index-factor); and (ii) the [unit price](#225-unit-price-pu) (PU) of [fixed-rate](#2111-categories) securities, with or without a contractual rate, at a [market rate](#225-unit-price-pu) supplied by the user. New calculations will be added to the same service, and the two (2) of this version are a decision of scope, not a limit of the service.
 
-For now, finmathly does not calculate the unit price (PU) of securities with an [index](#216-index-its-values-and-index-factor), because that would require projecting the index, as explained in [2.2.5](#225-unit-price-pu).
+For now, finmathly does not calculate the unit price (PU) of securities with an [index](#216-index-its-values-and-index-factor). This is a decision of scope, not a limit of the domain, as explained in [2.2.5](#225-unit-price-pu).
 
 finmathly also does not:
 
@@ -457,7 +457,8 @@ finmathly also does not:
 2. model contract changes such as rate renegotiation, which would require knowing from which date each version of a contract applies;
 3. prorate a partial month of a [monthly index number](#216-index-its-values-and-index-factor), unlike the market, so it accepts only whole months and calculates the par unit price (PU par) of a security indexed to a monthly index number only on monthly anniversaries, as explained in [2.1.6](#216-index-its-values-and-index-factor);
 4. calculate simple interest, because every calculation uses compound interest, as explained in [2.2.1](#221-compound-interest);
-5. support the 30/360 [day count convention](#252-day-count-conventions), which counts every month as 30 days and has its own end-of-month rules.
+5. support the 30/360 [day count convention](#252-day-count-conventions), which counts every month as 30 days and has its own end-of-month rules;
+6. set more than one (1) [cut rule](#253-cut-rules) for the intermediate stage, so it may not reproduce down to the last decimal place the official price of a security whose methodology cuts each value with a rule of its own.
 
 ### 2.5 Rate and time conventions
 
@@ -499,6 +500,8 @@ The market sets a cut rule for each value of each kind of security. The [Treasur
 2. the intermediate stage, made of every value calculated on the way to a price, such as the [term in years](#221-compound-interest), the [variations](#216-index-its-values-and-index-factor), the factors, the [outstanding face value](#215-outstanding-face-value-vne) (VNe), the [adjusted face value](#218-adjusted-face-value-vna) (VNA), the interest and the present values, all of which are cut by the same rule, the intermediate cut rule: rounded or truncated at a number of decimal places, or left uncut;
 3. the output, made of the [par unit price](#224-par-unit-price-pu-par) (PU par) and the [unit price](#225-unit-price-pu) (PU), both cut by the same rule, the output cut rule: rounded or truncated at a number of decimal places, or left uncut.
 
+Three (3) stages with one (1) rule each is a decision of scope. The market sets a cut rule for each value, as the Treasury methodology above shows, and modeling that would give every modality a cut rule for each value of its calculation. One (1) cut rule for the whole intermediate stage keeps the model small.
+
 The intermediate cut rule reaches every value on the way to the price, the payments and their present values included. A variation is one (1) value, the ratio of two (2) index values minus $1$ or $(1 + \text{index value})^{1/252}$ minus $1$, so it is cut once, after the $1$ is subtracted, and neither the ratio nor the power is cut on its own. In a security that pays interest every six (6) months, with a contractual rate of $10\%$ a year and an intermediate cut rule that truncates at fourteen (14) places, the rate factor of a coupon is $1.04880884817015$, the coupon itself, which is its interest per $1000$ of face value, is $48.80884817015000$, and the present value of each payment is cut at fourteen (14) places too, while the unit price (PU) is cut by the output cut rule, at six (6).
 
 The places are counted in the decimal form in which every rate, percentage and fraction is written, as explained in [2.5](#25-rate-and-time-conventions), so $0.135678$ has six (6) places. The input limit is at least two (2) places, because a whole percentage, such as $13\%$, has two (2) places in the decimal form, $0.13$, and a smaller limit would refuse it. [Index values](#216-index-its-values-and-index-factor) are accepted as given, with any number of places, because an index serves securities of many modalities, each with its own input limit, and its values come from the source that publishes them.
@@ -507,7 +510,9 @@ A value of the input keeps the places that the user typed: the input limit only 
 
 A price that is a sum, such as the unit price (PU) as the sum of the present values, adds the values already cut at the intermediate stage, and the sum is then cut by the output cut rule. A value left uncut keeps the working precision of every calculation, $34$ significant digits.
 
-Because the market uses a different cut rule for each value, a price calculated by finmathly may differ from the official price in its last decimal places.
+Because the market uses a different cut rule for each value, a price calculated by finmathly may differ from the official price in its last decimal places. This is a limit of the model that the decision of scope above accepts: finmathly does not promise the official price down to the last decimal place when the methodology of a security cuts each value with its own rule, and a divergence is an exception of the scope, not a defect of the calculation.
+
+The NTN-F is an example of such a security. In its column of Table 3 of the [Treasury methodology↗](https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/26310_1658601/Metodologia%20de%20Calculo%20-%20290424.pdf), the Treasury rounds the semiannual interest at five (5) places, so the coupon of $10\%$ a year is $48.80885$ per $1000$, rounds the discounted payments at nine (9), truncates the exponent of its discounting factor, the business days divided by $252$, at fourteen (14) places and truncates the unit price (PU) at six (6). finmathly has one (1) cut rule for the whole intermediate stage, so it cannot round the coupon at five (5) places and cut the other values at fourteen (14), and the unit price (PU) of an NTN-F may differ from the official one in its last decimal places. Setting the intermediate cut rule to five (5) places would not close the gap, because it would also cut the factors and the present values at five (5) places, which moves the price far more than the coupon does.
 
 ### 2.6 Glossary
 
@@ -1160,7 +1165,7 @@ If a flaw still let a script run, that script would act as the frontend, so it c
 
 Stopping a script from obtaining tokens would take a server between the frontend and the API. That server is called a [backend for frontend (BFF)↗](https://www.rfc-editor.org/rfc/rfc10017.html#section-6.1). It signs the user in with the same authorization code flow of [3.7.3](#373-authorization-code-flow), but as a confidential client, with a client secret, as summarized in [3.7.4](#374-client-credentials-flow). It keeps the tokens to itself, and gives the browser only a session cookie that scripts cannot read. The browser then sends every call to the BFF with that cookie, and the BFF calls the API with the access token.
 
-A BFF does not solve everything: (i) a script injected by XSS can still make calls through the page while the page is open, although it cannot take the tokens away; and (ii) the session cookie brings back the risk of CSRF, so the BFF needs its own protection against it. finmathly has no BFF: its frontend is a set of static files that calls the API directly, as explained in [3.2](#32-production-on-aws).
+A BFF does not solve everything: (i) a script injected by XSS can still make calls through the page while the page is open, although it cannot take the tokens away; and (ii) the session cookie brings back the risk of CSRF, so the BFF needs its own protection against it. finmathly has no BFF: its frontend is a set of static files that calls the API directly, as explained in [3.2](#32-production-on-aws). That is a decision of scope: a BFF would add a server between the frontend and the API, with its own session and its own protection against CSRF, and finmathly leaves it out to keep the system limited.
 
 ### 3.8 Formats
 
