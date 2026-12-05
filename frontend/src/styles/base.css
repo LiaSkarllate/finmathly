@@ -1,0 +1,146 @@
+
+:root {
+    --bar-height: calc(2rem + 2 * var(--space-12));
+    --gutter: max(5vw, var(--space-16));
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    min-width: 0;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+html {
+    scroll-padding-top: calc(var(--bar-height) + var(--space-16));
+    scrollbar-gutter: stable;
+}
+
+body {
+    margin: 0;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font: var(--font-weight-regular) var(--font-size-body) / var(--line-height-body) var(--font-sans);
+    overflow-x: clip;
+}
+
+#root {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+h1, h2, h3 {
+    margin: 0;
+    line-height: var(--line-height-title);
+}
+
+h1 {
+    font-size: var(--font-size-title);
+    font-weight: var(--font-weight-semibold);
+}
+
+h2, h3 {
+    font-size: var(--font-size-body);
+    font-weight: var(--font-weight-semibold);
+}
+
+p {
+    margin: 0;
+}
+
+a {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+a:active {
+    color: var(--color-accent-hover);
+}
+
+@media (hover: hover) {
+    a:hover {
+        color: var(--color-accent-hover);
+    }
+}
+
+:focus-visible {
+    outline: var(--focus-width) solid var(--color-accent);
+    outline-offset: var(--focus-offset);
+}
+
+.mono {
+    font-family: var(--font-mono);
+}
+
+.num {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.text {
+    max-width: var(--width-text);
+}
+
+.sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.skip {
+    position: absolute;
+    left: var(--space-16);
+    top: -4rem;
+    z-index: 60;
+    background: var(--color-surface);
+    border: var(--border-width) solid var(--color-rule);
+    padding: var(--space-8) var(--space-12);
+}
+
+.skip:focus {
+    top: var(--space-8);
+}
+
+main {
+    flex: 1 0 auto;
+    width: 100%;
+    max-width: calc(var(--width-content) + 2 * var(--gutter));
+    margin: 0 auto;
+    padding: var(--space-32) max(var(--gutter), env(safe-area-inset-right, 0px)) var(--space-64) max(var(--gutter), env(safe-area-inset-left, 0px));
+}
+
+main h1:focus {
+    outline: none;
+}
+
+.head {
+    min-height: var(--height-control-primary);
+    display: flex;
+    align-items: center;
+    margin-bottom: var(--space-24);
+}
+
+.both {
+    display: inline-flex;
+    flex-direction: column;
+}
+
+.both > [data-shown] {
+    order: -1;
+}
+
+.both > :not([data-shown]) {
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+}
