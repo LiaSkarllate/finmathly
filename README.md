@@ -209,7 +209,7 @@ An amortization in the [event schedule](#2110-events), before maturity, is an in
 
 #### 2.1.5 Outstanding face value (VNe)
 
-The outstanding face value (VNe) is the [face value](#213-face-value-and-face-value-at-issue-vne) on a given date, without [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment). It starts equal to the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) and changes in two (2) ways: (i) each [interest capitalization](#2110-events) adds the capitalized interest divided by the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment); and (ii) each [amortization](#214-amortizations) subtracts the [amortization fraction](#214-amortizations) of its [amortization base](#214-amortizations).
+The outstanding face value (VNe) is the [face value](#213-face-value-and-face-value-at-issue-vne) on a given date, without [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment). It starts equal to the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) and changes in two (2) ways: (i) each [interest capitalization](#2110-events) adds the capitalized interest divided by the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment); and (ii) each [intermediate amortization](#214-amortizations) subtracts the [amortization fraction](#214-amortizations) of its [amortization base](#214-amortizations).
 
 The capitalized interest is divided by the adjustment factor to remove its monetary adjustment, because the outstanding face value (VNe) is kept without it. The adjustment factor adds the monetary adjustment back on every date.
 
@@ -225,7 +225,7 @@ Each value of an index, published for a reference date, is an index value. The i
 
 [Floating-rate](#2111-categories) and [hybrid](#2111-categories) securities are remunerated by a percentage of their index, often $100$ per cent, and that index percentage is included in the index factor. finmathly accepts an index percentage for any index, the IPCA included. A [fixed-rate](#2111-categories) security is a security without an index, so its index factor is $1$.
 
-The index value type determines how the index factor is calculated from the index values between two (2) dates. In both types, the index factor is calculated period by period, with each period immediately following the previous one: (i) for a monthly index number, each period consists of one (1) month and ends, in the following month, on the same day of the month as the date from which the months are counted, as explained below, or on the last day of that month if that day does not exist; and (ii) for a daily rate, each period consists of one (1) business day. The start date is included, and the end date is excluded, following the same rule used by the [day count conventions](#252-day-count-conventions), as explained in [2.5.2](#252-day-count-conventions).
+The index value type determines how the index factor is calculated from the index values between two (2) dates. In both types, the index factor is calculated period by period, with each period immediately following the previous one: (i) for a monthly index number, each period consists of one (1) month and ends, in the following month, on the same day of the month as the date from which the months are counted, as explained below, or on the last day of that month if that day does not exist, and each date on which a period ends is a monthly anniversary of that date; and (ii) for a daily rate, each period consists of one (1) business day. The start date is included, and the end date is excluded, following the same rule used by the [day count conventions](#252-day-count-conventions), as explained in [2.5.2](#252-day-count-conventions).
 
 The variation of a period is how much the index grew in it, written as a decimal: (i) for a monthly index number, the index value of the month divided by that of the previous month, minus $1$; and (ii) for a daily rate, the index value, an annual rate, converted into one (1) business day, out of the $252$ in a year:
 
@@ -280,10 +280,10 @@ A security without a contractual rate has a rate factor of $1$.
 What happens to a [security](#211-loan-and-security) over its life is described by its event schedule. Each event has an event date and one (1) of three (3) event types:
 
 1. an interest payment, also called a coupon payment, in which the accrued [interest](#221-compound-interest) is paid;
-2. an [intermediate amortization](#214-amortizations), or simply amortization, in which part of the [face value](#213-face-value-and-face-value-at-issue-vne) is repaid before maturity;
+2. an [intermediate amortization](#214-amortizations), called an amortization in the event schedule, where the final amortization never appears, in which part of the [face value](#213-face-value-and-face-value-at-issue-vne) is repaid before maturity;
 3. an interest capitalization, in which the accrued interest is not paid but added to the [outstanding face value](#215-outstanding-face-value-vne) (VNe).
 
-finmathly does not list maturity in the schedule, because the same two (2) implicit events always happen on the [maturity date](#212-dates), in this order, as explained in [2.1.2](#212-dates): (i) an interest payment, in which the [issuer](#211-loan-and-security) pays all the interest accrued and not yet paid, the [kept interest](#223-payment-schedule) included; and (ii) a final amortization, which repays the whole outstanding face value (VNe) that remains, with its monetary adjustment, that is, the [adjusted face value](#218-adjusted-face-value-vna) (VNA). In a [fixed-rate](#2111-categories) security without a contractual rate, there is no interest, and the implicit interest payment pays nothing.
+finmathly does not list maturity in the schedule, because the same two (2) implicit events always happen on the [maturity date](#212-dates), in this order, as explained in [2.1.2](#212-dates): (i) an interest payment, in which the [issuer](#211-loan-and-security) pays all the interest accrued and not yet paid, the [kept interest](#223-payment-schedule) included; and (ii) a final amortization, which repays the whole outstanding face value (VNe) that remains, with its monetary adjustment, that is, the [adjusted face value](#218-adjusted-face-value-vna) (VNA). In a security whose modality has no [source of interest](#2112-modalities), there is no interest, and the implicit interest payment pays nothing.
 
 A grace period is an initial stretch of the schedule without interest payments, without amortizations, or without both.
 
@@ -304,6 +304,15 @@ This classification is specific to finmathly.
 The rules shared by a kind of [security](#211-loan-and-security) are held by a modality. A modality defines: (i) the [category](#2111-categories); (ii) the [index factor application](#216-index-its-values-and-index-factor), that is, where the index factor applies; (iii) whether there is a [contractual rate](#219-contractual-rate-and-rate-factor); (iv) the [day count conventions](#252-day-count-conventions) of the contractual rate and of the [market rate](#225-unit-price-pu); (v) the rules of [rounding and truncation](#253-rounding-and-truncation); and (vi) which [event types](#2110-events) are allowed.
 
 For example, every NTN-B follows the same modality, and each NTN-B, such as the one maturing in 2031, is a security of that modality.
+
+A source of interest is what makes the [compounding factor](#222-compounding-factor-of-a-security) of a security differ from $1$, so that interest accrues. There are two (2) sources of interest: (i) a [contractual rate](#219-contractual-rate-and-rate-factor); and (ii) an [index factor](#216-index-its-values-and-index-factor) that multiplies the [rate factor](#219-contractual-rate-and-rate-factor).
+
+A modality without a source of interest has a compounding factor of $1$, so no interest accrues, and it allows no [interest payment](#2110-events) and no [interest capitalization](#2110-events), because there is no interest to pay or to add. Two (2) kinds of modality have no source of interest:
+
+1. a [fixed-rate](#2111-categories) modality without a contractual rate, such as the LTN, a Treasury bill that makes no payment before maturity, explained in [2.2.4](#224-par-unit-price-pu-par), which has no index either, so its securities earn only the difference between their price and the [face value](#213-face-value-and-face-value-at-issue-vne) they repay;
+2. a [floating-rate](#2111-categories) modality whose index factor multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe), such as the LFT, whose index factor is therefore the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment), so the growth of its index is monetary adjustment, not interest.
+
+Having no contractual rate is therefore not the same as having no source of interest. A floating-rate modality whose index factor multiplies the rate factor, as the DI usually does, has no contractual rate, but its index factor is a source of interest: multiplied by the rate factor of $1$, it makes the variation of the index accrue as interest.
 
 ### 2.2 Calculations
 
@@ -343,7 +352,7 @@ The rate factor and the index factor in the compounding factor run from the star
 
 The payment schedule is the list of the [payments](#2110-events) of a [security](#211-loan-and-security), calculated by processing its [events](#2110-events) in date order. Each event starts from the [outstanding face value](#215-outstanding-face-value-vne) (VNe) left by the previous one.
 
-The interest accrued up to the event is the [future value](#221-compound-interest) ($FV$) minus the [present value](#221-compound-interest) ($PV$), as explained in [2.2.1](#221-compound-interest). Here, the present value is the base on which the interest accrues: the [adjusted face value](#218-adjusted-face-value-vna) (VNA) on the date of the event, that is, the outstanding face value (VNe) left by the previous event multiplied by the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment) on the date of this event, as explained in [2.1.8](#218-adjusted-face-value-vna). The future value is the present value multiplied by the [compounding factor of the security](#222-compounding-factor-of-a-security), as explained in [2.2.2](#222-compounding-factor-of-a-security):
+The interest accrued up to the event is the [future value](#221-compound-interest) ($FV$) minus the [present value](#221-compound-interest) ($PV$), as explained in [2.2.1](#221-compound-interest). Here, both values are measured on the date of the event: the present value is the base on which the interest accrues, the [adjusted face value](#218-adjusted-face-value-vna) (VNA) on the date of the event, that is, the outstanding face value (VNe) left by the previous event multiplied by the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment) on the date of this event, as explained in [2.1.8](#218-adjusted-face-value-vna). The future value is the present value multiplied by the [compounding factor of the security](#222-compounding-factor-of-a-security), as explained in [2.2.2](#222-compounding-factor-of-a-security):
 
 $$\text{interest} = FV - PV$$
 
@@ -355,11 +364,13 @@ $$\text{interest} = \text{adjusted face value} \cdot (\text{compounding factor} 
 
 If the event is an [interest payment](#2110-events), the interest is paid. If it is an [interest capitalization](#2110-events), the interest is added to the outstanding face value (VNe). Otherwise, the interest keeps accruing until the end of its [interest period](#222-compounding-factor-of-a-security).
 
-The amortized face value is the part of the face value that an amortization subtracts from the outstanding face value (VNe): the [amortization fraction](#214-amortizations) of the [amortization base](#214-amortizations). The adjusted amortized face value is the amortized face value with its [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment):
+The amortized face value is the part of the face value that an intermediate or the final amortization subtracts from the outstanding face value (VNe): the [amortization fraction](#214-amortizations) of the [amortization base](#214-amortizations). The adjusted amortized face value is the amortized face value with its [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment):
 
 $$\text{amortized face value} = \text{amortization fraction} \cdot \text{amortization base}$$
 
 $$\text{adjusted amortized face value} = \text{amortized face value} \cdot \text{adjustment factor}$$
+
+The [final amortization](#214-amortizations) has no amortization fraction, because it repays all that remains: its amortized face value is the whole outstanding face value (VNe), and its adjusted amortized face value is the adjusted face value (VNA).
 
 An [amortization](#214-amortizations) may fall on a date without an interest payment or interest capitalization. finmathly then splits the interest of the period in two (2) parts, a rule of its own:
 
@@ -510,7 +521,6 @@ A dash means that the value is not applicable.
 | [Adjusted face value](#218-adjusted-face-value-vna) | Valor nominal atualizado (VNA) | `adjustedFaceValue` | — |
 | [Adjustment factor](#217-adjustment-factor-and-monetary-adjustment) | Fator de atualização | `adjustmentFactor` | — |
 | [Adjustment start date](#212-dates) | Data de início da atualização monetária, data-base | `adjustmentStartDate` | `security.adjustment_start_date` |
-| [Amortization](#214-amortizations) | Amortização | `amortization`, `AMORTIZATION` | `event.event_type` |
 | [Amortization base](#214-amortizations) | Base de amortização | `amortizationBase` | `security.amortization_base` |
 | [Amortization fraction](#214-amortizations) | Fração de amortização | `amortizationFraction` | `event.amortization_fraction` |
 | [Amortized face value](#223-payment-schedule) | Valor nominal amortizado | `amortizedFaceValue` | — |
@@ -530,6 +540,7 @@ A dash means that the value is not applicable.
 | [Contractual rate](#219-contractual-rate-and-rate-factor) | Taxa do contrato | `contractualRate` | `security.contractual_rate` |
 | [Daily rate](#216-index-its-values-and-index-factor) | Taxa diária | `DAILY_RATE` | `index.value_type` |
 | [Day count convention](#252-day-count-conventions) | Convenção de contagem de dias | `contractualRateDayCountConvention`, `marketRateDayCountConvention` | `modality.contractual_rate_day_count_convention`, `modality.market_rate_day_count_convention` |
+| [Debt](#223-payment-schedule) | Dívida | — | — |
 | [Discount](#23-reading-a-price) | Deságio | `discount` | — |
 | [Discounting](#221-compound-interest) | Descontar | `discounting` | — |
 | [Discounting factor](#221-compound-interest) | Fator de desconto | `discountingFactor` | — |
@@ -557,7 +568,7 @@ A dash means that the value is not applicable.
 | [Interest capitalization](#2110-events) | Incorporação de juros | `INTEREST_CAPITALIZATION` | `event.event_type` |
 | [Interest payment, coupon payment](#2110-events) | Pagamento de juros, pagamento de cupom | `INTEREST_PAYMENT` | `event.event_type` |
 | [Interest period](#222-compounding-factor-of-a-security) | Período de juros | `interestPeriod` | — |
-| [Intermediate amortization](#214-amortizations) | Amortização intermediária | `AMORTIZATION` | `event.event_type` |
+| [Intermediate amortization](#214-amortizations), amortization in the event schedule | Amortização intermediária, amortização na agenda de eventos | `AMORTIZATION` | `event.event_type` |
 | [Investor](#211-loan-and-security) | Investidor | `investor` | — |
 | [Issue date](#212-dates) | Data de emissão | `issueDate` | `security.issue_date` |
 | [Issuer](#211-loan-and-security) | Emissor | `issuer` | — |
@@ -567,6 +578,7 @@ A dash means that the value is not applicable.
 | [Maturity date](#212-dates) | Data de vencimento | `maturityDate` | `security.maturity_date` |
 | [Modality](#2112-modalities) | Modalidade | `modality` | `modality` |
 | [Monetary adjustment](#217-adjustment-factor-and-monetary-adjustment) | Atualização monetária, correção monetária | `monetaryAdjustment` | — |
+| [Monthly anniversary](#216-index-its-values-and-index-factor) | Aniversário mensal | — | — |
 | [Monthly index number](#216-index-its-values-and-index-factor) | Número-índice mensal | `MONTHLY_INDEX_NUMBER` | `index.value_type` |
 | [Outstanding face value](#215-outstanding-face-value-vne) | Saldo do valor nominal (VNe) | `outstandingFaceValue`, `OUTSTANDING_FACE_VALUE` | `modality.index_factor_application`, `security.amortization_base` |
 | [Par unit price](#224-par-unit-price-pu-par) | PU ao par | `parUnitPrice` | — |
@@ -581,6 +593,7 @@ A dash means that the value is not applicable.
 | [Reference date](#216-index-its-values-and-index-factor) | Data de referência | `referenceDate` | `index_value.reference_date` |
 | [Rounding](#253-rounding-and-truncation) | Arredondamento | `ROUND` | `modality.intermediate_rounding`, `modality.output_rounding` |
 | [Security](#211-loan-and-security) | Título | `security` | `security` |
+| [Source of interest](#2112-modalities) | Fonte de juros | — | — |
 | [Term in years](#221-compound-interest) | Prazo em anos | `termInYears` | — |
 | [Truncation](#253-rounding-and-truncation) | Truncamento | `TRUNCATE` | `modality.intermediate_rounding`, `modality.output_rounding` |
 | [Unit](#211-loan-and-security) | Unidade | `unit` | — |
@@ -1186,7 +1199,7 @@ The [day count conventions](#252-day-count-conventions) take two (2) attributes,
 
 The [rounding and truncation](#253-rounding-and-truncation) rules take five (5) attributes: (i) `inputDecimalPlaces`, the maximum number of decimal places of the contractual rate, the index percentage and the market rate, or `null` for any number; (ii) `intermediateRounding` and `outputRounding`, each `ROUND`, `TRUNCATE` or `NONE`; and (iii) `intermediateDecimalPlaces` and `outputDecimalPlaces`, filled only when the matching rule is not `NONE`.
 
-The [event types](#2110-events) a modality allows are recorded in three (3) boolean attributes, all false by default: (i) `allowsInterestPayment`, for `INTEREST_PAYMENT` events; (ii) `allowsAmortization`, for `AMORTIZATION` events; and (iii) `allowsInterestCapitalization`, for `INTEREST_CAPITALIZATION` events. A modality without interest allows no interest payment and no interest capitalization: a fixed-rate modality without a contractual rate, or a floating-rate modality whose index factor multiplies the outstanding face value (VNe). These attributes become columns rather than a separate table because the event types are few, defined by the market and stable, as explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code), so a join table would add a table, joins and code without adding any rule.
+The [event types](#2110-events) a modality allows are recorded in three (3) boolean attributes, all false by default: (i) `allowsInterestPayment`, for `INTEREST_PAYMENT` events; (ii) `allowsAmortization`, for `AMORTIZATION` events; and (iii) `allowsInterestCapitalization`, for `INTEREST_CAPITALIZATION` events. A [modality without a source of interest](#2112-modalities) allows no interest payment and no interest capitalization: a fixed-rate modality without a contractual rate, or a floating-rate modality whose index factor multiplies the outstanding face value (VNe). These attributes become columns rather than a separate table because the event types are few, defined by the market and stable, as explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code), so a join table would add a table, joins and code without adding any rule.
 
 A modality is locked while at least one (1) security references it: during that time, it can be neither changed nor deleted. So that a security is never created or moved while its modality is being changed, creating or moving a security first reads its modality with `SELECT ... FOR SHARE`, and changing a modality first takes `SELECT ... FOR NO KEY UPDATE` and only then checks whether the modality is locked. A modality has no snapshot of its own. Its attributes reach the [calculation service](#333-read-side-the-calculation-service) only as a copy inside the snapshot of each security, as detailed in [4.5.2](#452-versioning-and-the-snapshots), and that copy is replaced only when the security gets a new version, as explained in [3.3.4](#334-synchronization).
 
@@ -1347,7 +1360,7 @@ PostgreSQL enforces the rules of a single row:
 - `NOT NULL` on the columns that are always required;
 - the primary keys and the unique constraints, as explained in [4.3](#43-database-indexes);
 - `CHECK` constraints on the values of every enumeration, which for the [day count conventions](#252-day-count-conventions) accept all four (4) values in `contractual_rate_day_count_convention` and only the three (3) with a fixed base in `market_rate_day_count_convention`, as explained in [2.5.2](#252-day-count-conventions);
-- `CHECK` constraints on each [modality](#2112-modalities): the [index factor application](#216-index-its-values-and-index-factor) is filled if, and only if, the modality is [floating-rate](#2111-categories) or [hybrid](#2111-categories), `has_contractual_rate` is false for floating-rate modalities and true for hybrid ones, a modality without a [contractual rate](#219-contractual-rate-and-rate-factor) whose index factor application is not `RATE_FACTOR` allows no interest payment and no interest capitalization, `contractual_rate_day_count_convention` is filled if, and only if, `has_contractual_rate` is true, `market_rate_day_count_convention` is filled if, and only if, the modality is fixed-rate, and `intermediate_decimal_places` and `output_decimal_places` are filled if, and only if, the matching rule is not `NONE`, and every column of decimal places is not negative;
+- `CHECK` constraints on each [modality](#2112-modalities): the [index factor application](#216-index-its-values-and-index-factor) is filled if, and only if, the modality is [floating-rate](#2111-categories) or [hybrid](#2111-categories), `has_contractual_rate` is false for floating-rate modalities and true for hybrid ones, a modality without a [contractual rate](#219-contractual-rate-and-rate-factor) whose index factor application is not `RATE_FACTOR`, that is, a modality without a [source of interest](#2112-modalities), allows no interest payment and no interest capitalization, `contractual_rate_day_count_convention` is filled if, and only if, `has_contractual_rate` is true, `market_rate_day_count_convention` is filled if, and only if, the modality is fixed-rate, and `intermediate_decimal_places` and `output_decimal_places` are filled if, and only if, the matching rule is not `NONE`, and every column of decimal places is not negative;
 - `CHECK` constraints on each [security](#211-loan-and-security): the [issue date](#212-dates) and the [compounding start date](#212-dates) are before the [maturity date](#212-dates), the [adjustment start date](#212-dates), when present, is not after the compounding start date, the contractual rate, when present, is greater than $-1$, as explained in [2.2.4](#224-par-unit-price-pu-par), the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) is greater than $0$, the index percentage, when present, is greater than $0$, the index and the index percentage are both present or both absent, and the adjustment start date requires an index;
 - `CHECK` constraints on each [event](#2110-events): the [amortization fraction](#214-amortizations) is present if, and only if, the event is an `AMORTIZATION`, and it is greater than $0$ and less than $1$, since an intermediate amortization repays only part of the face value, as explained in [2.1.4](#214-amortizations);
 - foreign keys with `ON DELETE RESTRICT`, as explained in [4.2](#42-conventions).
