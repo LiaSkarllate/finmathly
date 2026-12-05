@@ -1,0 +1,1593 @@
+openapi: 3.1.0
+info:
+  title: finmathly API
+  version: 0.0.0
+  summary: The API of the registry service and of the calculation service of finmathly.
+  description: |
+    The contract of the API of finmathly, written before the code that implements it, as explained in
+    README 3.7. One (1) document covers both services: a rule of the load balancer sends every path that
+    starts with `/registry` to the registry service and every path that starts with `/calculation` to the
+    calculation service (README 3.2.2).
+
+    The API has no version of its own: its version is the version of the system, set by the build
+    (README 3.6.1), so the build fills in `info.version` and the paths carry no version.
+
+    Every decimal is a JSON string holding a plain decimal number, every rate and percentage is a decimal,
+    every date is a `full-date` and every date with a time is a `date-time` in UTC (README 3.8). Every
+    error is a Problem Details object (RFC 9457) whose values each come in a field of their own
+    (README 5.3.6).
+  license:
+    name: Apache 2.0
+    identifier: Apache-2.0
+servers:
+  - url: /
+    description: The address of the API in each environment, behind its load balancer.
+tags:
+  - name: Modalities
+    description: The rules of each kind of security (README 2.1.12 and 4.4.1).
+  - name: Indexes
+    description: The indexes and their values (README 2.1.6 and 4.4.5).
+  - name: Securities
+    description: The securities, their event schedules and their versions (README 2.1 and 4.4.2).
+  - name: Prices
+    description: The securities that the calculation service can calculate, and their prices (README 2.2 and 3.3.3).
+security:
+  - accessToken: []
+
+paths:
+  /registry/modalities:
+    get:
+      tags: [Modalities]
+      operationId: listModalities
+      summary: List the modalities
+      description: A page of the modalities in the order of their code (README 3.3.2).
+      security:
+        - accessToken: ['registry:read']
+      parameters:
+        - $ref: '#/components/parameters/CodeSearch'
+        - $ref: '#/components/parameters/AfterCode'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One (1) page of modalities.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ModalityPage' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '5XX': { $ref: '#/components/responses/ServerError' }
+    post:
+      tags: [Modalities]
+      operationId: createModality
+      summary: Register a modality
+      security:
+        - accessToken: ['registry:write']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ModalityInput' }
+      responses:
+        '201':
+          description: The modality was registered, with its version in the `ETag` header.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Modality' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/CodeTaken' }
+        '422': { $ref: '#/components/responses/RuleBroken' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '5XX': { $ref: '#/components/responses/ServerError' }
+
+  /registry/modalities/{modalityId}:
+    parameters:
+      - $ref: '#/components/parameters/ModalityId'
+    get:
+      tags: [Modalities]
+      operationId: getModality
+      summary: Read a modality
+      security:
+        - accessToken: ['registry:read']
+      responses:
+        '200':
+          description: The modality, with its version in the `ETag` header.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Modality' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '5XX': { $ref: '#/components/responses/ServerError' }
+    put:
+      tags: [Modalities]
+      operationId: replaceModality
+      summary: Change a modality
+      description: |
+        Replaces every attribute of a modality that is not locked (README 4.4.1). `If-Match` carries the
+        version that the user read, and the call fails with 412 when the stored version is different
+        (README 3.7.6). A call that changes nothing keeps the version.
+      security:
+        - accessToken: ['registry:write']
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ModalityInput' }
+      responses:
+        '200':
+          description: The modality was changed, or it already held these values.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Modality' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/LockedOrCodeTaken' }
+        '412': { $ref: '#/components/responses/VersionConflict' }
+        '422': { $ref: '#/components/responses/RuleBroken' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '5XX': { $ref: '#/components/responses/ServerError' }
+    delete:
+      tags: [Modalities]
+      operationId: deleteModality
+      summary: Delete a modality
+      description: Deletes a modality that is not locked (README 4.2).
+      security:
+        - accessToken: ['registry:write']
+      responses:
+        '204':
+          description: The modality was deleted.
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Locked' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '5XX': { $ref: '#/components/responses/ServerError' }
+
+  /registry/indexes:
+    get:
+      tags: [Indexes]
+      operationId: listIndexes
+      summary: List the indexes
+      description: A page of the indexes in the order of their code (README 3.3.2).
+      security:
+        - accessToken: ['registry:read']
+      parameters:
+        - $ref: '#/components/parameters/CodeSearch'
+        - $ref: '#/components/parameters/AfterCode'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One (1) page of indexes.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IndexPage' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '5XX': { $ref: '#/components/responses/ServerError' }
+    post:
+      tags: [Indexes]
+      operationId: createIndex
+      summary: Register an index
+      security:
+        - accessToken: ['registry:write']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IndexInput' }
+      responses:
+        '201':
+          description: The index was registered, with its version in the `ETag` header.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Index' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/CodeTaken' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '5XX': { $ref: '#/components/responses/ServerError' }
+
+  /registry/indexes/{indexId}:
+    parameters:
+      - $ref: '#/components/parameters/IndexId'
+    get:
+      tags: [Indexes]
+      operationId: getIndex
+      summary: Read an index
+      security:
+        - accessToken: ['registry:read']
+      responses:
+        '200':
+          description: The index, with its version in the `ETag` header.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Index' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '5XX': { $ref: '#/components/responses/ServerError' }
+    put:
+      tags: [Indexes]
+      operationId: replaceIndex
+      summary: Change an index
+      description: |
+        Replaces every attribute of an index that is not locked (README 4.4.5). `If-Match` carries the
+        version that the user read, and the call fails with 412 when the stored version is different
+        (README 3.7.6). A call that changes nothing keeps the version.
+      security:
+        - accessToken: ['registry:write']
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IndexInput' }
+      responses:
+        '200':
+          description: The index was changed, or it already held these values.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Index' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/LockedOrCodeTaken' }
+        '412': { $ref: '#/components/responses/VersionConflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '5XX': { $ref: '#/components/responses/ServerError' }
+    delete:
+      tags: [Indexes]
+      operationId: deleteIndex
+      summary: Delete an index
+      description: Deletes an index that is not locked (README 4.2).
+      security:
+        - accessToken: ['registry:write']
+      responses:
+        '204':
+          description: The index was deleted.
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Locked' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '5XX': { $ref: '#/components/responses/ServerError' }
+
+  /registry/indexes/{indexId}/values:
+    parameters:
+      - $ref: '#/components/parameters/IndexId'
+    get:
+      tags: [Indexes]
+      operationId: listIndexValues
+      summary: List the values of an index
+      description: |
+        A page of the values of an index, from the most recent reference date backwards. With
+        `referenceDate`, the page holds only the value of that date, or nothing (README 3.3.2).
+      security:
+        - accessToken: ['registry:read']
+      parameters:
+        - name: referenceDate
+          in: query
+          description: Finds the value of this reference date.
+          schema: { type: string, format: date }
+        - name: before
+          in: query
+          description: Starts the page before this reference date, the `nextBefore` of the previous page.
+          schema: { type: string, format: date }
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One (1) page of values.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IndexValuePage' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '5XX': { $ref: '#/components/responses/ServerError' }
+
+  /registry/indexes/{indexId}/values/{referenceDate}:
+    parameters:
+      - $ref: '#/components/parameters/IndexId'
+      - $ref: '#/components/parameters/ReferenceDate'
+    get:
+      tags: [Indexes]
+      operationId: getIndexValue
+      summary: Read the value of an index on a reference date
+      security:
+        - accessToken: ['registry:read']
+      responses:
+        '200':
+          description: The value, with its version in the `ETag` header.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IndexValue' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '5XX': { $ref: '#/components/responses/ServerError' }
+    put:
+      tags: [Indexes]
+      operationId: putIndexValue
+      summary: Add or correct the value of an index on a reference date
+      description: |
+        The pair of index and reference date identifies a value, so one (1) call both adds and corrects it
+        (README 4.4.5). `If-None-Match: *` adds a value that does not exist yet. `If-Match` with the version
+        that the user read corrects it. The call fails with 412 when the value already exists for `If-None-Match`,
+        or when the stored version is different, or the value does not exist, for `If-Match` (README 3.7.6). A
+        call with neither header fails with 428. A correction with the value already
+        stored changes nothing and keeps the version.
+      security:
+        - accessToken: ['registry:write']
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IndexValueInput' }
+      responses:
+        '200':
+          description: The value was corrected, or it already held this value.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IndexValue' }
+        '201':
+          description: The value was added as version 1.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IndexValue' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/VersionConflict' }
+        '422': { $ref: '#/components/responses/RuleBroken' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '5XX': { $ref: '#/components/responses/ServerError' }
+
+  /registry/indexes/{indexId}/values/{referenceDate}/versions:
+    parameters:
+      - $ref: '#/components/parameters/IndexId'
+      - $ref: '#/components/parameters/ReferenceDate'
+    get:
+      tags: [Indexes]
+      operationId: listIndexValueVersions
+      summary: List the versions of the value of an index
+      description: Every version of the value, the latest first, from `index_value_history` (README 4.4.6).
+      security:
+        - accessToken: ['registry:read']
+      responses:
+        '200':
+          description: The versions of the value.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/IndexValueVersion' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '5XX': { $ref: '#/components/responses/ServerError' }
+
+  /registry/securities:
+    get:
+      tags: [Securities]
+      operationId: listSecurities
+      summary: List the securities
+      description: |
+        A page of the securities in the order of their code, filtered by modality and by index, alone or
+        together with the search (README 3.3.2).
+      security:
+        - accessToken: ['registry:read']
+      parameters:
+        - $ref: '#/components/parameters/CodeSearch'
+        - name: modalityId
+          in: query
+          description: Keeps only the securities of this modality.
+          schema: { type: string, format: uuid }
+        - name: indexId
+          in: query
+          description: Keeps only the securities of this index.
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/AfterCode'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One (1) page of securities.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SecurityPage' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '5XX': { $ref: '#/components/responses/ServerError' }
+    post:
+      tags: [Securities]
+      operationId: createSecurity
+      summary: Register a security
+      description: Registers a security as version 1, validated against the rules of its modality (README 4.6).
+      security:
+        - accessToken: ['registry:write']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SecurityInput' }
+      responses:
+        '201':
+          description: The security was registered as version 1.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Security' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/CodeTaken' }
+        '422': { $ref: '#/components/responses/RuleBroken' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '5XX': { $ref: '#/components/responses/ServerError' }
+
+  /registry/securities/{securityId}:
+    parameters:
+      - $ref: '#/components/parameters/SecurityId'
+    get:
+      tags: [Securities]
+      operationId: getSecurity
+      summary: Read a security
+      security:
+        - accessToken: ['registry:read']
+      responses:
+        '200':
+          description: The security with its event schedule, and its version in the `ETag` header.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Security' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '5XX': { $ref: '#/components/responses/ServerError' }
+    put:
+      tags: [Securities]
+      operationId: replaceSecurity
+      summary: Change a security
+      description: |
+        Replaces the whole contract of a security, its event schedule included, which makes a new version
+        (README 4.5.2). `If-Match` carries the version that the user read, and the call fails with 412 when
+        the stored version is different. A call that changes nothing keeps the version.
+      security:
+        - accessToken: ['registry:write']
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SecurityInput' }
+      responses:
+        '200':
+          description: The security was changed, or it already held these values.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Security' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/CodeTaken' }
+        '412': { $ref: '#/components/responses/VersionConflict' }
+        '422': { $ref: '#/components/responses/RuleBroken' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '5XX': { $ref: '#/components/responses/ServerError' }
+
+  /registry/securities/{securityId}/versions:
+    parameters:
+      - $ref: '#/components/parameters/SecurityId'
+    get:
+      tags: [Securities]
+      operationId: listSecurityVersions
+      summary: List the versions of a security
+      description: Every version of the security, the latest first, from `security_history` (README 4.4.4).
+      security:
+        - accessToken: ['registry:read']
+      responses:
+        '200':
+          description: The versions of the security.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/SecurityVersionSummary' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '5XX': { $ref: '#/components/responses/ServerError' }
+
+  /registry/securities/{securityId}/versions/{version}:
+    parameters:
+      - $ref: '#/components/parameters/SecurityId'
+      - name: version
+        in: path
+        required: true
+        schema: { type: integer, minimum: 1 }
+    get:
+      tags: [Securities]
+      operationId: getSecurityVersion
+      summary: Read a version of a security
+      description: The security snapshot of that version, as it was stored and published (README 4.5.2).
+      security:
+        - accessToken: ['registry:read']
+      responses:
+        '200':
+          description: The version and its snapshot.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SecurityVersion' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '5XX': { $ref: '#/components/responses/ServerError' }
+
+  /calculation/securities:
+    get:
+      tags: [Prices]
+      operationId: listCalculableSecurities
+      summary: List the securities that the calculation service can calculate
+      description: |
+        Every security whose snapshot has reached the calculation service, in the order of its code, each
+        with the rules of its modality and with its index (README 3.3.3). The list is read with a scan of
+        a table of a few thousand items, so it comes whole, without pages (README 4.5.1).
+      security:
+        - accessToken: ['calculation:read']
+      responses:
+        '200':
+          description: The securities that can be calculated.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/CalculableSecurity' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '5XX': { $ref: '#/components/responses/ServerError' }
+
+  /calculation/securities/{securityId}/prices:
+    parameters:
+      - $ref: '#/components/parameters/SecurityId'
+    get:
+      tags: [Prices]
+      operationId: calculatePrices
+      summary: Calculate the prices of a security on a date
+      description: |
+        The par unit price (PU par) and, given a market rate, the unit price (PU) of a security on a
+        calculation date, with the payment schedule and the components of the par unit price. Prices are
+        calculated on request and never stored (README 3.3.3), so the call is a safe and idempotent `GET`.
+      security:
+        - accessToken: ['calculation:read']
+      parameters:
+        - name: calculationDate
+          in: query
+          required: true
+          schema: { type: string, format: date }
+          example: '2026-11-30'
+        - name: marketRate
+          in: query
+          description: |
+            The market rate as a decimal, accepted only for a fixed-rate security (README 3.7.4). Without it, the
+            request asks only for the par unit price (PU par), so a fixed-rate security without a contractual rate,
+            which has none, needs it.
+          schema: { $ref: '#/components/schemas/Decimal' }
+          example: '0.142512'
+      responses:
+        '200':
+          description: The prices and their details.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PriceResult' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/NotCalculable' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '5XX': { $ref: '#/components/responses/ServerError' }
+
+components:
+  securitySchemes:
+    accessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        The access token issued by the identity provider of the environment (README 3.9). Each operation
+        lists the scope it needs: `registry:read`, `registry:write` or `calculation:read`.
+
+  parameters:
+    ModalityId:
+      name: modalityId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    IndexId:
+      name: indexId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    SecurityId:
+      name: securityId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ReferenceDate:
+      name: referenceDate
+      in: path
+      required: true
+      schema: { type: string, format: date }
+    CodeSearch:
+      name: search
+      in: query
+      description: Keeps only the records whose code starts with this text, without regard to case.
+      schema: { type: string, minLength: 1 }
+    AfterCode:
+      name: after
+      in: query
+      description: Starts the page after this code, the `nextAfter` of the previous page.
+      schema: { type: string }
+    Limit:
+      name: limit
+      in: query
+      description: The most records of the page.
+      schema: { type: integer, minimum: 1, maximum: 50, default: 50 }
+    IfMatch:
+      name: If-Match
+      in: header
+      description: |
+        The version that the user read, as one (1) strong entity tag, such as `"3"`. It is optional in the schema
+        so that a call without it reaches the service and gets 428, not a 400 (README 3.7.6). `*` and a list of
+        tags are refused with 400, because either would skip the check of the version.
+      schema: { type: string, pattern: '^"[1-9][0-9]*"$' }
+      example: '"3"'
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      description: '`*`, to add a value only if none exists yet.'
+      schema: { type: string, const: '*' }
+
+  headers:
+    ETag:
+      description: The version of the resource, as a strong entity tag, such as `"3"`.
+      schema: { type: string }
+    Location:
+      description: The path of the resource created.
+      schema: { type: string, format: uri-reference }
+
+  responses:
+    InvalidRequest:
+      description: The request is malformed, such as a decimal written with a comma or a missing field.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/InvalidRequestProblem' }
+    Unauthenticated:
+      description: The call has no valid access token (README 3.9.5).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/UnauthenticatedProblem' }
+    Forbidden:
+      description: The access token lacks the scope of the operation (README 3.9.5).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ForbiddenProblem' }
+    NotFound:
+      description: No resource has this id, or no value has this reference date.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/NotFoundProblem' }
+    CodeTaken:
+      description: Another record of the same kind already has this code.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/CodeTakenProblem' }
+    Locked:
+      description: Securities or values refer to the record, so it can be neither changed nor deleted.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/LockedProblem' }
+    LockedOrCodeTaken:
+      description: The record is locked, or another record of the same kind already has this code.
+      content:
+        application/problem+json:
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/LockedProblem'
+              - $ref: '#/components/schemas/CodeTakenProblem'
+    VersionConflict:
+      description: 'The condition of the change failed. The version that the user read is not the current one, the value already exists for `If-None-Match: *`, or the value does not exist for `If-Match` (README 3.7.6).'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/VersionConflictProblem' }
+    PreconditionRequired:
+      description: The change carries no `If-Match`, nor `If-None-Match` where it is allowed.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/PreconditionRequiredProblem' }
+    InternalError:
+      description: |
+        The service failed for a reason that the request did not cause, such as a defect (README 3.7.7). The
+        body says nothing of the cause, which goes only to the logs.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/InternalErrorProblem' }
+    ServerError:
+      description: |
+        The service could not answer, such as a 502, 503 or 504 from the load balancer (README 3.7.7). Its body
+        is not Problem Details, so a client reads only the status.
+    RuleBroken:
+      description: The data breaks a rule that the registry service validates (README 4.6).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/RuleProblem' }
+    NotCalculable:
+      description: The calculation service rejects the request for a reason of README 4.6.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/CalculationProblem' }
+
+  schemas:
+    Decimal:
+      type: string
+      description: |
+        A plain decimal number, with a point as the decimal separator and no thousands separator (README 3.8).
+        A value of the input, such as a rate that the user typed, travels with the places it was typed with,
+        and is refused when it has more places than the input limit of the modality. A value of the
+        intermediate stage or of the output comes with all the places of its cut rule, completed with zeros,
+        such as `"1004.570000"` under an output cut rule of six (6) places (README 2.5.3).
+      pattern: '^-?(0|[1-9][0-9]*)(\.[0-9]+)?$'
+      examples: ['1004.567891', '0.142512']
+    Code:
+      type: string
+      description: |
+        The code of a security, a modality or an index (README 4.6): one (1) to 30 characters, each a capital
+        letter from A to Z, a digit or a hyphen, with no hyphen at its start or its end and never two (2) in a
+        row. It holds no lowercase letter, so its uniqueness ignores case, as the search by code does
+        (README 3.3.2). A code that breaks this makes the request malformed (README 3.7.7).
+      minLength: 1
+      maxLength: 30
+      pattern: '^[A-Z0-9]+(-[A-Z0-9]+)*$'
+      examples: ['NTN-B', 'NTN-B-150531']
+    Name:
+      type: string
+      description: |
+        The name of a security, a modality or an index (README 4.6): one (1) to 200 Unicode characters, with no
+        character that Unicode classes as white space at its start or its end, and no line break (LF, CR, U+0085,
+        U+2028, U+2029). A name that breaks this makes the request malformed (README 3.7.7).
+      minLength: 1
+      maxLength: 200
+      pattern: '^[^\t-\r \u0085   -     　]([^\n\r\u0085  ]*[^\t-\r \u0085   -     　])?$'
+      examples: ['NTN-B May 2031']
+    Category:
+      type: string
+      enum: [FIXED_RATE, FLOATING_RATE, HYBRID]
+    IndexFactorApplication:
+      type: string
+      enum: [OUTSTANDING_FACE_VALUE, RATE_FACTOR]
+    ContractualRateDayCountConvention:
+      type: string
+      enum: [BUSINESS_252, ACTUAL_365, ACTUAL_360, BUSINESS_SEMIANNUAL]
+    MarketRateDayCountConvention:
+      type: string
+      enum: [BUSINESS_252, ACTUAL_365, ACTUAL_360]
+    CutRule:
+      type: string
+      description: How a value is cut to a number of decimal places, by rounding, by truncation or not at all (README 2.5.3).
+      enum: [ROUND, TRUNCATE, NONE]
+    EventType:
+      type: string
+      enum: [INTEREST_PAYMENT, AMORTIZATION, INTEREST_CAPITALIZATION]
+    AmortizationBase:
+      type: string
+      enum: [FACE_VALUE_AT_ISSUE, OUTSTANDING_FACE_VALUE]
+    IndexValueType:
+      type: string
+      enum: [MONTHLY_INDEX_NUMBER, DAILY_RATE]
+
+    Audit:
+      type: object
+      description: The audit attributes of README 4.2.
+      required: [createdAt, createdBy, updatedAt, updatedBy]
+      properties:
+        createdAt: { type: string, format: date-time }
+        createdBy: { type: string }
+        updatedAt: { type: string, format: date-time }
+        updatedBy: { type: string }
+
+    ModalityRules:
+      type: object
+      description: The rules of a modality (README 4.4.1). A field that does not apply is `null`.
+      required:
+        - category
+        - indexFactorApplication
+        - hasContractualRate
+        - contractualRateDayCountConvention
+        - marketRateDayCountConvention
+        - inputDecimalPlaces
+        - intermediateCutRule
+        - intermediateDecimalPlaces
+        - outputCutRule
+        - outputDecimalPlaces
+        - allowsInterestPayment
+        - allowsAmortization
+        - allowsInterestCapitalization
+      properties:
+        category: { $ref: '#/components/schemas/Category' }
+        indexFactorApplication:
+          oneOf:
+            - $ref: '#/components/schemas/IndexFactorApplication'
+            - type: 'null'
+        hasContractualRate: { type: boolean }
+        contractualRateDayCountConvention:
+          oneOf:
+            - $ref: '#/components/schemas/ContractualRateDayCountConvention'
+            - type: 'null'
+        marketRateDayCountConvention:
+          oneOf:
+            - $ref: '#/components/schemas/MarketRateDayCountConvention'
+            - type: 'null'
+        inputDecimalPlaces: { type: [integer, 'null'], minimum: 2 }
+        intermediateCutRule: { $ref: '#/components/schemas/CutRule' }
+        intermediateDecimalPlaces: { type: [integer, 'null'], minimum: 0 }
+        outputCutRule: { $ref: '#/components/schemas/CutRule' }
+        outputDecimalPlaces: { type: [integer, 'null'], minimum: 0 }
+        allowsInterestPayment: { type: boolean }
+        allowsAmortization: { type: boolean }
+        allowsInterestCapitalization: { type: boolean }
+    ModalityInput:
+      allOf:
+        - type: object
+          required: [code, name]
+          properties:
+            code: { $ref: '#/components/schemas/Code', examples: ['NTN-B'] }
+            name: { $ref: '#/components/schemas/Name' }
+        - $ref: '#/components/schemas/ModalityRules'
+    Modality:
+      allOf:
+        - type: object
+          required: [id, version, locked]
+          properties:
+            id: { type: string, format: uuid }
+            version:
+              type: integer
+              minimum: 1
+              description: Serves only the optimistic locking of a change, sent back in `If-Match` (README 3.7.6).
+            locked:
+              type: boolean
+              description: Whether securities refer to the modality, so that it can be neither changed nor deleted (README 4.4.1).
+        - $ref: '#/components/schemas/ModalityInput'
+        - $ref: '#/components/schemas/Audit'
+    ModalitySummary:
+      type: object
+      required: [id, code, name, category, updatedAt, updatedBy]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        category: { $ref: '#/components/schemas/Category' }
+        updatedAt: { type: string, format: date-time }
+        updatedBy: { type: string }
+    ModalityPage:
+      type: object
+      required: [items, nextAfter]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ModalitySummary' }
+        nextAfter:
+          type: [string, 'null']
+          description: The code to pass as `after` for the next page, or `null` on the last page.
+
+    IndexInput:
+      type: object
+      required: [code, name, valueType]
+      properties:
+        code: { $ref: '#/components/schemas/Code', examples: ['IPCA'] }
+        name: { $ref: '#/components/schemas/Name' }
+        valueType: { $ref: '#/components/schemas/IndexValueType' }
+    Index:
+      allOf:
+        - type: object
+          required: [id, version, locked, latestReferenceDate]
+          properties:
+            id: { type: string, format: uuid }
+            version:
+              type: integer
+              minimum: 1
+              description: Serves only the optimistic locking of a change, sent back in `If-Match` (README 3.7.6).
+            locked:
+              type: boolean
+              description: Whether values or securities refer to the index, so that it can be neither changed nor deleted (README 4.4.5).
+            latestReferenceDate:
+              type: [string, 'null']
+              format: date
+              description: The reference date of the most recent value, or `null` without values.
+        - $ref: '#/components/schemas/IndexInput'
+        - $ref: '#/components/schemas/Audit'
+    IndexSummary:
+      type: object
+      required: [id, code, name, valueType, latestReferenceDate, updatedAt, updatedBy]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        valueType: { $ref: '#/components/schemas/IndexValueType' }
+        latestReferenceDate: { type: [string, 'null'], format: date }
+        updatedAt: { type: string, format: date-time }
+        updatedBy: { type: string }
+    IndexPage:
+      type: object
+      required: [items, nextAfter]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/IndexSummary' }
+        nextAfter: { type: [string, 'null'] }
+    IndexValueInput:
+      type: object
+      required: [value]
+      properties:
+        value:
+          $ref: '#/components/schemas/Decimal'
+          description: A monthly index number, or a daily rate as a decimal (README 2.1.6).
+    IndexValue:
+      allOf:
+        - type: object
+          required: [referenceDate, value, version]
+          properties:
+            referenceDate: { type: string, format: date }
+            value: { $ref: '#/components/schemas/Decimal' }
+            version: { type: integer, minimum: 1 }
+        - $ref: '#/components/schemas/Audit'
+    IndexValuePage:
+      type: object
+      required: [items, nextBefore]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/IndexValue' }
+        nextBefore:
+          type: [string, 'null']
+          format: date
+          description: The reference date to pass as `before` for the next page, or `null` on the last page.
+    IndexValueVersion:
+      type: object
+      required: [version, value, savedBy, savedAt, publishedAt]
+      properties:
+        version: { type: integer, minimum: 1 }
+        value: { $ref: '#/components/schemas/Decimal' }
+        savedBy: { type: string }
+        savedAt: { type: string, format: date-time }
+        publishedAt:
+          type: [string, 'null']
+          format: date-time
+          description: When the snapshot of this version was sent to the calculation service, or `null` while it waits.
+
+    Event:
+      type: object
+      required: [eventDate, eventType, amortizationFraction]
+      properties:
+        eventDate: { type: string, format: date }
+        eventType: { $ref: '#/components/schemas/EventType' }
+        amortizationFraction:
+          description: Present if, and only if, the event is an amortization (README 4.4.3).
+          oneOf:
+            - $ref: '#/components/schemas/Decimal'
+            - type: 'null'
+    SecurityInput:
+      type: object
+      description: The contract of a security, its event schedule included (README 4.4.2). A field that does not apply is `null`.
+      required:
+        - code
+        - name
+        - modalityId
+        - faceValueAtIssue
+        - issueDate
+        - compoundingStartDate
+        - adjustmentStartDate
+        - maturityDate
+        - contractualRate
+        - indexId
+        - indexPercentage
+        - amortizationBase
+        - events
+      properties:
+        code: { $ref: '#/components/schemas/Code', examples: ['NTN-B-150531'] }
+        name: { $ref: '#/components/schemas/Name' }
+        modalityId: { type: string, format: uuid }
+        faceValueAtIssue: { $ref: '#/components/schemas/Decimal' }
+        issueDate: { type: string, format: date }
+        compoundingStartDate: { type: string, format: date }
+        adjustmentStartDate: { type: [string, 'null'], format: date }
+        maturityDate: { type: string, format: date }
+        contractualRate:
+          oneOf:
+            - $ref: '#/components/schemas/Decimal'
+            - type: 'null'
+        indexId: { type: [string, 'null'], format: uuid }
+        indexPercentage:
+          oneOf:
+            - $ref: '#/components/schemas/Decimal'
+            - type: 'null'
+        amortizationBase:
+          oneOf:
+            - $ref: '#/components/schemas/AmortizationBase'
+            - type: 'null'
+        events:
+          type: array
+          items: { $ref: '#/components/schemas/Event' }
+    Security:
+      allOf:
+        - type: object
+          required: [id, version]
+          properties:
+            id: { type: string, format: uuid }
+            version: { type: integer, minimum: 1 }
+        - $ref: '#/components/schemas/SecurityInput'
+        - $ref: '#/components/schemas/Audit'
+    SecuritySummary:
+      type: object
+      required: [id, code, name, modalityCode, maturityDate, updatedAt, updatedBy]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        modalityCode: { type: string }
+        maturityDate: { type: string, format: date }
+        updatedAt: { type: string, format: date-time }
+        updatedBy: { type: string }
+    SecurityPage:
+      type: object
+      required: [items, nextAfter]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/SecuritySummary' }
+        nextAfter: { type: [string, 'null'] }
+    SecurityVersionSummary:
+      type: object
+      required: [version, savedBy, savedAt, publishedAt]
+      properties:
+        version: { type: integer, minimum: 1 }
+        savedBy: { type: string }
+        savedAt: { type: string, format: date-time }
+        publishedAt:
+          type: [string, 'null']
+          format: date-time
+          description: When the snapshot of this version was sent to the calculation service, or `null` while it waits.
+    SecuritySnapshot:
+      type: object
+      description: The security snapshot of README 4.5.2.
+      required:
+        - securityId
+        - version
+        - code
+        - name
+        - modalityId
+        - modalityCode
+        - category
+        - indexFactorApplication
+        - hasContractualRate
+        - contractualRateDayCountConvention
+        - marketRateDayCountConvention
+        - inputDecimalPlaces
+        - intermediateCutRule
+        - intermediateDecimalPlaces
+        - outputCutRule
+        - outputDecimalPlaces
+        - faceValueAtIssue
+        - issueDate
+        - adjustmentStartDate
+        - compoundingStartDate
+        - maturityDate
+        - contractualRate
+        - indexId
+        - indexCode
+        - indexValueType
+        - indexPercentage
+        - amortizationBase
+        - events
+      properties:
+        securityId: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        code: { type: string }
+        name: { type: string }
+        modalityId: { type: string, format: uuid }
+        modalityCode: { type: string }
+        category: { $ref: '#/components/schemas/Category' }
+        indexFactorApplication:
+          oneOf:
+            - $ref: '#/components/schemas/IndexFactorApplication'
+            - type: 'null'
+        hasContractualRate: { type: boolean }
+        contractualRateDayCountConvention:
+          oneOf:
+            - $ref: '#/components/schemas/ContractualRateDayCountConvention'
+            - type: 'null'
+        marketRateDayCountConvention:
+          oneOf:
+            - $ref: '#/components/schemas/MarketRateDayCountConvention'
+            - type: 'null'
+        inputDecimalPlaces: { type: [integer, 'null'] }
+        intermediateCutRule: { $ref: '#/components/schemas/CutRule' }
+        intermediateDecimalPlaces: { type: [integer, 'null'] }
+        outputCutRule: { $ref: '#/components/schemas/CutRule' }
+        outputDecimalPlaces: { type: [integer, 'null'] }
+        faceValueAtIssue: { $ref: '#/components/schemas/Decimal' }
+        issueDate: { type: string, format: date }
+        adjustmentStartDate: { type: [string, 'null'], format: date }
+        compoundingStartDate: { type: string, format: date }
+        maturityDate: { type: string, format: date }
+        contractualRate:
+          oneOf:
+            - $ref: '#/components/schemas/Decimal'
+            - type: 'null'
+        indexId: { type: [string, 'null'], format: uuid }
+        indexCode: { type: [string, 'null'] }
+        indexValueType:
+          oneOf:
+            - $ref: '#/components/schemas/IndexValueType'
+            - type: 'null'
+        indexPercentage:
+          oneOf:
+            - $ref: '#/components/schemas/Decimal'
+            - type: 'null'
+        amortizationBase:
+          oneOf:
+            - $ref: '#/components/schemas/AmortizationBase'
+            - type: 'null'
+        events:
+          type: array
+          items: { $ref: '#/components/schemas/Event' }
+    SecurityVersion:
+      allOf:
+        - $ref: '#/components/schemas/SecurityVersionSummary'
+        - type: object
+          required: [snapshot]
+          properties:
+            snapshot: { $ref: '#/components/schemas/SecuritySnapshot' }
+
+    CalculableSecurity:
+      type: object
+      description: A security in the latest version that reached the calculation service, with the rules of its modality and its index.
+      required: [id, code, name, version, maturityDate, contractualRate, indexPercentage, modality, index]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        version: { type: integer, minimum: 1 }
+        maturityDate: { type: string, format: date }
+        contractualRate:
+          oneOf:
+            - $ref: '#/components/schemas/Decimal'
+            - type: 'null'
+        indexPercentage:
+          oneOf:
+            - $ref: '#/components/schemas/Decimal'
+            - type: 'null'
+        modality:
+          allOf:
+            - type: object
+              required: [code]
+              properties:
+                code: { type: string }
+            - $ref: '#/components/schemas/ModalityRules'
+        index:
+          oneOf:
+            - type: object
+              required: [id, code, valueType, latestReferenceDate]
+              properties:
+                id: { type: string, format: uuid }
+                code: { type: string }
+                valueType: { $ref: '#/components/schemas/IndexValueType' }
+                latestReferenceDate:
+                  type: [string, 'null']
+                  format: date
+                  description: The reference date of the most recent value that reached the calculation service.
+            - type: 'null'
+    Payment:
+      type: object
+      description: A payment of the payment schedule after the calculation date (README 2.2.3).
+      required: [paymentDate, days, payment, presentValue]
+      properties:
+        paymentDate: { type: string, format: date }
+        days:
+          type: integer
+          description: The days from the calculation date to the payment, by the day count convention of the market rate.
+        payment: { $ref: '#/components/schemas/Decimal' }
+        presentValue: { $ref: '#/components/schemas/Decimal' }
+    NullableDecimal:
+      oneOf:
+        - $ref: '#/components/schemas/Decimal'
+        - type: 'null'
+    ParUnitPriceComponents:
+      type: object
+      description: |
+        The values from which the par unit price (PU par) is built (README 2.2.4), each named as in the
+        glossary of README 2.6. A component that does not apply to the security is `null`.
+      required:
+        - outstandingFaceValue
+        - indexPercentage
+        - adjustmentStartDate
+        - adjustmentFactor
+        - adjustedFaceValue
+        - interestPeriodStartDate
+        - businessDaysSincePeriodStart
+        - calendarDaysSincePeriodStart
+        - businessDaysInPeriod
+        - termInYears
+        - contractualRate
+        - rateFactor
+        - indexFactor
+        - compoundingFactor
+        - keptInterest
+      properties:
+        outstandingFaceValue: { $ref: '#/components/schemas/Decimal' }
+        indexPercentage: { $ref: '#/components/schemas/NullableDecimal' }
+        adjustmentStartDate: { type: [string, 'null'], format: date }
+        adjustmentFactor: { $ref: '#/components/schemas/NullableDecimal' }
+        adjustedFaceValue: { $ref: '#/components/schemas/NullableDecimal' }
+        interestPeriodStartDate: { type: [string, 'null'], format: date }
+        businessDaysSincePeriodStart: { type: [integer, 'null'] }
+        calendarDaysSincePeriodStart: { type: [integer, 'null'] }
+        businessDaysInPeriod: { type: [integer, 'null'] }
+        termInYears: { $ref: '#/components/schemas/NullableDecimal' }
+        contractualRate: { $ref: '#/components/schemas/NullableDecimal' }
+        rateFactor: { $ref: '#/components/schemas/NullableDecimal' }
+        indexFactor: { $ref: '#/components/schemas/NullableDecimal' }
+        compoundingFactor: { $ref: '#/components/schemas/NullableDecimal' }
+        keptInterest: { $ref: '#/components/schemas/NullableDecimal' }
+    PriceResult:
+      type: object
+      description: |
+        The prices of a security on a calculation date, every value already cut by the output cut rule of its
+        modality when it has one (README 3.8). The frontend calculates nothing.
+      required:
+        - securityId
+        - code
+        - version
+        - calculationDate
+        - marketRate
+        - unitPrice
+        - parUnitPrice
+        - reading
+        - paymentSchedule
+        - parUnitPriceComponents
+        - indexFactorApplication
+        - marketRateDayCountConvention
+        - calculatedAt
+      properties:
+        securityId: { type: string, format: uuid }
+        code: { type: string }
+        version:
+          type: integer
+          minimum: 1
+          description: The version of the security that the calculation used.
+        calculationDate: { type: string, format: date }
+        marketRate: { $ref: '#/components/schemas/NullableDecimal' }
+        unitPrice:
+          description: The unit price (PU), `null` without a market rate (README 2.2.5).
+          $ref: '#/components/schemas/NullableDecimal'
+        parUnitPrice:
+          description: The par unit price (PU par), `null` for a fixed-rate security without a contractual rate (README 2.2.4).
+          $ref: '#/components/schemas/NullableDecimal'
+        reading:
+          type: [string, 'null']
+          enum: [PAR, PREMIUM, DISCOUNT, null]
+          description: |
+            How the unit price (PU) reads against the par unit price (PU par), or against the face value at
+            issue (VNE) when the security has no par unit price, and `null` without a unit price (README 2.3).
+        paymentSchedule:
+          type: array
+          description: The payments after the calculation date, empty without a market rate (README 2.2.3).
+          items: { $ref: '#/components/schemas/Payment' }
+        parUnitPriceComponents:
+          oneOf:
+            - $ref: '#/components/schemas/ParUnitPriceComponents'
+            - type: 'null'
+        indexFactorApplication:
+          description: |
+            The index factor application of the modality that the calculation used, which sets the order of the
+            components of the par unit price (PU par), so that a price can be read without its modality (README 3.7).
+          oneOf:
+            - $ref: '#/components/schemas/IndexFactorApplication'
+            - type: 'null'
+        marketRateDayCountConvention:
+          description: |
+            The day count convention of the market rate that counted the days of the payment schedule, `null`
+            without a unit price (PU) (README 3.7).
+          oneOf:
+            - $ref: '#/components/schemas/MarketRateDayCountConvention'
+            - type: 'null'
+        calculatedAt: { type: string, format: date-time }
+
+    Problem:
+      type: object
+      description: |
+        Problem Details (RFC 9457). `type` names the error and decides which other fields come with it,
+        each holding one (1) value of the message, so that the frontend writes the message in the
+        language of the user (README 5.3.6). `title` and `detail` are in English, for logs and machines.
+        Each schema below fixes its `type`: one (1) for each status from 400 to 428, except 409, which has two (2),
+        and 422, which has one (1) for each rule of RuleProblem and CalculationProblem, as listed there, and one (1) for 500. Both list `/problems/date-outside-holiday-calendar`, because both services
+        apply the rule of the holiday calendar (README 2.5.2).
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri-reference, examples: ['/problems/calculation-date-not-before-maturity'] }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string, format: uri-reference }
+    InvalidRequestProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [errors]
+          properties:
+            type: { const: /problems/invalid-request }
+            errors:
+              type: array
+              items:
+                type: object
+                required: [field, reason]
+                properties:
+                  field: { type: string, description: 'The JSON path or the parameter, such as `events[2].eventDate`.' }
+                  reason: { type: string, enum: [required, format, type, minimum, maximum, length, enum, unknown], description: '`format` for a value that breaks a pattern or a format, `length` for a text too short or too long, `enum` for a value outside the values allowed, `unknown` for any other breach of the schema.' }
+    UnauthenticatedProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          properties:
+            type: { const: /problems/unauthenticated }
+    ForbiddenProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [scope]
+          properties:
+            type: { const: /problems/forbidden }
+            scope: { type: string, enum: ['registry:read', 'registry:write', 'calculation:read'] }
+    NotFoundProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          properties:
+            type: { const: /problems/not-found }
+    CodeTakenProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [code, resourceId, takenBy, takenAt]
+          properties:
+            type: { const: /problems/code-taken }
+            code: { type: string }
+            resourceId: { type: string, format: uuid }
+            takenBy: { type: string }
+            takenAt: { type: string, format: date-time }
+    LockedProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [code]
+          properties:
+            type: { const: /problems/locked }
+            code: { type: string, description: The code of the locked modality or index. }
+    VersionConflictProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [readVersion, currentVersion, savedBy, savedAt]
+          properties:
+            type: { const: /problems/version-conflict }
+            readVersion:
+              type: [integer, 'null']
+              description: 'The version in `If-Match`, or `null` for `If-None-Match: *`, when the user read none (README 3.7.6).'
+            currentVersion:
+              type: [integer, 'null']
+              description: The stored version, or `null` when `If-Match` names an index value that does not exist.
+            savedBy: { type: [string, 'null'], description: 'Who saved the current version, `null` with `currentVersion`.' }
+            savedAt: { type: [string, 'null'], format: date-time, description: '`null` with `currentVersion`.' }
+    PreconditionRequiredProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          properties:
+            type: { const: /problems/precondition-required }
+    InternalErrorProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          properties:
+            type: { const: /problems/internal-error }
+    RuleProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          description: |
+            A rule of README 4.6 that the data breaks. The fields that come with each `type`:
+
+            - `/problems/face-value-not-positive`;
+            - `/problems/maturity-not-after-issue`: `maturityDate`, `issueDate`;
+            - `/problems/maturity-not-after-compounding-start`: `maturityDate`, `compoundingStartDate`;
+            - `/problems/adjustment-start-after-compounding-start`: `adjustmentStartDate`, `compoundingStartDate`;
+            - `/problems/contractual-rate-required` and `/problems/contractual-rate-not-allowed`: `modalityCode`;
+            - `/problems/contractual-rate-too-low`;
+            - `/problems/index-required` and `/problems/index-not-allowed`: `modalityCode`;
+            - `/problems/index-percentage-not-positive`;
+            - `/problems/index-percentage-required` and `/problems/index-percentage-not-allowed`, the index and the index percentage are not both present or both absent;
+            - `/problems/modality-missing` and `/problems/index-missing`, the modality or the index that the security names does not exist;
+            - `/problems/adjustment-start-required` and `/problems/adjustment-start-not-allowed`: `modalityCode`;
+            - `/problems/too-many-decimal-places`: `field`, `inputDecimalPlaces`, and `eventDate` when the field is `amortizationFraction`;
+            - `/problems/event-type-not-allowed`: `eventDate`, `eventType`, `modalityCode`;
+            - `/problems/event-repeated`: `eventDate`, `eventType`;
+            - `/problems/event-out-of-term`: `eventDate`;
+            - `/problems/amortization-fraction-out-of-range`: `eventDate`;
+            - `/problems/amortization-fraction-required` and `/problems/amortization-fraction-not-allowed`, the fraction is present if, and only if, the event is an amortization: `eventDate`;
+            - `/problems/payment-and-capitalization-on-same-date`: `eventDate`;
+            - `/problems/amortizations-repay-face-value`;
+            - `/problems/amortization-base-required` and `/problems/amortization-base-not-allowed`;
+            - `/problems/date-not-monthly-anniversary`: `date`, `originDate`, `indexCode`;
+            - `/problems/interest-period-not-semiannual`: `periodStartDate`, `periodEndDate`, `modalityCode`;
+            - `/problems/snapshot-too-large`;
+            - `/problems/modality-rule-inconsistent`: `field`;
+            - `/problems/reference-date-not-first-of-month`: `referenceDate`, `indexCode`;
+            - `/problems/reference-date-not-business-day`: `referenceDate`, `indexCode`;
+            - `/problems/reference-date-in-future`, the value cannot be published yet: `referenceDate`, `indexCode`, `latestAllowedReferenceDate`, today for a daily rate or the first day of the previous month for a monthly index number, in the time of Brasília;
+            - `/problems/date-outside-holiday-calendar`, the reference date of a daily rate falls outside the years of the holiday calendar, so it cannot be told to be a business day (README 2.5.2): `date`, the reference date, `firstCoveredDate`, `lastCoveredDate`;
+            - `/problems/index-value-out-of-range`: `indexCode`, `valueType`.
+          properties:
+            modalityCode: { type: string }
+            latestAllowedReferenceDate: { type: string, format: date }
+            indexCode: { type: string }
+            valueType: { $ref: '#/components/schemas/IndexValueType' }
+            field: { type: string }
+            inputDecimalPlaces: { type: integer }
+            eventDate: { type: string, format: date }
+            eventType: { $ref: '#/components/schemas/EventType' }
+            date: { type: string, format: date }
+            originDate: { type: string, format: date }
+            issueDate: { type: string, format: date }
+            compoundingStartDate: { type: string, format: date }
+            adjustmentStartDate: { type: string, format: date }
+            maturityDate: { type: string, format: date }
+            periodStartDate: { type: string, format: date }
+            periodEndDate: { type: string, format: date }
+            referenceDate: { type: string, format: date }
+            firstCoveredDate: { $ref: '#/components/schemas/FirstCoveredDate' }
+            lastCoveredDate: { $ref: '#/components/schemas/LastCoveredDate' }
+    CalculationProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          description: |
+            A reason of README 4.6 for which the calculation service rejects a request. Every problem carries
+            `securityCode` and `calculationDate`, and the fields that come with each `type`:
+
+            - `/problems/calculation-date-before-issue`: `issueDate`;
+            - `/problems/calculation-date-before-compounding-start`: `compoundingStartDate`;
+            - `/problems/calculation-date-not-before-maturity`: `maturityDate`;
+            - `/problems/calculation-date-not-monthly-anniversary`: `date`, the date that is not a monthly anniversary, `originDate`, `indexCode`, and `previousAnniversary` and `nextAnniversary`, the anniversaries next to it inside the term of the security, `null` when there is none;
+            - `/problems/index-value-missing`: `indexCode`, `missingReferenceDate`, the first value needed that the calculation service does not hold, because it is not registered or has not reached the service yet (README 3.3.4), which comes before `latestReferenceDate` when it is missing among the values held, `date`, the date that needs that value, `latestReferenceDate`, the latest value held, and `latestUsableDate`, the latest calculation date whose values are all held, `null` when there is none;
+            - `/problems/date-outside-holiday-calendar`, a count of business days needs a date outside the years of the holiday calendar (README 2.5.2): `date`, the first such date that the count reaches, `firstCoveredDate`, `lastCoveredDate`;
+            - `/problems/market-rate-not-allowed`: `modalityCode`;
+            - `/problems/market-rate-too-low`;
+            - `/problems/market-rate-too-many-decimal-places`: `inputDecimalPlaces`;
+            - `/problems/outstanding-face-value-not-positive`: `eventDate`;
+            - `/problems/debt-negative`: `eventDate`;
+            - `/problems/index-period-factor-not-positive`: `indexCode`, `referenceDate`;
+            - `/problems/divisor-cut-to-zero`, a value by which the calculation divides becomes 0 after the intermediate cut rule (README 2.5.3): `modalityCode`, `intermediateDecimalPlaces`;
+            - `/problems/par-unit-price-not-available`, a request without a market rate for a fixed-rate security without a contractual rate: `modalityCode`.
+          required: [securityCode, calculationDate]
+          properties:
+            securityCode: { type: string }
+            calculationDate: { type: string, format: date }
+            date: { type: string, format: date }
+            modalityCode: { type: string }
+            indexCode: { type: string }
+            issueDate: { type: string, format: date }
+            compoundingStartDate: { type: string, format: date }
+            maturityDate: { type: string, format: date }
+            originDate: { type: string, format: date }
+            previousAnniversary: { type: [string, 'null'], format: date }
+            nextAnniversary: { type: [string, 'null'], format: date }
+            missingReferenceDate: { type: string, format: date }
+            latestReferenceDate: { type: [string, 'null'], format: date }
+            latestUsableDate: { type: [string, 'null'], format: date }
+            inputDecimalPlaces: { type: integer }
+            intermediateDecimalPlaces: { type: integer }
+            eventDate: { type: string, format: date }
+            referenceDate: { type: string, format: date }
+            firstCoveredDate: { $ref: '#/components/schemas/FirstCoveredDate' }
+            lastCoveredDate: { $ref: '#/components/schemas/LastCoveredDate' }
+    FirstCoveredDate:
+      type: string
+      format: date
+      description: The first day of the first year that the holiday calendar covers (README 2.5.2).
+      examples: ['2001-01-01']
+    LastCoveredDate:
+      type: string
+      format: date
+      description: The last day of the last year that the holiday calendar covers (README 2.5.2).
+      examples: ['2099-12-31']
