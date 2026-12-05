@@ -75,15 +75,23 @@ This document explains what finmathly contains, how it was designed and why it w
     - [3.6.5 From a pull request to production](#365-from-a-pull-request-to-production)
     - [3.6.6 Updates of production and staging](#366-updates-of-production-and-staging)
     - [3.6.7 Rollback and build promotion](#367-rollback-and-build-promotion)
-  - [3.7 Authentication and authorization](#37-authentication-and-authorization)
-    - [3.7.1 User and machine access](#371-user-and-machine-access)
-    - [3.7.2 OAuth 2.0 and OpenID Connect](#372-oauth-20-and-openid-connect)
-    - [3.7.3 Authorization code flow](#373-authorization-code-flow)
-    - [3.7.4 Client credentials flow](#374-client-credentials-flow)
-    - [3.7.5 Check of a call](#375-check-of-a-call)
-    - [3.7.6 Renewal and the session with the provider](#376-renewal-and-the-session-with-the-provider)
-    - [3.7.7 CSRF and XSS](#377-csrf-and-xss)
+  - [3.7 API](#37-api)
+    - [3.7.1 What an API is](#371-what-an-api-is)
+    - [3.7.2 The contract: OpenAPI and Swagger](#372-the-contract-openapi-and-swagger)
+    - [3.7.3 Design first](#373-design-first)
+    - [3.7.4 Resources](#374-resources)
+    - [3.7.5 Lists](#375-lists)
+    - [3.7.6 Changes and concurrent edits](#376-changes-and-concurrent-edits)
+    - [3.7.7 Errors](#377-errors)
   - [3.8 Formats](#38-formats)
+  - [3.9 Authentication and authorization](#39-authentication-and-authorization)
+    - [3.9.1 User and machine access](#391-user-and-machine-access)
+    - [3.9.2 OAuth 2.0 and OpenID Connect](#392-oauth-20-and-openid-connect)
+    - [3.9.3 Authorization code flow](#393-authorization-code-flow)
+    - [3.9.4 Client credentials flow](#394-client-credentials-flow)
+    - [3.9.5 Check of a call](#395-check-of-a-call)
+    - [3.9.6 Renewal and the session with the provider](#396-renewal-and-the-session-with-the-provider)
+    - [3.9.7 CSRF and XSS](#397-csrf-and-xss)
 - [4. Data model](#4-data-model)
   - [4.1 Class diagram](#41-class-diagram)
   - [4.2 Conventions](#42-conventions)
@@ -618,7 +626,7 @@ A dash means that the value is not applicable.
 
 ## 3. System design
 
-System design deals with how finmathly runs as a whole: on which machines, databases and networks, and how its two (2) services, the [registry service](#332-write-side-the-registry-service) and the [calculation service](#333-read-side-the-calculation-service), communicate. Its [quality requirements](#31-quality-requirements) are [availability](#311-availability), [scalability](#312-scalability) and [consistency](#313-consistency), and it applies two (2) architecture patterns: [CQRS](#33-cqrs) and [transactional outbox](#34-transactional-outbox). How each call is authenticated and authorized is detailed in [3.7](#37-authentication-and-authorization), and the formats in which its parts exchange data, in [3.8](#38-formats).
+System design deals with how finmathly runs as a whole: on which machines, databases and networks, and how its two (2) services, the [registry service](#332-write-side-the-registry-service) and the [calculation service](#333-read-side-the-calculation-service), communicate. Its [quality requirements](#31-quality-requirements) are [availability](#311-availability), [scalability](#312-scalability) and [consistency](#313-consistency), and it applies two (2) architecture patterns: [CQRS](#33-cqrs) and [transactional outbox](#34-transactional-outbox). The contract of its API is detailed in [3.7](#37-api), the formats in which its parts exchange data, in [3.8](#38-formats), and how each call is authenticated and authorized, in [3.9](#39-authentication-and-authorization).
 
 finmathly runs in two (2) environments. Production runs on [Amazon Web Services (AWS)↗](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html), the cloud of Amazon, as detailed in [3.2](#32-production-on-aws). Staging also runs on AWS and it is where each change is tried before it reaches production, as detailed in [3.5](#35-staging). The [CI/CD](#36-cicd) builds each change for staging and builds each release again for production.
 
@@ -754,7 +762,7 @@ The two (2) public subnets, 10.0.1.0/24 in zone a and 10.0.3.0/24 in zone b, sha
 
 The private route tables also have a route whose target is the gateway endpoint and whose destination is the DynamoDB [prefix list↗](https://docs.aws.amazon.com/vpc/latest/userguide/managed-prefix-lists.html), a set of IP ranges that AWS keeps with the addresses of DynamoDB in the region. This route is more specific than the route to 0.0.0.0/0, so traffic to DynamoDB goes straight to the gateway endpoint instead of the NAT Gateway, and the endpoint delivers it to DynamoDB without leaving the network of AWS.
 
-In both paths of the diagram, detailed in [3.2.6](#326-path-of-a-registration) and [3.2.7](#327-path-of-a-price-query), the call arrives from the Internet through the Internet Gateway at a node of the load balancer, in a public subnet (1, 2). The load balancer reaches the tasks, on the instances of the private subnets, through the route `local` (3, 8), and the registry service reaches RDS in the same way (4). The traffic to SQS (5, 6), to ECR, to ECS and to the [identity provider](#37-authentication-and-authorization), from which the services fetch its public key, as explained in [3.7.5](#375-check-of-a-call), matches only the route to 0.0.0.0/0 of the private route table, so it goes to the NAT Gateway of the zone, and from there to the Internet Gateway. The traffic to DynamoDB (7, 9) matches the route to the prefix list and goes through the gateway endpoint. The diagram shortens the path to SQS and ECR, drawing it from the NAT Gateway straight to them. The table below lists all the routes.
+In both paths of the diagram, detailed in [3.2.6](#326-path-of-a-registration) and [3.2.7](#327-path-of-a-price-query), the call arrives from the Internet through the Internet Gateway at a node of the load balancer, in a public subnet (1, 2). The load balancer reaches the tasks, on the instances of the private subnets, through the route `local` (3, 8), and the registry service reaches RDS in the same way (4). The traffic to SQS (5, 6), to ECR, to ECS and to the [identity provider](#39-authentication-and-authorization), from which the services fetch its public key, as explained in [3.9.5](#395-check-of-a-call), matches only the route to 0.0.0.0/0 of the private route table, so it goes to the NAT Gateway of the zone, and from there to the Internet Gateway. The traffic to DynamoDB (7, 9) matches the route to the prefix list and goes through the gateway endpoint. The diagram shortens the path to SQS and ECR, drawing it from the NAT Gateway straight to them. The table below lists all the routes.
 
 <details>
 <summary>Route tables</summary>
@@ -896,9 +904,9 @@ Through the Internet Gateway, the instance downloads the images from ECR and rec
 
 The pods of the services and of the frontend are set to check ECR for their image every time they start, so a new pod always brings the latest version. The credentials of ECR last twelve (12) hours, so k3s gets them through the [ECR credential provider↗](https://docs.k3s.io/cli/agent), a plugin installed on the instance, which asks for new ones, with the role of the instance, whenever they are needed.
 
-Both environments serve files of the frontend built from the same code, so each serves, next to them, a small configuration file with the address of its API, which the frontend reads when it opens. That file belongs to its environment: it is not copied with the files of a [release](#361-version-numbers), and it is served without cache, so a change takes effect at once. In production, where the frontend and the API have different addresses, the API allows the calls of the frontend ([CORS↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)).
+Both environments serve files of the frontend built from the same code, so each serves, next to them, a small configuration file with the address of its API, which the frontend reads when it opens. That file belongs to its environment: it is not copied with the files of a [release](#361-version-numbers), and it is served without cache, so a change takes effect at once. In production, where the frontend and the API have different addresses, the API allows the calls of the frontend ([CORS↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)): it accepts the `Authorization`, `Content-Type`, `If-Match` and `If-None-Match` headers from the address of the frontend, and it exposes the `ETag` and `Location` headers of its responses, which a browser hides from the code of another address unless the API exposes them. Without the `ETag` header, the frontend could not read the version of a record, as explained in [3.7.6](#376-changes-and-concurrent-edits).
 
-Both environments are served over HTTPS, each at a domain of its own, because a browser does not let a secure page call an insecure API, and the cryptography that [PKCE](#373-authorization-code-flow) needs exists only on a secure page. In production, CloudFront and the load balancer end the HTTPS connection, and in staging, Traefik does.
+Both environments are served over HTTPS, each at a domain of its own, because a browser does not let a secure page call an insecure API, and the cryptography that [PKCE](#393-authorization-code-flow) needs exists only on a secure page. In production, CloudFront and the load balancer end the HTTPS connection, and in staging, Traefik does.
 
 ### 3.6 CI/CD
 
@@ -925,6 +933,8 @@ The workflows reach AWS through [OpenID Connect↗](https://docs.github.com/en/a
 
 One (1) version covers the whole system: the jar of each service (the file that packages its compiled Java code), the images of the registry service and of the calculation service, the image of the frontend that a build makes for staging, and the files of the frontend, all built from the same commit. The API has no version of its own: its version is the version of the system.
 
+The frontend and the backend do not have separate versions because two (2) numbers are useful only when the two (2) parts can be released and changed independently, and here they cannot. Both live in the same repository, are built from the same commit and are released together, so each version has exactly one (1) frontend and one (1) backend that work with each other. Separate numbers would add a table of which frontend works with which backend, to be kept and checked, with nothing to gain while the system is released as a whole. What can break a client is the API, and the API is already tracked: the major version goes up when the comparison of its contract finds a break, as explained below. The decision would be reviewed if the frontend started to be released on its own, at a different pace from the backend, or if clients other than the frontend, such as the bank systems, had to keep working across releases. In both cases, the API would need a version of its own before the frontend would.
+
 Each version has a number of three (3) parts, such as 0.2.3:
 
 1. the first part is the major version, which goes up in a release that breaks the API;
@@ -935,12 +945,12 @@ A release therefore always ends in 0, such as 0.2.0, and a build ends in 1 or mo
 
 A merge into `dev` that changes `backend/` or `frontend/` produces the next build, adding $1$ to the third part. A merge that changes nothing there, such as a change to the documentation, produces no build, because the jars and the images would be the same.
 
-A merge of `dev` into `main` that brings at least one (1) build since the latest release produces a release, built again from the code of `main`, as detailed in [3.6.4](#364-releases-rebuilt-from-builds). To number it, the workflow compares the [OpenAPI↗](https://spec.openapis.org/oas/latest.html) specification of the API, the document that describes its endpoints and their fields, with the specification of the latest release, read from its [git tag](#363-tags). The comparison uses a tool such as [oasdiff↗](https://github.com/oasdiff/oasdiff), set to count as breaking every change it reports as an error or a warning:
+A merge of `dev` into `main` that brings at least one (1) build since the latest release produces a release, built again from the code of `main`, as detailed in [3.6.4](#364-releases-rebuilt-from-builds). To number it, the workflow compares the contract of the API, the OpenAPI document explained in [3.7.2](#372-the-contract-openapi-and-swagger), with the contract of the latest release, read from its [git tag](#363-tags). The comparison uses a tool such as [oasdiff↗](https://github.com/oasdiff/oasdiff), set to count as breaking every change it reports as an error or a warning:
 
-1. if the specification shows a change that breaks the API, such as a removed field or endpoint, the release adds $1$ to the major version and sets the other two (2) parts to 0: after the build 0.2.3, the release is 1.0.0;
+1. if the comparison shows a change that breaks the API, such as a removed field or endpoint, the release adds $1$ to the major version and sets the other two (2) parts to 0: after the build 0.2.3, the release is 1.0.0;
 2. otherwise, it adds $1$ to the minor version and sets the third part to 0: after the build 0.2.3, the release is 0.3.0.
 
-The first release has no earlier specification to compare with, so it adds $1$ to the minor version.
+The first release has no earlier contract to compare with, so it adds $1$ to the minor version.
 
 Only the API decides the major version. The formats of the [snapshots](#452-versioning-and-the-snapshots) never break, so they never raise it, as explained in [4.5.2](#452-versioning-and-the-snapshots).
 
@@ -1025,152 +1035,113 @@ A build promotion, an alternative flow, takes a build, such as one that fixes a 
 
 Production then runs images that were not built again, unlike those of a release, as explained in [3.6.4](#364-releases-rebuilt-from-builds). `main` stays at 0.3.0 until the next release, 0.4.0, which includes the fix and still compares its API with 0.3.0, the latest release.
 
-### 3.7 Authentication and authorization
+### 3.7 API
 
-Every call to an operation of the API of finmathly passes two (2) checks, in this order: (i) authentication, which establishes which user or bank system the call represents; and (ii) authorization, which decides whether that user or bank system may perform the operation that the call requests.
+This section explains what an API is, how the API of finmathly is described in a contract, how that contract was written, and the conventions that every operation follows. The contract itself is the document [`docs/api/openapi.yaml`](docs/api/openapi.yaml), and this section explains its decisions. Who may call the API, and how a call proves it, is explained in [3.9](#39-authentication-and-authorization).
 
-finmathly does not check credentials itself. It delegates that check to an identity provider, a separate system that checks credentials and issues tokens. The provider keeps an account for each user and a registration for each application allowed to call the API. A token is a string that the provider issues after it checks the credentials. The application that calls the API, called the client, as explained in [3.7.1](#371-user-and-machine-access), then presents an access token instead of the credentials, and the services check that token, as detailed in [3.7.5](#375-check-of-a-call). Each environment has its own identity provider.
+#### 3.7.1 What an API is
 
-#### 3.7.1 User and machine access
+An API (application programming interface) is the set of operations that a program offers to other programs, with the rules for calling each of them. A screen is made for a person, and an API is made for a program. The API of finmathly is the set of operations of its two (2) services: the frontend calls them on behalf of a user, and a bank system calls them on its own behalf, as explained in [3.9.1](#391-user-and-machine-access).
 
-finmathly supports two (2) kinds of access: (i) user access, in which a person uses finmathly through the browser, and the frontend calls the API on behalf of that person; and (ii) machine access, also called machine-to-machine access, in which a bank system calls the API directly, with no person involved.
+The API works over [HTTP↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview), the protocol of the web. Each call is a request, which the client sends, followed by a response, which the service returns. A request has:
 
-The provider supports OAuth 2.0, an open standard that defines how an application obtains tokens to call an API, as detailed in [3.7.2](#372-oauth-20-and-openid-connect). OAuth 2.0 calls that application a client. In finmathly, the frontend is the client in user access, and the bank system is the client in machine access. The frontend acts on behalf of a user, while the bank system acts on its own behalf.
+1. a method, the verb that says what the call does, such as `GET`, which reads, or `PUT`, which replaces;
+2. a path, which names what the call acts on, such as `/registry/securities/{securityId}`, in which `{securityId}` stands for the id of one (1) security;
+3. headers, named values that travel with the request, such as `Authorization`, which carries the access token, as explained in [3.9.5](#395-check-of-a-call);
+4. a body, when the call sends data, such as the security that it saves.
 
-Each client has a registration with the provider, as explained in [3.7](#37-authentication-and-authorization). That registration gives the client a client ID, which identifies the application, and not a user: the frontend has one (1) client ID, the same for every user who signs in through it, and what differs from one (1) user to another are the tokens that the provider issues to each, as explained in [3.7.2](#372-oauth-20-and-openid-connect). The client ID is not a secret: it travels in the address that opens the sign-in page, as explained in [3.7.3](#373-authorization-code-flow), and anyone who reads the code of the frontend can see it. It therefore identifies the client but does not authenticate it, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-2.2).
+A response has a [status↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status), a number of three (3) digits that says how the call ended, such as 200 when it succeeded and 404 when nothing exists at that path; it also has headers and, most of the time, a body. Every body of the API is written in [JSON↗](https://www.rfc-editor.org/rfc/rfc8259), a text format for data, following the formats of [3.8](#38-formats).
 
-OAuth 2.0 then distinguishes two (2) kinds of client, by whether the client can keep a secret, which depends on where the application runs, and not on the flow that it uses: (i) a confidential client, which runs on a server, so it can keep a secret and also has a client secret, which serves as its password and authenticates it; and (ii) a public client, which runs where anyone can read its code, such as a browser, so it cannot keep a secret and has none. The bank system is a confidential client, and the frontend is a public client.
+A method on a path, such as `GET /registry/securities`, which lists the securities, is an operation, also called an endpoint.
 
-Each kind of access therefore has its own credentials. In user access, the user has user credentials: a username and a password. The frontend identifies itself only by its client ID, so the provider authenticates the user, not the frontend. In machine access, the bank system has machine credentials: its client ID and its client secret, which are the credentials of the client itself.
+#### 3.7.2 The contract: OpenAPI and Swagger
 
-In both kinds of access, the credentials go only to the provider, which returns tokens in exchange. Neither the frontend nor the two (2) services ever receive a password or a client secret.
+The contract of an API is the document that describes each operation exactly: its method and its path, its parameters, its bodies, its responses, its errors and the permission that it needs. It is the agreement between the services, which answer the calls, and the clients, which make them: while both follow it, each side can change its own code without breaking the other.
 
-#### 3.7.2 OAuth 2.0 and OpenID Connect
+[OpenAPI↗](https://spec.openapis.org/oas/v3.1.0.html) is the specification of a format for such a contract, written in YAML or in JSON, which both people and tools read. Swagger is the name that the same specification had up to its version 2.0, and today names a family of tools that read OpenAPI documents, such as [Swagger UI↗](https://swagger.io/tools/swagger-ui/), which turns a document into a page where each operation can be tried. OpenAPI is therefore the format, and Swagger is its former name and a set of tools. finmathly writes its contract in OpenAPI 3.1, whose schemas, the parts that describe the data, are written in [JSON Schema↗](https://json-schema.org/).
 
-The identity provider supports two (2) open standards, so the frontend and the services can use libraries that already implement them.
+The code follows the contract through generators: the backend generates the Java interfaces of its controllers and the classes of their bodies with [OpenAPI Generator↗](https://openapi-generator.tech/docs/generators/spring/), and the frontend generates its TypeScript types with [openapi-typescript↗](https://openapi-ts.dev/). A controller that does not match the contract therefore does not compile. The generated code is not committed, because the build produces it again from the contract.
 
-[OAuth 2.0↗](https://oauth.net/2/) defines how a client obtains an access token to call an API, on behalf of a user or on its own behalf. OAuth 2.0 calls each way of obtaining a token a grant, and the steps of a grant are known as its flow. A flow is not a kind of access of [3.7.1](#371-user-and-machine-access): the kind of access says who calls the API, a person through the frontend or a bank system, while the flow says how the client obtains the token. Which flow a client uses depends on whose behalf it acts on, so finmathly uses one (1) flow for each kind of access: the authorization code flow, for user access, detailed in [3.7.3](#373-authorization-code-flow), and the client credentials flow, for machine access, detailed in [3.7.4](#374-client-credentials-flow).
+One (1) document covers the two (2) services, and its paths carry no version number, because the API has one (1) version, the version of the system, as explained in [3.6.1](#361-version-numbers): a release that breaks the API raises the major version of the system. Each path starts with the name of the service that answers it: `/registry` or `/calculation`. The rule of the load balancer that picks the target group of each service reads that first part of the path, as explained in [3.2.2](#322-load-balancing).
 
-An access token represents the access granted to a client, on behalf of a user or on its own behalf. It carries the permissions that the provider grants to that user or bank system, which OAuth 2.0 calls scopes, and the API uses it in every call, both to authenticate and to authorize, as detailed in [3.7.5](#375-check-of-a-call).
+#### 3.7.3 Design first
 
-[OpenID Connect↗](https://openid.net/developers/how-connect-works/) is a layer on top of OAuth 2.0. OAuth 2.0 gives the client an access token, which is meant for the API, but does not define how the client learns who signed in. OpenID Connect adds the ID token, which is meant for the client and tells it who signed in. Of the two (2) flows, only the authorization code flow uses OpenID Connect, because the client credentials flow involves no person, as explained in [3.7.1](#371-user-and-machine-access).
+A contract can be reached in two (2) ways. In code first, the services are written first, and a tool generates the contract from their code. In design first, also called contract first, the contract is written first, and the code of the services and of the clients then follows it. finmathly designs its API first.
 
-The two (2) flows involve three (3) types of tokens:
+The contract of finmathly was written before the code of the services that implements it, and it was designed to deliver the data that each screen of the frontend needs: an item of a list holds only the fields that the list shows, as explained in [3.7.5](#375-lists), and a price carries the conventions that its calculation used, so that the landing page can show a recorded price without its modality, as explained in [3.7.4](#374-resources).
 
-1. the access token, which the client sends to the API in every call. It is valid for a few minutes, and both the frontend and the bank systems use it;
-2. the refresh token, which the frontend sends only to the provider, to obtain a new access token when the current one expires. It is valid for hours and exists only in the authorization code flow. In the client credentials flow, the bank system obtains a new access token with its machine credentials instead;
-3. the ID token, which comes from OpenID Connect and tells the frontend who signed in, so that the page can, for example, show the name of the user. It exists only in the authorization code flow and is never sent to the API.
+Writing the contract first has three (3) reasons:
 
-The access token is short-lived because the services cannot cancel an access token once it is issued, as explained in [3.7.5](#375-check-of-a-call). The refresh token exists so that the short life of the access token does not send the user back to the sign-in page every few minutes.
+1. the frontend and the two (2) services can be built at the same time, each against the contract, so that none waits for another;
+2. a change to the API is reviewed as a change to the contract, in a small diff that shows what the clients will see, before any code is written;
+3. the contract is the document that the release compares with the contract of the previous release to decide the major version, as explained in [3.6.1](#361-version-numbers), so it must always describe the API exactly.
 
-#### 3.7.3 Authorization code flow
+#### 3.7.4 Resources
 
-The [authorization code flow↗](https://oauth.net/2/grant-types/authorization-code/) is the flow of OAuth 2.0 in which a client obtains tokens on behalf of a user, who signs in on the page of the provider. finmathly uses it for user access, in which the frontend is the client. It takes four (4) steps:
+The API follows [REST↗](https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm), a style of API in which the paths name things and the methods of HTTP say what to do with them: each kind of record is a resource with its own path, read with `GET`, created with `POST`, replaced as a whole with `PUT` and deleted with `DELETE`. A path names the resource with a plural noun and its id, never with a verb, and a JSON field is written in `camelCase`, with the names of the [glossary](#26-glossary) and of the attributes of [4.4](#44-registry-tables). A version in a version history carries `savedBy` and `savedAt`, the `created_by` and `created_at` of its row in [`security_history`](#444-security_history) or [`index_value_history`](#446-index_value_history), named after what the user did, as the errors of [3.7.6](#376-changes-and-concurrent-edits) name who saved a record and when. The registry service answers these paths:
 
-1. the frontend sends the browser to the sign-in page of the provider, which has its own address and is not a page of the frontend;
-2. the user types the user credentials on that page, and the provider checks them;
-3. the provider sends the browser back to the frontend, with an authorization code in the address. The authorization code gives the flow its name, is short-lived and works only once;
-4. the frontend exchanges the authorization code for the three (3) tokens listed in [3.7.2](#372-oauth-20-and-openid-connect), in a direct call to the provider.
+1. `/registry/modalities` and `/registry/modalities/{modalityId}`, the [modalities](#2112-modalities);
+2. `/registry/indexes` and `/registry/indexes/{indexId}`, the [indexes](#216-index-its-values-and-index-factor);
+3. `/registry/indexes/{indexId}/values` and `/registry/indexes/{indexId}/values/{referenceDate}`, the [index values](#216-index-its-values-and-index-factor), and `/registry/indexes/{indexId}/values/{referenceDate}/versions`, the history of each value;
+4. `/registry/securities` and `/registry/securities/{securityId}`, the [securities](#211-loan-and-security) with their [event schedule](#2110-events), and `/registry/securities/{securityId}/versions` and `/registry/securities/{securityId}/versions/{version}`, the history of each security.
 
-In step 1, the page itself goes to the provider, and in step 3 it comes back, in the same tab, and not in a new tab or a pop-up window, for two (2) reasons: (i) browsers block a pop-up window that a click did not open, and the frontend also starts this flow when it opens, with no click, as explained in [3.7.6](#376-renewal-and-the-session-with-the-provider); and (ii) the address bar of the tab shows the address of the provider, where the user can check it before typing the password. Since the page leaves, its memory is lost in step 1. What the frontend needs back in step 4, the code verifier explained below and the address that the user opened, it keeps in the [`sessionStorage`↗](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage) of the tab, which survives the trip to the provider and back but belongs to that tab alone, so that no other tab reads it. The frontend removes it once step 4 is done.
+The calculation service answers two (2) paths: `/calculation/securities`, the securities it can calculate, as explained in [3.3.3](#333-read-side-the-calculation-service); and `/calculation/securities/{securityId}/prices`, the [par unit price](#224-par-unit-price-pu-par) (PU par) and the [unit price](#225-unit-price-pu) (PU) of a security on a date. A price carries the [index factor application](#216-index-its-values-and-index-factor) and the [day count convention](#252-day-count-conventions) of the market rate that the calculation used, so that a price can be read without its modality, as the first page of the frontend reads a price saved from an earlier response. A price is a query, which changes nothing and stores nothing, so it is a `GET` with the calculation date and the market rate in its query string. A `GET` is [safe↗](https://www.rfc-editor.org/rfc/rfc9110#name-safe-methods), because it changes nothing on the service, so it can be repeated at will, and the address of a price names that price, so it can be shared. The market rate is optional, and it is accepted only for a [fixed-rate](#2111-categories) security: without it, the request asks only for the par unit price (PU par), and with it, also for the unit price (PU). So a fixed-rate security without a [contractual rate](#219-contractual-rate-and-rate-factor), which has no par unit price (PU par), needs the market rate, as listed in [4.6](#46-validations).
 
-In step 1, the frontend also tells the provider the language that the user chose in finmathly, with the [`ui_locales`↗](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest) parameter of OpenID Connect, so that the sign-in page opens in that language, as far as the provider offers it.
+An index value has no id of its own in the API: the pair of index and reference date identifies it, as it does in PostgreSQL and in DynamoDB, as explained in [4.5.1](#451-keys-and-items), so that pair forms its path. The same `PUT` both adds a value and corrects it, as explained in [3.7.6](#376-changes-and-concurrent-edits).
 
-The tokens do not travel in the address of step 3, because the browser keeps addresses in its history. Once it has the tokens, the frontend removes the authorization code from the address with [`history.replaceState`↗](https://developer.mozilla.org/en-US/docs/Web/API/History/replaceState), so that the code does not stay in the history either.
+The event schedule belongs to its security: it is versioned with the security, as explained in [4.5.2](#452-versioning-and-the-snapshots), so it travels inside the body of the security and has no path of its own. A change to an event is a `PUT` of the whole security.
 
-In step 4, the frontend hands the authorization code to the provider and receives the tokens in return. Before it returns the tokens, the provider must be sure that the authorization code comes from the frontend that started the sign-in, and not from someone who may have intercepted it in step 3. [PKCE (Proof Key for Code Exchange)↗](https://www.rfc-editor.org/rfc/rfc7636) gives that proof, and works in three (3) parts:
+A resource of the registry service returns its four (4) audit attributes, as explained in [4.2](#42-conventions). A modality and an index also return `locked`, which tells the frontend whether the record can still be changed or deleted, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value). A version of a security returns its [security snapshot](#452-versioning-and-the-snapshots), with the time it was saved, who saved it and its `publishedAt`, the time at which it was sent to the calculation service.
 
-1. at each sign-in, the frontend draws a code verifier, `code_verifier`, a random string of 43 to 128 characters, which it keeps in the tab until step 4, as explained above, and shows to no one before then;
-2. in step 1, it sends the code challenge, `code_challenge`: the SHA-256 hash of the code verifier, written in [Base64url↗](https://www.rfc-editor.org/rfc/rfc4648#section-5), with the parameter `code_challenge_method=S256`, which names that calculation;
-3. in step 4, it sends the code verifier itself, and the provider calculates the hash of that code verifier again, compares it with the code challenge of step 1, and returns the tokens only when the two (2) match.
+Every operation needs one (1) of the three (3) scopes of [3.9.5](#395-check-of-a-call), which the contract lists in the security requirement of the operation: `registry:read` for every `GET` of the registry service, `registry:write` for every `POST`, `PUT` and `DELETE`, and `calculation:read` for both paths of the calculation service. The contract describes the access token as a bearer token, and not as an OAuth 2.0 security scheme, because an OAuth 2.0 scheme names the addresses of the provider, which differ in each environment; OpenAPI 3.1 still lets each operation list, under the bearer token, the scopes that it needs.
 
-Whoever intercepts the authorization code in step 3 lacks the code verifier, and cannot work it out from the code challenge, because a hash cannot be reversed. That is also why step 1 carries the hash and not the code verifier: the address of step 1 passes through the browser and can be read on its way, such as in the history of the browser, and the code verifier must stay unknown until step 4.
+#### 3.7.5 Lists
 
-PKCE belongs to the authorization code flow, and not to a kind of client: [RFC 9700↗](https://www.rfc-editor.org/rfc/rfc9700#section-2.1.1) makes it mandatory for a public client and recommends it for a confidential one. The client credentials flow does not use it, because it has no authorization code to protect, as explained in [3.7.4](#374-client-credentials-flow).
+A list of the registry service comes in pages, as explained in [3.3.2](#332-write-side-the-registry-service). Each page holds `items` and the cursor of the next page: `nextAfter`, the code of the last record of a list of securities, modalities or indexes; and `nextBefore`, the reference date of the last value of a list of index values. The client passes that cursor back as `after` or `before` to read the next page, and the cursor is `null` on the last page. A page holds at most 50 records, and `limit` can ask for fewer.
 
-PKCE does not replace the client secret, because the two (2) prove different things: the client secret authenticates the client, showing which application asks for the tokens; PKCE shows that whoever exchanges the authorization code is whoever started that sign-in. The frontend presents only PKCE, because as a public client it has no secret, as explained in [3.7.1](#371-user-and-machine-access). A confidential client that uses this flow, such as the BFF of [3.7.7](#377-csrf-and-xss), presents its client secret in step 4 and, as recommended, PKCE as well.
+The search by code is the parameter `search`, and the filters of the securities are `modalityId` and `indexId`. The search of an index value by its reference date is `referenceDate`. A search or a filter that finds nothing returns an empty page with the status 200, not an error.
 
-#### 3.7.4 Client credentials flow
+An item of a list holds only the fields that the list shows, such as the code, the name and the last change of the record, so that a page stays small. The whole record comes from its own path.
 
-The [client credentials flow↗](https://oauth.net/2/grant-types/client-credentials/) is the flow of OAuth 2.0 in which a client obtains an access token on its own behalf, with its own credentials, its client ID and its client secret, and not with the credentials of a user, which gives the flow its name. finmathly uses it for machine access, in which the bank system is the client. It takes one (1) step: the bank system presents its machine credentials to the provider, in a direct call, and receives an access token. It has none of the four (4) steps of the authorization code flow, because no person signs in: there is no browser, no sign-in page, no authorization code and therefore no PKCE. The bank system receives no refresh token and no ID token, as explained in [3.7.2](#372-oauth-20-and-openid-connect).
+The list of the calculation service comes whole, without pages, because the calculation service reads it with a scan of a table of a few thousand items, as explained in [4.5.1](#451-keys-and-items).
 
-Only a confidential client may use this flow, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-4.4), because the client proves who it is with credentials that only a confidential client can keep. A confidential client that acts on behalf of a user does not use it either: the token would represent the client itself, and not the user, so the API could not tell which user made the call. Such a client uses the authorization code flow, as a BFF would, as explained in [3.7.7](#377-csrf-and-xss).
+#### 3.7.6 Changes and concurrent edits
 
-Two (2) independent questions therefore place every client: on whose behalf it acts, which decides the flow; and whether it can keep a secret, which decides the kind of client and, with it, what the client presents to the provider. The table crosses them:
+A `POST` creates a record and answers with the status 201, the record created and its path in the `Location` header. A `PUT` replaces the whole record with the body it carries, and a field that does not apply is sent as `null`, never omitted, as in the tables of [4.2](#42-conventions). A `DELETE` answers with the status 204 and no body.
 
-| Flow | Public client | Confidential client |
-| --- | --- | --- |
-| Authorization code flow, on behalf of a user | the frontend of finmathly: client ID and PKCE | a [BFF](#377-csrf-and-xss): client ID, client secret and, as recommended, PKCE; finmathly has none |
-| Client credentials flow, on its own behalf | not allowed | the bank system: client ID and client secret |
+A change that changes nothing makes no version, as explained in [4.5.2](#452-versioning-and-the-snapshots), so a `PUT` with the values already stored answers with the status 200 and the same version, and the client tells the user that nothing changed.
 
-#### 3.7.5 Check of a call
+Two (2) users can open the same record at the same time, change it on their own screens and save it. Since a `PUT` replaces the whole record, the second save would undo the first without anyone noticing, a problem called a lost update. finmathly prevents it with [optimistic locking↗](https://martinfowler.com/eaaCatalog/optimisticOfflineLock.html). Every record that a `PUT` changes, which is a security, an index value, a modality or an index, has a version, a number that starts at $1$ and increases by $1$ with each change saved. A change is accepted only while the record is still at the version that the user read. Otherwise it is refused, and the user decides what to do. The locking is called optimistic because it locks nothing while the user edits: it assumes that two (2) users rarely change the same record at once, and it only checks, when the change arrives, whether that happened.
 
-In both flows, the client sends the access token in the `Authorization` header of every call, as the word `Bearer` followed by the token, so the services check user access and machine access in the same way.
+The check uses the conditional requests of HTTP, requests that carry in a header a condition that the service checks before it applies the change, as set in [RFC 9110↗](https://www.rfc-editor.org/rfc/rfc9110#name-conditional-requests):
 
-The access token is a [JSON Web Token (JWT)↗](https://jwt.io/introduction), a string that holds data about the user or the bank system, and a signature. The provider signs it with its private key, and publishes the matching public key. Anyone can read the data, but only the provider can produce the signature.
+1. every response that carries a record sends its version, written between quotes, such as `"3"`, in the `ETag` header, the entity tag, which is the name that HTTP gives to the version of what it sends;
+2. the `PUT` that changes the record sends that version back in the `If-Match` header, which means "apply this change only if the record is still at version 3". The header carries exactly one (1) version: HTTP also allows `*`, which matches any version, and a list of versions, but either would let a change skip the check, so the service refuses both as a malformed request, with the status 400 of [3.7.7](#377-errors);
+3. when the stored version is different, because someone saved the record after the user read it, the service refuses the change with the status 412, Precondition Failed, and the body of the error names the version that the user read, the current version, who saved it and when, so that the frontend can tell the user what happened.
 
-For authentication, each service checks four (4) things in the token: (i) the signature, checked with that public key and only with the algorithm that the service expects, which shows that the provider issued the token and that nobody changed it; (ii) the expiry, and the not-before time when the token has one; (iii) the token issuer, which must be the provider of that environment; and (iv) the audience, which must be the API of finmathly. A call without a valid token receives the status [401↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401).
+An index value is added with the same `PUT` that corrects it, as explained in [3.7.4](#374-resources), so adding one carries another condition, the header `If-None-Match: *`, which means "apply this change only if no value exists yet for this date". When one already exists, because someone added it after the user looked, the service refuses the change with the status 412 as well, and the body names no version read, because the user read none. As RFC 9110 defines, an `If-Match` for a value that does not exist fails with 412 too, with no current version. Only a defect of the client can cause it, since a value is never deleted, as explained in [4.2](#42-conventions).
 
-For authorization, the service reads the scopes that the token also carries, in its `scope` claim, the field of its data that [RFC 9068↗](https://www.rfc-editor.org/rfc/rfc9068#section-2.2.3) sets for them, and compares them with the scope that the operation needs. A call without that scope receives the status [403↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403).
+A `PUT` without its condition is refused with the status 428, Precondition Required, so that no change can skip the check by accident.
 
-A [scope↗](https://oauth.net/2/scope/) is the name that OAuth 2.0 gives to a permission carried by a token. The provider grants three (3) scopes, each named after the service it opens and what it allows there:
+A modality and an index have a version only for this check. A locked one cannot be changed at all, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value), but while one is not locked, two (2) users can change it at the same time. Their version keeps no history and produces no snapshot, because the calculation service never reads a modality or an index on its own, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value). The frontend therefore never shows their version, and it tells the user of a conflict on one of them by who saved the record and when.
 
-1. `registry:read`, to read securities, modalities, indexes and index values in the registry service;
-2. `registry:write`, to create, change and delete them;
-3. `calculation:read`, to use the calculation service: to calculate prices and to list the securities that it can calculate.
+A change sent again, such as after its response was lost on the way, is never applied twice. A `PUT` sent again carries the same condition: if the first one was saved, the version has grown, so the second one is refused with 412, and its error names the user as the one who saved, so that the user recognizes the first try; if the first one changed nothing, the second one changes nothing either. A `POST` sent again is refused because the code is already taken, and a `DELETE` sent again finds no record and is refused with 404, as explained in [3.7.7](#377-errors).
 
-Each one (1) is granted on its own, so that every user and every bank system receives only what it uses: a user who only calculates prices receives `calculation:read`; a user who also checks the registry receives `registry:read` as well; a user who registers receives the three (3); and a bank system receives only `calculation:read`.
+#### 3.7.7 Errors
 
-None of them receives `registry:write` without `registry:read`, because every change starts from the record that was read. The frontend therefore treats an account that has `registry:write` alone as an account without access to the registry.
+Every error that a service returns is a [Problem Details↗](https://www.rfc-editor.org/rfc/rfc9457) object, as set in [3.8](#38-formats), with the media type `application/problem+json`. Its `type` names the error, such as `/problems/calculation-date-not-before-maturity`, and decides which other fields come with it, each holding one (1) value of the message, such as `maturityDate`. The frontend writes the message from these fields, in the language of the user and in three (3) parts, as explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure). The `title` and the `detail` of the object are in English and serve the logs and the bank systems, never the screen. The contract lists every `type` and its fields.
 
-A client names the scopes that it asks for when it obtains a token, and the provider grants only those of the user or the bank system. The frontend asks for the three (3) in step 1 of [3.7.3](#373-authorization-code-flow) and reads the ones granted in the answer of step 4, so that it shows only what the user can do. That answer lists the scopes granted whenever they differ from the ones asked for, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-5.1), so an answer without them grants the three (3). The services still check every call, because the frontend only shows and never grants.
+The status of the response tells which kind of error it is:
 
-The service does not call the provider for each check: the token holds the data that the check needs, and the service keeps the public key of the provider in a cache, fetching it again when a token names a key it does not know. The services therefore keep no session, that is, no record of who has signed in, so any [task](#321-containers-on-amazon-ecs) can answer any call. Since the check does not ask the provider about the token, a service also cannot cancel an access token that was already issued, which is why that token is valid for only a few minutes.
-
-#### 3.7.6 Renewal and the session with the provider
-
-The frontend keeps the tokens only in the memory of the page. When the access token expires, the frontend sends the refresh token to the provider and receives a new access token and a new refresh token, which replaces the previous one, and the user notices nothing. The frontend does this again every time the access token expires, while the refresh token is valid.
-
-The frontend loses the tokens in two (2) cases: (i) the user closes, reloads or leaves the page, which erases the memory of the page; and (ii) the refresh token expires or is cancelled. In case (i), the frontend starts the authorization code flow again when the page opens, as explained below. In case (ii), the screen stays open, and the call that failed tells the user that the session ended; the user starts the authorization code flow again, from step 1 of [3.7.3](#373-authorization-code-flow), with the button that signs in. The browser keeps nothing that the user typed, so the changes not yet saved on that screen are lost when the browser goes to the provider.
-
-Starting the authorization code flow again does not always make the user type the user credentials again, because of the session with the provider. A session is the record that the provider keeps of a browser in which a user has signed in. The provider opens it on the first sign-in, and keeps it for a limited time.
-
-The browser keeps a cookie that identifies that session. The cookie belongs to the address of the provider, so the browser sends it back on every visit to the sign-in page, and neither the frontend nor the API ever receives it.
-
-When the authorization code flow starts again, the session decides whether the user types the user credentials:
-
-1. while the session is valid, the provider skips step 2 of [3.7.3](#373-authorization-code-flow). It does not show the form, and sends the browser back at once with a new authorization code, which the frontend exchanges for new tokens. The browser goes to the sign-in page and comes back, and the user types nothing;
-2. when the session has expired, the provider shows the form, and the user types the user credentials again, as on the first sign-in.
-
-The same session lets the frontend find out, when it opens with no tokens at the root address, its first page, whether the user is still signed in, without showing the sign-in page to someone who is not. It starts the authorization code flow with the [`prompt=none`↗](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest) parameter of OpenID Connect, which asks the provider never to show its form: (i) while the session is valid, the provider sends the browser back with an authorization code, as in item 1 above, and the user goes straight to finmathly; and (ii) when there is no valid session, the provider sends the browser back at once with the error `login_required` instead of a code, and the frontend shows its first page, from which the user starts the sign-in.
-
-When the frontend opens with no tokens at the address of any other screen, such as a link to a security that someone shared, it starts the authorization code flow at once, without `prompt=none`, because the user who opens that address wants that screen and not the first page. The provider shows its form only when the session has expired, as in item 2 above, and after step 4 of [3.7.3](#373-authorization-code-flow) the frontend opens the address that the user opened. An address that names no screen of the frontend checks the session with `prompt=none`, as the root address does, and shows that the page does not exist, whether or not the user is signed in.
-
-Signing out ends the session with the provider too, and not only the tokens in the frontend. Otherwise, the next person to open finmathly in the same browser would enter without typing any credentials, through item 1 above. When the user signs out, the frontend: (i) erases its tokens, and tells every other tab of finmathly in the same browser to erase theirs, through a [`BroadcastChannel`↗](https://developer.mozilla.org/en-US/docs/Web/API/BroadcastChannel); (ii) asks the provider to cancel the refresh token, through the [revocation endpoint↗](https://www.rfc-editor.org/rfc/rfc7009) of OAuth 2.0; and (iii) sends the browser to the provider to end the session, as set in [RP-initiated logout↗](https://openid.net/specs/openid-connect-rpinitiated-1_0.html), with the ID token, which shows the provider which session to end, and the address of finmathly to which the provider sends the browser back. How long a session lasts is set in the configuration of the provider.
-
-No other session exists in the authentication of finmathly: this one belongs to the provider, and the services keep none, as explained in [3.7.5](#375-check-of-a-call).
-
-All of this applies only to the authorization code flow. In the client credentials flow, the bank system has no refresh token and no session: when its access token expires, it repeats the one (1) step of [3.7.4](#374-client-credentials-flow) and receives a new access token.
-
-#### 3.7.7 CSRF and XSS
-
-This subsection covers two (2) attacks on applications that run in a browser: CSRF, which the design of finmathly prevents, and XSS, which the frontend prevents and the design limits.
-
-In [cross-site request forgery (CSRF)↗](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/CSRF), a page of another site makes the browser of a signed-in user call the API. The attacker never sees the credentials of the user, so the attack works only when the browser attaches a credential to the call by itself.
-
-A browser attaches three (3) kinds of credentials by itself: (i) cookies, the most common; (ii) [HTTP authentication↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Authentication), a username and a password that the user typed in a window of the browser itself, and that the browser repeats on every call to the same site; and (iii) a [client certificate↗](https://en.wikipedia.org/wiki/Client_certificate) installed in the browser.
-
-The API of finmathly accepts none of these credentials. It accepts only the access token, which the browser never attaches by itself: only the frontend puts it in the call, as explained in [3.7.5](#375-check-of-a-call). A call that another site makes through the browser therefore carries no token and, if it reaches the API, receives the status 401.
-
-The cookie of the session with the provider, described in [3.7.6](#376-renewal-and-the-session-with-the-provider), does not change this, because the browser sends it only to the provider, never to the API.
-
-In [cross-site scripting (XSS)↗](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS), an attacker exploits a flaw in a page to run a script inside it, for example a text that contains a script, which the page later shows as code. The frontend prevents it: it shows every text through React, which treats it as text and never as code, so such a script does not run. The frontend never uses `dangerouslySetInnerHTML` and never puts a text received from outside in an address such as `href`, the main cases in which React does not give this protection.
-
-If a flaw still let a script run, that script would act as the frontend, so it could read the tokens that the frontend keeps in the memory of the page, as explained in [3.7.6](#376-renewal-and-the-session-with-the-provider). Two (2) facts limit the damage of a stolen token: (i) a stolen access token expires in a few minutes; and (ii) the provider can cancel a stolen refresh token once it detects its reuse. Neither fact stops a script from starting a new authorization code flow: while the session with the provider is valid, the script obtains new tokens of its own.
-
-Stopping a script from obtaining tokens would take a server between the frontend and the API. That server is called a [backend for frontend (BFF)↗](https://www.rfc-editor.org/rfc/rfc10017.html#section-6.1). It signs the user in with the same authorization code flow of [3.7.3](#373-authorization-code-flow), but as a confidential client, with a client secret, as summarized in [3.7.4](#374-client-credentials-flow). It keeps the tokens to itself, and gives the browser only a session cookie that scripts cannot read. The browser then sends every call to the BFF with that cookie, and the BFF calls the API with the access token.
-
-A BFF does not solve everything: (i) a script injected by XSS can still make calls through the page while the page is open, although it cannot take the tokens away; and (ii) the session cookie brings back the risk of CSRF, so the BFF needs its own protection against it. finmathly has no BFF: its frontend is a set of static files that calls the API directly, as explained in [3.2](#32-production-on-aws). That is a decision of scope: a BFF would add a server between the frontend and the API, with its own session and its own protection against CSRF, and finmathly leaves it out to keep the system limited.
+1. 400, `/problems/invalid-request`, the request is malformed, such as a missing field, a date in another format, a decimal written as a JSON number, or a value that breaks a rule of [4.6](#46-validations) that the contract also carries, such as a code in lowercase or an input limit below two (2) places. The body lists each wrong field and why;
+2. 401, `/problems/unauthenticated`, and 403, `/problems/forbidden`, the access token is missing or invalid, or it lacks the scope of the operation, as explained in [3.9.5](#395-check-of-a-call);
+3. 404, `/problems/not-found`, no record has that id, or no index value has that reference date;
+4. 409, the change conflicts with another record: `/problems/code-taken`, the code is already taken, and the body names the record that holds it, and who saved that record last and when, in its `updatedBy` and `updatedAt`, or `/problems/locked`, the modality or the index is locked;
+5. 412, `/problems/version-conflict`, and 428, `/problems/precondition-required`, the condition of the change failed, such as when the version that the user read is not the current one, or the change carries no condition, as explained in [3.7.6](#376-changes-and-concurrent-edits);
+6. 422, the request is well formed but breaks a rule of [4.6](#46-validations) other than the two (2) conflicts of item 4, and its `type` names that rule: a rule of the registry service, such as `/problems/event-out-of-term` for an event after the maturity date, or a reason for which the calculation service rejects a calculation, such as `/problems/calculation-date-not-monthly-anniversary`. Both services apply the rule of the [holiday calendar](#252-day-count-conventions), so its `type`, `/problems/date-outside-holiday-calendar`, can come from either;
+7. 5xx, the server failed for a reason that the request did not cause. A 500, `/problems/internal-error`, comes from the service, such as from a defect, and says nothing of the cause, which goes only to the logs, so that the response never shows the inside of the service. A 502, 503 or 504 comes from the [load balancer](#322-load-balancing) when a service does not answer, and its body is not Problem Details, so a client reads only the status. A client may send a `GET` again, because it changes nothing, and a change sent again is never applied twice, as explained in [3.7.6](#376-changes-and-concurrent-edits).
+
+The difference between 400 and 422 follows who can fix the error: a 400 is a mistake of the client, which a correct frontend never makes, while a 422 breaks a rule of the domain, which the user fixes by changing the data.
 
 ### 3.8 Formats
 
@@ -1193,6 +1164,153 @@ In each language, the frontend uses the term of each concept in that language in
 The API stores and returns each value of the input as the user typed it, after checking it against the input limit, and returns each value of the intermediate stage and of the output with all the places of its cut rule, completed with zeros, as explained in [2.5.3](#253-cut-rules). The frontend changes the form of a value and never the value. It sends each value that the user types with exactly the decimal places that the user typed, because the input limit counts them, and checks the input limit before sending, so that the user learns of an extra place before saving. It only: (i) writes the decimal separator as a point; (ii) moves the point two (2) places to the left in a rate or a percentage, as explained above; and (iii) drops the zeros at the left of the integer part, which carry no value, so that `007,50` typed in `pt-BR` goes as `"7.50"`. It shows each value that the API returns with every digit it comes with, and only writes the decimal separator of the language and, in a rate or a percentage, moves the point two (2) places to the right, so a market rate of `"0.105"` shows as `10.5%`, with two (2) places less than its decimal form.
 
 The frontend calculates nothing. Every value it shows, totals included, such as the total of the [payment schedule](#223-payment-schedule), comes ready from the API, already [cut by the output cut rule](#253-cut-rules), when it has one.
+
+### 3.9 Authentication and authorization
+
+Every call to an operation of the API of finmathly passes two (2) checks, in this order: (i) authentication, which establishes which user or bank system the call represents; and (ii) authorization, which decides whether that user or bank system may perform the operation that the call requests.
+
+finmathly does not check credentials itself. It delegates that check to an identity provider, a separate system that checks credentials and issues tokens. The provider keeps an account for each user and a registration for each application allowed to call the API. A token is a string that the provider issues after it checks the credentials. The application that calls the API, called the client, as explained in [3.9.1](#391-user-and-machine-access), then presents an access token instead of the credentials, and the services check that token, as detailed in [3.9.5](#395-check-of-a-call). Each environment has its own identity provider.
+
+#### 3.9.1 User and machine access
+
+finmathly supports two (2) kinds of access: (i) user access, in which a person uses finmathly through the browser, and the frontend calls the API on behalf of that person; and (ii) machine access, also called machine-to-machine access, in which a bank system calls the API directly, with no person involved.
+
+The provider supports OAuth 2.0, an open standard that defines how an application obtains tokens to call an API, as detailed in [3.9.2](#392-oauth-20-and-openid-connect). OAuth 2.0 calls that application a client. In finmathly, the frontend is the client in user access, and the bank system is the client in machine access. The frontend acts on behalf of a user, while the bank system acts on its own behalf.
+
+Each client has a registration with the provider, as explained in [3.9](#39-authentication-and-authorization). That registration gives the client a client ID, which identifies the application, and not a user: the frontend has one (1) client ID, the same for every user who signs in through it, and what differs from one (1) user to another are the tokens that the provider issues to each, as explained in [3.9.2](#392-oauth-20-and-openid-connect). The client ID is not a secret: it travels in the address that opens the sign-in page, as explained in [3.9.3](#393-authorization-code-flow), and anyone who reads the code of the frontend can see it. It therefore identifies the client but does not authenticate it, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-2.2).
+
+OAuth 2.0 then distinguishes two (2) kinds of client, by whether the client can keep a secret, which depends on where the application runs, and not on the flow that it uses: (i) a confidential client, which runs on a server, so it can keep a secret and also has a client secret, which serves as its password and authenticates it; and (ii) a public client, which runs where anyone can read its code, such as a browser, so it cannot keep a secret and has none. The bank system is a confidential client, and the frontend is a public client.
+
+Each kind of access therefore has its own credentials. In user access, the user has user credentials: a username and a password. The frontend identifies itself only by its client ID, so the provider authenticates the user, not the frontend. In machine access, the bank system has machine credentials: its client ID and its client secret, which are the credentials of the client itself.
+
+In both kinds of access, the credentials go only to the provider, which returns tokens in exchange. Neither the frontend nor the two (2) services ever receive a password or a client secret.
+
+#### 3.9.2 OAuth 2.0 and OpenID Connect
+
+The identity provider supports two (2) open standards, so the frontend and the services can use libraries that already implement them.
+
+[OAuth 2.0↗](https://oauth.net/2/) defines how a client obtains an access token to call an API, on behalf of a user or on its own behalf. OAuth 2.0 calls each way of obtaining a token a grant, and the steps of a grant are known as its flow. A flow is not a kind of access of [3.9.1](#391-user-and-machine-access): the kind of access says who calls the API, a person through the frontend or a bank system, while the flow says how the client obtains the token. Which flow a client uses depends on whose behalf it acts on, so finmathly uses one (1) flow for each kind of access: the authorization code flow, for user access, detailed in [3.9.3](#393-authorization-code-flow), and the client credentials flow, for machine access, detailed in [3.9.4](#394-client-credentials-flow).
+
+An access token represents the access granted to a client, on behalf of a user or on its own behalf. It carries the permissions that the provider grants to that user or bank system, which OAuth 2.0 calls scopes, and the API uses it in every call, both to authenticate and to authorize, as detailed in [3.9.5](#395-check-of-a-call).
+
+[OpenID Connect↗](https://openid.net/developers/how-connect-works/) is a layer on top of OAuth 2.0. OAuth 2.0 gives the client an access token, which is meant for the API, but does not define how the client learns who signed in. OpenID Connect adds the ID token, which is meant for the client and tells it who signed in. Of the two (2) flows, only the authorization code flow uses OpenID Connect, because the client credentials flow involves no person, as explained in [3.9.1](#391-user-and-machine-access).
+
+The two (2) flows involve three (3) types of tokens:
+
+1. the access token, which the client sends to the API in every call. It is valid for a few minutes, and both the frontend and the bank systems use it;
+2. the refresh token, which the frontend sends only to the provider, to obtain a new access token when the current one expires. It is valid for hours and exists only in the authorization code flow. In the client credentials flow, the bank system obtains a new access token with its machine credentials instead;
+3. the ID token, which comes from OpenID Connect and tells the frontend who signed in, so that the page can, for example, show the name of the user. It exists only in the authorization code flow and is never sent to the API.
+
+The access token is short-lived because the services cannot cancel an access token once it is issued, as explained in [3.9.5](#395-check-of-a-call). The refresh token exists so that the short life of the access token does not send the user back to the sign-in page every few minutes.
+
+#### 3.9.3 Authorization code flow
+
+The [authorization code flow↗](https://oauth.net/2/grant-types/authorization-code/) is the flow of OAuth 2.0 in which a client obtains tokens on behalf of a user, who signs in on the page of the provider. finmathly uses it for user access, in which the frontend is the client. It takes four (4) steps:
+
+1. the frontend sends the browser to the sign-in page of the provider, which has its own address and is not a page of the frontend;
+2. the user types the user credentials on that page, and the provider checks them;
+3. the provider sends the browser back to the frontend, with an authorization code in the address. The authorization code gives the flow its name, is short-lived and works only once;
+4. the frontend exchanges the authorization code for the three (3) tokens listed in [3.9.2](#392-oauth-20-and-openid-connect), in a direct call to the provider.
+
+In step 1, the page itself goes to the provider, and in step 3 it comes back, in the same tab, and not in a new tab or a pop-up window, for two (2) reasons: (i) browsers block a pop-up window that a click did not open, and the frontend also starts this flow when it opens, with no click, as explained in [3.9.6](#396-renewal-and-the-session-with-the-provider); and (ii) the address bar of the tab shows the address of the provider, where the user can check it before typing the password. Since the page leaves, its memory is lost in step 1. What the frontend needs back in step 4, the code verifier explained below and the address that the user opened, it keeps in the [`sessionStorage`↗](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage) of the tab, which survives the trip to the provider and back but belongs to that tab alone, so that no other tab reads it. The frontend removes it once step 4 is done.
+
+In step 1, the frontend also tells the provider the language that the user chose in finmathly, with the [`ui_locales`↗](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest) parameter of OpenID Connect, so that the sign-in page opens in that language, as far as the provider offers it.
+
+The tokens do not travel in the address of step 3, because the browser keeps addresses in its history. Once it has the tokens, the frontend removes the authorization code from the address with [`history.replaceState`↗](https://developer.mozilla.org/en-US/docs/Web/API/History/replaceState), so that the code does not stay in the history either.
+
+In step 4, the frontend hands the authorization code to the provider and receives the tokens in return. Before it returns the tokens, the provider must be sure that the authorization code comes from the frontend that started the sign-in, and not from someone who may have intercepted it in step 3. [PKCE (Proof Key for Code Exchange)↗](https://www.rfc-editor.org/rfc/rfc7636) gives that proof, and works in three (3) parts:
+
+1. at each sign-in, the frontend draws a code verifier, `code_verifier`, a random string of 43 to 128 characters, which it keeps in the tab until step 4, as explained above, and shows to no one before then;
+2. in step 1, it sends the code challenge, `code_challenge`: the SHA-256 hash of the code verifier, written in [Base64url↗](https://www.rfc-editor.org/rfc/rfc4648#section-5), with the parameter `code_challenge_method=S256`, which names that calculation;
+3. in step 4, it sends the code verifier itself, and the provider calculates the hash of that code verifier again, compares it with the code challenge of step 1, and returns the tokens only when the two (2) match.
+
+Whoever intercepts the authorization code in step 3 lacks the code verifier, and cannot work it out from the code challenge, because a hash cannot be reversed. That is also why step 1 carries the hash and not the code verifier: the address of step 1 passes through the browser and can be read on its way, such as in the history of the browser, and the code verifier must stay unknown until step 4.
+
+PKCE belongs to the authorization code flow, and not to a kind of client: [RFC 9700↗](https://www.rfc-editor.org/rfc/rfc9700#section-2.1.1) makes it mandatory for a public client and recommends it for a confidential one. The client credentials flow does not use it, because it has no authorization code to protect, as explained in [3.9.4](#394-client-credentials-flow).
+
+PKCE does not replace the client secret, because the two (2) prove different things: the client secret authenticates the client, showing which application asks for the tokens; PKCE shows that whoever exchanges the authorization code is whoever started that sign-in. The frontend presents only PKCE, because as a public client it has no secret, as explained in [3.9.1](#391-user-and-machine-access). A confidential client that uses this flow, such as the BFF of [3.9.7](#397-csrf-and-xss), presents its client secret in step 4 and, as recommended, PKCE as well.
+
+#### 3.9.4 Client credentials flow
+
+The [client credentials flow↗](https://oauth.net/2/grant-types/client-credentials/) is the flow of OAuth 2.0 in which a client obtains an access token on its own behalf, with its own credentials, its client ID and its client secret, and not with the credentials of a user, which gives the flow its name. finmathly uses it for machine access, in which the bank system is the client. It takes one (1) step: the bank system presents its machine credentials to the provider, in a direct call, and receives an access token. It has none of the four (4) steps of the authorization code flow, because no person signs in: there is no browser, no sign-in page, no authorization code and therefore no PKCE. The bank system receives no refresh token and no ID token, as explained in [3.9.2](#392-oauth-20-and-openid-connect).
+
+Only a confidential client may use this flow, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-4.4), because the client proves who it is with credentials that only a confidential client can keep. A confidential client that acts on behalf of a user does not use it either: the token would represent the client itself, and not the user, so the API could not tell which user made the call. Such a client uses the authorization code flow, as a BFF would, as explained in [3.9.7](#397-csrf-and-xss).
+
+Two (2) independent questions therefore place every client: on whose behalf it acts, which decides the flow; and whether it can keep a secret, which decides the kind of client and, with it, what the client presents to the provider. The table crosses them:
+
+| Flow | Public client | Confidential client |
+| --- | --- | --- |
+| Authorization code flow, on behalf of a user | the frontend of finmathly: client ID and PKCE | a [BFF](#397-csrf-and-xss): client ID, client secret and, as recommended, PKCE; finmathly has none |
+| Client credentials flow, on its own behalf | not allowed | the bank system: client ID and client secret |
+
+#### 3.9.5 Check of a call
+
+In both flows, the client sends the access token in the `Authorization` header of every call, as the word `Bearer` followed by the token, so the services check user access and machine access in the same way.
+
+The access token is a [JSON Web Token (JWT)↗](https://jwt.io/introduction), a string that holds data about the user or the bank system, and a signature. The provider signs it with its private key, and publishes the matching public key. Anyone can read the data, but only the provider can produce the signature.
+
+For authentication, each service checks four (4) things in the token: (i) the signature, checked with that public key and only with the algorithm that the service expects, which shows that the provider issued the token and that nobody changed it; (ii) the expiry, and the not-before time when the token has one; (iii) the token issuer, which must be the provider of that environment; and (iv) the audience, which must be the API of finmathly. A call without a valid token receives the status [401↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401).
+
+For authorization, the service reads the scopes that the token also carries, in its `scope` claim, the field of its data that [RFC 9068↗](https://www.rfc-editor.org/rfc/rfc9068#section-2.2.3) sets for them, and compares them with the scope that the operation needs. A call without that scope receives the status [403↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403).
+
+A [scope↗](https://oauth.net/2/scope/) is the name that OAuth 2.0 gives to a permission carried by a token. The provider grants three (3) scopes, each named after the service it opens and what it allows there:
+
+1. `registry:read`, to read securities, modalities, indexes and index values in the registry service;
+2. `registry:write`, to create, change and delete them;
+3. `calculation:read`, to use the calculation service: to calculate prices and to list the securities that it can calculate.
+
+Each one (1) is granted on its own, so that every user and every bank system receives only what it uses: a user who only calculates prices receives `calculation:read`; a user who also checks the registry receives `registry:read` as well; a user who registers receives the three (3); and a bank system receives only `calculation:read`.
+
+None of them receives `registry:write` without `registry:read`, because every change starts from the record that was read, whose version the `If-Match` header carries, as explained in [3.7.6](#376-changes-and-concurrent-edits). The frontend therefore treats an account that has `registry:write` alone as an account without access to the registry.
+
+A client names the scopes that it asks for when it obtains a token, and the provider grants only those of the user or the bank system. The frontend asks for the three (3) in step 1 of [3.9.3](#393-authorization-code-flow) and reads the ones granted in the answer of step 4, so that it shows only what the user can do. That answer lists the scopes granted whenever they differ from the ones asked for, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-5.1), so an answer without them grants the three (3). The services still check every call, because the frontend only shows and never grants.
+
+The service does not call the provider for each check: the token holds the data that the check needs, and the service keeps the public key of the provider in a cache, fetching it again when a token names a key it does not know. The services therefore keep no session, that is, no record of who has signed in, so any [task](#321-containers-on-amazon-ecs) can answer any call. Since the check does not ask the provider about the token, a service also cannot cancel an access token that was already issued, which is why that token is valid for only a few minutes.
+
+#### 3.9.6 Renewal and the session with the provider
+
+The frontend keeps the tokens only in the memory of the page. When the access token expires, the frontend sends the refresh token to the provider and receives a new access token and a new refresh token, which replaces the previous one, and the user notices nothing. The frontend does this again every time the access token expires, while the refresh token is valid.
+
+The frontend loses the tokens in two (2) cases: (i) the user closes, reloads or leaves the page, which erases the memory of the page; and (ii) the refresh token expires or is cancelled. In case (i), the frontend starts the authorization code flow again when the page opens, as explained below. In case (ii), the screen stays open, and the call that failed tells the user that the session ended; the user starts the authorization code flow again, from step 1 of [3.9.3](#393-authorization-code-flow), with the button that signs in. The browser keeps nothing that the user typed, so the changes not yet saved on that screen are lost when the browser goes to the provider.
+
+Starting the authorization code flow again does not always make the user type the user credentials again, because of the session with the provider. A session is the record that the provider keeps of a browser in which a user has signed in. The provider opens it on the first sign-in, and keeps it for a limited time.
+
+The browser keeps a cookie that identifies that session. The cookie belongs to the address of the provider, so the browser sends it back on every visit to the sign-in page, and neither the frontend nor the API ever receives it.
+
+When the authorization code flow starts again, the session decides whether the user types the user credentials:
+
+1. while the session is valid, the provider skips step 2 of [3.9.3](#393-authorization-code-flow). It does not show the form, and sends the browser back at once with a new authorization code, which the frontend exchanges for new tokens. The browser goes to the sign-in page and comes back, and the user types nothing;
+2. when the session has expired, the provider shows the form, and the user types the user credentials again, as on the first sign-in.
+
+The same session lets the frontend find out, when it opens with no tokens at the root address, its first page, whether the user is still signed in, without showing the sign-in page to someone who is not. It starts the authorization code flow with the [`prompt=none`↗](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest) parameter of OpenID Connect, which asks the provider never to show its form: (i) while the session is valid, the provider sends the browser back with an authorization code, as in item 1 above, and the user goes straight to finmathly; and (ii) when there is no valid session, the provider sends the browser back at once with the error `login_required` instead of a code, and the frontend shows its first page, from which the user starts the sign-in.
+
+When the frontend opens with no tokens at the address of any other screen, such as a link to a security that someone shared, it starts the authorization code flow at once, without `prompt=none`, because the user who opens that address wants that screen and not the first page. The provider shows its form only when the session has expired, as in item 2 above, and after step 4 of [3.9.3](#393-authorization-code-flow) the frontend opens the address that the user opened. An address that names no screen of the frontend checks the session with `prompt=none`, as the root address does, and shows that the page does not exist, whether or not the user is signed in.
+
+Signing out ends the session with the provider too, and not only the tokens in the frontend. Otherwise, the next person to open finmathly in the same browser would enter without typing any credentials, through item 1 above. When the user signs out, the frontend: (i) erases its tokens, and tells every other tab of finmathly in the same browser to erase theirs, through a [`BroadcastChannel`↗](https://developer.mozilla.org/en-US/docs/Web/API/BroadcastChannel); (ii) asks the provider to cancel the refresh token, through the [revocation endpoint↗](https://www.rfc-editor.org/rfc/rfc7009) of OAuth 2.0; and (iii) sends the browser to the provider to end the session, as set in [RP-initiated logout↗](https://openid.net/specs/openid-connect-rpinitiated-1_0.html), with the ID token, which shows the provider which session to end, and the address of finmathly to which the provider sends the browser back. How long a session lasts is set in the configuration of the provider.
+
+No other session exists in the authentication of finmathly: this one belongs to the provider, and the services keep none, as explained in [3.9.5](#395-check-of-a-call).
+
+All of this applies only to the authorization code flow. In the client credentials flow, the bank system has no refresh token and no session: when its access token expires, it repeats the one (1) step of [3.9.4](#394-client-credentials-flow) and receives a new access token.
+
+#### 3.9.7 CSRF and XSS
+
+This subsection covers two (2) attacks on applications that run in a browser: CSRF, which the design of finmathly prevents, and XSS, which the frontend prevents and the design limits.
+
+In [cross-site request forgery (CSRF)↗](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/CSRF), a page of another site makes the browser of a signed-in user call the API. The attacker never sees the credentials of the user, so the attack works only when the browser attaches a credential to the call by itself.
+
+A browser attaches three (3) kinds of credentials by itself: (i) cookies, the most common; (ii) [HTTP authentication↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Authentication), a username and a password that the user typed in a window of the browser itself, and that the browser repeats on every call to the same site; and (iii) a [client certificate↗](https://en.wikipedia.org/wiki/Client_certificate) installed in the browser.
+
+The API of finmathly accepts none of these credentials. It accepts only the access token, which the browser never attaches by itself: only the frontend puts it in the call, as explained in [3.9.5](#395-check-of-a-call). A call that another site makes through the browser therefore carries no token and, if it reaches the API, receives the status 401.
+
+The cookie of the session with the provider, described in [3.9.6](#396-renewal-and-the-session-with-the-provider), does not change this, because the browser sends it only to the provider, never to the API.
+
+In [cross-site scripting (XSS)↗](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS), an attacker exploits a flaw in a page to run a script inside it, for example a text that contains a script, which the page later shows as code. The frontend prevents it: it shows every text through React, which treats it as text and never as code, so such a script does not run. The frontend never uses `dangerouslySetInnerHTML` and never puts a text received from outside in an address such as `href`, the main cases in which React does not give this protection.
+
+If a flaw still let a script run, that script would act as the frontend, so it could read the tokens that the frontend keeps in the memory of the page, as explained in [3.9.6](#396-renewal-and-the-session-with-the-provider). Two (2) facts limit the damage of a stolen token: (i) a stolen access token expires in a few minutes; and (ii) the provider can cancel a stolen refresh token once it detects its reuse. Neither fact stops a script from starting a new authorization code flow: while the session with the provider is valid, the script obtains new tokens of its own.
+
+Stopping a script from obtaining tokens would take a server between the frontend and the API. That server is called a [backend for frontend (BFF)↗](https://www.rfc-editor.org/rfc/rfc10017.html#section-6.1). It signs the user in with the same authorization code flow of [3.9.3](#393-authorization-code-flow), but as a confidential client, with a client secret, as summarized in [3.9.4](#394-client-credentials-flow). It keeps the tokens to itself, and gives the browser only a session cookie that scripts cannot read. The browser then sends every call to the BFF with that cookie, and the BFF calls the API with the access token.
+
+A BFF does not solve everything: (i) a script injected by XSS can still make calls through the page while the page is open, although it cannot take the tokens away; and (ii) the session cookie brings back the risk of CSRF, so the BFF needs its own protection against it. finmathly has no BFF: its frontend is a set of static files that calls the API directly, as explained in [3.2](#32-production-on-aws). That is a decision of scope: a BFF would add a server between the frontend and the API, with its own session and its own protection against CSRF, and finmathly leaves it out to keep the system limited.
 
 ## 4. Data model
 
@@ -1218,7 +1336,7 @@ Enumerations are stored as text (`EnumType.STRING`), protected by a `CHECK` cons
 
 A field that does not apply to a row is left `null`, never zero, so that "not applicable" can never be mistaken for a real value. Rates and percentages are stored as decimals, as explained in [2.5](#25-rate-and-time-conventions). Every decimal is stored in a `numeric` column without precision or scale, which keeps every digit.
 
-Every table also has four (4) audit attributes: `createdAt` and `createdBy` record when and by whom a row was created, and `updatedAt` and `updatedBy` record when and by whom it was last changed. They are stored in the columns `created_at`, `created_by`, `updated_at` and `updated_by`, and the [auditing of Spring Data JPA↗](https://docs.spring.io/spring-data/jpa/reference/auditing.html) fills them through `@CreatedDate`, `@CreatedBy`, `@LastModifiedDate` and `@LastModifiedBy`. The user comes from the access token of the call, as explained in [3.7](#37-authentication-and-authorization), and changes made by the system itself, such as those of the outbox [relay](#342-solution), record the user `system`.
+Every table also has four (4) audit attributes: `createdAt` and `createdBy` record when and by whom a row was created, and `updatedAt` and `updatedBy` record when and by whom it was last changed. They are stored in the columns `created_at`, `created_by`, `updated_at` and `updated_by`, and the [auditing of Spring Data JPA↗](https://docs.spring.io/spring-data/jpa/reference/auditing.html) fills them through `@CreatedDate`, `@CreatedBy`, `@LastModifiedDate` and `@LastModifiedBy`. The user comes from the access token of the call, as explained in [3.9](#39-authentication-and-authorization), and changes made by the system itself, such as those of the outbox [relay](#342-solution), record the user `system`.
 
 The attributes that hold a time, `createdAt`, `updatedAt` and the `publishedAt` of [`security_history`](#444-security_history) and [`index_value_history`](#446-index_value_history), are of the Java type `Instant`, a point in time with no time zone. They are stored in `timestamptz` columns, which PostgreSQL keeps in UTC with microsecond precision. Every `Instant` is truncated to microseconds before it is stored, so that the value in memory and the value read back are the same.
 
@@ -1268,7 +1386,7 @@ This section describes each table of the [registry service](#332-write-side-the-
 
 #### 4.4.1 modality
 
-The `modality` table holds the [modalities](#2112-modalities), the rules of each kind of [security](#211-loan-and-security). Its primary key is `id`, and its `code` is unique. Every modality has a `code`, a `name` and a [`category`](#2111-categories), which is `FIXED_RATE`, `FLOATING_RATE` or `HYBRID`. The [`indexFactorApplication`](#216-index-its-values-and-index-factor), either `OUTSTANDING_FACE_VALUE` or `RATE_FACTOR`, is filled only for [floating-rate](#2111-categories) and [hybrid](#2111-categories) modalities and is `null` for [fixed-rate](#2111-categories) ones.
+The `modality` table holds the [modalities](#2112-modalities), the rules of each kind of [security](#211-loan-and-security). Its primary key is `id`, and its `code` is unique. Every modality has a `code`, a `name`, a [`category`](#2111-categories) and a `version`. The category is `FIXED_RATE`, `FLOATING_RATE` or `HYBRID`, and the version serves only the [optimistic locking](#376-changes-and-concurrent-edits) of its changes. The [`indexFactorApplication`](#216-index-its-values-and-index-factor), either `OUTSTANDING_FACE_VALUE` or `RATE_FACTOR`, is filled only for [floating-rate](#2111-categories) and [hybrid](#2111-categories) modalities and is `null` for [fixed-rate](#2111-categories) ones.
 
 The flag `hasContractualRate` is always present, and its value depends on the category: (i) for fixed-rate modalities, it is set when the modality is registered, since a fixed-rate security may be with or without a [contractual rate](#219-contractual-rate-and-rate-factor), as explained in [2.1.11](#2111-categories); (ii) for floating-rate modalities, it is always false; and (iii) for hybrid modalities, it is always true.
 
@@ -1310,7 +1428,7 @@ The `security_history` table holds one (1) row per [version](#452-versioning-and
 
 #### 4.4.5 index and index_value
 
-The `index` table lists the [indexes](#216-index-its-values-and-index-factor), with primary key `id` and a unique `code`, and the `index_value` table holds the current version of their [index values](#216-index-its-values-and-index-factor), with primary key `id` and the combination of `index_id` and `reference_date` unique. Every index has a `code`, a `name` and a `valueType`, and every value has its `index`, a [`referenceDate`](#216-index-its-values-and-index-factor), a `value` and a `version`. The `version` starts at $1$ and increases by $1$ on every correction, through the same JPA mechanism as the version of a security, as explained in [4.5.2](#452-versioning-and-the-snapshots), and every new or corrected value inserts a row in [`index_value_history`](#446-index_value_history). A correction with the value already stored changes nothing, so the registry service saves nothing and produces no version, as for a security.
+The `index` table lists the [indexes](#216-index-its-values-and-index-factor), with primary key `id` and a unique `code`, and the `index_value` table holds the current version of their [index values](#216-index-its-values-and-index-factor), with primary key `id` and the combination of `index_id` and `reference_date` unique. Every index has a `code`, a `name`, a `valueType` and a `version`, which serves only the [optimistic locking](#376-changes-and-concurrent-edits) of its changes, and every value has its `index`, a [`referenceDate`](#216-index-its-values-and-index-factor), a `value` and a `version`. The `version` of a value starts at $1$ and increases by $1$ on every correction, through the same JPA mechanism as the version of a security, as explained in [4.5.2](#452-versioning-and-the-snapshots), and every new or corrected value inserts a row in [`index_value_history`](#446-index_value_history). A correction with the value already stored changes nothing, so the registry service saves nothing and produces no version, as for a security.
 
 The `valueType` stores the [index value type](#216-index-its-values-and-index-factor) of the index, either `MONTHLY_INDEX_NUMBER` or `DAILY_RATE`, which determines how the [index factor](#216-index-its-values-and-index-factor) is calculated, as explained in [2.1.6](#216-index-its-values-and-index-factor).
 
@@ -1363,7 +1481,7 @@ An [index value](#216-index-its-values-and-index-factor), by contrast, has a ver
 
 Versioning each value on its own keeps every correction apart, with its own history, and lets the calculation service replace one (1) value without receiving the whole index again. If the values were versioned with their index, every new daily rate would create a new version of the whole index, thousands over its life, and two (2) users who added values on the same day would conflict.
 
-The version also provides [optimistic locking↗](https://jakarta.ee/specifications/persistence/3.2/jakarta-persistence-spec-3.2.html#a2056), so two (2) concurrent edits cannot silently overwrite each other. Every update request carries the version that the user read, and the service rejects the update with a conflict error when the stored version is different. An [index value](#216-index-its-values-and-index-factor) uses the same mechanism: it is created with version $1$, and each correction, which always changes the index value itself, increases its version by $1$.
+The version also provides [optimistic locking↗](https://jakarta.ee/specifications/persistence/3.2/jakarta-persistence-spec-3.2.html#a2056), so two (2) concurrent edits cannot silently overwrite each other. Every update request carries the version that the user read, and the service rejects the update with a version conflict, the status 412 of [3.7.6](#376-changes-and-concurrent-edits), when the stored version is different. An [index value](#216-index-its-values-and-index-factor) uses the same mechanism: it is created with version $1$, and each correction, which always changes the index value itself, increases its version by $1$. A [modality](#441-modality) and an [index](#445-index-and-index_value) use it too, with the same `@Version` attribute, but only for this check: they have no history and no snapshot, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value).
 
 Every time a security is created or changed, or an index value is created or corrected, its version is set to $1$ or increased by $1$, and in the same transaction a new row is added to its history table, [`security_history`](#444-security_history) or [`index_value_history`](#446-index_value_history). This history records who changed what and when. It does not model contract changes over time.
 
@@ -1407,16 +1525,16 @@ Its event schedule holds ten (10) interest payments, one (1) on every coupon dat
   "indexPercentage": "1.00",
   "amortizationBase": null,
   "events": [
-    { "eventDate": "2026-05-15", "eventType": "INTEREST_PAYMENT" },
-    { "eventDate": "2026-11-15", "eventType": "INTEREST_PAYMENT" },
-    { "eventDate": "2027-05-15", "eventType": "INTEREST_PAYMENT" },
-    { "eventDate": "2027-11-15", "eventType": "INTEREST_PAYMENT" },
-    { "eventDate": "2028-05-15", "eventType": "INTEREST_PAYMENT" },
-    { "eventDate": "2028-11-15", "eventType": "INTEREST_PAYMENT" },
-    { "eventDate": "2029-05-15", "eventType": "INTEREST_PAYMENT" },
-    { "eventDate": "2029-11-15", "eventType": "INTEREST_PAYMENT" },
-    { "eventDate": "2030-05-15", "eventType": "INTEREST_PAYMENT" },
-    { "eventDate": "2030-11-15", "eventType": "INTEREST_PAYMENT" }
+    { "eventDate": "2026-05-15", "eventType": "INTEREST_PAYMENT", "amortizationFraction": null },
+    { "eventDate": "2026-11-15", "eventType": "INTEREST_PAYMENT", "amortizationFraction": null },
+    { "eventDate": "2027-05-15", "eventType": "INTEREST_PAYMENT", "amortizationFraction": null },
+    { "eventDate": "2027-11-15", "eventType": "INTEREST_PAYMENT", "amortizationFraction": null },
+    { "eventDate": "2028-05-15", "eventType": "INTEREST_PAYMENT", "amortizationFraction": null },
+    { "eventDate": "2028-11-15", "eventType": "INTEREST_PAYMENT", "amortizationFraction": null },
+    { "eventDate": "2029-05-15", "eventType": "INTEREST_PAYMENT", "amortizationFraction": null },
+    { "eventDate": "2029-11-15", "eventType": "INTEREST_PAYMENT", "amortizationFraction": null },
+    { "eventDate": "2030-05-15", "eventType": "INTEREST_PAYMENT", "amortizationFraction": null },
+    { "eventDate": "2030-11-15", "eventType": "INTEREST_PAYMENT", "amortizationFraction": null }
   ]
 }
 ```
@@ -1455,7 +1573,9 @@ PostgreSQL enforces the rules of a single row:
 - `CHECK` constraints on each [event](#2110-events): the [amortization fraction](#214-amortizations) is present if, and only if, the event is an `AMORTIZATION`, and it is greater than $0$ and less than $1$, since an intermediate amortization repays only part of the face value, as explained in [2.1.4](#214-amortizations);
 - foreign keys, which refuse a security whose modality or index does not exist, with `ON DELETE RESTRICT`, as explained in [4.2](#42-conventions).
 
-The backend checks these rules too, before it writes, so that a request that breaks one gets the error of that rule, and not a failure of the database. The constraints of PostgreSQL remain as a second guard, for any path that skips that check.
+The backend checks these rules too, before it writes, so that a request that breaks one gets the error of that rule, as listed in [3.7.7](#377-errors), and not a failure of the database. The constraints of PostgreSQL remain as a second guard, for any path that skips that check.
+
+The rules of the code and the name, the values of each enumeration, such as the three (3) conventions of the market rate, and the least number of decimal places of the input limit and of each cut rule, are also written in the schemas of the contract of the API, explained in [3.7.2](#372-the-contract-openapi-and-swagger), as a pattern, a minimum and a maximum length of each text, the list of the values allowed and a minimum of each number. A request that breaks one is therefore malformed, and the backend refuses it with the status 400, `/problems/invalid-request`, as explained in [3.7.7](#377-errors), so these rules need no `type` of their own. The frontend checks them at the field, or offers only the values allowed, before it sends anything, so it never sends such a request.
 
 The backend validates the whole security every time it is created or changed, against the rules of its modality, and against those of the new modality when the modality has changed:
 
@@ -1485,8 +1605,8 @@ The [calculation service](#333-read-side-the-calculation-service) rejects a requ
 - an intermediate amortization would leave the outstanding face value (VNe) zero or negative, or the debt negative, which a negative rate or an interest capitalization can cause, as explained in [2.2.4](#224-par-unit-price-pu-par);
 - a period factor of the index is less than or equal to $0$, as explained in [2.1.6](#216-index-its-values-and-index-factor);
 - a value by which the calculation divides, such as a factor, becomes $0$ after the intermediate cut rule, as explained in [2.5.3](#253-cut-rules);
-- a unit price (PU) is requested for a security that is not fixed-rate, as explained in [2.2.5](#225-unit-price-pu);
-- a par unit price (PU par) is requested for a fixed-rate security without a contractual rate, as explained in [2.2.4](#224-par-unit-price-pu-par).
+- a market rate, which asks for a unit price (PU), comes for a security that is not fixed-rate, as explained in [2.2.5](#225-unit-price-pu);
+- a request without a market rate, which asks only for the par unit price (PU par), names a fixed-rate security without a contractual rate, which has no par unit price (PU par), as explained in [2.2.4](#224-par-unit-price-pu-par) and [3.7.4](#374-resources).
 
 ## 5. Software design
 
