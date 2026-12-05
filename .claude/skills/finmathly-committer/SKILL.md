@@ -313,12 +313,14 @@ The title follows the format of a commit header, in Conventional Commits, as exp
 
 ### 6.5 Description
 
-The description is simple Markdown: short paragraphs and bulleted or numbered lists, with no headings, tables or diagrams. It says what changes and why, how the change was checked, and anything the reviewer must know before merging. It does not list every commit or file. When these skills are available, its text is revised with the `rewriter` skill and then with the `stop-slop` skill, keeping every fact.
+The description is simple Markdown: short paragraphs and bulleted or numbered lists, with no headings, tables or diagrams. It says what changes and why, how the change was checked, and anything the reviewer must know before merging. It does not list every commit or file.
 
 Two (2) kinds of pull request start with one (1) more line:
 
 1. a pull request of a [stack](#63-stacked-pull-requests) says which part it is and links the pull request below it, as in "Part 2 of 3, after #12.";
 2. a pull request above the limit of [4.7](#47-small-pull-requests) declares the exception and its reason, as in "Exception to the limit of 1,000 lines: the first version of the frontend, which nobody planned as a stack.", and then guides the reading, with the order of its parts and the files that the reviewer may skip, such as generated ones.
+
+The author revises the text of the description with the `rewriter` skill and then with the `stop-slop` skill, keeping every fact. Both passes are required: when either skill is missing, the AI neither opens the pull request nor changes its description, and tells the person behind it which skill is missing.
 
 ### 6.6 Merge
 
