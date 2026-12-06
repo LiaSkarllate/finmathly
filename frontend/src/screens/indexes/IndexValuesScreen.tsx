@@ -23,7 +23,7 @@ import { pick, type Language, type Pair } from '../../text/language';
 import { changeFailureText, readFailureText, RELOAD, SCROLL_AGAIN } from '../../text/registry';
 import { isId } from '../ids';
 import { NotFoundScreen } from '../NotFoundScreen';
-import { usePending, useRecord, type Pending } from '../registry';
+import { mayHaveHappened, usePending, useRecord, type Pending } from '../registry';
 import { ValueRow } from './ValueRow';
 import { referenceShown, VALUE_COLUMNS, valueShown } from './values';
 import { codeOf } from '../codes';
@@ -303,7 +303,7 @@ function Values({ index: i, first }: { index: Index; first: Pending<FirstPage> }
             setRound((value) => value + 1);
         } catch (failure) {
             const why = failure as CallFailure;
-            if (why.kind === 'failed' || why.kind === 'server' || why.kind === 'timeout') {
+            if (mayHaveHappened(why)) {
                 keep.current = rows?.length ?? 0;
                 setRound((value) => value + 1);
             } else if (why.kind === 'problem' && why.problem.type === '/problems/version-conflict') {

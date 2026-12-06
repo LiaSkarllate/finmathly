@@ -26,7 +26,7 @@ import { pick, type Pair } from '../../text/language';
 import { changeFailureText } from '../../text/registry';
 import { isId } from '../ids';
 import { NotFoundScreen } from '../NotFoundScreen';
-import { isLocked, usePending, useRecord, type Pending } from '../registry';
+import { isConflict, isLocked, mayHaveHappened, takenId, usePending, useRecord, type Pending } from '../registry';
 import { VALUE_COLUMNS } from './values';
 import { ValueRow } from './ValueRow';
 import { codeOf } from '../codes';
@@ -108,7 +108,8 @@ function IndexBody({ index: i, latest, afterSave = false, onSaved, onReload }: {
     const [form, setForm] = useState(start);
     const [errors, setErrors] = useState<Partial<Record<keyof IndexInput, Pair>>>({});
     const [busy, setBusy] = useState(false);
-    const [conflict, setConflict] = useState(false);
+    const [reloadable, setReloadable] = useState(false);
+    const [taken, setTaken] = useState<string | null>(null);
     const body = useRef<HTMLDivElement>(null);
     const dirty = editable && JSON.stringify(form) !== JSON.stringify(saved);
     useUnsavedChanges(dirty);
@@ -152,8 +153,9 @@ function IndexBody({ index: i, latest, afterSave = false, onSaved, onReload }: {
             else navigate(`/indexes/${answer.id}`, { replace: true });
         } catch (failure) {
             const why = failure as CallFailure;
-            if (why.kind === 'problem' && why.problem.type === '/problems/version-conflict') setConflict(true);
-            messages.show({ level: 'error', text: (language) => changeFailureText('indexSaved', why, language) });
+            if (isConflict(why) || (i && mayHaveHappened(why))) setReloadable(true);
+            setTaken(takenId(why, 'indexId'));
+            messages.show({ level: 'error', text: (language) => changeFailureText('indexSaved', why, language, { isNew: !i }) });
             if (isLocked(why)) {
                 setDirty(false);
                 onReload();
@@ -192,6 +194,11 @@ function IndexBody({ index: i, latest, afterSave = false, onSaved, onReload }: {
         if (!answer.confirmed) return;
         if (answer.failure) {
             messages.show({ level: 'error', text: (language) => changeFailureText('indexDeleted', answer.failure as CallFailure, language) });
+            if (mayHaveHappened(answer.failure as CallFailure)) {
+                setDirty(false);
+                navigate('/indexes', { replace: true });
+                return;
+            }
             if (isLocked(answer.failure as CallFailure)) {
                 setDirty(false);
                 onReload();
@@ -214,10 +221,16 @@ function IndexBody({ index: i, latest, afterSave = false, onSaved, onReload }: {
             actions={
                 editable ? (
                     <>
-                        {conflict && (
-                            <button type="button" className="btn" onClick={reload}>
-                                <BothWidths text={INDEX.reload} />
+                        {taken ? (
+                            <button type="button" className="btn" onClick={() => navigate(`/indexes/${taken}`)}>
+                                <BothWidths text={INDEX.openTaken} />
                             </button>
+                        ) : (
+                            reloadable && (
+                                <button type="button" className="btn" onClick={reload}>
+                                    <BothWidths text={INDEX.reload} />
+                                </button>
+                            )
                         )}
                         <ActionButton primary busy={busy} label={INDEX.save} waiting={TEXT.saving} stillWaiting={TEXT.stillSaving} onClick={save} />
                     </>

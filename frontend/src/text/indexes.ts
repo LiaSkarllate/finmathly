@@ -17,6 +17,7 @@ export const INDEX = {
     latestValues: ['Latest values', 'Últimos valores'],
     save: ['Save index', 'Salvar indexador'],
     reload: ['Reload index', 'Recarregar indexador'],
+    openTaken: ['Open that index', 'Abrir esse indexador'],
     reloadReplaces: ['The stored index will replace your changes on this screen.', 'O indexador armazenado vai substituir suas alterações nesta tela.'],
     deleteTitle: ['Delete index?', 'Excluir indexador?'],
     delete: ['Delete index', 'Excluir indexador'],

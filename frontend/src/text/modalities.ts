@@ -37,6 +37,7 @@ export const MODALITY = {
     register: ['Register modality', 'Cadastrar modalidade'],
     save: ['Save modality', 'Salvar modalidade'],
     reload: ['Reload modality', 'Recarregar modalidade'],
+    openTaken: ['Open that modality', 'Abrir essa modalidade'],
     reloadReplaces: ['The stored modality will replace the values on this screen.', 'A modalidade armazenada vai substituir os valores desta tela.'],
     deleteTitle: ['Delete modality?', 'Excluir modalidade?'],
     delete: ['Delete modality', 'Excluir modalidade'],

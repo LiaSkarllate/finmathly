@@ -59,6 +59,7 @@ export const SECURITY = {
     versionHistory: ['Version history', 'Histórico de versões'],
     save: ['Save security', 'Salvar título'],
     reload: ['Reload security', 'Recarregar título'],
+    openTaken: ['Open that security', 'Abrir esse título'],
     reloadReplaces: ['The stored version will replace the values on this screen.', 'A versão armazenada vai substituir os valores desta tela.'],
     changeModalityTitle: ['Change modality?', 'Trocar modalidade?'],
     changeModality: ['Change modality', 'Trocar modalidade'],

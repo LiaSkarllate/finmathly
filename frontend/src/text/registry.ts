@@ -29,10 +29,16 @@ const MAYBE_DONE: Record<Change, Pair> = {
 const CHECK_FIRST: Record<Change, Pair> = {
     securitySaved: ['Please reload the security to see whether it was saved before you save it again.', 'Recarregue o título para ver se ele foi salvo antes de salvá-lo de novo.'],
     modalitySaved: ['Please reload the modality to see whether it was saved before you save it again.', 'Recarregue a modalidade para ver se ela foi salva antes de salvá-la de novo.'],
-    modalityDeleted: ['Please reload the modalities to see whether it was deleted before you delete it again.', 'Recarregue as modalidades para ver se ela foi excluída antes de excluí-la de novo.'],
+    modalityDeleted: ['Please check in the modalities, which were loaded again, whether it was deleted before you delete it again.', 'Confira nas modalidades, que foram carregadas de novo, se ela foi excluída antes de excluí-la de novo.'],
     indexSaved: ['Please reload the index to see whether it was saved before you save it again.', 'Recarregue o indexador para ver se ele foi salvo antes de salvá-lo de novo.'],
-    indexDeleted: ['Please reload the indexes to see whether it was deleted before you delete it again.', 'Recarregue os indexadores para ver se ele foi excluído antes de excluí-lo de novo.'],
+    indexDeleted: ['Please check in the indexes, which were loaded again, whether it was deleted before you delete it again.', 'Confira nos indexadores, que foram carregados de novo, se ele foi excluído antes de excluí-lo de novo.'],
     valueSaved: ['Please check in the values, which were loaded again, whether it was saved before you save it again.', 'Confira nos valores, que foram carregados de novo, se ele foi salvo antes de salvá-lo de novo.'],
+};
+
+const CHECK_NEW: Partial<Record<Change, Pair>> = {
+    securitySaved: ['Please save it again: if it was saved, the error will say that its code is taken.', 'Salve-o de novo: se ele foi salvo, o erro vai dizer que o código já é usado.'],
+    modalitySaved: ['Please save it again: if it was saved, the error will say that its code is taken.', 'Salve-a de novo: se ela foi salva, o erro vai dizer que o código já é usado.'],
+    indexSaved: ['Please save it again: if it was saved, the error will say that its code is taken.', 'Salve-o de novo: se ele foi salvo, o erro vai dizer que o código já é usado.'],
 };
 
 const NO_LONGER_ALLOWED: Record<Change, Pair> = {
@@ -91,15 +97,17 @@ export interface ChangeContext {
     indexCode?: string;
     referenceDate?: string;
     indexMonthly?: boolean;
+    isNew?: boolean;
 }
 
 export function changeFailureText(change: Change, failure: CallFailure, language: Language, context: ChangeContext = {}): string {
     const L = (english: string, portuguese: string) => pick(language, [english, portuguese]);
-    if (failure.kind === 'failed') return `${pick(language, MAYBE_DONE[change])}, ${pick(language, SERVICE_FAILED)} ${pick(language, CHECK_FIRST[change])}`;
+    const check = pick(language, (context.isNew && CHECK_NEW[change]) || CHECK_FIRST[change]);
+    if (failure.kind === 'failed') return `${pick(language, MAYBE_DONE[change])}, ${pick(language, SERVICE_FAILED)} ${check}`;
     if (failure.kind === 'problem' && failure.problem.status === 403) return `${pick(language, NOT_DONE[change])}, ${pick(language, NO_LONGER_ALLOWED[change])}`;
     const common = commonReason(failure, language);
     if (common) return `${pick(language, NOT_DONE[change])}, ${common}`;
-    if (failure.kind !== 'problem') return `${pick(language, MAYBE_DONE[change])}, ${noAnswer(failure, language)} ${pick(language, CHECK_FIRST[change])}`;
+    if (failure.kind !== 'problem') return `${pick(language, MAYBE_DONE[change])}, ${noAnswer(failure, language)} ${check}`;
     const p = failure.problem;
     const text = (value: unknown) => String(value ?? '');
     const when = (value: unknown) => {
@@ -112,17 +120,17 @@ export function changeFailureText(change: Change, failure: CallFailure, language
         case '/problems/code-taken':
             return change === 'securitySaved'
                 ? L(
-                      `${not}. The code ${text(p.code)} belongs to a security last saved by ${text(p.updatedBy)} on ${when(p.updatedAt)}. Please open that security from the list, or use another code.`,
-                      `${not}. O código ${text(p.code)} pertence a um título salvo por último por ${text(p.updatedBy)} em ${when(p.updatedAt)}. Abra esse título pela lista, ou use outro código.`,
+                      `${not}. The code ${text(p.code)} belongs to a security last saved by ${text(p.updatedBy)} on ${when(p.updatedAt)}. Please open that security, or use another code.`,
+                      `${not}. O código ${text(p.code)} pertence a um título salvo por último por ${text(p.updatedBy)} em ${when(p.updatedAt)}. Abra esse título, ou use outro código.`,
                   )
                 : change === 'modalitySaved'
                   ? L(
-                        `${not}. The code ${text(p.code)} belongs to a modality last saved by ${text(p.updatedBy)} on ${when(p.updatedAt)}. Please open that modality from the list, or use another code.`,
-                        `${not}. O código ${text(p.code)} pertence a uma modalidade salva por último por ${text(p.updatedBy)} em ${when(p.updatedAt)}. Abra essa modalidade pela lista, ou use outro código.`,
+                        `${not}. The code ${text(p.code)} belongs to a modality last saved by ${text(p.updatedBy)} on ${when(p.updatedAt)}. Please open that modality, or use another code.`,
+                        `${not}. O código ${text(p.code)} pertence a uma modalidade salva por último por ${text(p.updatedBy)} em ${when(p.updatedAt)}. Abra essa modalidade, ou use outro código.`,
                     )
                   : L(
-                        `${not}. The code ${text(p.code)} belongs to an index last saved by ${text(p.updatedBy)} on ${when(p.updatedAt)}. Please open that index from the list, or use another code.`,
-                        `${not}. O código ${text(p.code)} pertence a um indexador salvo por último por ${text(p.updatedBy)} em ${when(p.updatedAt)}. Abra esse indexador pela lista, ou use outro código.`,
+                        `${not}. The code ${text(p.code)} belongs to an index last saved by ${text(p.updatedBy)} on ${when(p.updatedAt)}. Please open that index, or use another code.`,
+                        `${not}. O código ${text(p.code)} pertence a um indexador salvo por último por ${text(p.updatedBy)} em ${when(p.updatedAt)}. Abra esse indexador, ou use outro código.`,
                     );
         case '/problems/locked': {
             const fix = LOCKED_FIX[change];

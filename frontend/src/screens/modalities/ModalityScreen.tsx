@@ -27,7 +27,7 @@ import { changeFailureText } from '../../text/registry';
 import { cutRuleText, inputLimitText } from '../../text/rules';
 import { isId } from '../ids';
 import { NotFoundScreen } from '../NotFoundScreen';
-import { isLocked, useRecord } from '../registry';
+import { isConflict, isLocked, mayHaveHappened, takenId, useRecord } from '../registry';
 import { codeOf } from '../codes';
 
 type EventKey = 'allowsInterestPayment' | 'allowsAmortization' | 'allowsInterestCapitalization';
@@ -238,7 +238,8 @@ function ModalityForm({ modality: m, afterSave = false, onSaved, onReload }: { m
     const [form, setForm] = useState(start);
     const [errors, setErrors] = useState<Partial<Record<keyof Form, Pair>>>({});
     const [busy, setBusy] = useState(false);
-    const [conflict, setConflict] = useState(false);
+    const [reloadable, setReloadable] = useState(false);
+    const [taken, setTaken] = useState<string | null>(null);
     const body = useRef<HTMLDivElement>(null);
     const dirty = JSON.stringify(form) !== JSON.stringify(saved);
     useUnsavedChanges(dirty);
@@ -340,8 +341,9 @@ function ModalityForm({ modality: m, afterSave = false, onSaved, onReload }: { m
             else navigate(`/modalities/${answer.id}`, { replace: true });
         } catch (failure) {
             const why = failure as CallFailure;
-            if (why.kind === 'problem' && why.problem.type === '/problems/version-conflict') setConflict(true);
-            messages.show({ level: 'error', text: (language) => changeFailureText('modalitySaved', why, language) });
+            if (isConflict(why) || (m && mayHaveHappened(why))) setReloadable(true);
+            setTaken(takenId(why, 'modalityId'));
+            messages.show({ level: 'error', text: (language) => changeFailureText('modalitySaved', why, language, { isNew: !m }) });
             if (isLocked(why)) {
                 setDirty(false);
                 onReload();
@@ -380,6 +382,11 @@ function ModalityForm({ modality: m, afterSave = false, onSaved, onReload }: { m
         if (!answer.confirmed) return;
         if (answer.failure) {
             messages.show({ level: 'error', text: (language) => changeFailureText('modalityDeleted', answer.failure as CallFailure, language) });
+            if (mayHaveHappened(answer.failure as CallFailure)) {
+                setDirty(false);
+                navigate('/modalities', { replace: true });
+                return;
+            }
             if (isLocked(answer.failure as CallFailure)) {
                 setDirty(false);
                 onReload();
@@ -419,10 +426,16 @@ function ModalityForm({ modality: m, afterSave = false, onSaved, onReload }: { m
             meta={<BackLink />}
             actions={
                 <>
-                    {conflict && (
-                        <button type="button" className="btn" onClick={reload}>
-                            <BothWidths text={MODALITY.reload} />
+                    {taken ? (
+                        <button type="button" className="btn" onClick={() => navigate(`/modalities/${taken}`)}>
+                            <BothWidths text={MODALITY.openTaken} />
                         </button>
+                    ) : (
+                        reloadable && (
+                            <button type="button" className="btn" onClick={reload}>
+                                <BothWidths text={MODALITY.reload} />
+                            </button>
+                        )
                     )}
                     <ActionButton primary busy={busy} label={MODALITY.save} waiting={TEXT.saving} stillWaiting={TEXT.stillSaving} onClick={save} />
                 </>

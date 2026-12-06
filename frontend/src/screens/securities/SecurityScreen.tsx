@@ -27,7 +27,7 @@ import { changeFailureText, CHOOSE_AGAIN, NOT_LOADED, readFailureText, RELOAD } 
 import { LABEL, LOST, SECTION, SECURITY, SECURITY_NOTES, securitySaved, securityUnchanged } from '../../text/securities';
 import { isId } from '../ids';
 import { NotFoundScreen } from '../NotFoundScreen';
-import { listed, useIndexes, useModalities, useRecord, type Options } from '../registry';
+import { isConflict, listed, mayHaveHappened, takenId, useIndexes, useModalities, useRecord, type Options } from '../registry';
 import { ModalityRulesView } from './common';
 import { codeOf } from '../codes';
 import { RANGE } from '../ranges';
@@ -307,7 +307,8 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
     const [errors, setErrors] = useState<Errors>({});
     const [recheck, setRecheck] = useState(false);
     const [busy, setBusy] = useState(false);
-    const [conflict, setConflict] = useState(false);
+    const [reloadable, setReloadable] = useState(false);
+    const [taken, setTaken] = useState<string | null>(null);
     const [rules, setRules] = useState<Record<string, Modality>>(known);
     const body = useRef<HTMLDivElement>(null);
     const dirty = !readOnly && comparable(form) !== comparable(saved);
@@ -489,8 +490,9 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
             else navigate(`/securities/${answer.id}`, { replace: true });
         } catch (failure) {
             const why = failure as CallFailure;
-            if (why.kind === 'problem' && why.problem.type === '/problems/version-conflict') setConflict(true);
-            messages.show({ level: 'error', text: (lang) => changeFailureText('securitySaved', why, lang, { readVersion: s?.version }) });
+            if (isConflict(why) || (s && mayHaveHappened(why))) setReloadable(true);
+            setTaken(takenId(why, 'securityId'));
+            messages.show({ level: 'error', text: (lang) => changeFailureText('securitySaved', why, lang, { readVersion: s?.version, isNew: !s }) });
         } finally {
             setBusy(false);
         }
@@ -545,10 +547,16 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
             actions={
                 readOnly ? undefined : (
                     <>
-                        {conflict && (
-                            <button type="button" className="btn" onClick={reload}>
-                                <BothWidths text={SECURITY.reload} />
+                        {taken ? (
+                            <button type="button" className="btn" onClick={() => navigate(`/securities/${taken}`)}>
+                                <BothWidths text={SECURITY.openTaken} />
                             </button>
+                        ) : (
+                            reloadable && (
+                                <button type="button" className="btn" onClick={reload}>
+                                    <BothWidths text={SECURITY.reload} />
+                                </button>
+                            )
                         )}
                         <ActionButton primary busy={busy} label={SECURITY.save} waiting={TEXT.saving} stillWaiting={TEXT.stillSaving} onClick={save} />
                     </>

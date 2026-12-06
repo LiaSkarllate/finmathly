@@ -53,6 +53,10 @@ export const useModalities = () => useOptions((after) => registryServiceApi.list
 export const useIndexes = () => useOptions((after) => registryServiceApi.listIndexes({ after }), OPTIONS_NOT_LOADED.indexes);
 
 export const isLocked = (failure: CallFailure) => failure.kind === 'problem' && failure.problem.type === '/problems/locked';
+export const isConflict = (failure: CallFailure) => failure.kind === 'problem' && failure.problem.type === '/problems/version-conflict';
+export const mayHaveHappened = (failure: CallFailure) => failure.kind === 'failed' || failure.kind === 'server' || failure.kind === 'timeout';
+export const takenId = (failure: CallFailure, field: 'securityId' | 'modalityId' | 'indexId') =>
+    failure.kind === 'problem' && failure.problem.type === '/problems/code-taken' && typeof failure.problem[field] === 'string' ? (failure.problem[field] as string) : null;
 
 export type Loaded<T> = { state: 'loading' } | { state: 'missing' } | { state: 'failed' } | { state: 'ready'; record: T };
 
