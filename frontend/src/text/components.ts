@@ -24,8 +24,8 @@ export const AUDIT = {
     title: ['Audit', 'Auditoria'],
     createdBy: ['Created by', 'Criado por'],
     createdAt: ['Created at', 'Criado em'],
-    lastChangedBy: ['Last changed by', 'Alterado por último por'],
-    lastChangedAt: ['Last changed at', 'Alterado por último em'],
+    updatedBy: ['Updated by', 'Atualizado por'],
+    updatedAt: ['Updated at', 'Atualizado em'],
 } satisfies Record<string, Pair>;
 
 export const STATUS: Record<'modality' | 'index', { locked: Pair; action: Pair; open: Pair; unused: Pair; link: Pair }> = {

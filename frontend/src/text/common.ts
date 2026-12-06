@@ -103,8 +103,8 @@ export const TEXT = {
     deleting: ['Deleting', 'Excluindo'],
     stillDeleting: ['Still deleting', 'Ainda excluindo'],
     versionLabel: ['Version', 'Versão'],
-    savedBy: ['Saved by', 'Salva por'],
-    savedAt: ['Saved at', 'Salva em'],
+    createdBy: ['Created by', 'Criada por'],
+    createdAt: ['Created at', 'Criada em'],
     sentToCalculation: ['Sent to the calculation service', 'Enviada ao serviço de cálculo'],
     notYet: ['Not yet', 'Ainda não'],
 } satisfies Record<string, Pair>;
@@ -172,5 +172,5 @@ export const AMORTIZATION_BASE: Record<string, Pair> = {
 export const COLUMNS = {
     code: ['Code', 'Código'],
     name: ['Name', 'Nome'],
-    lastChanged: ['Last changed', 'Última alteração'],
+    lastUpdated: ['Last updated', 'Última atualização'],
 } satisfies Record<string, Pair>;

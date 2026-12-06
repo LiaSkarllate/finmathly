@@ -422,13 +422,13 @@ function Values({ index: i, first }: { index: Index; first: Pending<FirstPage> }
                                         {history && history !== 'loading' && (
                                             <tr role="row" className="hist">
                                                 <td role="cell" colSpan={5} className="hist-cell">
-                                                    <table role="table" className="blocks" style={blockLabels([t(TEXT.versionLabel), t(VALUE_LIST.indexValue), t(TEXT.savedBy), t(TEXT.savedAt), t(TEXT.sentToCalculation)])}>
+                                                    <table role="table" className="blocks" style={blockLabels([t(TEXT.versionLabel), t(VALUE_LIST.indexValue), t(TEXT.createdBy), t(TEXT.createdAt), t(TEXT.sentToCalculation)])}>
                                                         <thead role="rowgroup">
                                                             <tr role="row">
                                                                 <th role="columnheader">{t(TEXT.versionLabel)}</th>
                                                                 <th role="columnheader" className="r">{t(VALUE_LIST.indexValue)}</th>
-                                                                <th role="columnheader">{t(TEXT.savedBy)}</th>
-                                                                <th role="columnheader">{t(TEXT.savedAt)}</th>
+                                                                <th role="columnheader">{t(TEXT.createdBy)}</th>
+                                                                <th role="columnheader">{t(TEXT.createdAt)}</th>
                                                                 <th role="columnheader">{t(TEXT.sentToCalculation)}</th>
                                                             </tr>
                                                         </thead>

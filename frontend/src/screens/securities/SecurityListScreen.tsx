@@ -21,7 +21,7 @@ const COLUMN_LIST: Column[] = [
     { header: COLUMNS.name, kind: 'text' },
     { header: TEXT.modality, kind: 'code', tip: 'modality' },
     { header: TEXT.maturityDate, kind: 'date', tip: 'maturity' },
-    { header: COLUMNS.lastChanged, kind: 'when' },
+    { header: COLUMNS.lastUpdated, kind: 'when' },
 ];
 
 const idFrom = (params: URLSearchParams, key: 'modality' | 'index') => {

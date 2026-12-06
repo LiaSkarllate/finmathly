@@ -17,7 +17,7 @@ const COLUMN_LIST: Column[] = [
     { header: COLUMNS.name, kind: 'text' },
     { header: LABEL.valueType, kind: 'enum', tip: 'valuetype', samples: Object.values(VALUE_TYPE) },
     { header: INDEX_LIST.latestReferenceDate, kind: 'date', tip: 'ref' },
-    { header: COLUMNS.lastChanged, kind: 'when' },
+    { header: COLUMNS.lastUpdated, kind: 'when' },
 ];
 
 export function IndexListScreen() {

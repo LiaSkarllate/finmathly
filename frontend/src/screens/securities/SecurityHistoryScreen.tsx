@@ -79,7 +79,7 @@ function SecurityHistory({ id }: { id: string }) {
                 <Note>{t(VERSION_HISTORY.didNotLoad)}</Note>
             ) : (
                 <div className="scroll">
-                    <table role="table" className="blocks fixed" style={blockLabels([t(TEXT.versionLabel), t(TEXT.savedBy), t(TEXT.savedAt), t(TEXT.sentToCalculation)], '44rem')}>
+                    <table role="table" className="blocks fixed" style={blockLabels([t(TEXT.versionLabel), t(TEXT.createdBy), t(TEXT.createdAt), t(TEXT.sentToCalculation)], '44rem')}>
                         <colgroup>
                             <col style={{ width: '14%' }} />
                             <col style={{ width: '18%' }} />
@@ -89,8 +89,8 @@ function SecurityHistory({ id }: { id: string }) {
                         <thead role="rowgroup">
                             <tr role="row">
                                 <th role="columnheader">{t(TEXT.versionLabel)}</th>
-                                <th role="columnheader">{t(TEXT.savedBy)}</th>
-                                <th role="columnheader">{t(TEXT.savedAt)}</th>
+                                <th role="columnheader">{t(TEXT.createdBy)}</th>
+                                <th role="columnheader">{t(TEXT.createdAt)}</th>
                                 <th role="columnheader">{t(TEXT.sentToCalculation)}</th>
                             </tr>
                         </thead>

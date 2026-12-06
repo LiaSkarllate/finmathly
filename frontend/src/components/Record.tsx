@@ -37,8 +37,8 @@ export function Audit({ createdBy, createdAt, updatedBy, updatedAt }: { createdB
                 items={[
                     { label: t(AUDIT.createdBy), value: createdBy },
                     { label: t(AUDIT.createdAt), value: when(createdAt) },
-                    { label: t(AUDIT.lastChangedBy), value: updatedBy },
-                    { label: t(AUDIT.lastChangedAt), value: when(updatedAt) },
+                    { label: t(AUDIT.updatedBy), value: updatedBy },
+                    { label: t(AUDIT.updatedAt), value: when(updatedAt) },
                 ]}
             />
         </Section>

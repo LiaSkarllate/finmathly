@@ -71,4 +71,4 @@ export function SkeletonPairs({ items }: { items: ([Pair, TipKey?] | null)[] }) 
     );
 }
 
-export const AUDIT_ITEMS: [Pair][] = [[AUDIT.createdBy], [AUDIT.createdAt], [AUDIT.lastChangedBy], [AUDIT.lastChangedAt]];
+export const AUDIT_ITEMS: [Pair][] = [[AUDIT.createdBy], [AUDIT.createdAt], [AUDIT.updatedBy], [AUDIT.updatedAt]];

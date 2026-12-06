@@ -10,7 +10,7 @@ export const VALUE_COLUMNS = (withHistory: boolean): Column[] => [
     { header: VALUE_LIST.referenceDate, kind: 'date', tip: 'ref' },
     { header: VALUE_LIST.indexValue, kind: 'number', right: true, tip: 'ivalue', samples: [['0000000.000000', '0000000,000000'], VALUE_LIST.rateSample] },
     { header: TEXT.versionLabel, kind: 'number', right: true, samples: [['000', '000']] },
-    { header: COLUMNS.lastChanged, kind: 'when' },
+    { header: COLUMNS.lastUpdated, kind: 'when' },
     ...(withHistory ? [{ header: ['', ''] as Pair, kind: 'button' as const, right: true, samples: [HISTORY.show, HISTORY.hide, withDots(HISTORY.loading), withDots(HISTORY.stillLoading)] }] : []),
 ];
 

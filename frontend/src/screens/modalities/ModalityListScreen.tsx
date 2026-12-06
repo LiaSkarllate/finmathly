@@ -15,7 +15,7 @@ const COLUMN_LIST: Column[] = [
     { header: COLUMNS.code, kind: 'code' },
     { header: COLUMNS.name, kind: 'text' },
     { header: TEXT.category, kind: 'enum', tip: 'category', samples: Object.values(CATEGORY) },
-    { header: COLUMNS.lastChanged, kind: 'when' },
+    { header: COLUMNS.lastUpdated, kind: 'when' },
 ];
 
 export function ModalityListScreen() {
