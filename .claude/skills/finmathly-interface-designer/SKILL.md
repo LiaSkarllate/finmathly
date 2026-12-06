@@ -266,7 +266,7 @@ A message starts with what happened. After an action that changes data, what hap
 
 Besides [labels and buttons](#261-voice), the interface writes two (2) kinds of sentence for the user: (i) messages; and (ii) notes. A message reports an event, the end of an action, and goes away once it has done its job. A note explains a state of the screen, such as a field that is absent or a list that is empty, and lasts as long as that state.
 
-A message appears when an action ends, in a [message box](#366-message-boxes), as set in [3.6.6](#366-message-boxes). An action that changes data, such as saving or deleting a record, always shows a message. It does so even when the screen then shows the record or the list, because the user must be sure that the data changed. The message names the new [version](../../../README.md#452-versioning-and-the-snapshots), and the record screen also shows that version, as set in [3.7.1](#371-list-and-record-screens), so nothing is lost when the message goes. An action that only reads, such as calculating a [price](#368-prices-and-calculation-details), shows no message when it works, because its result is the value on the screen.
+A message appears when an action ends, in a [message box](#366-message-boxes), as set in [3.6.6](#366-message-boxes). An action that changes data, such as saving or deleting a record, always shows a message. It does so even when the screen then shows the record or the list, because the user must be sure that the data changed. The message of a security or an index value names the new [version](../../../README.md#452-versioning-and-the-snapshots), and its screen also shows that version, as set in [3.7.1](#371-list-and-record-screens) and [3.7.8](#378-the-values-of-an-index), so nothing is lost when the message goes. A modality or an index has no version to show. An action that only reads, such as calculating a [price](#368-prices-and-calculation-details), shows no message when it works, because its result is the value on the screen.
 
 Messages have two (2) levels, so that the user knows how much a message matters before reading it: (i) information, for an action that worked, which states the fact and, when there is one, the new version, such as "Security saved as version 4."; and (ii) error, for an action that failed, stated in the three (3) parts that [README 5.3.6](../../../README.md#536-errors-defined-out-of-existence-and-early-failure) sets: what happened, why, and how to fix it, which starts with "Please". An error usually comes from the API, such as "No IPCA value for September 2026, needed for 10/15/2026. The last published value is for August 2026. Please register the September value once it is published, or use a calculation date on a monthly anniversary up to 09/15/2026.". The frontend also raises one when the API does not answer, as set in [2.4.2](#242-response-time).
 
@@ -478,7 +478,7 @@ The table gives each role of text its size, in pixels (px), and its weight. A fi
 | Notes, validation errors and decimal references | 12px | Regular (400) |
 | Table headers | 12px | SemiBold (600), uppercase |
 
-Form fields are 16px because, below that size, [Safari on the iPhone enlarges the page↗](https://css-tricks.com/16px-or-larger-text-prevents-ios-form-zoom/) when the user taps a field. Labels, notes and table headers share 12px and differ by weight and by uppercase, and a decimal reference also differs by its [typeface](#331-typefaces).
+Form fields are 16px because, below that size, [Safari on the iPhone enlarges the page↗](https://css-tricks.com/16px-or-larger-text-prevents-ios-form-zoom/) when the user taps a field. Labels, notes, validation errors and table headers share 12px and differ by weight, by uppercase and, for a validation error, by its [color](#321-palette-and-roles), and a decimal reference, also 12px, differs by its [typeface](#331-typefaces).
 
 Every browser has a setting for the size of text, which is 16px unless the user changes it, for example to read more comfortably. finmathly follows that setting.
 
@@ -919,7 +919,7 @@ A screen is a whole page of finmathly, assembled from the [components](#36-compo
 
 Securities, modalities and indexes each have two (2) screens:
 
-1. a list screen, with a search field, a [primary button](#363-buttons-and-links) that creates a record, such as "Register security", and a table with one (1) row per record;
+1. a list screen, with a search field, the link that registers a record, such as "Register security", which opens the record screen of a new record and has the look of the [primary button](#363-buttons-and-links), as set in [3.6.3](#363-buttons-and-links), and a table with one (1) row per record;
 2. a record screen, the same for creating and for editing, with the fields of the record, a primary button that saves it and the [link](#363-buttons-and-links) back to its list, such as "Back to securities", which asks before discarding unsaved changes, as set in [3.6.10](#3610-confirmation-dialogs).
 
 A record that exists only inside another record is edited from its owner, as in the [class diagram](../../../README.md#41-class-diagram): the [events](../../../README.md#2110-events) on the record screen of the security, and the [index values](../../../README.md#216-index-its-values-and-index-factor) on the screen of the values of the index, which the record screen of the index opens. They follow two (2) models, because they change in two (2) ways, as explained in [README 4.5.2](../../../README.md#452-versioning-and-the-snapshots): the events of a security come from its contract and change with it, while the values of an index arrive, and are corrected, one (1) at a time:
@@ -1185,7 +1185,7 @@ Some visual, behavioral and verbal patterns have become so common in AI-generate
 | Translucent panels and blurred backgrounds | They lower contrast and look like every other product | Uses the flat paper and the rules of [3.5.1](#351-corners-borders-and-shadows) |
 | Content that slides or fades into place, one (1) element after another | It draws the eye to the motion and delays the content, on every visit | Shows content at once, and uses only the motion of [3.5.3](#353-motion) |
 | Every block centered on the page | Centered text has a ragged left edge that slows reading | Aligns text to the left, as in [3.7.5](#375-the-landing-page) |
-| Cheerful or apologetic interjections, such as "Oops", "All set" or "Great" | They add tone instead of facts, in a reference system | States the outcome and its version, as in [2.6.2](#262-messages-and-notes) |
+| Cheerful or apologetic interjections, such as "Oops", "All set" or "Great" | They add tone instead of facts, in a reference system | States the outcome and, when the record shows one, its version, as in [2.6.2](#262-messages-and-notes) |
 | A greeting, such as "Welcome back, Maria" | It delays the work and says nothing | Opens the home on the price calculation screen, as in [3.8.2](#382-home-and-addresses) |
 | Vague words of time or quantity, such as "soon", "a few" or "moments ago" | They cannot be checked | Gives the value, the version or the date, as in [2.6.1](#261-voice) |
 | A disabled field that a modality does not allow | It makes the user wonder why | Hides it and explains its absence in a [note](#3612-notes), as in [2.3.2](#232-cognitive-load) |
@@ -1234,7 +1234,7 @@ Each token is named by its role, never by its value, so that `--color-accent` st
 | --- | --- | --- |
 | Color | `--color-paper`, `--color-surface`, `--color-ink`, `--color-ink-muted`, `--color-rule`, `--color-rule-strong`, `--color-accent`, `--color-accent-hover`, `--color-accent-soft`, `--color-on-accent`, `--color-error`, `--color-error-soft`, `--color-backdrop` | [3.2.1](#321-palette-and-roles) |
 | Typeface | `--font-sans`, `--font-mono` | [3.3.1](#331-typefaces) |
-| Size | `--font-size-display`, `--font-size-key-figure`, `--font-size-title`, `--font-size-figure`, `--font-size-body`, `--font-size-table`, `--font-size-small`, where the section title shares `--font-size-body`, and labels, notes and table headers share `--font-size-small`, because they have the same size | [3.3.2](#332-type-scale-and-weights) |
+| Size | `--font-size-display`, `--font-size-key-figure`, `--font-size-title`, `--font-size-figure`, `--font-size-body`, `--font-size-table`, `--font-size-small`, where the section title shares `--font-size-body`, and labels, notes, validation errors, decimal references and table headers share `--font-size-small`, because they have the same size | [3.3.2](#332-type-scale-and-weights) |
 | Weight | `--font-weight-regular`, `--font-weight-medium`, `--font-weight-semibold` | [3.3.2](#332-type-scale-and-weights) |
 | Letter spacing | `--letter-spacing-caps` | [3.3.2](#332-type-scale-and-weights) |
 | Line height | `--line-height-body`, `--line-height-table`, `--line-height-title`, the last one also used by figures | [3.3.3](#333-line-height-and-line-length) |
@@ -1249,7 +1249,7 @@ Each token is named by its role, never by its value, so that `--color-accent` st
 
 To build a screen, an agent follows these steps:
 
-1. read the parts of the [README](../../../README.md) that the screen touches, and use the terms of the [glossary](../../../README.md#26-glossary);
+1. read the parts of the [README](../../../README.md) that the screen touches, use the terms of the [glossary](../../../README.md#26-glossary), and name a value outside the glossary after its field in the API, as set in [2.6.1](#261-voice);
 2. name the task of the screen and, on a screen that calculates, its [key figure](#231-visual-hierarchy);
 3. if the screen has its own subsection of [3.7](#37-screens), apply it before the general rules;
 4. build the screen only from the [components](#36-components) and [tokens](#5-design-tokens) of this skill;
