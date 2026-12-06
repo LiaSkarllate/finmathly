@@ -1086,6 +1086,8 @@ The API follows [REST↗](https://ics.uci.edu/~fielding/pubs/dissertation/rest_a
 3. several fields of another record that a response carries together form an object named after that record, whose fields keep their own names, such as the `modality` and the `index` of each security that the calculation service lists;
 4. a field that the service computes is named after what it computes, in the words of the README, such as `latestReferenceDate`, the most recent `referenceDate` among the values of an index, and `locked`, explained below.
 
+Whatever its origin, a name in the API never takes the `snake_case` of a column: a field and a query parameter are written in `camelCase`, a value of an enumeration keeps its name in code in `UPPER_SNAKE_CASE`, such as `FIXED_RATE`, and the `type` of an error joins lowercase words with hyphens, such as `/problems/version-conflict`. The scopes of [3.9.5](#395-check-of-a-call) are the one (1) exception, since they keep the names that the provider grants, such as `registry:read`.
+
 The registry service answers these paths:
 
 1. `/registry/modalities` and `/registry/modalities/{modalityId}`, the [modalities](#2112-modalities);
