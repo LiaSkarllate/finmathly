@@ -1078,7 +1078,16 @@ Writing the contract first has three (3) reasons:
 
 #### 3.7.4 Resources
 
-The API follows [REST↗](https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm), a style of API in which the paths name things and the methods of HTTP say what to do with them: each kind of record is a resource with its own path, read with `GET`, created with `POST`, replaced as a whole with `PUT` and deleted with `DELETE`. A path names the resource with a plural noun and its id, never with a verb, and a JSON field is written in `camelCase`, with the names of the [glossary](#26-glossary) and of the attributes of [4.4](#44-registry-tables). A version in a version history carries `savedBy` and `savedAt`, the `created_by` and `created_at` of its row in [`security_history`](#444-security_history) or [`index_value_history`](#446-index_value_history), named after what the user did, as the errors of [3.7.6](#376-changes-and-concurrent-edits) name who saved a record and when. The registry service answers these paths:
+The API follows [REST↗](https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm), a style of API in which the paths name things and the methods of HTTP say what to do with them: each kind of record is a resource with its own path, read with `GET`, created with `POST`, replaced as a whole with `PUT` and deleted with `DELETE`. A path names the resource with a plural noun and its id, never with a verb, and a JSON field takes the names of the [glossary](#26-glossary) and of the attributes of [4.4](#44-registry-tables). A field that no attribute of [4.4](#44-registry-tables) holds also takes its name from the glossary and those attributes, in one (1) of four (4) ways:
+
+1. a field that refers to another record takes the name of that record followed by `Id`, such as `modalityId`, the id of the `modality` of a [security](#442-security), stored in its column `modality_id`;
+2. a field copied from another record takes the name of that record before its own when it describes only that record, such as `modalityCode`, the `code` of the modality of a security, and `indexValueType`, the `valueType` of its index, and keeps its own name when it also describes the record that receives it, such as the `category` of the modality in a [security snapshot](#452-versioning-and-the-snapshots), which is also the category of the security, and the `valueType` of the index in an index value snapshot, which is also the type of that value;
+3. several fields of another record that a response carries together form an object named after that record, whose fields keep their own names, such as the `modality` and the `index` of each security that the calculation service lists;
+4. a field that the service computes is named after what it computes, in the words of the README, such as `latestReferenceDate`, the most recent `referenceDate` among the values of an index, and `locked`, explained below.
+
+A version in a version history carries `savedBy` and `savedAt`, the `created_by` and `created_at` of its row in [`security_history`](#444-security_history) or [`index_value_history`](#446-index_value_history), named after what the user did, as the errors of [3.7.6](#376-changes-and-concurrent-edits) name who saved a record and when.
+
+The registry service answers these paths:
 
 1. `/registry/modalities` and `/registry/modalities/{modalityId}`, the [modalities](#2112-modalities);
 2. `/registry/indexes` and `/registry/indexes/{indexId}`, the [indexes](#216-index-its-values-and-index-factor);
