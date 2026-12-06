@@ -1044,12 +1044,12 @@ components:
           description: The reference date to pass as `before` for the next page, or `null` on the last page.
     IndexValueVersion:
       type: object
-      required: [version, value, savedBy, savedAt, publishedAt]
+      required: [version, value, createdBy, createdAt, publishedAt]
       properties:
         version: { type: integer, minimum: 1 }
         value: { $ref: '#/components/schemas/Decimal' }
-        savedBy: { type: string }
-        savedAt: { type: string, format: date-time }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
         publishedAt:
           type: [string, 'null']
           format: date-time
@@ -1130,11 +1130,11 @@ components:
         nextAfter: { type: [string, 'null'] }
     SecurityVersionSummary:
       type: object
-      required: [version, savedBy, savedAt, publishedAt]
+      required: [version, createdBy, createdAt, publishedAt]
       properties:
         version: { type: integer, minimum: 1 }
-        savedBy: { type: string }
-        savedAt: { type: string, format: date-time }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
         publishedAt:
           type: [string, 'null']
           format: date-time
@@ -1461,7 +1461,7 @@ components:
       allOf:
         - $ref: '#/components/schemas/Problem'
         - type: object
-          required: [readVersion, currentVersion, savedBy, savedAt]
+          required: [readVersion, currentVersion, updatedBy, updatedAt]
           properties:
             type: { const: /problems/version-conflict }
             readVersion:
@@ -1470,8 +1470,8 @@ components:
             currentVersion:
               type: [integer, 'null']
               description: The stored version, or `null` when `If-Match` names an index value that does not exist.
-            savedBy: { type: [string, 'null'], description: 'Who saved the current version, `null` with `currentVersion`.' }
-            savedAt: { type: [string, 'null'], format: date-time, description: '`null` with `currentVersion`.' }
+            updatedBy: { type: [string, 'null'], description: 'Who saved the current version, the `updatedBy` of the record, or `null` when `currentVersion` is `null`.' }
+            updatedAt: { type: [string, 'null'], format: date-time, description: 'When the current version was saved, the `updatedAt` of the record, or `null` when `currentVersion` is `null`.' }
     PreconditionRequiredProblem:
       allOf:
         - $ref: '#/components/schemas/Problem'
