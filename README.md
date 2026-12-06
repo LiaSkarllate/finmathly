@@ -78,7 +78,7 @@ This document explains what finmathly contains, how it was designed and why it w
   - [3.7 API](#37-api)
     - [3.7.1 What an API is](#371-what-an-api-is)
     - [3.7.2 The contract: OpenAPI and Swagger](#372-the-contract-openapi-and-swagger)
-    - [3.7.3 Design first](#373-design-first)
+    - [3.7.3 Consumer first](#373-consumer-first)
     - [3.7.4 Resources](#374-resources)
     - [3.7.5 Lists](#375-lists)
     - [3.7.6 Changes and concurrent edits](#376-changes-and-concurrent-edits)
@@ -1064,17 +1064,18 @@ The code follows the contract through generators: the backend generates the Java
 
 One (1) document covers the two (2) services, and its paths carry no version number, because the API has one (1) version, the version of the system, as explained in [3.6.1](#361-version-numbers): a release that breaks the API raises the major version of the system. Each path starts with the name of the service that answers it: `/registry` or `/calculation`. The rule of the load balancer that picks the target group of each service reads that first part of the path, as explained in [3.2.2](#322-load-balancing).
 
-#### 3.7.3 Design first
+#### 3.7.3 Consumer first
 
-A contract can be reached in two (2) ways. In code first, the services are written first, and a tool generates the contract from their code. In design first, also called contract first, the contract is written first, and the code of the services and of the clients then follows it. finmathly designs its API first.
+An API can be designed in one (1) of three (3) ways. In code first, the services are written first, and a tool generates the contract from their code. In contract first, also called design first, the contract is written before any code, and the code of the services and of the clients then follows it. In consumer first, a client of the API comes first, and the contract is designed from what that client needs, before the code of the services.
 
-The contract of finmathly was written before the code of the services that implements it, and it was designed to deliver the data that each screen of the frontend needs: an item of a list holds only the fields that the list shows, as explained in [3.7.5](#375-lists), and a price carries the conventions that its calculation used, so that the landing page can show a recorded price without its modality, as explained in [3.7.4](#374-resources).
+finmathly designed its API consumer first. Its frontend came first, and each of its screens set the data that the contract delivers: an item of a list holds only the fields that the list shows, as explained in [3.7.5](#375-lists), and a price carries the index factor application and the day count convention of the market rate that its calculation used, so that the first page of the frontend can show a price saved from an earlier response without its modality, as explained in [3.7.4](#374-resources).
 
-Writing the contract first has three (3) reasons:
+The contract is written before the code of the services for two (2) reasons:
 
-1. the frontend and the two (2) services can be built at the same time, each against the contract, so that none waits for another;
-2. a change to the API is reviewed as a change to the contract, in a small diff that shows what the clients will see, before any code is written;
-3. the contract is the document that the release compares with the contract of the previous release to decide the major version, as explained in [3.6.1](#361-version-numbers), so it must always describe the API exactly.
+1. once the contract exists, the two (2) services can be built at the same time, each against it, while the frontend, which already follows it, keeps changing, so that none waits for another;
+2. a change to the API is reviewed as a change to the contract, in a small diff that shows what the clients will see, before the code of the services is written.
+
+The contract must also always describe the API exactly, because the release compares it with the contract of the latest release to decide the major version, as explained in [3.6.1](#361-version-numbers).
 
 #### 3.7.4 Resources
 
