@@ -52,6 +52,24 @@ public final class Row {
                 .with("version", 1).with("snapshot", "{}").audited();
     }
 
+    public static Row security(Object modalityId) {
+        return new Row("security").with("code", "LTN-010129").with("name", "LTN January 2029")
+                .with("modality_id", modalityId).with("face_value_at_issue", 1000)
+                .with("issue_date", LocalDate.of(2026, 1, 9)).with("compounding_start_date", LocalDate.of(2026, 1, 9))
+                .with("maturity_date", LocalDate.of(2029, 1, 1)).with("contractual_rate", 0.1)
+                .with("version", 1).audited();
+    }
+
+    public static Row event(Object securityId) {
+        return new Row("event").with("security_id", securityId).with("event_date", LocalDate.of(2027, 1, 1))
+                .with("event_type", "INTEREST_PAYMENT").audited();
+    }
+
+    public static Row securityHistory(Object securityId) {
+        return new Row("security_history").with("security_id", securityId)
+                .with("version", 1).with("snapshot", "{}").audited();
+    }
+
     public Row with(String column, Object value) {
         values.put(column, value);
         return this;
