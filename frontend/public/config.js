@@ -1,4 +1,4 @@
-// The settings of the local environment (README 3.10). The frontend and the
+// The settings of the local environment (README 3.6). The frontend and the
 // API share one address there, because the dev server, or the local web
 // server, forwards the calls of the API to the two services. Every other
 // environment serves a file of its own in place of this one (README 3.5).

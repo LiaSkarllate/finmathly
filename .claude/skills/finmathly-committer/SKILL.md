@@ -231,7 +231,7 @@ The footer holds three (3) kinds of line:
 
 Footer tokens use `-` in place of spaces, as in `Reviewed-by:`. Only `BREAKING CHANGE` keeps its space, and it is always uppercase.
 
-In finmathly, the version number does not come from commit types: builds count the merges into `dev` that change the code, and the major version goes up only when the OpenAPI comparison of [README 3.6.1](../../../README.md#361-version-numbers) finds a breaking change. `!` and `BREAKING CHANGE` document that change for readers; they do not set the number.
+In finmathly, the version number does not come from commit types: builds count the merges into `dev` that change the code, and the major version goes up only when the OpenAPI comparison of [README 3.7.1](../../../README.md#371-version-numbers) finds a breaking change. `!` and `BREAKING CHANGE` document that change for readers; they do not set the number.
 
 The snapshots must stay backward compatible, as explained in [README 4.5.2](../../../README.md#452-versioning-and-the-snapshots), so a change to them is not breaking, and `BREAKING CHANGE` is never a way around that rule.
 
@@ -289,7 +289,7 @@ A short branch holds one (1) change, or one (1) part of a change in a [stack](#6
 
 ### 6.1 Branches
 
-finmathly follows a simplified [Git Flow↗](https://nvie.com/posts/a-successful-git-branching-model/), as explained in [README 3.6](../../../README.md#36-cicd), with three (3) kinds of branch:
+finmathly follows a simplified [Git Flow↗](https://nvie.com/posts/a-successful-git-branching-model/), as explained in [README 3.7](../../../README.md#37-cicd), with three (3) kinds of branch:
 
 1. `dev`, the branch of development, which receives every change through a pull request. A merge into `dev` that changes the code becomes a build, which runs in staging;
 2. `main`, the branch of releases, which receives only `dev`. A merge into `main` that brings new builds becomes a release, which runs in production;
@@ -308,7 +308,7 @@ Until its pull request is merged, a short branch belongs to its author, who may 
 1. a branch that exists only on the author's machine is rewritten there, and nothing else changes;
 2. a branch already on GitHub is rewritten on the machine and then pushed with [`git push --force-with-lease`↗](https://git-scm.com/docs/git-push), which replaces the history on GitHub only if nobody pushed to the branch since the author last fetched it. Anyone else with a copy of the branch then holds the old history, so the author tells them before rewriting.
 
-Nobody rewrites `dev` or `main`, for three (3) reasons: every short branch starts from `dev`, directly or through a stack; `main` receives only `dev`; and the git tags of the builds and the releases mark their commits, as explained in [README 3.6.3](../../../README.md#363-tags). A correction reaches them as a new commit, through a short branch and a pull request like any change, and a merged change is undone with [`git revert`↗](https://git-scm.com/docs/git-revert). The ruleset of the repository also refuses a force push to them, as explained in [README 3.6](../../../README.md#36-cicd).
+Nobody rewrites `dev` or `main`, for three (3) reasons: every short branch starts from `dev`, directly or through a stack; `main` receives only `dev`; and the git tags of the builds and the releases mark their commits, as explained in [README 3.7.3](../../../README.md#373-tags). A correction reaches them as a new commit, through a short branch and a pull request like any change, and a merged change is undone with [`git revert`↗](https://git-scm.com/docs/git-revert). The ruleset of the repository also refuses a force push to them, as explained in [README 3.7](../../../README.md#37-cicd).
 
 ### 6.3 Stacked pull requests
 
@@ -357,4 +357,4 @@ The author revises the text of the description with the `rewriter` skill and the
 
 ### 6.6 Merge
 
-A pull request is merged with a merge commit, so that its commits stay in the history and a [stack](#63-stacked-pull-requests) keeps working. The repository allows no squash and no rebase merge, as explained in [README 3.6](../../../README.md#36-cicd). The merge commit keeps the default message of GitHub, and changelogs read the title of the pull request, which follows Conventional Commits. The repository deletes the source branch of a pull request after the merge, and its ruleset keeps `dev` and `main` from being deleted.
+A pull request is merged with a merge commit, so that its commits stay in the history and a [stack](#63-stacked-pull-requests) keeps working. The repository allows no squash and no rebase merge, as explained in [README 3.7](../../../README.md#37-cicd). The merge commit keeps the default message of GitHub, and changelogs read the title of the pull request, which follows Conventional Commits. The repository deletes the source branch of a pull request after the merge, and its ruleset keeps `dev` and `main` from being deleted.
