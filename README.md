@@ -1383,6 +1383,8 @@ The frontend works without Traefik and without HTTPS for two (2) reasons: (i) it
 
 [mock-oauth2-server↗](https://github.com/navikt/mock-oauth2-server) is an open-source server that answers as an OAuth 2.0 and OpenID Connect provider does: it has a sign-in page, it issues the tokens of [3.9.2](#392-oauth-20-and-openid-connect), and it publishes the public key that checks their signature. It serves only development and tests, because it checks no credentials: its sign-in page asks for a name and no password, and it signs in whoever types a name.
 
+The sign-in is still the [authorization code flow](#393-authorization-code-flow), with its four (4) steps and [PKCE](#393-authorization-code-flow). Only step 2 differs: the mock server keeps no account, so it has no password to check, and it takes the name typed as the user.
+
 The name typed decides the scopes that the access token carries. The settings of the mock server list three (3) test users, one (1) for each kind of user of [3.9.5](#395-check-of-a-call):
 
 1. `calculator` receives `calculation:read`;
