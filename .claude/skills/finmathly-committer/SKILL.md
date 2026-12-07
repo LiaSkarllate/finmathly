@@ -151,7 +151,7 @@ The type states the main intent of the change:
 | `fix` | A bug fix |
 | `refactor` | A change of structure that keeps behavior, such as a rename, an extraction or moved code |
 | `test` | Adding or correcting tests only |
-| `docs` | Documentation only: the README, comments, the diagrams in `docs/` and the project instructions in `.claude/CLAUDE.md` |
+| `docs` | Documentation only: the README, comments, the diagrams in `docs/`, the contract of the API in `docs/api/openapi.yaml` when no code changes with it, and the project instructions in `.claude/CLAUDE.md` |
 | `perf` | A performance improvement, measured before and after |
 | `build` | Build system and dependencies (Maven, npm) |
 | `ci` | Continuous integration configuration |
@@ -171,7 +171,7 @@ The scope names the part of finmathly that changed:
 | `frontend` | The React frontend |
 | `database` | Changes made only of database migrations, with no change to the code that uses them |
 | `infra` | Terraform and AWS configuration |
-| `contract` | The formats of the security snapshot and of the index value snapshot, the contract shared by both services |
+| `contract` | The formats of the security snapshot and of the index value snapshot, the contract shared by both services. A change to the contract of the API takes the scope of the code that implements it |
 | `skills` | The skills in `.claude/skills/` |
 
 The scope is omitted when the change spans the whole project, as in `docs: ...` for `README.md` or for the project instructions in `.claude/CLAUDE.md`. A commit uses one (1) scope, because a change that needs two (2) is probably two (2) commits.
