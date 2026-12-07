@@ -23,6 +23,7 @@ public final class Securities {
 
         return new SecurityAttributes("NTN-B-150531", "NTN-B May 2031", ntnB, new BigDecimal("1000.00"),
                 LocalDate.of(2026, 1, 14), LocalDate.of(2025, 11, 15), LocalDate.of(2000, 7, 15),
-                LocalDate.of(2031, 5, 15), new BigDecimal("0.06"), ipca, new BigDecimal("1.00"), null, coupons);
+                LocalDate.of(2031, 5, 15), new BigDecimal("0.06"), ipca, new BigDecimal("1.00"), null,
+                new EventSchedule(coupons));
     }
 }

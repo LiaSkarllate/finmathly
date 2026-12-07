@@ -71,10 +71,10 @@ class SecurityRepositoryIT {
     void storesTheEventScheduleWithItsSecurityAndReadsItInDateOrder() {
         SecurityAttributes stored = securities.findById(ntnB2031.getId()).orElseThrow().getAttributes();
 
-        assertThat(stored.events()).hasSize(10)
+        assertThat(stored.eventSchedule().events()).hasSize(10)
                 .allMatch(event -> event.getEventType() == EventType.INTEREST_PAYMENT)
                 .allMatch(event -> event.getAmortizationFraction() == null);
-        assertThat(stored.events()).extracting(Event::getEventDate)
+        assertThat(stored.eventSchedule().events()).extracting(Event::getEventDate)
                 .isSorted()
                 .startsWith(LocalDate.of(2026, 5, 15))
                 .endsWith(LocalDate.of(2030, 11, 15));

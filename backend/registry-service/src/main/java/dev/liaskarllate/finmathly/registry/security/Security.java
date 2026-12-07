@@ -72,7 +72,7 @@ public class Security extends AuditedEntity {
         this.index = attributes.index();
         this.indexPercentage = attributes.indexPercentage();
         this.amortizationBase = attributes.amortizationBase();
-        attributes.events().forEach(this::schedule);
+        attributes.eventSchedule().events().forEach(this::schedule);
     }
 
     private void schedule(Event event) {
@@ -83,7 +83,7 @@ public class Security extends AuditedEntity {
     public SecurityAttributes getAttributes() {
         return new SecurityAttributes(code, name, modality, faceValueAtIssue, issueDate, compoundingStartDate,
                 adjustmentStartDate, maturityDate, contractualRate, index, indexPercentage, amortizationBase,
-                List.copyOf(events));
+                new EventSchedule(events));
     }
 
     public int getVersion() {
