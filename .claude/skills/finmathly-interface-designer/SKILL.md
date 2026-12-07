@@ -1110,8 +1110,8 @@ Every screen has its own address, the path after the domain of finmathly, so tha
 | `/securities?index={id}` | the list of the securities of an index, as opened from a locked index |
 | `/securities/new` | the record screen of a new security |
 | `/securities/{id}` | the [record screen of a saved security](#372-the-record-screen-of-a-security) |
-| `/securities/{id}/history` | the [version history](#377-the-version-history) of a security |
-| `/securities/{id}/history?version=4` | the version history of a security with one (1) version open |
+| `/securities/{id}/versions` | the [version history](#377-the-version-history) of a security |
+| `/securities/{id}/versions?version=4` | the version history of a security with one (1) version open |
 | `/modalities` | the list of modalities |
 | `/modalities/new` | the record screen of a new modality |
 | `/modalities/{id}` | the record screen of a saved modality |
@@ -1121,6 +1121,8 @@ Every screen has its own address, the path after the domain of finmathly, so tha
 | `/indexes/{id}/values` | the [values of an index](#378-the-values-of-an-index) |
 | `/indexes/{id}/values?referenceDate=2026-10-01` | the values of an index filtered by a reference date |
 | any other address | the [not-found screen](#376-the-not-found-screen) |
+
+Each path uses the words of the path of the API that its screen reads, so the version history of a security is at `/securities/{id}/versions`, although its title says "Version history".
 
 The paths are in English in both languages, so that a link works for a colleague who reads finmathly in the other language, and the language is never part of the address, because it is a choice of each user, as set in [2.6.3](#263-languages-and-formats). For the same reason, the values in an address follow the format of [README 3.9](../../../README.md#39-formats) and never that of a language, such as a date as `2026-11-30` and a rate as a decimal, `0.135678`. The history of an index value has no address of its own, because it opens below the row of the value, on the screen of the [values of its index](#378-the-values-of-an-index).
 
