@@ -183,7 +183,7 @@ function SecurityRecord({ id }: { id?: string }) {
                             <span>
                                 {t(TEXT.versionLabel)} <Bar width="2ch" inline />
                             </span>{' '}
-                            <Link to={`/securities/${id}/history`}>{t(SECURITY.versionHistory)}</Link>{' '}
+                            <Link to={`/securities/${id}/versions`}>{t(SECURITY.versionHistory)}</Link>{' '}
                             {can('calculation:read') && <Link to={`/prices?security=${id}`}>{t(TEXT.priceCalculation)}</Link>} <BackLink />
                         </>
                     )
@@ -537,7 +537,7 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
                         <span>
                             {t(TEXT.versionLabel)} {s.version}
                         </span>{' '}
-                        <Link to={`/securities/${s.id}/history`}>{t(SECURITY.versionHistory)}</Link>{' '}
+                        <Link to={`/securities/${s.id}/versions`}>{t(SECURITY.versionHistory)}</Link>{' '}
                         {can('calculation:read') && <Link to={`/prices?security=${s.id}`}>{t(TEXT.priceCalculation)}</Link>} <BackLink />
                     </>
                 ) : (

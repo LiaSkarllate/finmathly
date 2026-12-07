@@ -62,7 +62,7 @@ function SecurityHistory({ id }: { id: string }) {
         const moment = formatDateTime(at, language);
         return `${moment.date} ${moment.time}`;
     };
-    const path = `/securities/${id}/history`;
+    const path = `/securities/${id}/versions`;
     const code = s?.code ?? codeOf(id);
 
     return (
