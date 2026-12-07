@@ -1,7 +1,7 @@
 # The local environment of finmathly, which README 3.10 explains: staging on
 # one machine. Docker Compose stands in for k3s, each piece runs with the
-# memory that staging gives its pod, and a mock OAuth 2.0 server stands in
-# for the identity provider, the only piece that staging does not have.
+# memory that staging gives its pod, and Keycloak, the identity provider,
+# runs here in a container, while staging uses one that a third party hosts.
 #
 #   docker compose up -d                        the four pieces around the services
 #   docker compose --profile services up -d     those and the two services
@@ -20,8 +20,8 @@ services:
     image: postgres:18-alpine
     environment:
       POSTGRES_DB: finmathly
-      POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env first}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env first}
+      POSTGRES_USER: ${POSTGRES_USER:?set it in .env, as .env.example shows}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env, as .env.example shows}
     ports:
       - 127.0.0.1:5432:5432
     volumes:
@@ -54,19 +54,27 @@ services:
       - ./local/elasticmq/elasticmq.conf:/opt/elasticmq.conf:ro
     mem_limit: 256m
 
-  # Signs in whoever types a name, with no password. The name decides the
-  # scopes, as local/oauth/config.json lists: calculator reads the
-  # calculation, reader also reads the registry, and registrar also changes it.
-  oauth:
-    image: ghcr.io/navikt/mock-oauth2-server:7.0.2
+  # The identity provider. When it starts with no data, it reads the realm
+  # of local/keycloak: the frontend as a client, the three scopes and three
+  # test users, whose roles decide the scopes that each one receives.
+  # calculator reads the calculation, reader also reads the registry, and
+  # registrar also changes it. It keeps its data inside its container, so it
+  # reads the file again only in a container that is created again.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: start-dev --import-realm
     environment:
-      SERVER_PORT: 8080
-      JSON_CONFIG_PATH: /config/config.json
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set it in .env, as .env.example shows}
+      # The password of the three test users, which the file of the realm
+      # names in place of a value.
+      KEYCLOAK_USER_PASSWORD: ${KEYCLOAK_USER_PASSWORD:?set it in .env, as .env.example shows}
     ports:
       - 127.0.0.1:8090:8080
     volumes:
-      - ./local/oauth/config.json:/config/config.json:ro
-    mem_limit: 256m
+      - ./local/keycloak/finmathly-realm.json:/opt/keycloak/data/import/finmathly-realm.json:ro
+    # Keycloak gives its heap 70% of this limit and uses about 300 MiB more.
+    mem_limit: 1g
 
   registry-service:
     profiles: [services]
@@ -75,11 +83,11 @@ services:
       JDBC_DATABASE_URL: jdbc:postgresql://postgres:5432/finmathly
       JDBC_DATABASE_USERNAME: ${POSTGRES_USER}
       JDBC_DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
-      # The service reads the keys of the mock server by its name among the
+      # The service reads the keys of Keycloak by its name among the
       # containers, while a token names the issuer by the address at which
       # the browser signed in.
-      OAUTH_JWK_SET_URI: http://oauth:8080/finmathly/jwks
-      OAUTH_ISSUER_URI: http://localhost:8090/finmathly
+      OAUTH_JWK_SET_URI: http://keycloak:8080/realms/finmathly/protocol/openid-connect/certs
+      OAUTH_ISSUER_URI: http://localhost:8090/realms/finmathly
       OAUTH_AUDIENCE: finmathly-api
       SQS_ENDPOINT: http://elasticmq:9324
       SQS_QUEUE_URL: http://elasticmq:9324/000000000000/finmathly-snapshots
@@ -101,9 +109,9 @@ services:
     profiles: [services]
     build: ./backend/calculation-service
     environment:
-      # The same two addresses of the mock server as in the registry service.
-      OAUTH_JWK_SET_URI: http://oauth:8080/finmathly/jwks
-      OAUTH_ISSUER_URI: http://localhost:8090/finmathly
+      # The same two addresses of Keycloak as in the registry service.
+      OAUTH_JWK_SET_URI: http://keycloak:8080/realms/finmathly/protocol/openid-connect/certs
+      OAUTH_ISSUER_URI: http://localhost:8090/realms/finmathly
       OAUTH_AUDIENCE: finmathly-api
       DYNAMODB_ENDPOINT: http://dynamodb:8000
       # Nothing else creates the tables of the local environment.
