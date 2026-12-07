@@ -8,6 +8,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import dev.liaskarllate.finmathly.registry.audit.AuditedEntity;
+import dev.liaskarllate.finmathly.registry.outbox.OutboxRow;
 import dev.liaskarllate.finmathly.registry.rule.BrokenRuleException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -22,7 +23,7 @@ import jakarta.persistence.Table;
  */
 @Entity
 @Table(name = "security_history")
-public class SecurityHistory extends AuditedEntity {
+public class SecurityHistory extends AuditedEntity implements OutboxRow {
 
     // Below the 400 KB of an item of DynamoDB and the 1 MiB of a message of SQS.
     private static final int MOST_BYTES_OF_A_SNAPSHOT = 350_000;
@@ -60,6 +61,7 @@ public class SecurityHistory extends AuditedEntity {
         this.snapshot = snapshot;
     }
 
+    @Override
     public void markPublished(Instant publishedAt) {
         this.publishedAt = publishedAt;
     }
@@ -72,6 +74,7 @@ public class SecurityHistory extends AuditedEntity {
         return version;
     }
 
+    @Override
     public String getSnapshot() {
         return snapshot;
     }

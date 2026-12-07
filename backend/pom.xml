@@ -33,7 +33,21 @@
              -Drevision, so no file of the repository holds a version. -->
         <revision>0.0.0</revision>
         <java.version>21</java.version>
+        <aws-sdk.version>2.60.0</aws-sdk.version>
     </properties>
+
+    <!-- One version for every library of the AWS SDK that a service uses. -->
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>${aws-sdk.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <build>
         <!-- Each service packages the same holiday calendar, a list kept

@@ -6,6 +6,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import dev.liaskarllate.finmathly.registry.audit.AuditedEntity;
+import dev.liaskarllate.finmathly.registry.outbox.OutboxRow;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -19,7 +20,7 @@ import jakarta.persistence.Table;
  */
 @Entity
 @Table(name = "index_value_history")
-public class IndexValueHistory extends AuditedEntity {
+public class IndexValueHistory extends AuditedEntity implements OutboxRow {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "index_value_id", updatable = false)
@@ -43,6 +44,7 @@ public class IndexValueHistory extends AuditedEntity {
         this.snapshot = snapshot;
     }
 
+    @Override
     public void markPublished(Instant publishedAt) {
         this.publishedAt = publishedAt;
     }
@@ -55,6 +57,7 @@ public class IndexValueHistory extends AuditedEntity {
         return version;
     }
 
+    @Override
     public String getSnapshot() {
         return snapshot;
     }
