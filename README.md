@@ -896,6 +896,8 @@ Everything runs as a pod on that instance, and each pod has a deployment of its 
 4. [DynamoDB local↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.html), the version of DynamoDB that AWS distributes to run locally, in place of DynamoDB;
 5. [ElasticMQ↗](https://github.com/softwaremill/elasticmq), an open-source queue that answers the API of SQS, in place of SQS.
 
+The web server of the frontend is [nginx↗](https://nginx.org/en/), an open-source program that answers the requests of a browser with files. The frontend needs no other program on a server, because its React files run in the browser, which downloads them. The image of the frontend therefore holds only nginx and those files.
+
 PostgreSQL and DynamoDB local keep their data on the disk of the instance. ElasticMQ keeps its messages in memory, so a message not yet consumed is lost if its pod restarts. The copy of the calculation service can then be rebuilt by the republishing routine of [3.2.4](#324-databases).
 
 [Traefik↗](https://docs.k3s.io/networking/networking-services), the ingress controller that comes with k3s, receives the calls at the public IP address. It sends each call, by its URL path, to the frontend, the registry service or the calculation service, as the load balancer does in production.
@@ -1347,7 +1349,7 @@ It is staging brought to one (1) machine: it runs the pieces of staging, each wi
 
 The local environment runs the pieces that staging runs, each as a container in place of a pod, as explained in [3.5](#35-staging):
 
-1. the frontend, in a web server with its React files;
+1. the frontend, in [nginx](#35-staging), with its React files;
 2. the [registry service](#332-write-side-the-registry-service) and the [calculation service](#333-read-side-the-calculation-service), with one (1) container each;
 3. PostgreSQL, in place of RDS;
 4. DynamoDB local, in place of DynamoDB;
@@ -1372,7 +1374,7 @@ Four (4) things differ from the staging of [3.5](#35-staging):
 
 With the mock server, the memory limits of the seven (7) containers add up to 2112 MiB.
 
-The frontend works without Traefik and without HTTPS for two (2) reasons: (i) its web server sends each call of the API to its service, by the URL path, as Traefik does in staging, so the frontend and the API share one (1) address; and (ii) a browser treats a page at `localhost` as a [secure page↗](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts), where the cryptography that [PKCE](#393-authorization-code-flow) needs exists, so the sign-in needs no HTTPS there.
+The frontend works without Traefik and without HTTPS for two (2) reasons: (i) its web server also works as a [reverse proxy↗](https://en.wikipedia.org/wiki/Reverse_proxy), a server that passes a call on to another server, and sends each call of the API to its service, by the URL path, as Traefik does in staging, so the frontend and the API share one (1) address; and (ii) a browser treats a page at `localhost` as a [secure page↗](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts), where the cryptography that [PKCE](#393-authorization-code-flow) needs exists, so the sign-in needs no HTTPS there.
 
 #### 3.10.3 Test users
 
