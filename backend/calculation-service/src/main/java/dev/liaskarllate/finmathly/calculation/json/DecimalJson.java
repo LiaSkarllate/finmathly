@@ -22,6 +22,11 @@ public class DecimalJson {
     private DecimalJson() {
     }
 
+    /** Tells whether a text is a plain decimal number: digits, a point before the decimal places, and no sign but a minus. */
+    public static boolean isPlainDecimal(String text) {
+        return PLAIN_DECIMAL.matcher(text).matches();
+    }
+
     public static class Reader extends StdDeserializer<BigDecimal> {
 
         public Reader() {
@@ -45,7 +50,7 @@ public class DecimalJson {
             if (text.length() > parser.streamReadConstraints().getMaxNumberLength()) {
                 throw context.weirdStringException(text, BigDecimal.class, "longer than a number may be");
             }
-            if (!PLAIN_DECIMAL.matcher(text).matches()) {
+            if (!isPlainDecimal(text)) {
                 throw context.weirdStringException(text, BigDecimal.class, "not a plain decimal number");
             }
             return new BigDecimal(text);
