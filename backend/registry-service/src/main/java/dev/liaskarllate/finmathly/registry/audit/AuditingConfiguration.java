@@ -9,6 +9,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.data.auditing.DateTimeProvider;
 import org.springframework.data.domain.AuditorAware;
 import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 @Configuration
 @EnableJpaAuditing(dateTimeProviderRef = "auditDateTimeProvider")
@@ -32,8 +35,15 @@ class AuditingConfiguration {
         return () -> Optional.of(clock.instant());
     }
 
+    /**
+     * Names who makes each change: the user of the access token of the call,
+     * or the system itself for a change that no call makes.
+     */
     @Bean
     AuditorAware<String> auditorAware() {
-        return () -> Optional.of(SYSTEM_USER);
+        return () -> Optional.ofNullable(SecurityContextHolder.getContext().getAuthentication())
+                .filter(JwtAuthenticationToken.class::isInstance)
+                .map(Authentication::getName)
+                .or(() -> Optional.of(SYSTEM_USER));
     }
 }
