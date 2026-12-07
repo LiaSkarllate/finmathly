@@ -67,40 +67,40 @@ This document explains what finmathly contains, how it was designed and why it w
     - [3.4.1 Problem](#341-problem)
     - [3.4.2 Solution](#342-solution)
   - [3.5 Staging](#35-staging)
-  - [3.6 CI/CD](#36-cicd)
-    - [3.6.1 Version numbers](#361-version-numbers)
-    - [3.6.2 Semantic Versioning](#362-semantic-versioning)
-    - [3.6.3 Tags](#363-tags)
-    - [3.6.4 Releases rebuilt from builds](#364-releases-rebuilt-from-builds)
-    - [3.6.5 From a pull request to production](#365-from-a-pull-request-to-production)
-    - [3.6.6 Updates of production and staging](#366-updates-of-production-and-staging)
-    - [3.6.7 Rollback and build promotion](#367-rollback-and-build-promotion)
-  - [3.7 API](#37-api)
-    - [3.7.1 What an API is](#371-what-an-api-is)
-    - [3.7.2 The contract: OpenAPI and Swagger](#372-the-contract-openapi-and-swagger)
-    - [3.7.3 Consumer first](#373-consumer-first)
-    - [3.7.4 Resources](#374-resources)
-    - [3.7.5 Lists](#375-lists)
-    - [3.7.6 Changes and concurrent edits](#376-changes-and-concurrent-edits)
-    - [3.7.7 Errors](#377-errors)
-  - [3.8 Formats](#38-formats)
-  - [3.9 Authentication and authorization](#39-authentication-and-authorization)
-    - [3.9.1 User and machine access](#391-user-and-machine-access)
-    - [3.9.2 OAuth 2.0 and OpenID Connect](#392-oauth-20-and-openid-connect)
-    - [3.9.3 Authorization code flow](#393-authorization-code-flow)
-    - [3.9.4 Client credentials flow](#394-client-credentials-flow)
-    - [3.9.5 Check of a call](#395-check-of-a-call)
-    - [3.9.6 Renewal and the session with the provider](#396-renewal-and-the-session-with-the-provider)
-    - [3.9.7 CSRF and XSS](#397-csrf-and-xss)
-    - [3.9.8 Keycloak](#398-keycloak)
-  - [3.10 Local environment](#310-local-environment)
-    - [3.10.1 What it shares with staging](#3101-what-it-shares-with-staging)
-    - [3.10.2 What differs from staging](#3102-what-differs-from-staging)
-    - [3.10.3 Test users](#3103-test-users)
-    - [3.10.4 Docker Compose](#3104-docker-compose)
-    - [3.10.5 Settings](#3105-settings)
-    - [3.10.6 Build tools](#3106-build-tools)
-    - [3.10.7 How to run it](#3107-how-to-run-it)
+  - [3.6 Local environment](#36-local-environment)
+    - [3.6.1 What it shares with staging](#361-what-it-shares-with-staging)
+    - [3.6.2 What differs from staging](#362-what-differs-from-staging)
+    - [3.6.3 Test users](#363-test-users)
+    - [3.6.4 Docker Compose](#364-docker-compose)
+    - [3.6.5 Settings](#365-settings)
+    - [3.6.6 Build tools](#366-build-tools)
+    - [3.6.7 How to run it](#367-how-to-run-it)
+  - [3.7 CI/CD](#37-cicd)
+    - [3.7.1 Version numbers](#371-version-numbers)
+    - [3.7.2 Semantic Versioning](#372-semantic-versioning)
+    - [3.7.3 Tags](#373-tags)
+    - [3.7.4 Releases rebuilt from builds](#374-releases-rebuilt-from-builds)
+    - [3.7.5 From a pull request to production](#375-from-a-pull-request-to-production)
+    - [3.7.6 Updates of production and staging](#376-updates-of-production-and-staging)
+    - [3.7.7 Rollback and build promotion](#377-rollback-and-build-promotion)
+  - [3.8 API](#38-api)
+    - [3.8.1 What an API is](#381-what-an-api-is)
+    - [3.8.2 The contract: OpenAPI and Swagger](#382-the-contract-openapi-and-swagger)
+    - [3.8.3 Consumer first](#383-consumer-first)
+    - [3.8.4 Resources](#384-resources)
+    - [3.8.5 Lists](#385-lists)
+    - [3.8.6 Changes and concurrent edits](#386-changes-and-concurrent-edits)
+    - [3.8.7 Errors](#387-errors)
+  - [3.9 Formats](#39-formats)
+  - [3.10 Authentication and authorization](#310-authentication-and-authorization)
+    - [3.10.1 User and machine access](#3101-user-and-machine-access)
+    - [3.10.2 OAuth 2.0 and OpenID Connect](#3102-oauth-20-and-openid-connect)
+    - [3.10.3 Authorization code flow](#3103-authorization-code-flow)
+    - [3.10.4 Client credentials flow](#3104-client-credentials-flow)
+    - [3.10.5 Check of a call](#3105-check-of-a-call)
+    - [3.10.6 Renewal and the session with the provider](#3106-renewal-and-the-session-with-the-provider)
+    - [3.10.7 CSRF and XSS](#3107-csrf-and-xss)
+    - [3.10.8 Keycloak](#3108-keycloak)
 - [4. Data model](#4-data-model)
   - [4.1 Class diagram](#41-class-diagram)
   - [4.2 Conventions](#42-conventions)
@@ -175,7 +175,7 @@ Three (3) rules keep this README the source of truth for people and for the AI a
 
 1. when the code and this README differ, the README wins, unless the person behind the AI decides otherwise;
 2. a business rule that this README does not settle is never invented: the person decides it, and the README records it;
-3. a change to the [data model](#4-data-model), to the [architecture](#3-system-design), [CI/CD](#36-cicd) included, to the [API](#37-api) or to the format of a [snapshot](#452-versioning-and-the-snapshots) also updates, in the same change, what describes it: this README, the [contract of the API](#372-the-contract-openapi-and-swagger) in `docs/api/openapi.yaml` and the sources of the diagrams of this README in `docs/`.
+3. a change to the [data model](#4-data-model), to the [architecture](#3-system-design), [CI/CD](#37-cicd) included, to the [API](#38-api) or to the format of a [snapshot](#452-versioning-and-the-snapshots) also updates, in the same change, what describes it: this README, the [contract of the API](#382-the-contract-openapi-and-swagger) in `docs/api/openapi.yaml` and the sources of the diagrams of this README in `docs/`.
 
 ## 2. Business domain: fixed-income mathematics
 
@@ -643,13 +643,13 @@ A dash means that the value is not applicable.
 
 ## 3. System design
 
-System design deals with how finmathly runs as a whole: on which machines, databases and networks, and how its two (2) services, the [registry service](#332-write-side-the-registry-service) and the [calculation service](#333-read-side-the-calculation-service), communicate. Its [quality requirements](#31-quality-requirements) are [availability](#311-availability), [scalability](#312-scalability) and [consistency](#313-consistency), and it applies two (2) architecture patterns: [CQRS](#33-cqrs) and [transactional outbox](#34-transactional-outbox). The contract of its API is detailed in [3.7](#37-api), the formats in which its parts exchange data, in [3.8](#38-formats), and how each call is authenticated and authorized, in [3.9](#39-authentication-and-authorization).
+System design deals with how finmathly runs as a whole: on which machines, databases and networks, and how its two (2) services, the [registry service](#332-write-side-the-registry-service) and the [calculation service](#333-read-side-the-calculation-service), communicate. Its [quality requirements](#31-quality-requirements) are [availability](#311-availability), [scalability](#312-scalability) and [consistency](#313-consistency), and it applies two (2) architecture patterns: [CQRS](#33-cqrs) and [transactional outbox](#34-transactional-outbox). The contract of its API is detailed in [3.8](#38-api), the formats in which its parts exchange data, in [3.9](#39-formats), and how each call is authenticated and authorized, in [3.10](#310-authentication-and-authorization).
 
-finmathly runs in three (3) environments. Production runs on [Amazon Web Services (AWS)↗](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html), the cloud of Amazon, as detailed in [3.2](#32-production-on-aws). Staging also runs on AWS and it is where each change is tried before it reaches production, as detailed in [3.5](#35-staging). The local environment is the machine of a developer, where a change runs first, before staging, as detailed in [3.10](#310-local-environment). The [CI/CD](#36-cicd) builds each change for staging and builds each release again for production.
+finmathly runs in three (3) environments. Production runs on [Amazon Web Services (AWS)↗](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html), the cloud of Amazon, as detailed in [3.2](#32-production-on-aws). Staging also runs on AWS and it is where each change is tried before it reaches production, as detailed in [3.5](#35-staging). The local environment is the machine of a developer, where a change runs first, before staging, as detailed in [3.6](#36-local-environment). The [CI/CD](#37-cicd) builds each change for staging and builds each release again for production.
 
 Each environment is complete: its frontend calls its own API, and its services use their own databases and queue. The frontend of staging never calls the API of production, and the other way round.
 
-The three (3) environments run the same code. What changes from one (1) to another are the [settings](#3105-settings), values such as the address of a database, which each environment hands to its services when it starts them.
+The three (3) environments run the same code. What changes from one (1) to another are the [settings](#365-settings), values such as the address of a database, which each environment hands to its services when it starts them.
 
 In production, each service runs in [containers](#321-containers-on-amazon-ecs) on [Amazon EC2 instances↗](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Instances.html), virtual machines rented from AWS, spread over two (2) [AWS Availability Zones↗](https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-availability-zones.html), separate data centers within the same [AWS Region↗](https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html).
 
@@ -665,7 +665,7 @@ These requirements apply to production. Staging runs the same code, but it has n
 
 Availability means that the system answers when someone needs it. Its absence shows as a system that is down, and the usual cause is a single point of failure: a component without a substitute, such as one (1) database running in a single availability zone on AWS. The principle that removes it is redundancy. The [tasks](#321-containers-on-amazon-ecs) of both services and the [registry database](#324-databases) run in two (2) availability zones of a region of AWS, as detailed in [3.2](#32-production-on-aws). The registry database is specifically a [Multi-AZ deployment↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html) of RDS, with a standby kept synchronized in the second zone, and DynamoDB keeps every table in three (3) availability zones.
 
-A new version of a task also replaces the running ones without taking the system down, through a zero-downtime deployment, as detailed in [3.6.6](#366-updates-of-production-and-staging).
+A new version of a task also replaces the running ones without taking the system down, through a zero-downtime deployment, as detailed in [3.7.6](#376-updates-of-production-and-staging).
 
 #### 3.1.2 Scalability
 
@@ -689,7 +689,7 @@ The diagram below shows the production environment of finmathly on AWS and the t
 
 The frontend is a React application stored in [Amazon S3↗](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html) and delivered by [Amazon CloudFront↗](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html), which serves the files from edge locations, data centers of AWS close to the users.
 
-CloudFront is the only component of AWS outside the `us-east-1` region, because its edge locations are spread around the world. All the other components of AWS run in the `us-east-1` region. The [Amazon VPC↗](https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html) (Virtual Private Cloud) is the private network of finmathly in AWS. Outside it run S3, DynamoDB, SQS and [Amazon ECR↗](https://docs.aws.amazon.com/AmazonECR/latest/userguide/what-is-ecr.html). Inside it run the remaining components. ECR stores the images that the [CI/CD](#36-cicd) builds, as explained in [3.2.1](#321-containers-on-amazon-ecs). [GitHub Actions](#36-cicd), drawn outside AWS, puts each release into production, as detailed in [3.6.5](#365-from-a-pull-request-to-production).
+CloudFront is the only component of AWS outside the `us-east-1` region, because its edge locations are spread around the world. All the other components of AWS run in the `us-east-1` region. The [Amazon VPC↗](https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html) (Virtual Private Cloud) is the private network of finmathly in AWS. Outside it run S3, DynamoDB, SQS and [Amazon ECR↗](https://docs.aws.amazon.com/AmazonECR/latest/userguide/what-is-ecr.html). Inside it run the remaining components. ECR stores the images that the [CI/CD](#37-cicd) builds, as explained in [3.2.1](#321-containers-on-amazon-ecs). [GitHub Actions](#37-cicd), drawn outside AWS, puts each release into production, as detailed in [3.7.5](#375-from-a-pull-request-to-production).
 
 The VPC spans two (2) availability zones, and each zone holds a public [subnet↗](https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html) and a private subnet, two (2) ranges of the addresses of the VPC whose difference is explained in [3.2.5](#325-network). The private subnets hold the registry database and the EC2 instances that run both services. Nothing in them has a [public IP address↗](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-ip-addressing.html).
 
@@ -705,15 +705,15 @@ The [Application Load Balancer↗](https://docs.aws.amazon.com/elasticloadbalanc
 
 #### 3.2.1 Containers on Amazon ECS
 
-Each service is packaged as a [Docker↗](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/) image: a package that holds the service, the Java runtime and everything else the service needs, so that it runs the same way on any machine. A container is a running copy of an image. The images are stored in ECR (Amazon Elastic Container Registry), the image registry of AWS, where the [CI/CD](#36-cicd) publishes them.
+Each service is packaged as a [Docker↗](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/) image: a package that holds the service, the Java runtime and everything else the service needs, so that it runs the same way on any machine. A container is a running copy of an image. The images are stored in ECR (Amazon Elastic Container Registry), the image registry of AWS, where the [CI/CD](#37-cicd) publishes them.
 
 [Amazon ECS↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html) (Amazon Elastic Container Service) is the container orchestrator of AWS: it decides on which machine each container runs, starts it and replaces it when it fails. ECS has five (5) concepts:
 
-1. a [task definition↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definitions.html) describes how to run a service: its image, its [settings](#3105-settings), the memory and processor share it reserves, and the port it listens on;
+1. a [task definition↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definitions.html) describes how to run a service: its image, its [settings](#365-settings), the memory and processor share it reserves, and the port it listens on;
 2. a task is a running copy of a task definition, here one (1) container of one (1) service;
 3. an [ECS service↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs_services.html) keeps a wanted number of tasks of a task definition running, and replaces any task that stops;
 4. a [cluster↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/clusters.html) is a set of machines, here the EC2 instances in either zone, that ECS sees as one (1) and among which it distributes the tasks;
-5. an [ECS deployment↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-ecs.html) is an event with a start and an end: the replacement of all the tasks of an ECS service by tasks of a new version, so each update of an ECS service is one (1) ECS deployment, as detailed in [3.6.6](#366-updates-of-production-and-staging).
+5. an [ECS deployment↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-ecs.html) is an event with a start and an end: the replacement of all the tasks of an ECS service by tasks of a new version, so each update of an ECS service is one (1) ECS deployment, as detailed in [3.7.6](#376-updates-of-production-and-staging).
 
 An ECS service is not the same as a service of finmathly, but each service of finmathly has exactly one (1) ECS service, which keeps its tasks running.
 
@@ -728,11 +728,11 @@ The memory of each EC2 instance is shared by its operating system, the tasks and
 
 The six (6) tasks of the smallest case therefore fill two (2) instances, and the twelve (12) tasks of the largest case fill four (4), as detailed in [3.2.3](#323-scaling).
 
-The `t4g` instances use [AWS Graviton↗](https://aws.amazon.com/ec2/graviton/) processors, of the ARM architecture rather than x86, so the images are built for ARM, as explained in [3.6](#36-cicd).
+The `t4g` instances use [AWS Graviton↗](https://aws.amazon.com/ec2/graviton/) processors, of the ARM architecture rather than x86, so the images are built for ARM, as explained in [3.7](#37-cicd).
 
 The tasks run in the [bridge network mode↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/networking-networkmode-bridge.html) with dynamic host ports, in which each task gets a free port of its instance when it starts. Two (2) tasks of the same service can therefore run on the same instance.
 
-Each instance downloads the images from ECR through the NAT Gateway of its zone, and its ECS agent talks to ECS the same way, as explained in [3.2.5](#325-network). The task definition of each ECS service names the images by the tag `production`, as explained in [3.6.3](#363-tags), and each ECS deployment keeps the images that the tag named when it started, as explained in [3.6.6](#366-updates-of-production-and-staging).
+Each instance downloads the images from ECR through the NAT Gateway of its zone, and its ECS agent talks to ECS the same way, as explained in [3.2.5](#325-network). The task definition of each ECS service names the images by the tag `production`, as explained in [3.7.3](#373-tags), and each ECS deployment keeps the images that the tag named when it started, as explained in [3.7.6](#376-updates-of-production-and-staging).
 
 #### 3.2.2 Load balancing
 
@@ -753,11 +753,11 @@ The first level is the number of tasks. [Service auto scaling↗](https://docs.a
 1. the [registry service](#332-write-side-the-registry-service), whose load tends to spike less, runs from two (2) to four (4) tasks, one (1) or two (2) in each zone;
 2. the [calculation service](#333-read-side-the-calculation-service), which tends to receive the query spikes, as explained in [3.1.2](#312-scalability), runs from four (4) to eight (8) tasks, two (2) to four (4) in each zone.
 
-For both services, ECS keeps the average processor use of the tasks near $70$ per cent and spreads new tasks over both zones on a best-effort basis. With a [maximum percent](#366-updates-of-production-and-staging) of $100$ per cent, the most tasks that ECS may run during an update, ECS does not rebalance running tasks, so the zones may stay uneven after a zone recovers.
+For both services, ECS keeps the average processor use of the tasks near $70$ per cent and spreads new tasks over both zones on a best-effort basis. With a [maximum percent](#376-updates-of-production-and-staging) of $100$ per cent, the most tasks that ECS may run during an update, ECS does not rebalance running tasks, so the zones may stay uneven after a zone recovers.
 
 The second level is the number of instances. When a new task does not fit in the existing instances, it waits to be placed, and the [capacity provider](#321-containers-on-amazon-ecs) asks the [Auto Scaling group](#321-containers-on-amazon-ecs) for more instances. When a new instance joins the cluster, ECS places the task on it. When the load falls, the tasks leave first, and the empty instances afterwards.
 
-In the smallest case, each zone has one (1) instance with one (1) task of the registry service and two (2) of the calculation service, three (3) tasks that fill it. When the load grows, the new tasks no longer fit, and the Auto Scaling group adds instances up to four (4), two (2) per zone, which hold the twelve (12) tasks of the largest case. An update to a new version needs no extra instance, as explained in [3.6.6](#366-updates-of-production-and-staging).
+In the smallest case, each zone has one (1) instance with one (1) task of the registry service and two (2) of the calculation service, three (3) tasks that fill it. When the load grows, the new tasks no longer fit, and the Auto Scaling group adds instances up to four (4), two (2) per zone, which hold the twelve (12) tasks of the largest case. An update to a new version needs no extra instance, as explained in [3.7.6](#376-updates-of-production-and-staging).
 
 #### 3.2.4 Databases
 
@@ -781,7 +781,7 @@ The two (2) public subnets, 10.0.1.0/24 in zone a and 10.0.3.0/24 in zone b, sha
 
 The private route tables also have a route whose target is the gateway endpoint and whose destination is the DynamoDB [prefix list↗](https://docs.aws.amazon.com/vpc/latest/userguide/managed-prefix-lists.html), a set of IP ranges that AWS keeps with the addresses of DynamoDB in the region. This route is more specific than the route to 0.0.0.0/0, so traffic to DynamoDB goes straight to the gateway endpoint instead of the NAT Gateway, and the endpoint delivers it to DynamoDB without leaving the network of AWS.
 
-In both paths of the diagram, detailed in [3.2.6](#326-path-of-a-registration) and [3.2.7](#327-path-of-a-price-query), the call arrives from the Internet through the Internet Gateway at a node of the load balancer, in a public subnet (1, 2). The load balancer reaches the tasks, on the instances of the private subnets, through the route `local` (3, 8), and the registry service reaches RDS in the same way (4). The traffic to SQS (5, 6), to ECR, to ECS and to the [identity provider](#39-authentication-and-authorization), from which the services fetch its public key, as explained in [3.9.5](#395-check-of-a-call), matches only the route to 0.0.0.0/0 of the private route table, so it goes to the NAT Gateway of the zone, and from there to the Internet Gateway. The traffic to DynamoDB (7, 9) matches the route to the prefix list and goes through the gateway endpoint. The diagram shortens the path to SQS and ECR, drawing it from the NAT Gateway straight to them. The table below lists all the routes.
+In both paths of the diagram, detailed in [3.2.6](#326-path-of-a-registration) and [3.2.7](#327-path-of-a-price-query), the call arrives from the Internet through the Internet Gateway at a node of the load balancer, in a public subnet (1, 2). The load balancer reaches the tasks, on the instances of the private subnets, through the route `local` (3, 8), and the registry service reaches RDS in the same way (4). The traffic to SQS (5, 6), to ECR, to ECS and to the [identity provider](#310-authentication-and-authorization), from which the services fetch its public key, as explained in [3.10.5](#3105-check-of-a-call), matches only the route to 0.0.0.0/0 of the private route table, so it goes to the NAT Gateway of the zone, and from there to the Internet Gateway. The traffic to DynamoDB (7, 9) matches the route to the prefix list and goes through the gateway endpoint. The diagram shortens the path to SQS and ECR, drawing it from the NAT Gateway straight to them. The table below lists all the routes.
 
 <details>
 <summary>Route tables</summary>
@@ -883,7 +883,7 @@ The outbox has one (1) side effect: if the relay publishes a message and stops b
 
 ### 3.5 Staging
 
-Staging is the environment where each change is tried before it reaches production. Its images are built from the same code as those of production, as explained in [3.6.4](#364-releases-rebuilt-from-builds), but it does not have the [quality requirements](#31-quality-requirements) of production: it has no redundancy and no elasticity.
+Staging is the environment where each change is tried before it reaches production. Its images are built from the same code as those of production, as explained in [3.7.4](#374-releases-rebuilt-from-builds), but it does not have the [quality requirements](#31-quality-requirements) of production: it has no redundancy and no elasticity.
 
 It runs on a single EC2 instance, a `t4g.medium` with 4 GiB of memory, in a VPC of its own, apart from the VPC of production, so that nothing in staging can reach the registry database of production. DynamoDB and SQS are outside any VPC, so what keeps staging away from them is the [IAM role↗](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html) of the staging instance, the set of permissions that AWS gives it, which grants no access to the tables or the queue of production. The VPC of staging, 10.1.0.0/16, has one (1) public subnet, 10.1.1.0/24, and an Internet Gateway, and the instance has a public IP address. There is no NAT Gateway and no load balancer. The route table of the subnet has only the route `local` and a route to 0.0.0.0/0 whose target is the Internet Gateway, as explained in [3.2.5](#325-network).
 
@@ -902,7 +902,7 @@ k3s runs the same Docker images as ECS, because they follow the [OCI↗](https:/
 
 Everything runs as a pod on that instance, and each pod has a deployment of its own, as each service of finmathly has its own ECS service in production:
 
-1. the frontend, in a web server with React files built from the same code as those that production serves from S3, as explained in [3.6.4](#364-releases-rebuilt-from-builds);
+1. the frontend, in a web server with React files built from the same code as those that production serves from S3, as explained in [3.7.4](#374-releases-rebuilt-from-builds);
 2. the [registry service](#332-write-side-the-registry-service) and the [calculation service](#333-read-side-the-calculation-service), with one (1) replica each;
 3. PostgreSQL, in place of RDS;
 4. [DynamoDB local↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.html), the version of DynamoDB that AWS distributes to run locally, in place of DynamoDB;
@@ -921,475 +921,34 @@ k3s has no Auto Scaling group and no capacity provider, and staging needs neithe
 
 A `t4g.small`, with 2 GiB, would hold only the minimum of k3s, with no room for the pods.
 
-Through the Internet Gateway, the instance downloads the images from ECR and receives the commands of [AWS Systems Manager↗](https://docs.aws.amazon.com/systems-manager/latest/userguide/run-command.html), which the CI/CD uses to start rollouts of its deployments, as explained in [3.6.5](#365-from-a-pull-request-to-production). Systems Manager runs a command on the instance through an agent installed there, which fetches the commands over the Internet, so the instance needs no open port for the CI/CD. Production needs no such service, because there the CI/CD asks ECS, itself a service of AWS, to start an ECS deployment, while k3s runs inside the instance. The instance always downloads the images of finmathly with the tag `staging`, as explained in [3.6.3](#363-tags).
+Through the Internet Gateway, the instance downloads the images from ECR and receives the commands of [AWS Systems Manager↗](https://docs.aws.amazon.com/systems-manager/latest/userguide/run-command.html), which the CI/CD uses to start rollouts of its deployments, as explained in [3.7.5](#375-from-a-pull-request-to-production). Systems Manager runs a command on the instance through an agent installed there, which fetches the commands over the Internet, so the instance needs no open port for the CI/CD. Production needs no such service, because there the CI/CD asks ECS, itself a service of AWS, to start an ECS deployment, while k3s runs inside the instance. The instance always downloads the images of finmathly with the tag `staging`, as explained in [3.7.3](#373-tags).
 
 The pods of the services and of the frontend are set to check ECR for their image every time they start, so a new pod always brings the latest version. The credentials of ECR last twelve (12) hours, so k3s gets them through the [ECR credential provider↗](https://docs.k3s.io/cli/agent), a plugin installed on the instance, which asks for new ones, with the role of the instance, whenever they are needed.
 
-Production and staging serve files of the frontend built from the same code, so each serves, next to them, a small configuration file with the address of its API, which the frontend reads when it opens. That file belongs to its environment: it is not copied with the files of a [release](#361-version-numbers), and it is served without cache, so a change takes effect at once. In production, where the frontend and the API have different addresses, the API allows the calls of the frontend ([CORS↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)): it accepts the `Authorization`, `Content-Type`, `If-Match` and `If-None-Match` headers from the address of the frontend, and it exposes the `ETag` and `Location` headers of its responses, which a browser hides from the code of another address unless the API exposes them. Without the `ETag` header, the frontend could not read the version of a record, as explained in [3.7.6](#376-changes-and-concurrent-edits).
+Production and staging serve files of the frontend built from the same code, so each serves, next to them, a small configuration file with the address of its API, which the frontend reads when it opens. That file belongs to its environment: it is not copied with the files of a [release](#371-version-numbers), and it is served without cache, so a change takes effect at once. In production, where the frontend and the API have different addresses, the API allows the calls of the frontend ([CORS↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)): it accepts the `Authorization`, `Content-Type`, `If-Match` and `If-None-Match` headers from the address of the frontend, and it exposes the `ETag` and `Location` headers of its responses, which a browser hides from the code of another address unless the API exposes them. Without the `ETag` header, the frontend could not read the version of a record, as explained in [3.8.6](#386-changes-and-concurrent-edits).
 
-Production and staging are served over HTTPS, each at a domain of its own, because a browser does not let a secure page call an insecure API, and the cryptography that [PKCE](#393-authorization-code-flow) needs exists only on a secure page. In production, CloudFront and the load balancer end the HTTPS connection, and in staging, Traefik does.
+Production and staging are served over HTTPS, each at a domain of its own, because a browser does not let a secure page call an insecure API, and the cryptography that [PKCE](#3103-authorization-code-flow) needs exists only on a secure page. In production, CloudFront and the load balancer end the HTTPS connection, and in staging, Traefik does.
 
-### 3.6 CI/CD
+### 3.6 Local environment
 
-CI/CD, continuous integration and continuous delivery, is the automation that tests every change, builds each change to the code for staging, and builds each release again for production. finmathly runs it on [GitHub Actions↗](https://docs.github.com/en/actions/get-started/understand-github-actions), the automation service of GitHub. A release is a version that goes to production, and a build is a version made for staging, as detailed in [3.6.1](#361-version-numbers).
+The local environment is finmathly on the machine of a developer. It is the first place where a change runs, before it reaches [staging](#35-staging), and it uses neither AWS nor the [CI/CD](#37-cicd): the developer starts it and stops it with one (1) command each.
 
-The flow follows the branches of the repository. Each change is made in a short branch created from `dev`, such as `feat/...` or `fix/...`, and goes back to `dev` through a [pull request↗](https://docs.github.com/en/pull-requests/reference/pull-requests), a request to merge one (1) branch into another, called a merge request in GitLab. The pull request shows the changes and runs the continuous integration, and the merge, done when the pull request is accepted, adds its commits to `dev` through a [merge commit↗](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github). `dev` feeds staging, and goes to `main` only in releases, through a pull request from `dev` to `main`, merged the same way.
+It is staging brought to one (1) machine: it runs the pieces of staging, each with the memory that staging gives it, and replaces only what one (1) machine does not have, as detailed in [3.6.2](#362-what-differs-from-staging). A problem between two (2) pieces, such as a [snapshot](#452-versioning-and-the-snapshots) that the [calculation service](#333-read-side-the-calculation-service) cannot read, therefore shows up on that machine, before the CI/CD builds anything.
 
-A short branch is created from another short branch in one (1) case only: a stack of pull requests, which splits a change too large for one (1) review into parts that build on each other. The branch of each part is created from the branch of the part below it, and each part reaches `dev` through its own pull request, as the skill [`finmathly-committer`](.claude/skills/finmathly-committer/SKILL.md) explains.
-
-`dev` and `main` are [protected branches↗](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches): they change only through pull requests, and a pull request is merged only after the continuous integration passes.
-
-The settings of the repository on GitHub hold this flow in place. A [ruleset↗](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets), a named set of rules for branches, protects `dev` and `main` in four (4) ways: a change reaches them only through a pull request, a merge commit is the only method of merge, and nobody can force push to them or delete them. The repository also allows no squash and no rebase merge, so every merge keeps the commits of its pull request, and it deletes the branch of a pull request once the pull request is merged. Every open pull request whose base was that branch, such as the next part of a stack, then takes the base of the merged pull request, which GitHub calls [retargeting↗](https://github.blog/changelog/2020-05-19-pull-request-retargeting). The rule against deletion keeps `dev` when its pull request to `main` is merged, since `dev` is then the branch of that pull request.
-
-The branches follow a simplified [Git Flow↗](https://nvie.com/posts/a-successful-git-branching-model/), a common model of branches. finmathly keeps the two (2) long-lived branches of Git Flow, one (1) for development, called `develop` in Git Flow, and one (1) for releases, as well as its short branches of features. It leaves out the two (2) other kinds of short branches:
-
-1. a release branch, created from development to prepare each release, with its version number and its last fixes, because `dev` goes to `main` directly and the number of each release comes from the tags, as detailed in [3.6.3](#363-tags);
-2. a hotfix branch, created from `main` to fix a release, because a fix goes through `dev` like any change, and may reach production through a build promotion, an alternative flow detailed in [3.6.7](#367-rollback-and-build-promotion).
-
-`main` therefore receives only `dev`, so nothing has to be merged back into `dev`, unlike in Git Flow, which does so after each release and hotfix.
-
-A workflow is a file of the repository that says which jobs run on which event, such as a pull request or a merge. Each job runs on a runner, a machine that GitHub provides for the run. The jobs that build the images run on [ARM runners↗](https://docs.github.com/en/actions/concepts/runners/github-hosted-runners), so that the images match the Graviton processors of the instances, as explained in [3.2.1](#321-containers-on-amazon-ecs).
-
-The workflows reach AWS through [OpenID Connect↗](https://docs.github.com/en/actions/concepts/security/openid-connect). On each run, GitHub proves to AWS which repository and branch the run comes from, and AWS gives back credentials that expire, by default, after one (1) hour, so no AWS key is stored in GitHub.
-
-#### 3.6.1 Version numbers
-
-One (1) version covers the whole system: the jar of each service (the file that packages its compiled Java code), the images of the registry service and of the calculation service, the image of the frontend that a build makes for staging, and the files of the frontend, all built from the same commit. The API has no version of its own: its version is the version of the system.
-
-The frontend and the backend do not have separate versions because two (2) numbers are useful only when the two (2) parts can be released and changed independently, and here they cannot. Both live in the same repository, are built from the same commit and are released together, so each version has exactly one (1) frontend and one (1) backend that work with each other. Separate numbers would add a table of which frontend works with which backend, to be kept and checked, with nothing to gain while the system is released as a whole. What can break a client is the API, and the API is already tracked: the major version goes up when the comparison of its contract finds a break, as explained below. The decision would be reviewed if the frontend started to be released on its own, at a different pace from the backend, or if clients other than the frontend, such as the bank systems, had to keep working across releases. In both cases, the API would need a version of its own before the frontend would.
-
-Each version has a number of three (3) parts, such as 0.2.3:
-
-1. the first part is the major version, which goes up in a release that breaks the API;
-2. the second is the minor version, which goes up in every other release;
-3. the third counts the builds since the latest release: 0.2.3 is the third build after the release 0.2.0.
-
-A release therefore always ends in 0, such as 0.2.0, and a build ends in 1 or more.
-
-A merge into `dev` that changes `backend/` or `frontend/` produces the next build, adding $1$ to the third part. A merge that changes nothing there, such as a change to the documentation, produces no build, because the jars and the images would be the same.
-
-A merge of `dev` into `main` that brings at least one (1) build since the latest release produces a release, built again from the code of `main`, as detailed in [3.6.4](#364-releases-rebuilt-from-builds). To number it, the workflow compares the contract of the API, the OpenAPI document explained in [3.7.2](#372-the-contract-openapi-and-swagger), with the contract of the latest release, read from its [git tag](#363-tags). The comparison uses a tool such as [oasdiff↗](https://github.com/oasdiff/oasdiff), set to count as breaking every change it reports as an error or a warning:
-
-1. if the comparison shows a change that breaks the API, such as a removed field or endpoint, the release adds $1$ to the major version and sets the other two (2) parts to 0: after the build 0.2.3, the release is 1.0.0;
-2. otherwise, it adds $1$ to the minor version and sets the third part to 0: after the build 0.2.3, the release is 0.3.0.
-
-The first release has no earlier contract to compare with, so it adds $1$ to the minor version.
-
-Only the API decides the major version. The formats of the [snapshots](#452-versioning-and-the-snapshots) never break, so they never raise it, as explained in [4.5.2](#452-versioning-and-the-snapshots).
-
-The number of a build never changes once the build is made, and the number of a release exists only once the release is made. finmathly starts at 0.0.0, before any build or release. For example:
-
-1. three (3) merges into `dev` produce the builds 0.0.1, 0.0.2 and 0.0.3, which run in staging;
-2. a merge into `main` produces the first release, 0.1.0, which runs in production;
-3. two (2) more merges into `dev` produce 0.1.1 and 0.1.2, and the next merge into `main` produces 0.2.0;
-4. three (3) more merges into `dev` produce 0.2.1, 0.2.2 and 0.2.3, of which 0.2.2 breaks the API, and the next merge into `main` produces 1.0.0, so the new major version is carried by the release, not by the build 0.2.2.
-
-#### 3.6.2 Semantic Versioning
-
-finmathly follows an adapted form of [Semantic Versioning↗](https://semver.org/), the convention of the market for version numbers. It keeps the three (3) parts and their order, and differs in what makes each part go up:
-
-1. the major version goes up, in both, in a release that breaks the API. Semantic Versioning makes one (1) exception, which finmathly does not: while the major version is 0, any change may break the API without raising it;
-2. the minor version goes up, in Semantic Versioning, in a release that adds a feature without breaking the API, and in finmathly in every release that does not break it, even one that only fixes errors;
-3. the third part, the patch version of Semantic Versioning, goes up there in a release that only fixes errors, while in finmathly it counts the builds since the latest release, whether they bring a feature or a fix: 0.2.3 is the third build after 0.2.0.
-
-The third part resembles the way [`git describe`↗](https://git-scm.com/docs/git-describe) names a commit by the nearest earlier [tag](#363-tags) and the number of commits after it, except that finmathly counts builds, not commits.
-
-A fix to a release therefore reaches production in the next release: a fix to 0.3.0, tried in staging as 0.3.1, goes to production as 0.4.0. In an alternative flow, the build itself may be promoted to production, as detailed in [3.6.7](#367-rollback-and-build-promotion). A promoted build then matches a patch of Semantic Versioning: a fix on top of a release, running in production.
-
-#### 3.6.3 Tags
-
-A tag is a name attached to something. Here it holds a version number in two (2) places:
-
-1. a [git tag↗](https://git-scm.com/book/en/v2/Git-Basics-Tagging), such as `v0.2.3`, marks the commit each version was built from;
-2. an image tag, such as `0.2.3`, names the images of that version in ECR, the image registry explained in [3.2.1](#321-containers-on-amazon-ecs), not to be confused with the [registry service](#332-write-side-the-registry-service).
-
-Two (2) image tags are not versions, and both move:
-
-1. `staging` moves to the images of each new build, and the instance of [staging](#35-staging) always downloads the images with this tag;
-2. `production` moves to the images of each release, or of a promoted build, and the task definition of each ECS service of production always names the images with this tag.
-
-The git tags form one (1) sequence for the whole repository, such as `v0.3.0`, `v0.3.1`, `v0.3.2` and `v0.4.0`. The tags of the releases mark commits of `main`, and those of the builds mark commits of `dev`.
-
-The files of the repository hold no version number, only a placeholder for builds on the machine of a developer, so changing the number needs no commit. The workflow handles the number as follows:
-
-1. the workflow finds the next number from all the git tags of the repository, not from the history of a branch: (i) for a build, it takes the highest version and adds $1$ to its third part; or (ii) for a release, it takes the highest release and applies the comparison of the API, as explained in [3.6.1](#361-version-numbers);
-2. it passes the number to the build step, which writes it into the jars, through the [CI-friendly versions↗](https://maven.apache.org/guides/mini/guide-maven-ci-friendly.html) of [Maven](#3106-build-tools), and into the files of the frontend;
-3. the workflows run [one (1) at a time↗](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency), in a concurrency group with `queue: max`, so that two (2) versions never take the same number and no waiting run is dropped. GitHub does not guarantee their order, so a run whose commit is already contained in the latest version of its branch stops without producing a version.
-
-The history of `dev` does not hold the merge commits of `main`, but the builds that follow a release still count from it, because the workflow reads the tags of the whole repository: after the release 1.0.0, the next build of `dev` is 1.0.1, and no branch has to be changed.
-
-#### 3.6.4 Releases rebuilt from builds
-
-A release is built again from the code of the latest build, so the same code carries two (2) versions: the release 0.3.0, for example, may have the code of the build 0.2.7, which was tried in staging. The release 0.3.0 on GitHub names that build, so either number leads to the other.
-
-Production therefore runs images built from the same code as those of staging, by the same steps, and tested again before they are published, not the very images that ran in staging. Only a build promotion, an alternative flow detailed in [3.6.7](#367-rollback-and-build-promotion), takes images of staging to production. Each image has a [digest↗](https://docs.docker.com/reference/cli/docker/image/pull/#pull-an-image-by-digest-immutable-identifier), a fingerprint calculated from its content, so the images of a release have digests of their own, different from those of the builds tried in staging.
-
-#### 3.6.5 From a pull request to production
-
-Each step of the flow starts with an event in the repository:
-
-1. a pull request to `dev` or to `main` runs the continuous integration: it builds both services and the frontend, and runs their tests;
-2. a merge into `dev` that changes code produces the next build, as explained in [3.6.1](#361-version-numbers). It builds the jar of each service and the files of the frontend, and from them one (1) image per service and one (1) image of the frontend for staging. It publishes the images to ECR with the tag of the version and the tag `staging`, adds the git tag to the commit, and attaches the jars and the files of the frontend to a [pre-release of GitHub↗](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) with that version;
-3. the same workflow updates staging: it asks AWS Systems Manager to start a rollout of the deployments of the services and of the frontend, as explained in [3.5](#35-staging). Each rollout stops the old pod before it starts the new one, which downloads the new image, because the instance has no memory for both;
-4. a merge of `dev` into `main` produces a release, as explained in [3.6.1](#361-version-numbers). It runs the tests again and builds, from the code of `main`, the jar of each service, the files of the frontend and one (1) image per service. It publishes the images to ECR with the tag of the version and the tag `production`, adds the git tag to the commit, and attaches the jars and the files of the frontend to a [release of GitHub↗](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) with that version;
-5. the same workflow updates production. It asks ECS to start a new ECS deployment of each ECS service, a rolling update detailed in [3.6.6](#366-updates-of-production-and-staging), whose new tasks download the new images. Once every ECS service runs the new version, the workflow copies the files of the frontend to S3, leaving in place the configuration file of production, explained in [3.5](#35-staging), and tells CloudFront to drop the files it keeps from the previous version, through an [invalidation↗](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html).
-
-#### 3.6.6 Updates of production and staging
-
-An update replaces the running version of a service with a new one. Kubernetes names two (2) opposite [strategies↗](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#strategy) for it: (i) a [rolling update↗](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment), which replaces the old copies of a service a few at a time, so that some of them always keep answering; and (ii) a [recreate↗](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#recreate-deployment), which stops all the old copies before it starts the new ones, so that the service is down in between. Production follows the first, through ECS, and staging the second, through k3s.
-
-When an ECS service of production is updated, ECS replaces its tasks in a [rolling update↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-ecs.html), a zero-downtime deployment: the new version replaces the old one without taking the service down.
-
-ECS starts tasks of the new version and stops old ones within two (2) limits of the ECS service: (i) its minimum healthy percent of $50$ per cent, so at least half of its tasks stay running and healthy; and (ii) its maximum percent of $100$ per cent, so it never runs more tasks than the ECS service asks for. A new task counts as healthy only after it passes the health checks of [3.2.2](#322-load-balancing).
-
-The update therefore needs no extra instance. ECS stops up to half of the old tasks before it starts new ones in their place, so the tasks never outgrow the instances, even when they are full, as during a spike. The service keeps answering throughout, with less capacity for a few minutes.
-
-When an ECS deployment starts, ECS [resolves↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-ecs.html#deployment-container-image-stability) the tag `production` to the digest of the images it names, and every task of that ECS deployment, including those added later by scaling, runs those images. Moving the tag therefore changes nothing in production until the next ECS deployment, so every update, rollback and promotion starts one. The task definition of each ECS service sets `versionConsistency` to `enabled`, so that ECS does not continue without the digest when the instances are full at the start of the deployment.
-
-During a rolling update, tasks of the old and of the new version use the same PostgreSQL database, and a rollback, detailed in [3.6.7](#367-rollback-and-build-promotion), brings the old version back to the schema that the new one left behind. Every change to the schema of the [registry tables](#44-registry-tables) must therefore also work with the previous version, the same rule that the snapshots follow, as explained in [4.5.2](#452-versioning-and-the-snapshots). Such a change follows the [expand and contract↗](https://martinfowler.com/bliki/ParallelChange.html) pattern: a release adds what the new code needs, such as a new column, without removing what the old code uses, and a later release removes what the old code used, once no running version uses it.
-
-Staging follows the recreate strategy. Each of its deployments has one (1) pod, and each rollout stops the old pod before it starts the new one, as explained in [3.6.5](#365-from-a-pull-request-to-production). Each service of staging is therefore down while its new pod starts, which staging accepts, because it does not have the quality requirements of production, as explained in [3.5](#35-staging).
-
-#### 3.6.7 Rollback and build promotion
-
-A rollback goes back to the version that ran before, and it needs no build. It takes three (3) steps: (i) the files of the frontend of that version go back to S3, and CloudFront drops the files of the newer one, so that a newer frontend does not call an endpoint that the older API lacks; (ii) the tag `production` moves back to the images of that version, usually the previous release, which ECR keeps; and (iii) ECS starts a new ECS deployment of each ECS service.
-
-A build promotion, an alternative flow, takes a build, such as one that fixes a release, to production with the same steps. A [manual run↗](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow) of a workflow, given the version of the build, moves the tag `production` to the images of that build, ECS starts a new ECS deployment of each ECS service, and the files of the frontend of that build go to S3, with the same invalidation of CloudFront. The build must hold only the fix on top of the latest release, such as the build 0.3.1 on top of the release 0.3.0.
-
-Production then runs images that were not built again, unlike those of a release, as explained in [3.6.4](#364-releases-rebuilt-from-builds). `main` stays at 0.3.0 until the next release, 0.4.0, which includes the fix and still compares its API with 0.3.0, the latest release.
-
-### 3.7 API
-
-This section explains what an API is, how the API of finmathly is described in a contract, how that contract was written, and the conventions that every operation follows. The contract itself is the document [`docs/api/openapi.yaml`](docs/api/openapi.yaml), and this section explains its decisions. Who may call the API, and how a call proves it, is explained in [3.9](#39-authentication-and-authorization).
-
-#### 3.7.1 What an API is
-
-An API (application programming interface) is the set of operations that a program offers to other programs, with the rules for calling each of them. A screen is made for a person, and an API is made for a program. The API of finmathly is the set of operations of its two (2) services: the frontend calls them on behalf of a user, and a bank system calls them on its own behalf, as explained in [3.9.1](#391-user-and-machine-access).
-
-The API works over [HTTP↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview), the protocol of the web. Each call is a request, which the client sends, followed by a response, which the service returns. A request has:
-
-1. a method, the verb that says what the call does, such as `GET`, which reads, or `PUT`, which replaces;
-2. a path, which names what the call acts on, such as `/registry/securities/{securityId}`, in which `{securityId}` stands for the id of one (1) security;
-3. headers, named values that travel with the request, such as `Authorization`, which carries the access token, as explained in [3.9.5](#395-check-of-a-call);
-4. a body, when the call sends data, such as the security that it saves.
-
-A response has a [status↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status), a number of three (3) digits that says how the call ended, such as 200 when it succeeded and 404 when nothing exists at that path; it also has headers and, most of the time, a body. Every body of the API is written in [JSON↗](https://www.rfc-editor.org/rfc/rfc8259), a text format for data, following the formats of [3.8](#38-formats).
-
-A method on a path, such as `GET /registry/securities`, which lists the securities, is an operation, also called an endpoint.
-
-#### 3.7.2 The contract: OpenAPI and Swagger
-
-The contract of an API is the document that describes each operation exactly: its method and its path, its parameters, its bodies, its responses, its errors and the permission that it needs. It is the agreement between the services, which answer the calls, and the clients, which make them: while both follow it, each side can change its own code without breaking the other.
-
-[OpenAPI↗](https://spec.openapis.org/oas/v3.1.0.html) is the specification of a format for such a contract, written in YAML or in JSON, which both people and tools read. Swagger is the name that the same specification had up to its version 2.0, and today names a family of tools that read OpenAPI documents, such as [Swagger UI↗](https://swagger.io/tools/swagger-ui/), which turns a document into a page where each operation can be tried. OpenAPI is therefore the format, and Swagger is its former name and a set of tools. finmathly writes its contract in OpenAPI 3.1, whose schemas, the parts that describe the data, are written in [JSON Schema↗](https://json-schema.org/).
-
-The code follows the contract through generators: the backend generates the Java interfaces of its controllers and the classes of their bodies with [OpenAPI Generator↗](https://openapi-generator.tech/docs/generators/spring/), and the frontend generates its TypeScript types with [openapi-typescript↗](https://openapi-ts.dev/). A controller that does not match the contract therefore does not compile. The generated code is not committed, because the build produces it again from the contract.
-
-One (1) document covers the two (2) services, and its paths carry no version number, because the API has one (1) version, the version of the system, as explained in [3.6.1](#361-version-numbers): a release that breaks the API raises the major version of the system. Each path starts with the name of the service that answers it: `/registry` or `/calculation`. The rule of the load balancer that picks the target group of each service reads that first part of the path, as explained in [3.2.2](#322-load-balancing).
-
-#### 3.7.3 Consumer first
-
-An API can be designed in one (1) of three (3) ways. In code first, the services are written first, and a tool generates the contract from their code. In contract first, also called design first, the contract is written before any code, and the code of the services and of the clients then follows it. In consumer first, a client of the API comes first, and the contract is designed from what that client needs, before the code of the services.
-
-finmathly designed its API consumer first. Its frontend came first, and each of its screens set the data that the contract delivers: an item of a list holds only the fields that the list shows, as explained in [3.7.5](#375-lists), and a price carries the index factor application and the day count convention of the market rate that its calculation used, so that the first page of the frontend can show a price saved from an earlier response without its modality, as explained in [3.7.4](#374-resources).
-
-The contract is written before the code of the services for two (2) reasons:
-
-1. once the contract exists, the two (2) services can be built at the same time, each against it, while the frontend, which already follows it, keeps changing, so that none waits for another;
-2. a change to the API is reviewed as a change to the contract, in a small diff that shows what the clients will see, before the code of the services is written.
-
-The contract must also always describe the API exactly, because the release compares it with the contract of the latest release to decide the major version, as explained in [3.6.1](#361-version-numbers).
-
-#### 3.7.4 Resources
-
-The API follows [REST↗](https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm), a style of API in which the paths name things and the methods of HTTP say what to do with them: each kind of record is a resource with its own path, read with `GET`, created with `POST`, replaced as a whole with `PUT` and deleted with `DELETE`. A path names the resource with a plural noun and its id, never with a verb, and a JSON field takes the names of the [glossary](#26-glossary) and of the attributes of [4.4](#44-registry-tables). A field that no attribute of [4.4](#44-registry-tables) holds also takes its name from the glossary and those attributes, in one (1) of four (4) ways:
-
-1. a field that refers to another record takes the name of that record followed by `Id`, such as `modalityId`, the id of the `modality` of a [security](#442-security), stored in its column `modality_id`;
-2. a field copied from another record takes the name of that record before its own when it describes only that record, such as `modalityCode`, the `code` of the modality of a security, and `indexValueType`, the `valueType` of its index, and keeps its own name when it also describes the record that receives it, such as the `category` of the modality in a [security snapshot](#452-versioning-and-the-snapshots), which is also the category of the security, and the `valueType` of the index in an index value snapshot, which is also the type of that value;
-3. several fields of another record that a response carries together form an object named after that record, whose fields keep their own names, such as the `modality` and the `index` of each security that the calculation service lists;
-4. a field that the service computes is named after what it computes, in the words of the README, such as `latestReferenceDate`, the most recent `referenceDate` among the values of an index, and `locked`, explained below.
-
-Whatever its origin, a name in the API never takes the `snake_case` of a column: a field and a query parameter are written in `camelCase`, a value of an enumeration keeps its name in code in `UPPER_SNAKE_CASE`, such as `FIXED_RATE`, and the `type` of an error joins lowercase words with hyphens, such as `/problems/version-conflict`. The scopes of [3.9.5](#395-check-of-a-call) are the one (1) exception, since they keep the names that the provider grants, such as `registry:read`.
-
-The registry service answers these paths:
-
-1. `/registry/modalities` and `/registry/modalities/{modalityId}`, the [modalities](#2112-modalities);
-2. `/registry/indexes` and `/registry/indexes/{indexId}`, the [indexes](#216-index-its-values-and-index-factor);
-3. `/registry/indexes/{indexId}/values` and `/registry/indexes/{indexId}/values/{referenceDate}`, the [index values](#216-index-its-values-and-index-factor), and `/registry/indexes/{indexId}/values/{referenceDate}/versions`, the history of each value;
-4. `/registry/securities` and `/registry/securities/{securityId}`, the [securities](#211-loan-and-security) with their [event schedule](#2110-events), and `/registry/securities/{securityId}/versions` and `/registry/securities/{securityId}/versions/{version}`, the history of each security.
-
-The calculation service answers two (2) paths: `/calculation/securities`, the securities it can calculate, as explained in [3.3.3](#333-read-side-the-calculation-service); and `/calculation/securities/{securityId}/prices`, the [par unit price](#224-par-unit-price-pu-par) (PU par) and the [unit price](#225-unit-price-pu) (PU) of a security on a date. A price carries the [index factor application](#216-index-its-values-and-index-factor) and the [day count convention](#252-day-count-conventions) of the market rate that the calculation used, so that a price can be read without its modality, as the first page of the frontend reads a price saved from an earlier response. A price is a query, which changes nothing and stores nothing, so it is a `GET` with the calculation date and the market rate in its query string. A `GET` is [safe↗](https://www.rfc-editor.org/rfc/rfc9110#name-safe-methods), because it changes nothing on the service, so it can be repeated at will, and the address of a price names that price, so it can be shared. The market rate is optional, and it is accepted only for a [fixed-rate](#2111-categories) security: without it, the request asks only for the par unit price (PU par), and with it, also for the unit price (PU). So a fixed-rate security without a [contractual rate](#219-contractual-rate-and-rate-factor), which has no par unit price (PU par), needs the market rate, as listed in [4.6](#46-validations).
-
-An index value has no id of its own in the API: the pair of index and reference date identifies it, as it does in PostgreSQL and in DynamoDB, as explained in [4.5.1](#451-keys-and-items), so that pair forms its path. The same `PUT` both adds a value and corrects it, as explained in [3.7.6](#376-changes-and-concurrent-edits).
-
-The event schedule belongs to its security: it is versioned with the security, as explained in [4.5.2](#452-versioning-and-the-snapshots), so it travels inside the body of the security and has no path of its own. A change to an event is a `PUT` of the whole security.
-
-A resource of the registry service returns its four (4) audit attributes, as explained in [4.2](#42-conventions). A modality and an index also return `locked`, which tells the frontend whether the record can still be changed or deleted, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value). A version in a version history returns only two (2) of the four (4), `createdAt` and `createdBy`, when and by whom the version was saved, since its `updatedAt` and `updatedBy` record the change that fills its `publishedAt`, as explained in [4.4.4](#444-security_history) and [4.4.6](#446-index_value_history). Every version also returns its `publishedAt`, the time at which it was sent to the queue, and a version of a security also returns its [security snapshot](#452-versioning-and-the-snapshots).
-
-Every operation needs one (1) of the three (3) scopes of [3.9.5](#395-check-of-a-call), which the contract lists in the security requirement of the operation: `registry:read` for every `GET` of the registry service, `registry:write` for every `POST`, `PUT` and `DELETE`, and `calculation:read` for both paths of the calculation service. The contract describes the access token as a bearer token, and not as an OAuth 2.0 security scheme, because an OAuth 2.0 scheme names the addresses of the provider, which differ in each environment; OpenAPI 3.1 still lets each operation list, under the bearer token, the scopes that it needs.
-
-#### 3.7.5 Lists
-
-A list of the registry service comes in pages, as explained in [3.3.2](#332-write-side-the-registry-service). Each page holds `items` and the cursor of the next page: `nextAfter`, the code of the last record of a list of securities, modalities or indexes; and `nextBefore`, the reference date of the last value of a list of index values. The client passes that cursor back as `after` or `before` to read the next page, and the cursor is `null` on the last page. A page holds at most 50 records, and `limit` can ask for fewer.
-
-The search by code is the parameter `search`, and the filters of the securities are `modalityId` and `indexId`. The search of an index value by its reference date is `referenceDate`. A search or a filter that finds nothing returns an empty page with the status 200, not an error.
-
-An item of a list holds only the fields that the list shows, such as the code, the name and the last change of the record, so that a page stays small. The whole record comes from its own path.
-
-The list of the calculation service comes whole, without pages, because the calculation service reads it with a scan of a table of a few thousand items, as explained in [4.5.1](#451-keys-and-items).
-
-#### 3.7.6 Changes and concurrent edits
-
-A `POST` creates a record and answers with the status 201, the record created and its path in the `Location` header. A `PUT` replaces the whole record with the body it carries, and a field that does not apply is sent as `null`, never omitted, as in the tables of [4.2](#42-conventions). A `DELETE` answers with the status 204 and no body.
-
-A change that changes nothing makes no version, as explained in [4.5.2](#452-versioning-and-the-snapshots), so a `PUT` with the values already stored answers with the status 200 and the same version, and the client tells the user that nothing changed.
-
-Two (2) users can open the same record at the same time, change it on their own screens and save it. Since a `PUT` replaces the whole record, the second save would undo the first without anyone noticing, a problem called a lost update. finmathly prevents it with [optimistic locking↗](https://martinfowler.com/eaaCatalog/optimisticOfflineLock.html). Every record that a `PUT` changes, which is a security, an index value, a modality or an index, has a version, a number that starts at $1$ and increases by $1$ with each change saved. A change is accepted only while the record is still at the version that the user read. Otherwise it is refused, and the user decides what to do. The locking is called optimistic because it locks nothing while the user edits: it assumes that two (2) users rarely change the same record at once, and it only checks, when the change arrives, whether that happened.
-
-The check uses the conditional requests of HTTP, requests that carry in a header a condition that the service checks before it applies the change, as set in [RFC 9110↗](https://www.rfc-editor.org/rfc/rfc9110#name-conditional-requests):
-
-1. every response that carries a record sends its version, written between quotes, such as `"3"`, in the `ETag` header, the entity tag, which is the name that HTTP gives to the version of what it sends;
-2. the `PUT` that changes the record sends that version back in the `If-Match` header, which means "apply this change only if the record is still at version 3". The header carries exactly one (1) version: HTTP also allows `*`, which matches any version, and a list of versions, but either would let a change skip the check, so the service refuses both as a malformed request, with the status 400 of [3.7.7](#377-errors);
-3. when the stored version is different, because someone saved the record after the user read it, the service refuses the change with the status 412, Precondition Failed, and the body of the error names the version that the user read, the current version, and who saved it and when, in the `updatedBy` and `updatedAt` of the record, so that the frontend can tell the user what happened.
-
-An index value is added with the same `PUT` that corrects it, as explained in [3.7.4](#374-resources), so adding one carries another condition, the header `If-None-Match: *`, which means "apply this change only if no value exists yet for this date". When one already exists, because someone added it after the user looked, the service refuses the change with the status 412 as well, and the body names no version read, because the user read none. As RFC 9110 defines, an `If-Match` for a value that does not exist fails with 412 too, with no current version. Only a defect of the client can cause it, since a value is never deleted, as explained in [4.2](#42-conventions).
-
-A `PUT` without its condition is refused with the status 428, Precondition Required, so that no change can skip the check by accident.
-
-A modality and an index have a version only for this check. A locked one cannot be changed at all, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value), but while one is not locked, two (2) users can change it at the same time. Their version keeps no history and produces no snapshot, because the calculation service never reads a modality or an index on its own, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value). The frontend therefore never shows their version, and it tells the user of a conflict on one of them by who saved the record and when.
-
-A change sent again, such as after its response was lost on the way, is never applied twice, so every change of the API is idempotent, the principle that [3.1.3](#313-consistency) applies to the messages of the queue: doing it twice leaves the records as doing it once. [RFC 9110↗](https://www.rfc-editor.org/rfc/rfc9110#name-idempotent-methods) defines `PUT` and `DELETE` as idempotent, but not `POST`, and finmathly refuses each repeat, instead of answering it as the first try, so that the client learns that the first try went through. A `PUT` sent again carries the same condition: if the first one was saved, the version has grown, so the second one is refused with 412, and its error names the user as the one who saved, so that the user recognizes the first try; if the first one changed nothing, the second one changes nothing either; and an index value added again finds the value that the first try added, so it is refused with 412 as well. A `POST` sent again is refused because the code is already taken, and a `DELETE` sent again finds no record and is refused with 404, as explained in [3.7.7](#377-errors).
-
-The discarded alternative was the `Idempotency-Key` header of an [IETF draft↗](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/): the client sends a new key with each change, and the service stores the key with its answer, so that a repeat gets the first answer again. finmathly does not need it, because the unique code of a record and the version of a `PUT` already tell a repeat apart, while the key would add a table, and a time to discard its rows, to the registry service.
-
-#### 3.7.7 Errors
-
-Every error that a service returns is a [Problem Details↗](https://www.rfc-editor.org/rfc/rfc9457) object, as set in [3.8](#38-formats), with the media type `application/problem+json`. Its `type` names the error, such as `/problems/calculation-date-not-before-maturity`, and decides which other fields come with it, each holding one (1) value of the message, such as `maturityDate`. The frontend writes the message from these fields, in the language of the user and in three (3) parts, as explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure). The `title` and the `detail` of the object are in English and serve the logs and the bank systems, never the screen. The contract lists every `type` and its fields.
-
-The status of the response tells which kind of error it is:
-
-1. 400, `/problems/invalid-request`, the request is malformed, such as a missing field, a date in another format, a decimal written as a JSON number, or a value that breaks a rule of [4.6](#46-validations) that the contract also carries, such as a code in lowercase or an input limit below two (2) places. The body lists each wrong field and why;
-2. 401, `/problems/unauthenticated`, and 403, `/problems/forbidden`, the access token is missing or invalid, or it lacks the scope of the operation, as explained in [3.9.5](#395-check-of-a-call);
-3. 404, `/problems/not-found`, no record has that id, or no index value has that reference date;
-4. 409, the change conflicts with another record: `/problems/code-taken`, the code is already taken, and the body names the record that holds it, and who saved that record last and when, in its `updatedBy` and `updatedAt`, or `/problems/locked`, the modality or the index is locked;
-5. 412, `/problems/version-conflict`, and 428, `/problems/precondition-required`, the condition of the change failed, such as when the version that the user read is not the current one, or the change carries no condition, as explained in [3.7.6](#376-changes-and-concurrent-edits);
-6. 422, the request is well formed but breaks a rule of [4.6](#46-validations) other than the two (2) conflicts of item 4, and its `type` names that rule: a rule of the registry service, such as `/problems/event-out-of-term` for an event after the maturity date, or a reason for which the calculation service rejects a calculation, such as `/problems/calculation-date-not-monthly-anniversary`. Both services apply the rule of the [holiday calendar](#252-day-count-conventions), so its `type`, `/problems/date-outside-holiday-calendar`, can come from either;
-7. 5xx, the server failed for a reason that the request did not cause. A 500, `/problems/internal-error`, comes from the service, such as from a defect, and says nothing of the cause, which goes only to the logs, so that the response never shows the inside of the service. A 502, 503 or 504 comes from the [load balancer](#322-load-balancing) when a service does not answer, and its body is not Problem Details, so a client reads only the status. A client may send a `GET` again, because it changes nothing, and a change sent again is never applied twice, as explained in [3.7.6](#376-changes-and-concurrent-edits).
-
-The difference between 400 and 422 follows who can fix the error: a 400 is a mistake of the client, which a correct frontend never makes, while a 422 breaks a rule of the domain, which the user fixes by changing the data.
-
-### 3.8 Formats
-
-This section sets the formats in which the parts of finmathly exchange data, through the API, the snapshots and the messages, and in which the frontend shows that data.
-
-Every rate and percentage is a decimal in the code, the databases, the messages and the API, as explained in [2.5](#25-rate-and-time-conventions). The only exception is the frontend: users type and read rates and percentages as percentages, the format the market reads, and the frontend converts them to decimals before sending them to the backend.
-
-Every JSON of finmathly, in the API and in the [snapshots](#452-versioning-and-the-snapshots), carries every decimal as a JSON string holding a plain decimal number, with a point as the decimal separator and no thousands separator, such as `"1004.567891"`. A JSON number would be read by JavaScript as a binary floating-point number, which can lose digits. The snapshots never reach JavaScript, but they follow the same rule, so that every JSON of the system has one (1) format.
-
-Dates follow [ISO 8601↗](https://www.iso.org/iso-8601-date-and-time-format.html) as `YYYY-MM-DD`, the `full-date` of [RFC 3339↗](https://www.rfc-editor.org/rfc/rfc3339), such as `"2026-10-21"`. A date with a time, such as the audit attributes of [4.2](#42-conventions), follows the `date-time` of RFC 3339 in UTC, ending in `Z`, such as `"2026-10-21T14:30:15.123456Z"`. A time has at most six (6) decimal places of a second, which are microseconds, because the clock of each service ticks in microseconds, the precision that PostgreSQL keeps, as explained in [4.2](#42-conventions).
-
-Errors follow [Problem Details↗](https://www.rfc-editor.org/rfc/rfc9457), the format of RFC 9457, with each value of the message in its own field, so that the frontend can build the message in the language of the user, as explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure).
-
-The frontend has two (2) languages, identified by [BCP 47↗](https://www.rfc-editor.org/info/bcp47) tags: Portuguese (`pt-BR`) and English (`en-US`). It shows each value in the format of the language of the user: `pt-BR` shows `1004,567891` and `21/10/2026`, and `en-US` shows `1004.567891` and `10/21/2026`. Numbers have no thousands separator in either language, because the thousands separator of one (1) language is the decimal separator of the other: `1,040` is one thousand and forty in `en-US`, but reads as one point zero four in `pt-BR`. Without it, the only mark in a number is the decimal separator of the language.
-
-The frontend shows a date with a time in the time zone of the browser, such as `America/Sao_Paulo`, which the language tag does not determine. For example, the time `"2026-10-21T14:30:15.123456Z"` shows as 11:30 (GMT-3) to a user in São Paulo and as 10:30 (GMT-4) to a user in Manaus, both in `pt-BR`, in hours and minutes followed by the offset of the time zone from UTC, so that a time read by users in two (2) zones is never taken for the same moment.
-
-In each language, the frontend uses the term of each concept in that language in the [glossary](#26-glossary).
-
-The API stores and returns each value of the input as the user typed it, after checking it against the input limit, and returns each value of the intermediate stage and of the output with all the places of its cut rule, completed with zeros, as explained in [2.5.3](#253-cut-rules). The frontend changes the form of a value and never the value. It sends each value that the user types with exactly the decimal places that the user typed, because the input limit counts them, and checks the input limit before sending, so that the user learns of an extra place before saving. It only: (i) writes the decimal separator as a point; (ii) moves the point two (2) places to the left in a rate or a percentage, as explained above; and (iii) drops the zeros at the left of the integer part, which carry no value, so that `007,50` typed in `pt-BR` goes as `"7.50"`. It shows each value that the API returns with every digit it comes with, and only writes the decimal separator of the language and, in a rate or a percentage, moves the point two (2) places to the right, so a market rate of `"0.105"` shows as `10.5%`, with two (2) places less than its decimal form.
-
-The frontend calculates nothing. Every value it shows, totals included, such as the total of the [payment schedule](#223-payment-schedule), comes ready from the API, already [cut by the output cut rule](#253-cut-rules), when it has one.
-
-### 3.9 Authentication and authorization
-
-Every call to an operation of the API of finmathly passes two (2) checks, in this order: (i) authentication, which establishes which user or bank system the call represents; and (ii) authorization, which decides whether that user or bank system may perform the operation that the call requests.
-
-finmathly does not check credentials itself. It delegates that check to an identity provider, a separate system that checks credentials and issues tokens. The provider keeps an account for each user and a registration for each application allowed to call the API. A token is a string that the provider issues after it checks the credentials. The application that calls the API, called the client, as explained in [3.9.1](#391-user-and-machine-access), then presents an access token instead of the credentials, and the services check that token, as detailed in [3.9.5](#395-check-of-a-call).
-
-The identity provider of finmathly is [Keycloak](#398-keycloak), and each environment has a Keycloak of its own.
-
-#### 3.9.1 User and machine access
-
-finmathly supports two (2) kinds of access: (i) user access, in which a person uses finmathly through the browser, and the frontend calls the API on behalf of that person; and (ii) machine access, also called machine-to-machine access, in which a bank system calls the API directly, with no person involved.
-
-The provider supports OAuth 2.0, an open standard that defines how an application obtains tokens to call an API, as detailed in [3.9.2](#392-oauth-20-and-openid-connect). OAuth 2.0 calls that application a client. In finmathly, the frontend is the client in user access, and the bank system is the client in machine access. The frontend acts on behalf of a user, while the bank system acts on its own behalf.
-
-Each client has a registration with the provider, as explained in [3.9](#39-authentication-and-authorization). That registration gives the client a client ID, which identifies the application, and not a user: the frontend has one (1) client ID, the same for every user who signs in through it, and what differs from one (1) user to another are the tokens that the provider issues to each, as explained in [3.9.2](#392-oauth-20-and-openid-connect). The client ID is not a secret: it travels in the address that opens the sign-in page, as explained in [3.9.3](#393-authorization-code-flow), and anyone who reads the code of the frontend can see it. It therefore identifies the client but does not authenticate it, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-2.2).
-
-OAuth 2.0 then distinguishes two (2) kinds of client, by whether the client can keep a secret, which depends on where the application runs, and not on the flow that it uses: (i) a confidential client, which runs on a server, so it can keep a secret and also has a client secret, which serves as its password and authenticates it; and (ii) a public client, which runs where anyone can read its code, such as a browser, so it cannot keep a secret and has none. The bank system is a confidential client, and the frontend is a public client.
-
-Each kind of access therefore has its own credentials. In user access, the user has user credentials: a username and a password. The frontend identifies itself only by its client ID, so the provider authenticates the user, not the frontend. In machine access, the bank system has machine credentials: its client ID and its client secret, which are the credentials of the client itself.
-
-In both kinds of access, the credentials go only to the provider, which returns tokens in exchange. Neither the frontend nor the two (2) services ever receive a password or a client secret.
-
-#### 3.9.2 OAuth 2.0 and OpenID Connect
-
-The identity provider supports two (2) open standards, so the frontend and the services can use libraries that already implement them.
-
-[OAuth 2.0↗](https://oauth.net/2/) defines how a client obtains an access token to call an API, on behalf of a user or on its own behalf. OAuth 2.0 calls each way of obtaining a token a grant, and the steps of a grant are known as its flow. A flow is not a kind of access of [3.9.1](#391-user-and-machine-access): the kind of access says who calls the API, a person through the frontend or a bank system, while the flow says how the client obtains the token. Which flow a client uses depends on whose behalf it acts on, so finmathly uses one (1) flow for each kind of access: the authorization code flow, for user access, detailed in [3.9.3](#393-authorization-code-flow), and the client credentials flow, for machine access, detailed in [3.9.4](#394-client-credentials-flow).
-
-An access token represents the access granted to a client, on behalf of a user or on its own behalf. It carries the permissions that the provider grants to that user or bank system, which OAuth 2.0 calls scopes, and the API uses it in every call, both to authenticate and to authorize, as detailed in [3.9.5](#395-check-of-a-call).
-
-[OpenID Connect↗](https://openid.net/developers/how-connect-works/) is a layer on top of OAuth 2.0. OAuth 2.0 gives the client an access token, which is meant for the API, but does not define how the client learns who signed in. OpenID Connect adds the ID token, which is meant for the client and tells it who signed in. Of the two (2) flows, only the authorization code flow uses OpenID Connect, because the client credentials flow involves no person, as explained in [3.9.1](#391-user-and-machine-access).
-
-The two (2) flows involve three (3) types of tokens:
-
-1. the access token, which the client sends to the API in every call. It is valid for a few minutes, and both the frontend and the bank systems use it;
-2. the refresh token, which the frontend sends only to the provider, to obtain a new access token when the current one expires. It is valid for hours and exists only in the authorization code flow. In the client credentials flow, the bank system obtains a new access token with its machine credentials instead;
-3. the ID token, which comes from OpenID Connect and tells the frontend who signed in, so that the page can, for example, show the name of the user. It exists only in the authorization code flow and is never sent to the API.
-
-The access token is short-lived because the services cannot cancel an access token once it is issued, as explained in [3.9.5](#395-check-of-a-call). The refresh token exists so that the short life of the access token does not send the user back to the sign-in page every few minutes.
-
-#### 3.9.3 Authorization code flow
-
-The [authorization code flow↗](https://oauth.net/2/grant-types/authorization-code/) is the flow of OAuth 2.0 in which a client obtains tokens on behalf of a user, who signs in on the page of the provider. finmathly uses it for user access, in which the frontend is the client. It takes four (4) steps:
-
-1. the frontend sends the browser to the sign-in page of the provider, which has its own address and is not a page of the frontend;
-2. the user types the user credentials on that page, and the provider checks them;
-3. the provider sends the browser back to the frontend, with an authorization code in the address. The authorization code gives the flow its name, is short-lived and works only once;
-4. the frontend exchanges the authorization code for the three (3) tokens listed in [3.9.2](#392-oauth-20-and-openid-connect), in a direct call to the provider.
-
-In step 1, the page itself goes to the provider, and in step 3 it comes back, in the same tab, and not in a new tab or a pop-up window, for two (2) reasons: (i) browsers block a pop-up window that a click did not open, and the frontend also starts this flow when it opens, with no click, as explained in [3.9.6](#396-renewal-and-the-session-with-the-provider); and (ii) the address bar of the tab shows the address of the provider, where the user can check it before typing the password. Since the page leaves, its memory is lost in step 1. What the frontend needs back in step 4, the code verifier explained below and the address that the user opened, it keeps in the [`sessionStorage`↗](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage) of the tab, which survives the trip to the provider and back but belongs to that tab alone, so that no other tab reads it. The frontend removes it once step 4 is done.
-
-In step 1, the frontend also tells the provider the language that the user chose in finmathly, with the [`ui_locales`↗](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest) parameter of OpenID Connect, so that the sign-in page opens in that language, as far as the provider offers it.
-
-The tokens do not travel in the address of step 3, because the browser keeps addresses in its history. Once it has the tokens, the frontend removes the authorization code from the address with [`history.replaceState`↗](https://developer.mozilla.org/en-US/docs/Web/API/History/replaceState), so that the code does not stay in the history either.
-
-In step 4, the frontend hands the authorization code to the provider and receives the tokens in return. Before it returns the tokens, the provider must be sure that the authorization code comes from the frontend that started the sign-in, and not from someone who may have intercepted it in step 3. [PKCE (Proof Key for Code Exchange)↗](https://www.rfc-editor.org/rfc/rfc7636) gives that proof, and works in three (3) parts:
-
-1. at each sign-in, the frontend draws a code verifier, `code_verifier`, a random string of 43 to 128 characters, which it keeps in the tab until step 4, as explained above, and shows to no one before then;
-2. in step 1, it sends the code challenge, `code_challenge`: the SHA-256 hash of the code verifier, written in [Base64url↗](https://www.rfc-editor.org/rfc/rfc4648#section-5), with the parameter `code_challenge_method=S256`, which names that calculation;
-3. in step 4, it sends the code verifier itself, and the provider calculates the hash of that code verifier again, compares it with the code challenge of step 1, and returns the tokens only when the two (2) match.
-
-Whoever intercepts the authorization code in step 3 lacks the code verifier, and cannot work it out from the code challenge, because a hash cannot be reversed. That is also why step 1 carries the hash and not the code verifier: the address of step 1 passes through the browser and can be read on its way, such as in the history of the browser, and the code verifier must stay unknown until step 4.
-
-PKCE belongs to the authorization code flow, and not to a kind of client: [RFC 9700↗](https://www.rfc-editor.org/rfc/rfc9700#section-2.1.1) makes it mandatory for a public client and recommends it for a confidential one. The client credentials flow does not use it, because it has no authorization code to protect, as explained in [3.9.4](#394-client-credentials-flow).
-
-PKCE does not replace the client secret, because the two (2) prove different things: the client secret authenticates the client, showing which application asks for the tokens; PKCE shows that whoever exchanges the authorization code is whoever started that sign-in. The frontend presents only PKCE, because as a public client it has no secret, as explained in [3.9.1](#391-user-and-machine-access). A confidential client that uses this flow, such as the BFF of [3.9.7](#397-csrf-and-xss), presents its client secret in step 4 and, as recommended, PKCE as well.
-
-#### 3.9.4 Client credentials flow
-
-The [client credentials flow↗](https://oauth.net/2/grant-types/client-credentials/) is the flow of OAuth 2.0 in which a client obtains an access token on its own behalf, with its own credentials, its client ID and its client secret, and not with the credentials of a user, which gives the flow its name. finmathly uses it for machine access, in which the bank system is the client. It takes one (1) step: the bank system presents its machine credentials to the provider, in a direct call, and receives an access token. It has none of the four (4) steps of the authorization code flow, because no person signs in: there is no browser, no sign-in page, no authorization code and therefore no PKCE. The bank system receives no refresh token and no ID token, as explained in [3.9.2](#392-oauth-20-and-openid-connect).
-
-Only a confidential client may use this flow, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-4.4), because the client proves who it is with credentials that only a confidential client can keep. A confidential client that acts on behalf of a user does not use it either: the token would represent the client itself, and not the user, so the API could not tell which user made the call. Such a client uses the authorization code flow, as a BFF would, as explained in [3.9.7](#397-csrf-and-xss).
-
-Two (2) independent questions therefore place every client: on whose behalf it acts, which decides the flow; and whether it can keep a secret, which decides the kind of client and, with it, what the client presents to the provider. The table crosses them:
-
-| Flow | Public client | Confidential client |
-| --- | --- | --- |
-| Authorization code flow, on behalf of a user | the frontend of finmathly: client ID and PKCE | a [BFF](#397-csrf-and-xss): client ID, client secret and, as recommended, PKCE; finmathly has none |
-| Client credentials flow, on its own behalf | not allowed | the bank system: client ID and client secret |
-
-#### 3.9.5 Check of a call
-
-In both flows, the client sends the access token in the `Authorization` header of every call, as the word `Bearer` followed by the token, so the services check user access and machine access in the same way.
-
-The access token is a [JSON Web Token (JWT)↗](https://jwt.io/introduction), a string that holds data about the user or the bank system, and a signature. The provider signs it with its private key, and publishes the matching public key. Anyone can read the data, but only the provider can produce the signature.
-
-For authentication, each service checks four (4) things in the token: (i) the signature, checked with that public key and only with the algorithm that the service expects, which shows that the provider issued the token and that nobody changed it; (ii) the expiry, and the not-before time when the token has one; (iii) the token issuer, which must be the provider of that environment; and (iv) the audience, which must be the API of finmathly. A call without a valid token receives the status [401↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401).
-
-For authorization, the service reads the scopes that the token also carries, in its `scope` claim, the field of its data that [RFC 9068↗](https://www.rfc-editor.org/rfc/rfc9068#section-2.2.3) sets for them, and compares them with the scope that the operation needs. A call without that scope receives the status [403↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403).
-
-A [scope↗](https://oauth.net/2/scope/) is the name that OAuth 2.0 gives to a permission carried by a token. The provider grants three (3) scopes, each named after the service it opens and what it allows there:
-
-1. `registry:read`, to read securities, modalities, indexes and index values in the registry service;
-2. `registry:write`, to create, change and delete them;
-3. `calculation:read`, to use the calculation service: to calculate prices and to list the securities that it can calculate.
-
-Each one (1) is granted on its own, so that every user and every bank system receives only what it uses: a user who only calculates prices receives `calculation:read`; a user who also checks the registry receives `registry:read` as well; a user who registers receives the three (3); and a bank system receives only `calculation:read`.
-
-None of them receives `registry:write` without `registry:read`, because every change starts from the record that was read, whose version the `If-Match` header carries, as explained in [3.7.6](#376-changes-and-concurrent-edits). The frontend therefore treats an account that has `registry:write` alone as an account without access to the registry.
-
-A client names the scopes that it asks for when it obtains a token, and the provider grants only those of the user or the bank system. The frontend asks for the three (3) in step 1 of [3.9.3](#393-authorization-code-flow) and reads the ones granted in the answer of step 4, so that it shows only what the user can do. That answer lists the scopes granted whenever they differ from the ones asked for, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-5.1), so an answer without them grants the three (3). The services still check every call, because the frontend only shows and never grants.
-
-The registry service reads one (1) more value from the token: the name of the user, which it records in the audit attributes of every row that the call creates or changes, as explained in [4.2](#42-conventions). The standards do not require an access token to carry that name, and providers differ in the claim that holds it, so the claim is a setting of each environment. By default it is [`preferred_username`↗](https://openid.net/specs/openid-connect-core-1_0.html#StandardClaims), the claim that OpenID Connect, explained in [3.9.2](#392-oauth-20-and-openid-connect), sets for the name by which the user is known. A token without the configured claim records its [`sub`↗](https://www.rfc-editor.org/rfc/rfc9068#section-2.2) claim instead, the identifier of the user, which RFC 9068 requires in every access token.
-
-The service does not call the provider for each check: the token holds the data that the check needs, and the service keeps the public key of the provider in a cache, fetching it again when a token names a key it does not know. The services therefore keep no session, that is, no record of who has signed in, so any [task](#321-containers-on-amazon-ecs) can answer any call. Since the check does not ask the provider about the token, a service also cannot cancel an access token that was already issued, which is why that token is valid for only a few minutes.
-
-#### 3.9.6 Renewal and the session with the provider
-
-The frontend keeps the tokens only in the memory of the page. When the access token expires, the frontend sends the refresh token to the provider and receives a new access token and a new refresh token, which replaces the previous one, and the user notices nothing. The frontend does this again every time the access token expires, while the refresh token is valid.
-
-The frontend loses the tokens in two (2) cases: (i) the user closes, reloads or leaves the page, which erases the memory of the page; and (ii) the refresh token expires or is cancelled. In case (i), the frontend starts the authorization code flow again when the page opens, as explained below. In case (ii), the screen stays open, and the call that failed tells the user that the session ended; the user starts the authorization code flow again, from step 1 of [3.9.3](#393-authorization-code-flow), with the button that signs in. The browser keeps nothing that the user typed, so the changes not yet saved on that screen are lost when the browser goes to the provider.
-
-Starting the authorization code flow again does not always make the user type the user credentials again, because of the session with the provider. A session is the record that the provider keeps of a browser in which a user has signed in. The provider opens it on the first sign-in, and keeps it for a limited time.
-
-The browser keeps a cookie that identifies that session. The cookie belongs to the address of the provider, so the browser sends it back on every visit to the sign-in page, and neither the frontend nor the API ever receives it.
-
-When the authorization code flow starts again, the session decides whether the user types the user credentials:
-
-1. while the session is valid, the provider skips step 2 of [3.9.3](#393-authorization-code-flow). It does not show the form, and sends the browser back at once with a new authorization code, which the frontend exchanges for new tokens. The browser goes to the sign-in page and comes back, and the user types nothing;
-2. when the session has expired, the provider shows the form, and the user types the user credentials again, as on the first sign-in.
-
-The same session lets the frontend find out, when it opens with no tokens at the root address, its first page, whether the user is still signed in, without showing the sign-in page to someone who is not. It starts the authorization code flow with the [`prompt=none`↗](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest) parameter of OpenID Connect, which asks the provider never to show its form: (i) while the session is valid, the provider sends the browser back with an authorization code, as in item 1 above, and the user goes straight to finmathly; and (ii) when there is no valid session, the provider sends the browser back at once with the error `login_required` instead of a code, and the frontend shows its first page, from which the user starts the sign-in.
-
-When the frontend opens with no tokens at the address of any other screen, such as a link to a security that someone shared, it starts the authorization code flow at once, without `prompt=none`, because the user who opens that address wants that screen and not the first page. The provider shows its form only when the session has expired, as in item 2 above, and after step 4 of [3.9.3](#393-authorization-code-flow) the frontend opens the address that the user opened. An address that names no screen of the frontend checks the session with `prompt=none`, as the root address does, and shows that the page does not exist, whether or not the user is signed in.
-
-Signing out ends the session with the provider too, and not only the tokens in the frontend. Otherwise, the next person to open finmathly in the same browser would enter without typing any credentials, through item 1 above. When the user signs out, the frontend: (i) erases its tokens, and tells every other tab of finmathly in the same browser to erase theirs, through a [`BroadcastChannel`↗](https://developer.mozilla.org/en-US/docs/Web/API/BroadcastChannel); (ii) asks the provider to cancel the refresh token, through the [revocation endpoint↗](https://www.rfc-editor.org/rfc/rfc7009) of OAuth 2.0; and (iii) sends the browser to the provider to end the session, as set in [RP-initiated logout↗](https://openid.net/specs/openid-connect-rpinitiated-1_0.html), with the ID token, which shows the provider which session to end, and the address of finmathly to which the provider sends the browser back. How long a session lasts is set in the configuration of the provider.
-
-No other session exists in the authentication of finmathly: this one belongs to the provider, and the services keep none, as explained in [3.9.5](#395-check-of-a-call).
-
-All of this applies only to the authorization code flow. In the client credentials flow, the bank system has no refresh token and no session: when its access token expires, it repeats the one (1) step of [3.9.4](#394-client-credentials-flow) and receives a new access token.
-
-#### 3.9.7 CSRF and XSS
-
-This subsection covers two (2) attacks on applications that run in a browser: CSRF, which the design of finmathly prevents, and XSS, which the frontend prevents and the design limits.
-
-In [cross-site request forgery (CSRF)↗](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/CSRF), a page of another site makes the browser of a signed-in user call the API. The attacker never sees the credentials of the user, so the attack works only when the browser attaches a credential to the call by itself.
-
-A browser attaches three (3) kinds of credentials by itself: (i) cookies, the most common; (ii) [HTTP authentication↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Authentication), a username and a password that the user typed in a window of the browser itself, and that the browser repeats on every call to the same site; and (iii) a [client certificate↗](https://en.wikipedia.org/wiki/Client_certificate) installed in the browser.
-
-The API of finmathly accepts none of these credentials. It accepts only the access token, which the browser never attaches by itself: only the frontend puts it in the call, as explained in [3.9.5](#395-check-of-a-call). A call that another site makes through the browser therefore carries no token and, if it reaches the API, receives the status 401.
-
-The cookie of the session with the provider, described in [3.9.6](#396-renewal-and-the-session-with-the-provider), does not change this, because the browser sends it only to the provider, never to the API.
-
-In [cross-site scripting (XSS)↗](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS), an attacker exploits a flaw in a page to run a script inside it, for example a text that contains a script, which the page later shows as code. The frontend prevents it: it shows every text through React, which treats it as text and never as code, so such a script does not run. The frontend never uses `dangerouslySetInnerHTML` and never puts a text received from outside in an address such as `href`, the main cases in which React does not give this protection.
-
-If a flaw still let a script run, that script would act as the frontend, so it could read the tokens that the frontend keeps in the memory of the page, as explained in [3.9.6](#396-renewal-and-the-session-with-the-provider). Two (2) facts limit the damage of a stolen token: (i) a stolen access token expires in a few minutes; and (ii) the provider can cancel a stolen refresh token once it detects its reuse. Neither fact stops a script from starting a new authorization code flow: while the session with the provider is valid, the script obtains new tokens of its own.
-
-Stopping a script from obtaining tokens would take a server between the frontend and the API. That server is called a [backend for frontend (BFF)↗](https://www.rfc-editor.org/rfc/rfc10017.html#section-6.1). It signs the user in with the same authorization code flow of [3.9.3](#393-authorization-code-flow), but as a confidential client, with a client secret, as summarized in [3.9.4](#394-client-credentials-flow). It keeps the tokens to itself, and gives the browser only a session cookie that scripts cannot read. The browser then sends every call to the BFF with that cookie, and the BFF calls the API with the access token.
-
-A BFF does not solve everything: (i) a script injected by XSS can still make calls through the page while the page is open, although it cannot take the tokens away; and (ii) the session cookie brings back the risk of CSRF, so the BFF needs its own protection against it. finmathly has no BFF: its frontend is a set of static files that calls the API directly, as explained in [3.2](#32-production-on-aws). That is a decision of scope: a BFF would add a server between the frontend and the API, with its own session and its own protection against CSRF, and finmathly leaves it out to keep the system limited.
-
-#### 3.9.8 Keycloak
-
-The identity provider of finmathly is [Keycloak↗](https://www.keycloak.org/), an open-source provider. Each environment has a Keycloak of its own, so an account or a token of one (1) environment has no use in another. In production and in staging, a third party hosts it, so finmathly runs no identity provider on AWS. In the local environment, it runs in a container, as detailed in [3.10.3](#3103-test-users).
-
-Neither the frontend nor the services depend on Keycloak itself. They use only the two (2) standards of [3.9.2](#392-oauth-20-and-openid-connect), and their [settings](#3105-settings) hold the addresses of the provider, so another provider that follows those standards could take its place.
-
-Keycloak keeps what belongs to finmathly in a [realm↗](https://www.keycloak.org/docs/latest/server_admin/#core-concepts-and-terms). A realm is a space inside a Keycloak, with its own users, clients, roles and scopes, apart from the other realms that the same Keycloak holds. One (1) Keycloak can therefore serve several systems, each in its own realm, and a user of one (1) realm does not exist in another.
-
-A realm also has its own sign-in page, its own key to sign tokens and its own address, which ends in its name, as in `/realms/finmathly`. That address is the token issuer that the services check, as explained in [3.9.5](#395-check-of-a-call).
-
-The realm of an environment holds four (4) things:
-
-1. the clients of [3.9.1](#391-user-and-machine-access): the frontend, a public client that signs in with the [authorization code flow](#393-authorization-code-flow) and [PKCE](#393-authorization-code-flow), and each bank system, a confidential client that uses the [client credentials flow](#394-client-credentials-flow);
-2. the three (3) scopes of [3.9.5](#395-check-of-a-call);
-3. three (3) roles, one (1) for each kind of user of [3.9.5](#395-check-of-a-call): `calculator`, for a user who only calculates prices, `reader`, for a user who also checks the registry, and `registrar`, for a user who registers;
-4. the accounts of the users, each with one (1) role.
-
-A role is a label that Keycloak gives to a user. The realm lists, for each scope, the roles that may receive it, and Keycloak grants a scope [only to a user with one (1) of those roles↗](https://www.keycloak.org/docs/latest/server_admin/#client-scopes-permissions). The frontend asks for the three (3) scopes, and Keycloak leaves out those that the role of the user does not allow, so the role decides the scopes that the token carries.
-
-### 3.10 Local environment
-
-The local environment is finmathly on the machine of a developer. It is the first place where a change runs, before it reaches [staging](#35-staging), and it uses neither AWS nor the [CI/CD](#36-cicd): the developer starts it and stops it with one (1) command each.
-
-It is staging brought to one (1) machine: it runs the pieces of staging, each with the memory that staging gives it, and replaces only what one (1) machine does not have, as detailed in [3.10.2](#3102-what-differs-from-staging). A problem between two (2) pieces, such as a [snapshot](#452-versioning-and-the-snapshots) that the [calculation service](#333-read-side-the-calculation-service) cannot read, therefore shows up on that machine, before the CI/CD builds anything.
-
-[Docker Compose](#3104-docker-compose) starts the pieces, and each piece receives its [settings](#3105-settings) when it starts. Two (2) [build tools](#3106-build-tools), Maven and Yarn, turn the code of the services and of the frontend into what the containers run. The commands that use them are in [3.10.7](#3107-how-to-run-it).
+[Docker Compose](#364-docker-compose) starts the pieces, and each piece receives its [settings](#365-settings) when it starts. Two (2) [build tools](#366-build-tools), Maven and Yarn, turn the code of the services and of the frontend into what the containers run. The commands that use them are in [3.6.7](#367-how-to-run-it).
 
 The three (3) environments run the same containers, and each one gives its own names to what runs them:
 
 | | Production | Staging | Local environment |
 | --- | --- | --- | --- |
-| What starts the containers | [ECS](#321-containers-on-amazon-ecs) | [k3s](#35-staging) | [Docker Compose](#3104-docker-compose) |
+| What starts the containers | [ECS](#321-containers-on-amazon-ecs) | [k3s](#35-staging) | [Docker Compose](#364-docker-compose) |
 | The machines | a cluster of two (2) to four (4) EC2 instances | a cluster of one (1) EC2 instance | one (1) machine, with no cluster |
 | A running container of a service | a task | a pod | a container |
 | What replaces a container that fails | the ECS service | the deployment | nothing |
 
-A cluster is the set of machines among which an orchestrator distributes its containers, as explained in [3.2.1](#321-containers-on-amazon-ecs). Docker Compose has none, as explained in [3.10.2](#3102-what-differs-from-staging).
+A cluster is the set of machines among which an orchestrator distributes its containers, as explained in [3.2.1](#321-containers-on-amazon-ecs). Docker Compose has none, as explained in [3.6.2](#362-what-differs-from-staging).
 
-#### 3.10.1 What it shares with staging
+#### 3.6.1 What it shares with staging
 
 The local environment runs the pieces that staging runs, each as a container in place of a pod, as explained in [3.5](#35-staging):
 
@@ -1399,57 +958,57 @@ The local environment runs the pieces that staging runs, each as a container in 
 4. DynamoDB local, in place of DynamoDB;
 5. ElasticMQ, in place of SQS.
 
-PostgreSQL, DynamoDB local and ElasticMQ run from the same images as in staging. The images of the services and of the frontend are built from the same code, as detailed in [3.10.2](#3102-what-differs-from-staging).
+PostgreSQL, DynamoDB local and ElasticMQ run from the same images as in staging. The images of the services and of the frontend are built from the same code, as detailed in [3.6.2](#362-what-differs-from-staging).
 
 Each container has, as its memory limit, the memory that its pod reserves in staging: 512 MiB for each service, 256 MiB each for PostgreSQL, ElasticMQ and DynamoDB local, and 64 MiB for the frontend. A service therefore runs, on the machine of the developer, within the memory that staging reserves for it.
 
 PostgreSQL and DynamoDB local keep their data on the disk of the machine, in [Docker volumes↗](https://docs.docker.com/engine/storage/volumes/), storage that Docker keeps apart from the containers, so the data stays when a container is replaced. ElasticMQ keeps its messages in memory, as in staging.
 
-#### 3.10.2 What differs from staging
+#### 3.6.2 What differs from staging
 
 Four (4) things differ from the staging of [3.5](#35-staging):
 
-1. [Docker Compose](#3104-docker-compose) takes the place of k3s. It only starts and stops containers on one (1) machine, with no cluster to control, so the local environment does without the 2 GiB that k3s asks of a machine;
+1. [Docker Compose](#364-docker-compose) takes the place of k3s. It only starts and stops containers on one (1) machine, with no cluster to control, so the local environment does without the 2 GiB that k3s asks of a machine;
 2. there is no Traefik and no HTTPS. Each piece answers at a port of its own, at `localhost`, the name by which a machine calls itself, and only to that machine: no other machine of the network reaches it;
-3. Docker builds the images of the services and of the frontend on the machine itself, from the code that is there and for the processor of that machine. The images of finmathly do not come from ECR, and neither the [CI/CD](#36-cicd) nor Systems Manager takes part;
-4. [Keycloak](#398-keycloak), the identity provider, runs on the machine too, in a container, with three (3) test users, as detailed in [3.10.3](#3103-test-users). In staging, a third party hosts it, so it is the only piece that staging does not run. Its memory limit is 1 GiB, as its [sizing guide↗](https://www.keycloak.org/high-availability/concepts-memory-and-cpu-sizing) asks: Keycloak gives 70% of that limit to the memory of its objects and uses about 300 MiB more.
+3. Docker builds the images of the services and of the frontend on the machine itself, from the code that is there and for the processor of that machine. The images of finmathly do not come from ECR, and neither the [CI/CD](#37-cicd) nor Systems Manager takes part;
+4. [Keycloak](#3108-keycloak), the identity provider, runs on the machine too, in a container, with three (3) test users, as detailed in [3.6.3](#363-test-users). In staging, a third party hosts it, so it is the only piece that staging does not run. Its memory limit is 1 GiB, as its [sizing guide↗](https://www.keycloak.org/high-availability/concepts-memory-and-cpu-sizing) asks: Keycloak gives 70% of that limit to the memory of its objects and uses about 300 MiB more.
 
 With Keycloak, the memory limits of the seven (7) containers add up to 2880 MiB.
 
-The frontend works without Traefik and without HTTPS for two (2) reasons: (i) its web server also works as a [reverse proxy↗](https://en.wikipedia.org/wiki/Reverse_proxy), a server that passes a call on to another server, and sends each call of the API to its service, by the URL path, as Traefik does in staging, so the frontend and the API share one (1) address; and (ii) a browser treats a page at `localhost` as a [secure page↗](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts), where the cryptography that [PKCE](#393-authorization-code-flow) needs exists, so the sign-in needs no HTTPS there.
+The frontend works without Traefik and without HTTPS for two (2) reasons: (i) its web server also works as a [reverse proxy↗](https://en.wikipedia.org/wiki/Reverse_proxy), a server that passes a call on to another server, and sends each call of the API to its service, by the URL path, as Traefik does in staging, so the frontend and the API share one (1) address; and (ii) a browser treats a page at `localhost` as a [secure page↗](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts), where the cryptography that [PKCE](#3103-authorization-code-flow) needs exists, so the sign-in needs no HTTPS there.
 
-#### 3.10.3 Test users
+#### 3.6.3 Test users
 
-In the local environment, [Keycloak](#398-keycloak) keeps the accounts of three (3) test users, which a file of the repository describes. When Keycloak starts with no data, it reads that file, `local/keycloak/finmathly-realm.json`, and creates the [realm](#398-keycloak) that it describes, named `finmathly`.
+In the local environment, [Keycloak](#3108-keycloak) keeps the accounts of three (3) test users, which a file of the repository describes. When Keycloak starts with no data, it reads that file, `local/keycloak/finmathly-realm.json`, and creates the [realm](#3108-keycloak) that it describes, named `finmathly`.
 
-That realm holds what the realm of any environment holds, as listed in [3.9.8](#398-keycloak), with two (2) differences: (i) its only client is the frontend, because no bank system calls the local environment; and (ii) its users are three (3) test users, one (1) for each role, each with the name of its role:
+That realm holds what the realm of any environment holds, as listed in [3.10.8](#3108-keycloak), with two (2) differences: (i) its only client is the frontend, because no bank system calls the local environment; and (ii) its users are three (3) test users, one (1) for each role, each with the name of its role:
 
 1. `calculator` receives `calculation:read`;
 2. `reader` receives `calculation:read` and `registry:read`;
 3. `registrar` receives the three (3) scopes.
 
-The three (3) users share one (1) password. The file does not hold it: it names a variable in its place, and the developer chooses the value in `.env`, as explained in [3.10.5](#3105-settings).
+The three (3) users share one (1) password. The file does not hold it: it names a variable in its place, and the developer chooses the value in `.env`, as explained in [3.6.5](#365-settings).
 
-The sign-in is the authorization code flow of [3.9.3](#393-authorization-code-flow), with nothing left out. Keycloak shows its form, checks the name and the password, and keeps a [session](#396-renewal-and-the-session-with-the-provider), so a page that is reloaded does not ask for the password again. Its answer lists the scopes granted, so the frontend shows each test user only the screens of that user.
+The sign-in is the authorization code flow of [3.10.3](#3103-authorization-code-flow), with nothing left out. Keycloak shows its form, checks the name and the password, and keeps a [session](#3106-renewal-and-the-session-with-the-provider), so a page that is reloaded does not ask for the password again. Its answer lists the scopes granted, so the frontend shows each test user only the screens of that user.
 
 The name of the test user is also the name of the user in the token, so the registry service records it in the audit attributes of the rows that this user creates or changes, as explained in [4.2](#42-conventions).
 
-The services check a token of this Keycloak as they check a token of any provider, as explained in [3.9.5](#395-check-of-a-call). Only their settings name it: the address of its public key, the token issuer and the audience.
+The services check a token of this Keycloak as they check a token of any provider, as explained in [3.10.5](#3105-check-of-a-call). Only their settings name it: the address of its public key, the token issuer and the audience.
 
 Keycloak also has an administration console, at `http://localhost:8090`, where the user `admin` signs in with another password of `.env`. The console shows the realm: its users, roles, clients, scopes and open sessions.
 
-Keycloak keeps its data inside its container. A change made in the console therefore lasts while that container exists, and a change to the file of the realm takes effect only in a new container, as shown in [3.10.7](#3107-how-to-run-it).
+Keycloak keeps its data inside its container. A change made in the console therefore lasts while that container exists, and a change to the file of the realm takes effect only in a new container, as shown in [3.6.7](#367-how-to-run-it).
 
-#### 3.10.4 Docker Compose
+#### 3.6.4 Docker Compose
 
 With Docker alone, each [container](#321-containers-on-amazon-ecs) starts with a command of its own, which names its image, its port, its memory and its settings. [Docker Compose↗](https://docs.docker.com/compose/) is the tool of Docker that starts the containers of a whole application together, on one (1) machine. It reads `compose.yaml`, a file at the root of the repository that describes every container of the local environment, and creates what that file describes.
 
 Compose calls each container that the file describes a service. A service of Compose is not the same as a service of finmathly: PostgreSQL is a service of Compose too. For each service, the file sets five (5) things:
 
 1. its image, by its name and its version, such as `postgres:18-alpine`. For the services and the frontend of finmathly, the file names instead the folder of a [`Dockerfile`↗](https://docs.docker.com/get-started/docker-concepts/building-images/writing-a-dockerfile/), the recipe from which Docker builds an image;
-2. its [settings](#3105-settings);
-3. the port at which it answers on the machine, as explained in [3.10.2](#3102-what-differs-from-staging);
-4. its memory limit, as explained in [3.10.1](#3101-what-it-shares-with-staging);
+2. its [settings](#365-settings);
+3. the port at which it answers on the machine, as explained in [3.6.2](#362-what-differs-from-staging);
+4. its memory limit, as explained in [3.6.1](#361-what-it-shares-with-staging);
 5. the containers that must be ready before it starts, such as PostgreSQL before the registry service.
 
 Docker downloads an image that the machine does not have yet from a [registry↗](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-registry/), a store of images, the role that ECR has for the images of finmathly in production and in staging, as explained in [3.2.1](#321-containers-on-amazon-ecs). The images that the local environment does not build come from [Docker Hub↗](https://hub.docker.com/), the public registry of Docker, except that of Keycloak, which comes from [Quay↗](https://quay.io/repository/keycloak/keycloak), the registry in which the Keycloak project publishes it.
@@ -1458,9 +1017,9 @@ Compose groups what it creates into a project, here `finmathly`, and starts ever
 
 A [profile↗](https://docs.docker.com/compose/how-tos/profiles/) is a name that the file gives to the services that start only on request. `compose.yaml` has two (2) profiles: (i) `services`, with the registry service and the calculation service; and (ii) `frontend`, with the frontend. The four (4) other pieces have no profile, so they start whatever profile a command names. A developer who only runs the integration tests, for example, starts those four (4), and the machine spares the memory of the services and of the frontend.
 
-Three (3) commands cover the daily use: (i) `docker compose up -d` creates and starts the containers, and `-d` gives the terminal back while they run; (ii) `docker compose stop` stops the containers and keeps them; and (iii) `docker compose down` stops and removes them, and keeps their [volumes](#3101-what-it-shares-with-staging). With `--profile` and the name of a profile, a command also reaches the services of that profile, and with `--build`, `up` builds the images of finmathly again before it starts them.
+Three (3) commands cover the daily use: (i) `docker compose up -d` creates and starts the containers, and `-d` gives the terminal back while they run; (ii) `docker compose stop` stops the containers and keeps them; and (iii) `docker compose down` stops and removes them, and keeps their [volumes](#361-what-it-shares-with-staging). With `--profile` and the name of a profile, a command also reaches the services of that profile, and with `--build`, `up` builds the images of finmathly again before it starts them.
 
-#### 3.10.5 Settings
+#### 3.6.5 Settings
 
 A setting is a value that changes from one (1) environment to another, such as the address of a database, its password or the address of the identity provider. The code of the services holds no address and no password of any environment: each service receives its settings when it starts, so the same image runs in every environment, a practice that [The Twelve-Factor App↗](https://12factor.net/config) describes.
 
@@ -1470,19 +1029,19 @@ Whoever starts a container sets its variables, so each environment keeps the set
 
 1. in production, the [task definition](#321-containers-on-amazon-ecs) of each service, in ECS;
 2. in staging, the [deployment](#35-staging) of each service, in k3s;
-3. in the local environment, `compose.yaml`, which [Docker Compose](#3104-docker-compose) reads.
+3. in the local environment, `compose.yaml`, which [Docker Compose](#364-docker-compose) reads.
 
-In the local environment, `compose.yaml` sets three (3) groups of variables for the two (2) services: (i) the address and the credentials of PostgreSQL; (ii) the addresses of the queue and of DynamoDB local; and (iii) the three (3) values with which a service checks a token, which are the address of the public key of the provider, the token issuer and the audience, as explained in [3.9.5](#395-check-of-a-call).
+In the local environment, `compose.yaml` sets three (3) groups of variables for the two (2) services: (i) the address and the credentials of PostgreSQL; (ii) the addresses of the queue and of DynamoDB local; and (iii) the three (3) values with which a service checks a token, which are the address of the public key of the provider, the token issuer and the audience, as explained in [3.10.5](#3105-check-of-a-call).
 
-The local environment has three (3) secrets: the password of the local PostgreSQL, the password of the administrator of the local Keycloak and the password that the [test users](#3103-test-users) share. A secret never enters the repository, so `compose.yaml` holds the name of a variable in the place of each one (1), and Docker Compose takes the values from `.env`, a file of lines such as `NAME=value` that it [reads by itself↗](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/) next to `compose.yaml`. The file takes its name from the environment variables that it holds, and not from the three (3) environments of finmathly. Git ignores it, so it exists only on the machine of the developer.
+The local environment has three (3) secrets: the password of the local PostgreSQL, the password of the administrator of the local Keycloak and the password that the [test users](#363-test-users) share. A secret never enters the repository, so `compose.yaml` holds the name of a variable in the place of each one (1), and Docker Compose takes the values from `.env`, a file of lines such as `NAME=value` that it [reads by itself↗](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/) next to `compose.yaml`. The file takes its name from the environment variables that it holds, and not from the three (3) environments of finmathly. Git ignores it, so it exists only on the machine of the developer.
 
 The repository holds `.env.example` in its place, a model of that file. It lists the same variables, with a value to replace, so that a developer knows what `.env` must hold. The word example describes the file, and not an environment. Staging and production have no file like `.env`, because only Docker Compose reads it, and their settings are in the deployment and in the task definition.
 
-The frontend runs in the browser, where no environment variable reaches it, so its settings come in the configuration file that its web server serves next to its files, as explained in [3.5](#35-staging). That file holds three (3) values, none of them a secret: the address of the API, the address of the identity provider and the [client ID](#391-user-and-machine-access) of the frontend. The repository holds it, as `frontend/public/config.js`, with the values of the local environment, and every other environment serves a file of its own in its place. In the local environment, the address of the API is the address of the frontend itself, because its web server sends the calls of the API to the services, as explained in [3.10.2](#3102-what-differs-from-staging).
+The frontend runs in the browser, where no environment variable reaches it, so its settings come in the configuration file that its web server serves next to its files, as explained in [3.5](#35-staging). That file holds three (3) values, none of them a secret: the address of the API, the address of the identity provider and the [client ID](#3101-user-and-machine-access) of the frontend. The repository holds it, as `frontend/public/config.js`, with the values of the local environment, and every other environment serves a file of its own in its place. In the local environment, the address of the API is the address of the frontend itself, because its web server sends the calls of the API to the services, as explained in [3.6.2](#362-what-differs-from-staging).
 
-The other pieces take their settings from files of the folder `local/`, which `compose.yaml` hands to their containers: (i) the realm of Keycloak, with its [test users](#3103-test-users); (ii) the queues that ElasticMQ creates when it starts; (iii) the database of the integration tests, which PostgreSQL creates on its first start; and (iv) the rules by which nginx serves the frontend and sends the calls of the API to the services. One (1) more file of that folder sets, in a terminal, the environment variables that the integration tests read, as shown in [3.10.7](#3107-how-to-run-it).
+The other pieces take their settings from files of the folder `local/`, which `compose.yaml` hands to their containers: (i) the realm of Keycloak, with its [test users](#363-test-users); (ii) the queues that ElasticMQ creates when it starts; (iii) the database of the integration tests, which PostgreSQL creates on its first start; and (iv) the rules by which nginx serves the frontend and sends the calls of the API to the services. One (1) more file of that folder sets, in a terminal, the environment variables that the integration tests read, as shown in [3.6.7](#367-how-to-run-it).
 
-#### 3.10.6 Build tools
+#### 3.6.6 Build tools
 
 A build tool turns the code of a project into what runs: it downloads the libraries that the code uses, compiles the code, runs its tests and packages the result. The backend and the frontend each have their own.
 
@@ -1509,11 +1068,11 @@ finmathly uses two (2) scripts, and both call [Vite↗](https://vite.dev/guide/)
 
 Yarn and Vite therefore share the work that Maven does alone: Yarn downloads the libraries, and Vite builds.
 
-#### 3.10.7 How to run it
+#### 3.6.7 How to run it
 
-The machine needs three (3) things: (i) Docker, with [Docker Compose](#3104-docker-compose); (ii) Java 21, with which the [Maven Wrapper](#3106-build-tools) builds the services; and (iii) [Node.js with Yarn](#3106-build-tools), which build the frontend. Every command below starts at the root of the repository.
+The machine needs three (3) things: (i) Docker, with [Docker Compose](#364-docker-compose); (ii) Java 21, with which the [Maven Wrapper](#366-build-tools) builds the services; and (iii) [Node.js with Yarn](#366-build-tools), which build the frontend. Every command below starts at the root of the repository.
 
-Before the first start, the developer copies the file that lists the settings of the local environment, and chooses, in the copy, the three (3) passwords of the local environment. The copy is named `.env` and stays out of the repository, as explained in [3.10.5](#3105-settings):
+Before the first start, the developer copies the file that lists the settings of the local environment, and chooses, in the copy, the three (3) passwords of the local environment. The copy is named `.env` and stays out of the repository, as explained in [3.6.5](#365-settings):
 
 ```sh
 cp .env.example .env
@@ -1526,7 +1085,7 @@ docker compose up -d
 docker compose up -d postgres
 ```
 
-The two (2) services start only on request, through the [profile](#3104-docker-compose) `services`. The image of a service holds its jar, as explained in [3.6.5](#365-from-a-pull-request-to-production), so Maven [packages](#3106-build-tools) the jars first:
+The two (2) services start only on request, through the [profile](#364-docker-compose) `services`. The image of a service holds its jar, as explained in [3.7.5](#375-from-a-pull-request-to-production), so Maven [packages](#366-build-tools) the jars first:
 
 ```sh
 cd backend
@@ -1537,7 +1096,7 @@ docker compose --profile services up -d --build
 
 When it starts, the calculation service creates its two (2) [tables](#451-keys-and-items) in DynamoDB local, if they are not there yet. It does so only where a setting asks for it, as the local environment does, because nothing else creates them there.
 
-The frontend starts through the profile `frontend`. Its image holds the files that `yarn build` writes, as explained in [3.10.6](#3106-build-tools), so Yarn builds them first, after it installs, once, the libraries that the frontend uses:
+The frontend starts through the profile `frontend`. Its image holds the files that `yarn build` writes, as explained in [3.6.6](#366-build-tools), so Yarn builds them first, after it installs, once, the libraries that the frontend uses:
 
 ```sh
 cd frontend
@@ -1547,7 +1106,7 @@ cd ..
 docker compose --profile services --profile frontend up -d --build
 ```
 
-The frontend then opens at `http://localhost:3000`, and its sign-in page is that of Keycloak, where a [test user](#3103-test-users) signs in with its name and the password chosen in `.env`.
+The frontend then opens at `http://localhost:3000`, and its sign-in page is that of Keycloak, where a [test user](#363-test-users) signs in with its name and the password chosen in `.env`.
 
 Keycloak reads the file of its realm, and the password of the test users, only when it starts with no data. After a change to either, one (1) command creates its container again:
 
@@ -1555,7 +1114,7 @@ Keycloak reads the file of its realm, and the password of the test users, only w
 docker compose up -d --force-recreate keycloak
 ```
 
-While its code changes, the frontend runs from the [development server of Vite](#3106-build-tools), which shows each change on the screen as soon as the file is saved. That server answers at the same address as the container of the frontend, so the container stops first, and it sends the calls of the API to the two (2) services as the web server of the container does:
+While its code changes, the frontend runs from the [development server of Vite](#366-build-tools), which shows each change on the screen as soon as the file is saved. That server answers at the same address as the container of the frontend, so the container stops first, and it sends the calls of the API to the two (2) services as the web server of the container does:
 
 ```sh
 docker compose stop frontend
@@ -1572,7 +1131,7 @@ docker compose ps
 docker stats --no-stream
 ```
 
-Maven runs the tests in two (2) groups, as explained in [3.10.6](#3106-build-tools): (i) the unit tests, which need no container, with `./mvnw test`; and (ii) the integration tests, which also need the local PostgreSQL, the local ElasticMQ and the local DynamoDB, with `./mvnw verify`. The integration tests use a database, queues and tables of their own there, apart from those of the services. They read the addresses of the three (3) pieces and the password of the database from [environment variables](#3105-settings), which one (1) file sets in the terminal:
+Maven runs the tests in two (2) groups, as explained in [3.6.6](#366-build-tools): (i) the unit tests, which need no container, with `./mvnw test`; and (ii) the integration tests, which also need the local PostgreSQL, the local ElasticMQ and the local DynamoDB, with `./mvnw verify`. The integration tests use a database, queues and tables of their own there, apart from those of the services. They read the addresses of the three (3) pieces and the password of the database from [environment variables](#365-settings), which one (1) file sets in the terminal:
 
 ```sh
 . local/test-env.sh
@@ -1585,6 +1144,447 @@ The last command stops the containers and keeps their data. With `--volumes` at 
 ```sh
 docker compose --profile services --profile frontend down
 ```
+
+### 3.7 CI/CD
+
+CI/CD, continuous integration and continuous delivery, is the automation that tests every change, builds each change to the code for staging, and builds each release again for production. finmathly runs it on [GitHub Actions↗](https://docs.github.com/en/actions/get-started/understand-github-actions), the automation service of GitHub. A release is a version that goes to production, and a build is a version made for staging, as detailed in [3.7.1](#371-version-numbers).
+
+The flow follows the branches of the repository. Each change is made in a short branch created from `dev`, such as `feat/...` or `fix/...`, and goes back to `dev` through a [pull request↗](https://docs.github.com/en/pull-requests/reference/pull-requests), a request to merge one (1) branch into another, called a merge request in GitLab. The pull request shows the changes and runs the continuous integration, and the merge, done when the pull request is accepted, adds its commits to `dev` through a [merge commit↗](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github). `dev` feeds staging, and goes to `main` only in releases, through a pull request from `dev` to `main`, merged the same way.
+
+A short branch is created from another short branch in one (1) case only: a stack of pull requests, which splits a change too large for one (1) review into parts that build on each other. The branch of each part is created from the branch of the part below it, and each part reaches `dev` through its own pull request, as the skill [`finmathly-committer`](.claude/skills/finmathly-committer/SKILL.md) explains.
+
+`dev` and `main` are [protected branches↗](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches): they change only through pull requests, and a pull request is merged only after the continuous integration passes.
+
+The settings of the repository on GitHub hold this flow in place. A [ruleset↗](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets), a named set of rules for branches, protects `dev` and `main` in four (4) ways: a change reaches them only through a pull request, a merge commit is the only method of merge, and nobody can force push to them or delete them. The repository also allows no squash and no rebase merge, so every merge keeps the commits of its pull request, and it deletes the branch of a pull request once the pull request is merged. Every open pull request whose base was that branch, such as the next part of a stack, then takes the base of the merged pull request, which GitHub calls [retargeting↗](https://github.blog/changelog/2020-05-19-pull-request-retargeting). The rule against deletion keeps `dev` when its pull request to `main` is merged, since `dev` is then the branch of that pull request.
+
+The branches follow a simplified [Git Flow↗](https://nvie.com/posts/a-successful-git-branching-model/), a common model of branches. finmathly keeps the two (2) long-lived branches of Git Flow, one (1) for development, called `develop` in Git Flow, and one (1) for releases, as well as its short branches of features. It leaves out the two (2) other kinds of short branches:
+
+1. a release branch, created from development to prepare each release, with its version number and its last fixes, because `dev` goes to `main` directly and the number of each release comes from the tags, as detailed in [3.7.3](#373-tags);
+2. a hotfix branch, created from `main` to fix a release, because a fix goes through `dev` like any change, and may reach production through a build promotion, an alternative flow detailed in [3.7.7](#377-rollback-and-build-promotion).
+
+`main` therefore receives only `dev`, so nothing has to be merged back into `dev`, unlike in Git Flow, which does so after each release and hotfix.
+
+A workflow is a file of the repository that says which jobs run on which event, such as a pull request or a merge. Each job runs on a runner, a machine that GitHub provides for the run. The jobs that build the images run on [ARM runners↗](https://docs.github.com/en/actions/concepts/runners/github-hosted-runners), so that the images match the Graviton processors of the instances, as explained in [3.2.1](#321-containers-on-amazon-ecs).
+
+The workflows reach AWS through [OpenID Connect↗](https://docs.github.com/en/actions/concepts/security/openid-connect). On each run, GitHub proves to AWS which repository and branch the run comes from, and AWS gives back credentials that expire, by default, after one (1) hour, so no AWS key is stored in GitHub.
+
+#### 3.7.1 Version numbers
+
+One (1) version covers the whole system: the jar of each service (the file that packages its compiled Java code), the images of the registry service and of the calculation service, the image of the frontend that a build makes for staging, and the files of the frontend, all built from the same commit. The API has no version of its own: its version is the version of the system.
+
+The frontend and the backend do not have separate versions because two (2) numbers are useful only when the two (2) parts can be released and changed independently, and here they cannot. Both live in the same repository, are built from the same commit and are released together, so each version has exactly one (1) frontend and one (1) backend that work with each other. Separate numbers would add a table of which frontend works with which backend, to be kept and checked, with nothing to gain while the system is released as a whole. What can break a client is the API, and the API is already tracked: the major version goes up when the comparison of its contract finds a break, as explained below. The decision would be reviewed if the frontend started to be released on its own, at a different pace from the backend, or if clients other than the frontend, such as the bank systems, had to keep working across releases. In both cases, the API would need a version of its own before the frontend would.
+
+Each version has a number of three (3) parts, such as 0.2.3:
+
+1. the first part is the major version, which goes up in a release that breaks the API;
+2. the second is the minor version, which goes up in every other release;
+3. the third counts the builds since the latest release: 0.2.3 is the third build after the release 0.2.0.
+
+A release therefore always ends in 0, such as 0.2.0, and a build ends in 1 or more.
+
+A merge into `dev` that changes `backend/` or `frontend/` produces the next build, adding $1$ to the third part. A merge that changes nothing there, such as a change to the documentation, produces no build, because the jars and the images would be the same.
+
+A merge of `dev` into `main` that brings at least one (1) build since the latest release produces a release, built again from the code of `main`, as detailed in [3.7.4](#374-releases-rebuilt-from-builds). To number it, the workflow compares the contract of the API, the OpenAPI document explained in [3.8.2](#382-the-contract-openapi-and-swagger), with the contract of the latest release, read from its [git tag](#373-tags). The comparison uses a tool such as [oasdiff↗](https://github.com/oasdiff/oasdiff), set to count as breaking every change it reports as an error or a warning:
+
+1. if the comparison shows a change that breaks the API, such as a removed field or endpoint, the release adds $1$ to the major version and sets the other two (2) parts to 0: after the build 0.2.3, the release is 1.0.0;
+2. otherwise, it adds $1$ to the minor version and sets the third part to 0: after the build 0.2.3, the release is 0.3.0.
+
+The first release has no earlier contract to compare with, so it adds $1$ to the minor version.
+
+Only the API decides the major version. The formats of the [snapshots](#452-versioning-and-the-snapshots) never break, so they never raise it, as explained in [4.5.2](#452-versioning-and-the-snapshots).
+
+The number of a build never changes once the build is made, and the number of a release exists only once the release is made. finmathly starts at 0.0.0, before any build or release. For example:
+
+1. three (3) merges into `dev` produce the builds 0.0.1, 0.0.2 and 0.0.3, which run in staging;
+2. a merge into `main` produces the first release, 0.1.0, which runs in production;
+3. two (2) more merges into `dev` produce 0.1.1 and 0.1.2, and the next merge into `main` produces 0.2.0;
+4. three (3) more merges into `dev` produce 0.2.1, 0.2.2 and 0.2.3, of which 0.2.2 breaks the API, and the next merge into `main` produces 1.0.0, so the new major version is carried by the release, not by the build 0.2.2.
+
+#### 3.7.2 Semantic Versioning
+
+finmathly follows an adapted form of [Semantic Versioning↗](https://semver.org/), the convention of the market for version numbers. It keeps the three (3) parts and their order, and differs in what makes each part go up:
+
+1. the major version goes up, in both, in a release that breaks the API. Semantic Versioning makes one (1) exception, which finmathly does not: while the major version is 0, any change may break the API without raising it;
+2. the minor version goes up, in Semantic Versioning, in a release that adds a feature without breaking the API, and in finmathly in every release that does not break it, even one that only fixes errors;
+3. the third part, the patch version of Semantic Versioning, goes up there in a release that only fixes errors, while in finmathly it counts the builds since the latest release, whether they bring a feature or a fix: 0.2.3 is the third build after 0.2.0.
+
+The third part resembles the way [`git describe`↗](https://git-scm.com/docs/git-describe) names a commit by the nearest earlier [tag](#373-tags) and the number of commits after it, except that finmathly counts builds, not commits.
+
+A fix to a release therefore reaches production in the next release: a fix to 0.3.0, tried in staging as 0.3.1, goes to production as 0.4.0. In an alternative flow, the build itself may be promoted to production, as detailed in [3.7.7](#377-rollback-and-build-promotion). A promoted build then matches a patch of Semantic Versioning: a fix on top of a release, running in production.
+
+#### 3.7.3 Tags
+
+A tag is a name attached to something. Here it holds a version number in two (2) places:
+
+1. a [git tag↗](https://git-scm.com/book/en/v2/Git-Basics-Tagging), such as `v0.2.3`, marks the commit each version was built from;
+2. an image tag, such as `0.2.3`, names the images of that version in ECR, the image registry explained in [3.2.1](#321-containers-on-amazon-ecs), not to be confused with the [registry service](#332-write-side-the-registry-service).
+
+Two (2) image tags are not versions, and both move:
+
+1. `staging` moves to the images of each new build, and the instance of [staging](#35-staging) always downloads the images with this tag;
+2. `production` moves to the images of each release, or of a promoted build, and the task definition of each ECS service of production always names the images with this tag.
+
+The git tags form one (1) sequence for the whole repository, such as `v0.3.0`, `v0.3.1`, `v0.3.2` and `v0.4.0`. The tags of the releases mark commits of `main`, and those of the builds mark commits of `dev`.
+
+The files of the repository hold no version number, only a placeholder for builds on the machine of a developer, so changing the number needs no commit. The workflow handles the number as follows:
+
+1. the workflow finds the next number from all the git tags of the repository, not from the history of a branch: (i) for a build, it takes the highest version and adds $1$ to its third part; or (ii) for a release, it takes the highest release and applies the comparison of the API, as explained in [3.7.1](#371-version-numbers);
+2. it passes the number to the build step, which writes it into the jars, through the [CI-friendly versions↗](https://maven.apache.org/guides/mini/guide-maven-ci-friendly.html) of [Maven](#366-build-tools), and into the files of the frontend;
+3. the workflows run [one (1) at a time↗](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency), in a concurrency group with `queue: max`, so that two (2) versions never take the same number and no waiting run is dropped. GitHub does not guarantee their order, so a run whose commit is already contained in the latest version of its branch stops without producing a version.
+
+The history of `dev` does not hold the merge commits of `main`, but the builds that follow a release still count from it, because the workflow reads the tags of the whole repository: after the release 1.0.0, the next build of `dev` is 1.0.1, and no branch has to be changed.
+
+#### 3.7.4 Releases rebuilt from builds
+
+A release is built again from the code of the latest build, so the same code carries two (2) versions: the release 0.3.0, for example, may have the code of the build 0.2.7, which was tried in staging. The release 0.3.0 on GitHub names that build, so either number leads to the other.
+
+Production therefore runs images built from the same code as those of staging, by the same steps, and tested again before they are published, not the very images that ran in staging. Only a build promotion, an alternative flow detailed in [3.7.7](#377-rollback-and-build-promotion), takes images of staging to production. Each image has a [digest↗](https://docs.docker.com/reference/cli/docker/image/pull/#pull-an-image-by-digest-immutable-identifier), a fingerprint calculated from its content, so the images of a release have digests of their own, different from those of the builds tried in staging.
+
+#### 3.7.5 From a pull request to production
+
+Each step of the flow starts with an event in the repository:
+
+1. a pull request to `dev` or to `main` runs the continuous integration: it builds both services and the frontend, and runs their tests;
+2. a merge into `dev` that changes code produces the next build, as explained in [3.7.1](#371-version-numbers). It builds the jar of each service and the files of the frontend, and from them one (1) image per service and one (1) image of the frontend for staging. It publishes the images to ECR with the tag of the version and the tag `staging`, adds the git tag to the commit, and attaches the jars and the files of the frontend to a [pre-release of GitHub↗](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) with that version;
+3. the same workflow updates staging: it asks AWS Systems Manager to start a rollout of the deployments of the services and of the frontend, as explained in [3.5](#35-staging). Each rollout stops the old pod before it starts the new one, which downloads the new image, because the instance has no memory for both;
+4. a merge of `dev` into `main` produces a release, as explained in [3.7.1](#371-version-numbers). It runs the tests again and builds, from the code of `main`, the jar of each service, the files of the frontend and one (1) image per service. It publishes the images to ECR with the tag of the version and the tag `production`, adds the git tag to the commit, and attaches the jars and the files of the frontend to a [release of GitHub↗](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) with that version;
+5. the same workflow updates production. It asks ECS to start a new ECS deployment of each ECS service, a rolling update detailed in [3.7.6](#376-updates-of-production-and-staging), whose new tasks download the new images. Once every ECS service runs the new version, the workflow copies the files of the frontend to S3, leaving in place the configuration file of production, explained in [3.5](#35-staging), and tells CloudFront to drop the files it keeps from the previous version, through an [invalidation↗](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html).
+
+#### 3.7.6 Updates of production and staging
+
+An update replaces the running version of a service with a new one. Kubernetes names two (2) opposite [strategies↗](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#strategy) for it: (i) a [rolling update↗](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment), which replaces the old copies of a service a few at a time, so that some of them always keep answering; and (ii) a [recreate↗](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#recreate-deployment), which stops all the old copies before it starts the new ones, so that the service is down in between. Production follows the first, through ECS, and staging the second, through k3s.
+
+When an ECS service of production is updated, ECS replaces its tasks in a [rolling update↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-ecs.html), a zero-downtime deployment: the new version replaces the old one without taking the service down.
+
+ECS starts tasks of the new version and stops old ones within two (2) limits of the ECS service: (i) its minimum healthy percent of $50$ per cent, so at least half of its tasks stay running and healthy; and (ii) its maximum percent of $100$ per cent, so it never runs more tasks than the ECS service asks for. A new task counts as healthy only after it passes the health checks of [3.2.2](#322-load-balancing).
+
+The update therefore needs no extra instance. ECS stops up to half of the old tasks before it starts new ones in their place, so the tasks never outgrow the instances, even when they are full, as during a spike. The service keeps answering throughout, with less capacity for a few minutes.
+
+When an ECS deployment starts, ECS [resolves↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-ecs.html#deployment-container-image-stability) the tag `production` to the digest of the images it names, and every task of that ECS deployment, including those added later by scaling, runs those images. Moving the tag therefore changes nothing in production until the next ECS deployment, so every update, rollback and promotion starts one. The task definition of each ECS service sets `versionConsistency` to `enabled`, so that ECS does not continue without the digest when the instances are full at the start of the deployment.
+
+During a rolling update, tasks of the old and of the new version use the same PostgreSQL database, and a rollback, detailed in [3.7.7](#377-rollback-and-build-promotion), brings the old version back to the schema that the new one left behind. Every change to the schema of the [registry tables](#44-registry-tables) must therefore also work with the previous version, the same rule that the snapshots follow, as explained in [4.5.2](#452-versioning-and-the-snapshots). Such a change follows the [expand and contract↗](https://martinfowler.com/bliki/ParallelChange.html) pattern: a release adds what the new code needs, such as a new column, without removing what the old code uses, and a later release removes what the old code used, once no running version uses it.
+
+Staging follows the recreate strategy. Each of its deployments has one (1) pod, and each rollout stops the old pod before it starts the new one, as explained in [3.7.5](#375-from-a-pull-request-to-production). Each service of staging is therefore down while its new pod starts, which staging accepts, because it does not have the quality requirements of production, as explained in [3.5](#35-staging).
+
+#### 3.7.7 Rollback and build promotion
+
+A rollback goes back to the version that ran before, and it needs no build. It takes three (3) steps: (i) the files of the frontend of that version go back to S3, and CloudFront drops the files of the newer one, so that a newer frontend does not call an endpoint that the older API lacks; (ii) the tag `production` moves back to the images of that version, usually the previous release, which ECR keeps; and (iii) ECS starts a new ECS deployment of each ECS service.
+
+A build promotion, an alternative flow, takes a build, such as one that fixes a release, to production with the same steps. A [manual run↗](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow) of a workflow, given the version of the build, moves the tag `production` to the images of that build, ECS starts a new ECS deployment of each ECS service, and the files of the frontend of that build go to S3, with the same invalidation of CloudFront. The build must hold only the fix on top of the latest release, such as the build 0.3.1 on top of the release 0.3.0.
+
+Production then runs images that were not built again, unlike those of a release, as explained in [3.7.4](#374-releases-rebuilt-from-builds). `main` stays at 0.3.0 until the next release, 0.4.0, which includes the fix and still compares its API with 0.3.0, the latest release.
+
+### 3.8 API
+
+This section explains what an API is, how the API of finmathly is described in a contract, how that contract was written, and the conventions that every operation follows. The contract itself is the document [`docs/api/openapi.yaml`](docs/api/openapi.yaml), and this section explains its decisions. Who may call the API, and how a call proves it, is explained in [3.10](#310-authentication-and-authorization).
+
+#### 3.8.1 What an API is
+
+An API (application programming interface) is the set of operations that a program offers to other programs, with the rules for calling each of them. A screen is made for a person, and an API is made for a program. The API of finmathly is the set of operations of its two (2) services: the frontend calls them on behalf of a user, and a bank system calls them on its own behalf, as explained in [3.10.1](#3101-user-and-machine-access).
+
+The API works over [HTTP↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview), the protocol of the web. Each call is a request, which the client sends, followed by a response, which the service returns. A request has:
+
+1. a method, the verb that says what the call does, such as `GET`, which reads, or `PUT`, which replaces;
+2. a path, which names what the call acts on, such as `/registry/securities/{securityId}`, in which `{securityId}` stands for the id of one (1) security;
+3. headers, named values that travel with the request, such as `Authorization`, which carries the access token, as explained in [3.10.5](#3105-check-of-a-call);
+4. a body, when the call sends data, such as the security that it saves.
+
+A response has a [status↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status), a number of three (3) digits that says how the call ended, such as 200 when it succeeded and 404 when nothing exists at that path; it also has headers and, most of the time, a body. Every body of the API is written in [JSON↗](https://www.rfc-editor.org/rfc/rfc8259), a text format for data, following the formats of [3.9](#39-formats).
+
+A method on a path, such as `GET /registry/securities`, which lists the securities, is an operation, also called an endpoint.
+
+#### 3.8.2 The contract: OpenAPI and Swagger
+
+The contract of an API is the document that describes each operation exactly: its method and its path, its parameters, its bodies, its responses, its errors and the permission that it needs. It is the agreement between the services, which answer the calls, and the clients, which make them: while both follow it, each side can change its own code without breaking the other.
+
+[OpenAPI↗](https://spec.openapis.org/oas/v3.1.0.html) is the specification of a format for such a contract, written in YAML or in JSON, which both people and tools read. Swagger is the name that the same specification had up to its version 2.0, and today names a family of tools that read OpenAPI documents, such as [Swagger UI↗](https://swagger.io/tools/swagger-ui/), which turns a document into a page where each operation can be tried. OpenAPI is therefore the format, and Swagger is its former name and a set of tools. finmathly writes its contract in OpenAPI 3.1, whose schemas, the parts that describe the data, are written in [JSON Schema↗](https://json-schema.org/).
+
+The code follows the contract through generators: the backend generates the Java interfaces of its controllers and the classes of their bodies with [OpenAPI Generator↗](https://openapi-generator.tech/docs/generators/spring/), and the frontend generates its TypeScript types with [openapi-typescript↗](https://openapi-ts.dev/). A controller that does not match the contract therefore does not compile. The generated code is not committed, because the build produces it again from the contract.
+
+One (1) document covers the two (2) services, and its paths carry no version number, because the API has one (1) version, the version of the system, as explained in [3.7.1](#371-version-numbers): a release that breaks the API raises the major version of the system. Each path starts with the name of the service that answers it: `/registry` or `/calculation`. The rule of the load balancer that picks the target group of each service reads that first part of the path, as explained in [3.2.2](#322-load-balancing).
+
+#### 3.8.3 Consumer first
+
+An API can be designed in one (1) of three (3) ways. In code first, the services are written first, and a tool generates the contract from their code. In contract first, also called design first, the contract is written before any code, and the code of the services and of the clients then follows it. In consumer first, a client of the API comes first, and the contract is designed from what that client needs, before the code of the services.
+
+finmathly designed its API consumer first. Its frontend came first, and each of its screens set the data that the contract delivers: an item of a list holds only the fields that the list shows, as explained in [3.8.5](#385-lists), and a price carries the index factor application and the day count convention of the market rate that its calculation used, so that the first page of the frontend can show a price saved from an earlier response without its modality, as explained in [3.8.4](#384-resources).
+
+The contract is written before the code of the services for two (2) reasons:
+
+1. once the contract exists, the two (2) services can be built at the same time, each against it, while the frontend, which already follows it, keeps changing, so that none waits for another;
+2. a change to the API is reviewed as a change to the contract, in a small diff that shows what the clients will see, before the code of the services is written.
+
+The contract must also always describe the API exactly, because the release compares it with the contract of the latest release to decide the major version, as explained in [3.7.1](#371-version-numbers).
+
+#### 3.8.4 Resources
+
+The API follows [REST↗](https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm), a style of API in which the paths name things and the methods of HTTP say what to do with them: each kind of record is a resource with its own path, read with `GET`, created with `POST`, replaced as a whole with `PUT` and deleted with `DELETE`. A path names the resource with a plural noun and its id, never with a verb, and a JSON field takes the names of the [glossary](#26-glossary) and of the attributes of [4.4](#44-registry-tables). A field that no attribute of [4.4](#44-registry-tables) holds also takes its name from the glossary and those attributes, in one (1) of four (4) ways:
+
+1. a field that refers to another record takes the name of that record followed by `Id`, such as `modalityId`, the id of the `modality` of a [security](#442-security), stored in its column `modality_id`;
+2. a field copied from another record takes the name of that record before its own when it describes only that record, such as `modalityCode`, the `code` of the modality of a security, and `indexValueType`, the `valueType` of its index, and keeps its own name when it also describes the record that receives it, such as the `category` of the modality in a [security snapshot](#452-versioning-and-the-snapshots), which is also the category of the security, and the `valueType` of the index in an index value snapshot, which is also the type of that value;
+3. several fields of another record that a response carries together form an object named after that record, whose fields keep their own names, such as the `modality` and the `index` of each security that the calculation service lists;
+4. a field that the service computes is named after what it computes, in the words of the README, such as `latestReferenceDate`, the most recent `referenceDate` among the values of an index, and `locked`, explained below.
+
+Whatever its origin, a name in the API never takes the `snake_case` of a column: a field and a query parameter are written in `camelCase`, a value of an enumeration keeps its name in code in `UPPER_SNAKE_CASE`, such as `FIXED_RATE`, and the `type` of an error joins lowercase words with hyphens, such as `/problems/version-conflict`. The scopes of [3.10.5](#3105-check-of-a-call) are the one (1) exception, since they keep the names that the provider grants, such as `registry:read`.
+
+The registry service answers these paths:
+
+1. `/registry/modalities` and `/registry/modalities/{modalityId}`, the [modalities](#2112-modalities);
+2. `/registry/indexes` and `/registry/indexes/{indexId}`, the [indexes](#216-index-its-values-and-index-factor);
+3. `/registry/indexes/{indexId}/values` and `/registry/indexes/{indexId}/values/{referenceDate}`, the [index values](#216-index-its-values-and-index-factor), and `/registry/indexes/{indexId}/values/{referenceDate}/versions`, the history of each value;
+4. `/registry/securities` and `/registry/securities/{securityId}`, the [securities](#211-loan-and-security) with their [event schedule](#2110-events), and `/registry/securities/{securityId}/versions` and `/registry/securities/{securityId}/versions/{version}`, the history of each security.
+
+The calculation service answers two (2) paths: `/calculation/securities`, the securities it can calculate, as explained in [3.3.3](#333-read-side-the-calculation-service); and `/calculation/securities/{securityId}/prices`, the [par unit price](#224-par-unit-price-pu-par) (PU par) and the [unit price](#225-unit-price-pu) (PU) of a security on a date. A price carries the [index factor application](#216-index-its-values-and-index-factor) and the [day count convention](#252-day-count-conventions) of the market rate that the calculation used, so that a price can be read without its modality, as the first page of the frontend reads a price saved from an earlier response. A price is a query, which changes nothing and stores nothing, so it is a `GET` with the calculation date and the market rate in its query string. A `GET` is [safe↗](https://www.rfc-editor.org/rfc/rfc9110#name-safe-methods), because it changes nothing on the service, so it can be repeated at will, and the address of a price names that price, so it can be shared. The market rate is optional, and it is accepted only for a [fixed-rate](#2111-categories) security: without it, the request asks only for the par unit price (PU par), and with it, also for the unit price (PU). So a fixed-rate security without a [contractual rate](#219-contractual-rate-and-rate-factor), which has no par unit price (PU par), needs the market rate, as listed in [4.6](#46-validations).
+
+An index value has no id of its own in the API: the pair of index and reference date identifies it, as it does in PostgreSQL and in DynamoDB, as explained in [4.5.1](#451-keys-and-items), so that pair forms its path. The same `PUT` both adds a value and corrects it, as explained in [3.8.6](#386-changes-and-concurrent-edits).
+
+The event schedule belongs to its security: it is versioned with the security, as explained in [4.5.2](#452-versioning-and-the-snapshots), so it travels inside the body of the security and has no path of its own. A change to an event is a `PUT` of the whole security.
+
+A resource of the registry service returns its four (4) audit attributes, as explained in [4.2](#42-conventions). A modality and an index also return `locked`, which tells the frontend whether the record can still be changed or deleted, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value). A version in a version history returns only two (2) of the four (4), `createdAt` and `createdBy`, when and by whom the version was saved, since its `updatedAt` and `updatedBy` record the change that fills its `publishedAt`, as explained in [4.4.4](#444-security_history) and [4.4.6](#446-index_value_history). Every version also returns its `publishedAt`, the time at which it was sent to the queue, and a version of a security also returns its [security snapshot](#452-versioning-and-the-snapshots).
+
+Every operation needs one (1) of the three (3) scopes of [3.10.5](#3105-check-of-a-call), which the contract lists in the security requirement of the operation: `registry:read` for every `GET` of the registry service, `registry:write` for every `POST`, `PUT` and `DELETE`, and `calculation:read` for both paths of the calculation service. The contract describes the access token as a bearer token, and not as an OAuth 2.0 security scheme, because an OAuth 2.0 scheme names the addresses of the provider, which differ in each environment; OpenAPI 3.1 still lets each operation list, under the bearer token, the scopes that it needs.
+
+#### 3.8.5 Lists
+
+A list of the registry service comes in pages, as explained in [3.3.2](#332-write-side-the-registry-service). Each page holds `items` and the cursor of the next page: `nextAfter`, the code of the last record of a list of securities, modalities or indexes; and `nextBefore`, the reference date of the last value of a list of index values. The client passes that cursor back as `after` or `before` to read the next page, and the cursor is `null` on the last page. A page holds at most 50 records, and `limit` can ask for fewer.
+
+The search by code is the parameter `search`, and the filters of the securities are `modalityId` and `indexId`. The search of an index value by its reference date is `referenceDate`. A search or a filter that finds nothing returns an empty page with the status 200, not an error.
+
+An item of a list holds only the fields that the list shows, such as the code, the name and the last change of the record, so that a page stays small. The whole record comes from its own path.
+
+The list of the calculation service comes whole, without pages, because the calculation service reads it with a scan of a table of a few thousand items, as explained in [4.5.1](#451-keys-and-items).
+
+#### 3.8.6 Changes and concurrent edits
+
+A `POST` creates a record and answers with the status 201, the record created and its path in the `Location` header. A `PUT` replaces the whole record with the body it carries, and a field that does not apply is sent as `null`, never omitted, as in the tables of [4.2](#42-conventions). A `DELETE` answers with the status 204 and no body.
+
+A change that changes nothing makes no version, as explained in [4.5.2](#452-versioning-and-the-snapshots), so a `PUT` with the values already stored answers with the status 200 and the same version, and the client tells the user that nothing changed.
+
+Two (2) users can open the same record at the same time, change it on their own screens and save it. Since a `PUT` replaces the whole record, the second save would undo the first without anyone noticing, a problem called a lost update. finmathly prevents it with [optimistic locking↗](https://martinfowler.com/eaaCatalog/optimisticOfflineLock.html). Every record that a `PUT` changes, which is a security, an index value, a modality or an index, has a version, a number that starts at $1$ and increases by $1$ with each change saved. A change is accepted only while the record is still at the version that the user read. Otherwise it is refused, and the user decides what to do. The locking is called optimistic because it locks nothing while the user edits: it assumes that two (2) users rarely change the same record at once, and it only checks, when the change arrives, whether that happened.
+
+The check uses the conditional requests of HTTP, requests that carry in a header a condition that the service checks before it applies the change, as set in [RFC 9110↗](https://www.rfc-editor.org/rfc/rfc9110#name-conditional-requests):
+
+1. every response that carries a record sends its version, written between quotes, such as `"3"`, in the `ETag` header, the entity tag, which is the name that HTTP gives to the version of what it sends;
+2. the `PUT` that changes the record sends that version back in the `If-Match` header, which means "apply this change only if the record is still at version 3". The header carries exactly one (1) version: HTTP also allows `*`, which matches any version, and a list of versions, but either would let a change skip the check, so the service refuses both as a malformed request, with the status 400 of [3.8.7](#387-errors);
+3. when the stored version is different, because someone saved the record after the user read it, the service refuses the change with the status 412, Precondition Failed, and the body of the error names the version that the user read, the current version, and who saved it and when, in the `updatedBy` and `updatedAt` of the record, so that the frontend can tell the user what happened.
+
+An index value is added with the same `PUT` that corrects it, as explained in [3.8.4](#384-resources), so adding one carries another condition, the header `If-None-Match: *`, which means "apply this change only if no value exists yet for this date". When one already exists, because someone added it after the user looked, the service refuses the change with the status 412 as well, and the body names no version read, because the user read none. As RFC 9110 defines, an `If-Match` for a value that does not exist fails with 412 too, with no current version. Only a defect of the client can cause it, since a value is never deleted, as explained in [4.2](#42-conventions).
+
+A `PUT` without its condition is refused with the status 428, Precondition Required, so that no change can skip the check by accident.
+
+A modality and an index have a version only for this check. A locked one cannot be changed at all, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value), but while one is not locked, two (2) users can change it at the same time. Their version keeps no history and produces no snapshot, because the calculation service never reads a modality or an index on its own, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value). The frontend therefore never shows their version, and it tells the user of a conflict on one of them by who saved the record and when.
+
+A change sent again, such as after its response was lost on the way, is never applied twice, so every change of the API is idempotent, the principle that [3.1.3](#313-consistency) applies to the messages of the queue: doing it twice leaves the records as doing it once. [RFC 9110↗](https://www.rfc-editor.org/rfc/rfc9110#name-idempotent-methods) defines `PUT` and `DELETE` as idempotent, but not `POST`, and finmathly refuses each repeat, instead of answering it as the first try, so that the client learns that the first try went through. A `PUT` sent again carries the same condition: if the first one was saved, the version has grown, so the second one is refused with 412, and its error names the user as the one who saved, so that the user recognizes the first try; if the first one changed nothing, the second one changes nothing either; and an index value added again finds the value that the first try added, so it is refused with 412 as well. A `POST` sent again is refused because the code is already taken, and a `DELETE` sent again finds no record and is refused with 404, as explained in [3.8.7](#387-errors).
+
+The discarded alternative was the `Idempotency-Key` header of an [IETF draft↗](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/): the client sends a new key with each change, and the service stores the key with its answer, so that a repeat gets the first answer again. finmathly does not need it, because the unique code of a record and the version of a `PUT` already tell a repeat apart, while the key would add a table, and a time to discard its rows, to the registry service.
+
+#### 3.8.7 Errors
+
+Every error that a service returns is a [Problem Details↗](https://www.rfc-editor.org/rfc/rfc9457) object, as set in [3.9](#39-formats), with the media type `application/problem+json`. Its `type` names the error, such as `/problems/calculation-date-not-before-maturity`, and decides which other fields come with it, each holding one (1) value of the message, such as `maturityDate`. The frontend writes the message from these fields, in the language of the user and in three (3) parts, as explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure). The `title` and the `detail` of the object are in English and serve the logs and the bank systems, never the screen. The contract lists every `type` and its fields.
+
+The status of the response tells which kind of error it is:
+
+1. 400, `/problems/invalid-request`, the request is malformed, such as a missing field, a date in another format, a decimal written as a JSON number, or a value that breaks a rule of [4.6](#46-validations) that the contract also carries, such as a code in lowercase or an input limit below two (2) places. The body lists each wrong field and why;
+2. 401, `/problems/unauthenticated`, and 403, `/problems/forbidden`, the access token is missing or invalid, or it lacks the scope of the operation, as explained in [3.10.5](#3105-check-of-a-call);
+3. 404, `/problems/not-found`, no record has that id, or no index value has that reference date;
+4. 409, the change conflicts with another record: `/problems/code-taken`, the code is already taken, and the body names the record that holds it, and who saved that record last and when, in its `updatedBy` and `updatedAt`, or `/problems/locked`, the modality or the index is locked;
+5. 412, `/problems/version-conflict`, and 428, `/problems/precondition-required`, the condition of the change failed, such as when the version that the user read is not the current one, or the change carries no condition, as explained in [3.8.6](#386-changes-and-concurrent-edits);
+6. 422, the request is well formed but breaks a rule of [4.6](#46-validations) other than the two (2) conflicts of item 4, and its `type` names that rule: a rule of the registry service, such as `/problems/event-out-of-term` for an event after the maturity date, or a reason for which the calculation service rejects a calculation, such as `/problems/calculation-date-not-monthly-anniversary`. Both services apply the rule of the [holiday calendar](#252-day-count-conventions), so its `type`, `/problems/date-outside-holiday-calendar`, can come from either;
+7. 5xx, the server failed for a reason that the request did not cause. A 500, `/problems/internal-error`, comes from the service, such as from a defect, and says nothing of the cause, which goes only to the logs, so that the response never shows the inside of the service. A 502, 503 or 504 comes from the [load balancer](#322-load-balancing) when a service does not answer, and its body is not Problem Details, so a client reads only the status. A client may send a `GET` again, because it changes nothing, and a change sent again is never applied twice, as explained in [3.8.6](#386-changes-and-concurrent-edits).
+
+The difference between 400 and 422 follows who can fix the error: a 400 is a mistake of the client, which a correct frontend never makes, while a 422 breaks a rule of the domain, which the user fixes by changing the data.
+
+### 3.9 Formats
+
+This section sets the formats in which the parts of finmathly exchange data, through the API, the snapshots and the messages, and in which the frontend shows that data.
+
+Every rate and percentage is a decimal in the code, the databases, the messages and the API, as explained in [2.5](#25-rate-and-time-conventions). The only exception is the frontend: users type and read rates and percentages as percentages, the format the market reads, and the frontend converts them to decimals before sending them to the backend.
+
+Every JSON of finmathly, in the API and in the [snapshots](#452-versioning-and-the-snapshots), carries every decimal as a JSON string holding a plain decimal number, with a point as the decimal separator and no thousands separator, such as `"1004.567891"`. A JSON number would be read by JavaScript as a binary floating-point number, which can lose digits. The snapshots never reach JavaScript, but they follow the same rule, so that every JSON of the system has one (1) format.
+
+Dates follow [ISO 8601↗](https://www.iso.org/iso-8601-date-and-time-format.html) as `YYYY-MM-DD`, the `full-date` of [RFC 3339↗](https://www.rfc-editor.org/rfc/rfc3339), such as `"2026-10-21"`. A date with a time, such as the audit attributes of [4.2](#42-conventions), follows the `date-time` of RFC 3339 in UTC, ending in `Z`, such as `"2026-10-21T14:30:15.123456Z"`. A time has at most six (6) decimal places of a second, which are microseconds, because the clock of each service ticks in microseconds, the precision that PostgreSQL keeps, as explained in [4.2](#42-conventions).
+
+Errors follow [Problem Details↗](https://www.rfc-editor.org/rfc/rfc9457), the format of RFC 9457, with each value of the message in its own field, so that the frontend can build the message in the language of the user, as explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure).
+
+The frontend has two (2) languages, identified by [BCP 47↗](https://www.rfc-editor.org/info/bcp47) tags: Portuguese (`pt-BR`) and English (`en-US`). It shows each value in the format of the language of the user: `pt-BR` shows `1004,567891` and `21/10/2026`, and `en-US` shows `1004.567891` and `10/21/2026`. Numbers have no thousands separator in either language, because the thousands separator of one (1) language is the decimal separator of the other: `1,040` is one thousand and forty in `en-US`, but reads as one point zero four in `pt-BR`. Without it, the only mark in a number is the decimal separator of the language.
+
+The frontend shows a date with a time in the time zone of the browser, such as `America/Sao_Paulo`, which the language tag does not determine. For example, the time `"2026-10-21T14:30:15.123456Z"` shows as 11:30 (GMT-3) to a user in São Paulo and as 10:30 (GMT-4) to a user in Manaus, both in `pt-BR`, in hours and minutes followed by the offset of the time zone from UTC, so that a time read by users in two (2) zones is never taken for the same moment.
+
+In each language, the frontend uses the term of each concept in that language in the [glossary](#26-glossary).
+
+The API stores and returns each value of the input as the user typed it, after checking it against the input limit, and returns each value of the intermediate stage and of the output with all the places of its cut rule, completed with zeros, as explained in [2.5.3](#253-cut-rules). The frontend changes the form of a value and never the value. It sends each value that the user types with exactly the decimal places that the user typed, because the input limit counts them, and checks the input limit before sending, so that the user learns of an extra place before saving. It only: (i) writes the decimal separator as a point; (ii) moves the point two (2) places to the left in a rate or a percentage, as explained above; and (iii) drops the zeros at the left of the integer part, which carry no value, so that `007,50` typed in `pt-BR` goes as `"7.50"`. It shows each value that the API returns with every digit it comes with, and only writes the decimal separator of the language and, in a rate or a percentage, moves the point two (2) places to the right, so a market rate of `"0.105"` shows as `10.5%`, with two (2) places less than its decimal form.
+
+The frontend calculates nothing. Every value it shows, totals included, such as the total of the [payment schedule](#223-payment-schedule), comes ready from the API, already [cut by the output cut rule](#253-cut-rules), when it has one.
+
+### 3.10 Authentication and authorization
+
+Every call to an operation of the API of finmathly passes two (2) checks, in this order: (i) authentication, which establishes which user or bank system the call represents; and (ii) authorization, which decides whether that user or bank system may perform the operation that the call requests.
+
+finmathly does not check credentials itself. It delegates that check to an identity provider, a separate system that checks credentials and issues tokens. The provider keeps an account for each user and a registration for each application allowed to call the API. A token is a string that the provider issues after it checks the credentials. The application that calls the API, called the client, as explained in [3.10.1](#3101-user-and-machine-access), then presents an access token instead of the credentials, and the services check that token, as detailed in [3.10.5](#3105-check-of-a-call).
+
+The identity provider of finmathly is [Keycloak](#3108-keycloak), and each environment has a Keycloak of its own.
+
+#### 3.10.1 User and machine access
+
+finmathly supports two (2) kinds of access: (i) user access, in which a person uses finmathly through the browser, and the frontend calls the API on behalf of that person; and (ii) machine access, also called machine-to-machine access, in which a bank system calls the API directly, with no person involved.
+
+The provider supports OAuth 2.0, an open standard that defines how an application obtains tokens to call an API, as detailed in [3.10.2](#3102-oauth-20-and-openid-connect). OAuth 2.0 calls that application a client. In finmathly, the frontend is the client in user access, and the bank system is the client in machine access. The frontend acts on behalf of a user, while the bank system acts on its own behalf.
+
+Each client has a registration with the provider, as explained in [3.10](#310-authentication-and-authorization). That registration gives the client a client ID, which identifies the application, and not a user: the frontend has one (1) client ID, the same for every user who signs in through it, and what differs from one (1) user to another are the tokens that the provider issues to each, as explained in [3.10.2](#3102-oauth-20-and-openid-connect). The client ID is not a secret: it travels in the address that opens the sign-in page, as explained in [3.10.3](#3103-authorization-code-flow), and anyone who reads the code of the frontend can see it. It therefore identifies the client but does not authenticate it, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-2.2).
+
+OAuth 2.0 then distinguishes two (2) kinds of client, by whether the client can keep a secret, which depends on where the application runs, and not on the flow that it uses: (i) a confidential client, which runs on a server, so it can keep a secret and also has a client secret, which serves as its password and authenticates it; and (ii) a public client, which runs where anyone can read its code, such as a browser, so it cannot keep a secret and has none. The bank system is a confidential client, and the frontend is a public client.
+
+Each kind of access therefore has its own credentials. In user access, the user has user credentials: a username and a password. The frontend identifies itself only by its client ID, so the provider authenticates the user, not the frontend. In machine access, the bank system has machine credentials: its client ID and its client secret, which are the credentials of the client itself.
+
+In both kinds of access, the credentials go only to the provider, which returns tokens in exchange. Neither the frontend nor the two (2) services ever receive a password or a client secret.
+
+#### 3.10.2 OAuth 2.0 and OpenID Connect
+
+The identity provider supports two (2) open standards, so the frontend and the services can use libraries that already implement them.
+
+[OAuth 2.0↗](https://oauth.net/2/) defines how a client obtains an access token to call an API, on behalf of a user or on its own behalf. OAuth 2.0 calls each way of obtaining a token a grant, and the steps of a grant are known as its flow. A flow is not a kind of access of [3.10.1](#3101-user-and-machine-access): the kind of access says who calls the API, a person through the frontend or a bank system, while the flow says how the client obtains the token. Which flow a client uses depends on whose behalf it acts on, so finmathly uses one (1) flow for each kind of access: the authorization code flow, for user access, detailed in [3.10.3](#3103-authorization-code-flow), and the client credentials flow, for machine access, detailed in [3.10.4](#3104-client-credentials-flow).
+
+An access token represents the access granted to a client, on behalf of a user or on its own behalf. It carries the permissions that the provider grants to that user or bank system, which OAuth 2.0 calls scopes, and the API uses it in every call, both to authenticate and to authorize, as detailed in [3.10.5](#3105-check-of-a-call).
+
+[OpenID Connect↗](https://openid.net/developers/how-connect-works/) is a layer on top of OAuth 2.0. OAuth 2.0 gives the client an access token, which is meant for the API, but does not define how the client learns who signed in. OpenID Connect adds the ID token, which is meant for the client and tells it who signed in. Of the two (2) flows, only the authorization code flow uses OpenID Connect, because the client credentials flow involves no person, as explained in [3.10.1](#3101-user-and-machine-access).
+
+The two (2) flows involve three (3) types of tokens:
+
+1. the access token, which the client sends to the API in every call. It is valid for a few minutes, and both the frontend and the bank systems use it;
+2. the refresh token, which the frontend sends only to the provider, to obtain a new access token when the current one expires. It is valid for hours and exists only in the authorization code flow. In the client credentials flow, the bank system obtains a new access token with its machine credentials instead;
+3. the ID token, which comes from OpenID Connect and tells the frontend who signed in, so that the page can, for example, show the name of the user. It exists only in the authorization code flow and is never sent to the API.
+
+The access token is short-lived because the services cannot cancel an access token once it is issued, as explained in [3.10.5](#3105-check-of-a-call). The refresh token exists so that the short life of the access token does not send the user back to the sign-in page every few minutes.
+
+#### 3.10.3 Authorization code flow
+
+The [authorization code flow↗](https://oauth.net/2/grant-types/authorization-code/) is the flow of OAuth 2.0 in which a client obtains tokens on behalf of a user, who signs in on the page of the provider. finmathly uses it for user access, in which the frontend is the client. It takes four (4) steps:
+
+1. the frontend sends the browser to the sign-in page of the provider, which has its own address and is not a page of the frontend;
+2. the user types the user credentials on that page, and the provider checks them;
+3. the provider sends the browser back to the frontend, with an authorization code in the address. The authorization code gives the flow its name, is short-lived and works only once;
+4. the frontend exchanges the authorization code for the three (3) tokens listed in [3.10.2](#3102-oauth-20-and-openid-connect), in a direct call to the provider.
+
+In step 1, the page itself goes to the provider, and in step 3 it comes back, in the same tab, and not in a new tab or a pop-up window, for two (2) reasons: (i) browsers block a pop-up window that a click did not open, and the frontend also starts this flow when it opens, with no click, as explained in [3.10.6](#3106-renewal-and-the-session-with-the-provider); and (ii) the address bar of the tab shows the address of the provider, where the user can check it before typing the password. Since the page leaves, its memory is lost in step 1. What the frontend needs back in step 4, the code verifier explained below and the address that the user opened, it keeps in the [`sessionStorage`↗](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage) of the tab, which survives the trip to the provider and back but belongs to that tab alone, so that no other tab reads it. The frontend removes it once step 4 is done.
+
+In step 1, the frontend also tells the provider the language that the user chose in finmathly, with the [`ui_locales`↗](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest) parameter of OpenID Connect, so that the sign-in page opens in that language, as far as the provider offers it.
+
+The tokens do not travel in the address of step 3, because the browser keeps addresses in its history. Once it has the tokens, the frontend removes the authorization code from the address with [`history.replaceState`↗](https://developer.mozilla.org/en-US/docs/Web/API/History/replaceState), so that the code does not stay in the history either.
+
+In step 4, the frontend hands the authorization code to the provider and receives the tokens in return. Before it returns the tokens, the provider must be sure that the authorization code comes from the frontend that started the sign-in, and not from someone who may have intercepted it in step 3. [PKCE (Proof Key for Code Exchange)↗](https://www.rfc-editor.org/rfc/rfc7636) gives that proof, and works in three (3) parts:
+
+1. at each sign-in, the frontend draws a code verifier, `code_verifier`, a random string of 43 to 128 characters, which it keeps in the tab until step 4, as explained above, and shows to no one before then;
+2. in step 1, it sends the code challenge, `code_challenge`: the SHA-256 hash of the code verifier, written in [Base64url↗](https://www.rfc-editor.org/rfc/rfc4648#section-5), with the parameter `code_challenge_method=S256`, which names that calculation;
+3. in step 4, it sends the code verifier itself, and the provider calculates the hash of that code verifier again, compares it with the code challenge of step 1, and returns the tokens only when the two (2) match.
+
+Whoever intercepts the authorization code in step 3 lacks the code verifier, and cannot work it out from the code challenge, because a hash cannot be reversed. That is also why step 1 carries the hash and not the code verifier: the address of step 1 passes through the browser and can be read on its way, such as in the history of the browser, and the code verifier must stay unknown until step 4.
+
+PKCE belongs to the authorization code flow, and not to a kind of client: [RFC 9700↗](https://www.rfc-editor.org/rfc/rfc9700#section-2.1.1) makes it mandatory for a public client and recommends it for a confidential one. The client credentials flow does not use it, because it has no authorization code to protect, as explained in [3.10.4](#3104-client-credentials-flow).
+
+PKCE does not replace the client secret, because the two (2) prove different things: the client secret authenticates the client, showing which application asks for the tokens; PKCE shows that whoever exchanges the authorization code is whoever started that sign-in. The frontend presents only PKCE, because as a public client it has no secret, as explained in [3.10.1](#3101-user-and-machine-access). A confidential client that uses this flow, such as the BFF of [3.10.7](#3107-csrf-and-xss), presents its client secret in step 4 and, as recommended, PKCE as well.
+
+#### 3.10.4 Client credentials flow
+
+The [client credentials flow↗](https://oauth.net/2/grant-types/client-credentials/) is the flow of OAuth 2.0 in which a client obtains an access token on its own behalf, with its own credentials, its client ID and its client secret, and not with the credentials of a user, which gives the flow its name. finmathly uses it for machine access, in which the bank system is the client. It takes one (1) step: the bank system presents its machine credentials to the provider, in a direct call, and receives an access token. It has none of the four (4) steps of the authorization code flow, because no person signs in: there is no browser, no sign-in page, no authorization code and therefore no PKCE. The bank system receives no refresh token and no ID token, as explained in [3.10.2](#3102-oauth-20-and-openid-connect).
+
+Only a confidential client may use this flow, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-4.4), because the client proves who it is with credentials that only a confidential client can keep. A confidential client that acts on behalf of a user does not use it either: the token would represent the client itself, and not the user, so the API could not tell which user made the call. Such a client uses the authorization code flow, as a BFF would, as explained in [3.10.7](#3107-csrf-and-xss).
+
+Two (2) independent questions therefore place every client: on whose behalf it acts, which decides the flow; and whether it can keep a secret, which decides the kind of client and, with it, what the client presents to the provider. The table crosses them:
+
+| Flow | Public client | Confidential client |
+| --- | --- | --- |
+| Authorization code flow, on behalf of a user | the frontend of finmathly: client ID and PKCE | a [BFF](#3107-csrf-and-xss): client ID, client secret and, as recommended, PKCE; finmathly has none |
+| Client credentials flow, on its own behalf | not allowed | the bank system: client ID and client secret |
+
+#### 3.10.5 Check of a call
+
+In both flows, the client sends the access token in the `Authorization` header of every call, as the word `Bearer` followed by the token, so the services check user access and machine access in the same way.
+
+The access token is a [JSON Web Token (JWT)↗](https://jwt.io/introduction), a string that holds data about the user or the bank system, and a signature. The provider signs it with its private key, and publishes the matching public key. Anyone can read the data, but only the provider can produce the signature.
+
+For authentication, each service checks four (4) things in the token: (i) the signature, checked with that public key and only with the algorithm that the service expects, which shows that the provider issued the token and that nobody changed it; (ii) the expiry, and the not-before time when the token has one; (iii) the token issuer, which must be the provider of that environment; and (iv) the audience, which must be the API of finmathly. A call without a valid token receives the status [401↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401).
+
+For authorization, the service reads the scopes that the token also carries, in its `scope` claim, the field of its data that [RFC 9068↗](https://www.rfc-editor.org/rfc/rfc9068#section-2.2.3) sets for them, and compares them with the scope that the operation needs. A call without that scope receives the status [403↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403).
+
+A [scope↗](https://oauth.net/2/scope/) is the name that OAuth 2.0 gives to a permission carried by a token. The provider grants three (3) scopes, each named after the service it opens and what it allows there:
+
+1. `registry:read`, to read securities, modalities, indexes and index values in the registry service;
+2. `registry:write`, to create, change and delete them;
+3. `calculation:read`, to use the calculation service: to calculate prices and to list the securities that it can calculate.
+
+Each one (1) is granted on its own, so that every user and every bank system receives only what it uses: a user who only calculates prices receives `calculation:read`; a user who also checks the registry receives `registry:read` as well; a user who registers receives the three (3); and a bank system receives only `calculation:read`.
+
+None of them receives `registry:write` without `registry:read`, because every change starts from the record that was read, whose version the `If-Match` header carries, as explained in [3.8.6](#386-changes-and-concurrent-edits). The frontend therefore treats an account that has `registry:write` alone as an account without access to the registry.
+
+A client names the scopes that it asks for when it obtains a token, and the provider grants only those of the user or the bank system. The frontend asks for the three (3) in step 1 of [3.10.3](#3103-authorization-code-flow) and reads the ones granted in the answer of step 4, so that it shows only what the user can do. That answer lists the scopes granted whenever they differ from the ones asked for, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-5.1), so an answer without them grants the three (3). The services still check every call, because the frontend only shows and never grants.
+
+The registry service reads one (1) more value from the token: the name of the user, which it records in the audit attributes of every row that the call creates or changes, as explained in [4.2](#42-conventions). The standards do not require an access token to carry that name, and providers differ in the claim that holds it, so the claim is a setting of each environment. By default it is [`preferred_username`↗](https://openid.net/specs/openid-connect-core-1_0.html#StandardClaims), the claim that OpenID Connect, explained in [3.10.2](#3102-oauth-20-and-openid-connect), sets for the name by which the user is known. A token without the configured claim records its [`sub`↗](https://www.rfc-editor.org/rfc/rfc9068#section-2.2) claim instead, the identifier of the user, which RFC 9068 requires in every access token.
+
+The service does not call the provider for each check: the token holds the data that the check needs, and the service keeps the public key of the provider in a cache, fetching it again when a token names a key it does not know. The services therefore keep no session, that is, no record of who has signed in, so any [task](#321-containers-on-amazon-ecs) can answer any call. Since the check does not ask the provider about the token, a service also cannot cancel an access token that was already issued, which is why that token is valid for only a few minutes.
+
+#### 3.10.6 Renewal and the session with the provider
+
+The frontend keeps the tokens only in the memory of the page. When the access token expires, the frontend sends the refresh token to the provider and receives a new access token and a new refresh token, which replaces the previous one, and the user notices nothing. The frontend does this again every time the access token expires, while the refresh token is valid.
+
+The frontend loses the tokens in two (2) cases: (i) the user closes, reloads or leaves the page, which erases the memory of the page; and (ii) the refresh token expires or is cancelled. In case (i), the frontend starts the authorization code flow again when the page opens, as explained below. In case (ii), the screen stays open, and the call that failed tells the user that the session ended; the user starts the authorization code flow again, from step 1 of [3.10.3](#3103-authorization-code-flow), with the button that signs in. The browser keeps nothing that the user typed, so the changes not yet saved on that screen are lost when the browser goes to the provider.
+
+Starting the authorization code flow again does not always make the user type the user credentials again, because of the session with the provider. A session is the record that the provider keeps of a browser in which a user has signed in. The provider opens it on the first sign-in, and keeps it for a limited time.
+
+The browser keeps a cookie that identifies that session. The cookie belongs to the address of the provider, so the browser sends it back on every visit to the sign-in page, and neither the frontend nor the API ever receives it.
+
+When the authorization code flow starts again, the session decides whether the user types the user credentials:
+
+1. while the session is valid, the provider skips step 2 of [3.10.3](#3103-authorization-code-flow). It does not show the form, and sends the browser back at once with a new authorization code, which the frontend exchanges for new tokens. The browser goes to the sign-in page and comes back, and the user types nothing;
+2. when the session has expired, the provider shows the form, and the user types the user credentials again, as on the first sign-in.
+
+The same session lets the frontend find out, when it opens with no tokens at the root address, its first page, whether the user is still signed in, without showing the sign-in page to someone who is not. It starts the authorization code flow with the [`prompt=none`↗](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest) parameter of OpenID Connect, which asks the provider never to show its form: (i) while the session is valid, the provider sends the browser back with an authorization code, as in item 1 above, and the user goes straight to finmathly; and (ii) when there is no valid session, the provider sends the browser back at once with the error `login_required` instead of a code, and the frontend shows its first page, from which the user starts the sign-in.
+
+When the frontend opens with no tokens at the address of any other screen, such as a link to a security that someone shared, it starts the authorization code flow at once, without `prompt=none`, because the user who opens that address wants that screen and not the first page. The provider shows its form only when the session has expired, as in item 2 above, and after step 4 of [3.10.3](#3103-authorization-code-flow) the frontend opens the address that the user opened. An address that names no screen of the frontend checks the session with `prompt=none`, as the root address does, and shows that the page does not exist, whether or not the user is signed in.
+
+Signing out ends the session with the provider too, and not only the tokens in the frontend. Otherwise, the next person to open finmathly in the same browser would enter without typing any credentials, through item 1 above. When the user signs out, the frontend: (i) erases its tokens, and tells every other tab of finmathly in the same browser to erase theirs, through a [`BroadcastChannel`↗](https://developer.mozilla.org/en-US/docs/Web/API/BroadcastChannel); (ii) asks the provider to cancel the refresh token, through the [revocation endpoint↗](https://www.rfc-editor.org/rfc/rfc7009) of OAuth 2.0; and (iii) sends the browser to the provider to end the session, as set in [RP-initiated logout↗](https://openid.net/specs/openid-connect-rpinitiated-1_0.html), with the ID token, which shows the provider which session to end, and the address of finmathly to which the provider sends the browser back. How long a session lasts is set in the configuration of the provider.
+
+No other session exists in the authentication of finmathly: this one belongs to the provider, and the services keep none, as explained in [3.10.5](#3105-check-of-a-call).
+
+All of this applies only to the authorization code flow. In the client credentials flow, the bank system has no refresh token and no session: when its access token expires, it repeats the one (1) step of [3.10.4](#3104-client-credentials-flow) and receives a new access token.
+
+#### 3.10.7 CSRF and XSS
+
+This subsection covers two (2) attacks on applications that run in a browser: CSRF, which the design of finmathly prevents, and XSS, which the frontend prevents and the design limits.
+
+In [cross-site request forgery (CSRF)↗](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/CSRF), a page of another site makes the browser of a signed-in user call the API. The attacker never sees the credentials of the user, so the attack works only when the browser attaches a credential to the call by itself.
+
+A browser attaches three (3) kinds of credentials by itself: (i) cookies, the most common; (ii) [HTTP authentication↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Authentication), a username and a password that the user typed in a window of the browser itself, and that the browser repeats on every call to the same site; and (iii) a [client certificate↗](https://en.wikipedia.org/wiki/Client_certificate) installed in the browser.
+
+The API of finmathly accepts none of these credentials. It accepts only the access token, which the browser never attaches by itself: only the frontend puts it in the call, as explained in [3.10.5](#3105-check-of-a-call). A call that another site makes through the browser therefore carries no token and, if it reaches the API, receives the status 401.
+
+The cookie of the session with the provider, described in [3.10.6](#3106-renewal-and-the-session-with-the-provider), does not change this, because the browser sends it only to the provider, never to the API.
+
+In [cross-site scripting (XSS)↗](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS), an attacker exploits a flaw in a page to run a script inside it, for example a text that contains a script, which the page later shows as code. The frontend prevents it: it shows every text through React, which treats it as text and never as code, so such a script does not run. The frontend never uses `dangerouslySetInnerHTML` and never puts a text received from outside in an address such as `href`, the main cases in which React does not give this protection.
+
+If a flaw still let a script run, that script would act as the frontend, so it could read the tokens that the frontend keeps in the memory of the page, as explained in [3.10.6](#3106-renewal-and-the-session-with-the-provider). Two (2) facts limit the damage of a stolen token: (i) a stolen access token expires in a few minutes; and (ii) the provider can cancel a stolen refresh token once it detects its reuse. Neither fact stops a script from starting a new authorization code flow: while the session with the provider is valid, the script obtains new tokens of its own.
+
+Stopping a script from obtaining tokens would take a server between the frontend and the API. That server is called a [backend for frontend (BFF)↗](https://www.rfc-editor.org/rfc/rfc10017.html#section-6.1). It signs the user in with the same authorization code flow of [3.10.3](#3103-authorization-code-flow), but as a confidential client, with a client secret, as summarized in [3.10.4](#3104-client-credentials-flow). It keeps the tokens to itself, and gives the browser only a session cookie that scripts cannot read. The browser then sends every call to the BFF with that cookie, and the BFF calls the API with the access token.
+
+A BFF does not solve everything: (i) a script injected by XSS can still make calls through the page while the page is open, although it cannot take the tokens away; and (ii) the session cookie brings back the risk of CSRF, so the BFF needs its own protection against it. finmathly has no BFF: its frontend is a set of static files that calls the API directly, as explained in [3.2](#32-production-on-aws). That is a decision of scope: a BFF would add a server between the frontend and the API, with its own session and its own protection against CSRF, and finmathly leaves it out to keep the system limited.
+
+#### 3.10.8 Keycloak
+
+The identity provider of finmathly is [Keycloak↗](https://www.keycloak.org/), an open-source provider. Each environment has a Keycloak of its own, so an account or a token of one (1) environment has no use in another. In production and in staging, a third party hosts it, so finmathly runs no identity provider on AWS. In the local environment, it runs in a container, as detailed in [3.6.3](#363-test-users).
+
+Neither the frontend nor the services depend on Keycloak itself. They use only the two (2) standards of [3.10.2](#3102-oauth-20-and-openid-connect), and their [settings](#365-settings) hold the addresses of the provider, so another provider that follows those standards could take its place.
+
+Keycloak keeps what belongs to finmathly in a [realm↗](https://www.keycloak.org/docs/latest/server_admin/#core-concepts-and-terms). A realm is a space inside a Keycloak, with its own users, clients, roles and scopes, apart from the other realms that the same Keycloak holds. One (1) Keycloak can therefore serve several systems, each in its own realm, and a user of one (1) realm does not exist in another.
+
+A realm also has its own sign-in page, its own key to sign tokens and its own address, which ends in its name, as in `/realms/finmathly`. That address is the token issuer that the services check, as explained in [3.10.5](#3105-check-of-a-call).
+
+The realm of an environment holds four (4) things:
+
+1. the clients of [3.10.1](#3101-user-and-machine-access): the frontend, a public client that signs in with the [authorization code flow](#3103-authorization-code-flow) and [PKCE](#3103-authorization-code-flow), and each bank system, a confidential client that uses the [client credentials flow](#3104-client-credentials-flow);
+2. the three (3) scopes of [3.10.5](#3105-check-of-a-call);
+3. three (3) roles, one (1) for each kind of user of [3.10.5](#3105-check-of-a-call): `calculator`, for a user who only calculates prices, `reader`, for a user who also checks the registry, and `registrar`, for a user who registers;
+4. the accounts of the users, each with one (1) role.
+
+A role is a label that Keycloak gives to a user. The realm lists, for each scope, the roles that may receive it, and Keycloak grants a scope [only to a user with one (1) of those roles↗](https://www.keycloak.org/docs/latest/server_admin/#client-scopes-permissions). The frontend asks for the three (3) scopes, and Keycloak leaves out those that the role of the user does not allow, so the role decides the scopes that the token carries.
 
 ## 4. Data model
 
@@ -1610,7 +1610,7 @@ Enumerations are stored as text (`EnumType.STRING`), protected by a `CHECK` cons
 
 A field that does not apply to a row is left `null`, never zero, so that "not applicable" can never be mistaken for a real value. Rates and percentages are stored as decimals, as explained in [2.5](#25-rate-and-time-conventions). Every decimal is stored in a `numeric` column without precision or scale, which keeps every digit.
 
-Every table also has four (4) audit attributes: `createdAt` and `createdBy` record when and by whom a row was created, and `updatedAt` and `updatedBy` record when and by whom it was last changed. They are stored in the columns `created_at`, `created_by`, `updated_at` and `updated_by`, and the [auditing of Spring Data JPA↗](https://docs.spring.io/spring-data/jpa/reference/auditing.html) fills them through `@CreatedDate`, `@CreatedBy`, `@LastModifiedDate` and `@LastModifiedBy`. The user comes from the access token of the call, from the claim that each environment configures for the name of the user, as explained in [3.9.5](#395-check-of-a-call), and changes made by the system itself, such as those of the outbox [relay](#342-solution), record the user `system`.
+Every table also has four (4) audit attributes: `createdAt` and `createdBy` record when and by whom a row was created, and `updatedAt` and `updatedBy` record when and by whom it was last changed. They are stored in the columns `created_at`, `created_by`, `updated_at` and `updated_by`, and the [auditing of Spring Data JPA↗](https://docs.spring.io/spring-data/jpa/reference/auditing.html) fills them through `@CreatedDate`, `@CreatedBy`, `@LastModifiedDate` and `@LastModifiedBy`. The user comes from the access token of the call, from the claim that each environment configures for the name of the user, as explained in [3.10.5](#3105-check-of-a-call), and changes made by the system itself, such as those of the outbox [relay](#342-solution), record the user `system`.
 
 The attributes that hold a time, `createdAt`, `updatedAt` and the `publishedAt` of [`security_history`](#444-security_history) and [`index_value_history`](#446-index_value_history), are of the Java type `Instant`, a point in time with no time zone. They are stored in `timestamptz` columns, which PostgreSQL keeps in UTC with microsecond precision. The clock of the registry service ticks in microseconds, so every `Instant` that the service produces already has the precision that PostgreSQL keeps, and the value in memory and the value read back are the same.
 
@@ -1660,7 +1660,7 @@ This section describes each table of the [registry service](#332-write-side-the-
 
 #### 4.4.1 modality
 
-The `modality` table holds the [modalities](#2112-modalities), the rules of each kind of [security](#211-loan-and-security). Its primary key is `id`, and its `code` is unique. Every modality has a `code`, a `name`, a [`category`](#2111-categories) and a `version`. The category is `FIXED_RATE`, `FLOATING_RATE` or `HYBRID`, and the version serves only the [optimistic locking](#376-changes-and-concurrent-edits) of its changes. The [`indexFactorApplication`](#216-index-its-values-and-index-factor), either `OUTSTANDING_FACE_VALUE` or `RATE_FACTOR`, is filled only for [floating-rate](#2111-categories) and [hybrid](#2111-categories) modalities and is `null` for [fixed-rate](#2111-categories) ones.
+The `modality` table holds the [modalities](#2112-modalities), the rules of each kind of [security](#211-loan-and-security). Its primary key is `id`, and its `code` is unique. Every modality has a `code`, a `name`, a [`category`](#2111-categories) and a `version`. The category is `FIXED_RATE`, `FLOATING_RATE` or `HYBRID`, and the version serves only the [optimistic locking](#386-changes-and-concurrent-edits) of its changes. The [`indexFactorApplication`](#216-index-its-values-and-index-factor), either `OUTSTANDING_FACE_VALUE` or `RATE_FACTOR`, is filled only for [floating-rate](#2111-categories) and [hybrid](#2111-categories) modalities and is `null` for [fixed-rate](#2111-categories) ones.
 
 The flag `hasContractualRate` is always present, and its value depends on the category: (i) for fixed-rate modalities, it is set when the modality is registered, since a fixed-rate security may be with or without a [contractual rate](#219-contractual-rate-and-rate-factor), as explained in [2.1.11](#2111-categories); (ii) for floating-rate modalities, it is always false; and (iii) for hybrid modalities, it is always true.
 
@@ -1702,7 +1702,7 @@ The `security_history` table holds one (1) row per [version](#452-versioning-and
 
 #### 4.4.5 index and index_value
 
-The `index` table lists the [indexes](#216-index-its-values-and-index-factor), with primary key `id` and a unique `code`, and the `index_value` table holds the current version of their [index values](#216-index-its-values-and-index-factor), with primary key `id` and the combination of `index_id` and `reference_date` unique. Every index has a `code`, a `name`, a `valueType` and a `version`, which serves only the [optimistic locking](#376-changes-and-concurrent-edits) of its changes, and every value has its `index`, a [`referenceDate`](#216-index-its-values-and-index-factor), a `value` and a `version`. The `version` of a value starts at $1$ and increases by $1$ on every correction, through the same JPA mechanism as the version of a security, as explained in [4.5.2](#452-versioning-and-the-snapshots), and every new or corrected value inserts a row in [`index_value_history`](#446-index_value_history). A correction with the value already stored changes nothing, so the registry service saves nothing and produces no version, as for a security.
+The `index` table lists the [indexes](#216-index-its-values-and-index-factor), with primary key `id` and a unique `code`, and the `index_value` table holds the current version of their [index values](#216-index-its-values-and-index-factor), with primary key `id` and the combination of `index_id` and `reference_date` unique. Every index has a `code`, a `name`, a `valueType` and a `version`, which serves only the [optimistic locking](#386-changes-and-concurrent-edits) of its changes, and every value has its `index`, a [`referenceDate`](#216-index-its-values-and-index-factor), a `value` and a `version`. The `version` of a value starts at $1$ and increases by $1$ on every correction, through the same JPA mechanism as the version of a security, as explained in [4.5.2](#452-versioning-and-the-snapshots), and every new or corrected value inserts a row in [`index_value_history`](#446-index_value_history). A correction with the value already stored changes nothing, so the registry service saves nothing and produces no version, as for a security.
 
 The `valueType` stores the [index value type](#216-index-its-values-and-index-factor) of the index, either `MONTHLY_INDEX_NUMBER` or `DAILY_RATE`, which determines how the [index factor](#216-index-its-values-and-index-factor) is calculated, as explained in [2.1.6](#216-index-its-values-and-index-factor).
 
@@ -1755,7 +1755,7 @@ An [index value](#216-index-its-values-and-index-factor), by contrast, has a ver
 
 Versioning each value on its own keeps every correction apart, with its own history, and lets the calculation service replace one (1) value without receiving the whole index again. If the values were versioned with their index, every new daily rate would create a new version of the whole index, thousands over its life, and two (2) users who added values on the same day would conflict.
 
-The version also provides [optimistic locking↗](https://jakarta.ee/specifications/persistence/3.2/jakarta-persistence-spec-3.2.html#a2056), so two (2) concurrent edits cannot silently overwrite each other. Every update request carries the version that the user read, and the service rejects the update with a version conflict, the status 412 of [3.7.6](#376-changes-and-concurrent-edits), when the stored version is different. An [index value](#216-index-its-values-and-index-factor) uses the same mechanism: it is created with version $1$, and each correction, which always changes the index value itself, increases its version by $1$. A [modality](#441-modality) and an [index](#445-index-and-index_value) use it too, with the same `@Version` attribute, but only for this check: they have no history and no snapshot, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value).
+The version also provides [optimistic locking↗](https://jakarta.ee/specifications/persistence/3.2/jakarta-persistence-spec-3.2.html#a2056), so two (2) concurrent edits cannot silently overwrite each other. Every update request carries the version that the user read, and the service rejects the update with a version conflict, the status 412 of [3.8.6](#386-changes-and-concurrent-edits), when the stored version is different. An [index value](#216-index-its-values-and-index-factor) uses the same mechanism: it is created with version $1$, and each correction, which always changes the index value itself, increases its version by $1$. A [modality](#441-modality) and an [index](#445-index-and-index_value) use it too, with the same `@Version` attribute, but only for this check: they have no history and no snapshot, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value).
 
 Every time a security is created or changed, or an index value is created or corrected, its version is set to $1$ or increased by $1$, and in the same [transaction](#47-transactions) a new row is added to its history table, [`security_history`](#444-security_history) or [`index_value_history`](#446-index_value_history). This history records who changed what and when. It does not model contract changes over time.
 
@@ -1828,11 +1828,11 @@ The index value snapshot carries the IPCA index number of April 2026, published 
 }
 ```
 
-The formats of the snapshots are the only knowledge that both services must share, as explained in [3.3.4](#334-synchronization), so they are treated as explicit contracts. Every change to a format must be backward compatible, such as a new field that an older reader ignores, because during a [rolling update](#366-updates-of-production-and-staging) old and new tasks run at the same time, and each one may read a snapshot published by the other.
+The formats of the snapshots are the only knowledge that both services must share, as explained in [3.3.4](#334-synchronization), so they are treated as explicit contracts. Every change to a format must be backward compatible, such as a new field that an older reader ignores, because during a [rolling update](#376-updates-of-production-and-staging) old and new tasks run at the same time, and each one may read a snapshot published by the other.
 
 An older reader would still lose a new field when it stores the snapshot, and it would reject a new value of an enumeration, so such a change ships in two (2) releases: (i) the first makes the calculation service read and store the new field or value; and (ii) the second makes the registry service publish it. After the second release, a routine gives each affected security or index value a new version, the only exception to the rule that an update that changes nothing produces no version.
 
-A format therefore never breaks, so the snapshots carry no version of their format, and they never raise the major version of finmathly, as explained in [3.6.1](#361-version-numbers). Every decimal travels as a JSON string, as detailed in [3.8](#38-formats).
+A format therefore never breaks, so the snapshots carry no version of their format, and they never raise the major version of finmathly, as explained in [3.7.1](#371-version-numbers). Every decimal travels as a JSON string, as detailed in [3.9](#39-formats).
 
 ### 4.6 Validations
 
@@ -1849,9 +1849,9 @@ PostgreSQL enforces the rules of a single row:
 - `CHECK` constraints on each [event](#2110-events): the [amortization fraction](#214-amortizations) is present if, and only if, the event is an `AMORTIZATION`, and it is greater than $0$ and less than $1$, since an intermediate amortization repays only part of the face value, as explained in [2.1.4](#214-amortizations);
 - foreign keys, which refuse a security whose modality or index does not exist, with `ON DELETE RESTRICT`, as explained in [4.2](#42-conventions).
 
-The backend checks these rules too, before it writes, so that a request that breaks one gets the error of that rule, as listed in [3.7.7](#377-errors), and not a failure of the database. The constraints of PostgreSQL remain as a second guard, for any path that skips that check.
+The backend checks these rules too, before it writes, so that a request that breaks one gets the error of that rule, as listed in [3.8.7](#387-errors), and not a failure of the database. The constraints of PostgreSQL remain as a second guard, for any path that skips that check.
 
-The rules of the code and the name, the values of each enumeration, such as the three (3) conventions of the market rate, and the least number of decimal places of the input limit and of each cut rule, are also written in the schemas of the contract of the API, explained in [3.7.2](#372-the-contract-openapi-and-swagger), as a pattern, a minimum and a maximum length of each text, the list of the values allowed and a minimum of each number. A request that breaks one is therefore malformed, and the backend refuses it with the status 400, `/problems/invalid-request`, as explained in [3.7.7](#377-errors), so these rules need no `type` of their own. The frontend checks them at the field, or offers only the values allowed, before it sends anything, so it never sends such a request.
+The rules of the code and the name, the values of each enumeration, such as the three (3) conventions of the market rate, and the least number of decimal places of the input limit and of each cut rule, are also written in the schemas of the contract of the API, explained in [3.8.2](#382-the-contract-openapi-and-swagger), as a pattern, a minimum and a maximum length of each text, the list of the values allowed and a minimum of each number. A request that breaks one is therefore malformed, and the backend refuses it with the status 400, `/problems/invalid-request`, as explained in [3.8.7](#387-errors), so these rules need no `type` of their own. The frontend checks them at the field, or offers only the values allowed, before it sends anything, so it never sends such a request.
 
 The backend validates the whole security every time it is created or changed, against the rules of its modality, and against those of the new modality when the modality has changed:
 
@@ -1882,7 +1882,7 @@ The [calculation service](#333-read-side-the-calculation-service) rejects a requ
 - a period factor of the index is less than or equal to $0$, as explained in [2.1.6](#216-index-its-values-and-index-factor);
 - a value by which the calculation divides, such as a factor, becomes $0$ after the intermediate cut rule, as explained in [2.5.3](#253-cut-rules);
 - a market rate, which asks for a unit price (PU), comes for a security that is not fixed-rate, as explained in [2.2.5](#225-unit-price-pu);
-- a request without a market rate, which asks only for the par unit price (PU par), names a fixed-rate security without a contractual rate, which has no par unit price (PU par), as explained in [2.2.4](#224-par-unit-price-pu-par) and [3.7.4](#374-resources).
+- a request without a market rate, which asks only for the par unit price (PU par), names a fixed-rate security without a contractual rate, which has no par unit price (PU par), as explained in [2.2.4](#224-par-unit-price-pu-par) and [3.8.4](#384-resources).
 
 ### 4.7 Transactions
 
@@ -1893,10 +1893,10 @@ A [transaction↗](https://www.postgresql.org/docs/current/tutorial-transactions
 The registry service handles each call of the API in one (1) transaction, which starts when the service begins to handle the call and ends before the response is written. A call that changes a record does, inside that transaction, all that the change needs:
 
 1. it reads the record and takes a [row lock](#472-row-locks) on it, and also on the modality and on the index that a security takes, so that none of them changes before the transaction ends;
-2. it checks the version that the user read, as explained in [3.7.6](#376-changes-and-concurrent-edits), and the rules of [4.6](#46-validations);
+2. it checks the version that the user read, as explained in [3.8.6](#386-changes-and-concurrent-edits), and the rules of [4.6](#46-validations);
 3. it saves the record and, for a security or an index value, the new row of its history table, which is also its message in the [outbox](#34-transactional-outbox).
 
-If a step fails, such as a rule that the change breaks, the transaction rolls back, and the call answers with the [error](#377-errors) of that step. A change is therefore never half saved: a security never gets a new version without the snapshot that carries it to the calculation service, which is the atomicity of [3.1.3](#313-consistency).
+If a step fails, such as a rule that the change breaks, the transaction rolls back, and the call answers with the [error](#387-errors) of that step. A change is therefore never half saved: a security never gets a new version without the snapshot that carries it to the calculation service, which is the atomicity of [3.1.3](#313-consistency).
 
 The response is written after the transaction has ended, when the service no longer reads from the database. The transaction therefore reads everything that the response shows, so a security is read whole, with its modality, its index and its event schedule.
 
@@ -1916,7 +1916,7 @@ In the example above, the two (2) calls ask for locks that conflict on the row o
 
 A row lock is not the lock of a modality or of an index, explained in [4.4.1](#441-modality) and in [4.4.5](#445-index-and-index_value). That lock is a business rule, which refuses a change to a record that others reference, for as long as they reference it. A row lock lasts only until its transaction ends, and only makes two (2) transactions take turns.
 
-A row lock does not replace the [optimistic locking](#376-changes-and-concurrent-edits) either, and the two (2) work together. When two (2) users change the same record at the same time, the row lock makes their calls take turns, and the version check then refuses the second call, because the version that its user read is no longer the current version.
+A row lock does not replace the [optimistic locking](#386-changes-and-concurrent-edits) either, and the two (2) work together. When two (2) users change the same record at the same time, the row lock makes their calls take turns, and the version check then refuses the second call, because the version that its user read is no longer the current version.
 
 ## 5. Software design
 
@@ -2065,7 +2065,7 @@ The message of the error has three (3) parts: (i) what happened; (ii) why it hap
 
 > No IPCA value for September 2026, needed for 10/15/2026. The last published value is for August 2026. Please register the September value once it is published, or use a calculation date on a monthly anniversary up to 09/15/2026.
 
-The API returns the error as [Problem Details↗](https://www.rfc-editor.org/rfc/rfc9457), with each value of the message in its own field. The frontend then shows the message in the language of the user, with each date in the format of that language, as explained in [3.8](#38-formats).
+The API returns the error as [Problem Details↗](https://www.rfc-editor.org/rfc/rfc9457), with each value of the message in its own field. The frontend then shows the message in the language of the user, with each date in the format of that language, as explained in [3.9](#39-formats).
 
 #### 5.3.7 SOLID
 
@@ -2555,7 +2555,7 @@ Like a strategy, an adapter implements an interface, but it does not offer anoth
 
 ### 5.5 Tests
 
-Tests check that the code does what this README describes, and they protect every [refactoring](#539-refactoring-protected-by-tests). finmathly has two (2) kinds of test, which [Maven](#3106-build-tools) runs in different phases.
+Tests check that the code does what this README describes, and they protect every [refactoring](#539-refactoring-protected-by-tests). finmathly has two (2) kinds of test, which [Maven](#366-build-tools) runs in different phases.
 
 Each business rule has one (1) test, named after the rule, such as `rejectsCalculationDateThatIsNotAMonthlyAnniversary`, so that the tests also document the rules.
 
@@ -2620,7 +2620,7 @@ class ModalitiesApiIT {
 }
 ```
 
-`@SpringBootTest` starts the service, `register` sends a `POST` with the body of a modality, and each `andExpect` checks one (1) part of the response: the status 409, the `type` of the error and its fields, as set in [3.7.7](#377-errors).
+`@SpringBootTest` starts the service, `register` sends a `POST` with the body of a modality, and each `andExpect` checks one (1) part of the response: the status 409, the `type` of the error and its fields, as set in [3.8.7](#387-errors).
 
 A test must leave nothing in the database for the next test, and finmathly does it in two (2) ways. A test of the tables or of a repository runs inside a [transaction](#47-transactions) of its own, which `@Transactional` opens and rolls back when the test ends.
 

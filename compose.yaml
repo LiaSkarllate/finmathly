@@ -1,4 +1,4 @@
-# The local environment of finmathly, which README 3.10 explains: staging on
+# The local environment of finmathly, which README 3.6 explains: staging on
 # one machine. Docker Compose stands in for k3s, each piece runs with the
 # memory that staging gives its pod, and Keycloak, the identity provider,
 # runs here in a container, while staging uses one that a third party hosts.
