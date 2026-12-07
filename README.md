@@ -1569,7 +1569,9 @@ A BFF does not solve everything: (i) a script injected by XSS can still make cal
 
 #### 3.10.8 Keycloak
 
-The identity provider of finmathly is [Keycloak↗](https://www.keycloak.org/), an open-source provider. Production and staging use the Keycloak that [Cloud-IAM↗](https://www.cloud-iam.com/) hosts, so finmathly runs no identity provider on AWS. The local environment has a Keycloak of its own, in a container, as detailed in [3.6.3](#363-test-users).
+The identity provider of finmathly is [Keycloak↗](https://www.keycloak.org/), an open-source program that does the work of an identity provider: it keeps the accounts, shows the sign-in page and issues the tokens. Keycloak is a program, so someone has to run it, as someone runs the services of finmathly.
+
+For production and staging, [Cloud-IAM↗](https://www.cloud-iam.com/) runs it. Cloud-IAM is not an identity provider: it is a company that hosts Keycloak for its customers, which means that it provides the machines, runs Keycloak on them and keeps it up to date. finmathly therefore runs no identity provider on AWS. In the local environment, the developer hosts Keycloak, in a container, as detailed in [3.6.3](#363-test-users), and Cloud-IAM takes no part.
 
 Neither the frontend nor the services depend on Keycloak itself. They use only the two (2) standards of [3.10.2](#3102-oauth-20-and-openid-connect), and their [settings](#365-settings) hold the addresses of the provider, so another provider that follows those standards could take its place.
 
@@ -1580,6 +1582,8 @@ A realm also has its own sign-in page, its own key to sign tokens and its own ad
 Production and staging share one (1) realm, named `finmathly`, because the plan of Cloud-IAM that finmathly uses holds one (1) realm. Inside it, each environment has its own clients, and a token names the API of the environment of its client as its audience. A service of production therefore refuses a token of staging, and the other way round, by the check of [3.10.5](#3105-check-of-a-call).
 
 The accounts, the roles and the scopes belong to the realm, so the two (2) environments share them: a user signs in to both with the same account, and receives the same scopes in both. The realm of the local environment is apart, so an account or a token of the local environment has no use in the other two (2).
+
+Keycloak and Cloud-IAM each have a console, and the two (2) manage different things: (i) the console of Cloud-IAM manages the hosting, that is, the Keycloak that it runs for finmathly, its plan and its use; and (ii) the administration console of Keycloak manages the realm, that is, its users, roles, clients and scopes. Production and staging have both. The local environment has only the console of Keycloak, as shown in [3.6.3](#363-test-users), because no company hosts its Keycloak.
 
 The realm of production and staging holds four (4) things:
 
