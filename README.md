@@ -647,7 +647,7 @@ System design deals with how finmathly runs as a whole: on which machines, datab
 
 finmathly runs in three (3) environments. Production runs on [Amazon Web Services (AWS)↗](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html), the cloud of Amazon, as detailed in [3.2](#32-production-on-aws). Staging also runs on AWS and it is where each change is tried before it reaches production, as detailed in [3.5](#35-staging). The local environment is the machine of a developer, where a change runs first, before staging, as detailed in [3.6](#36-local-environment). The [CI/CD](#37-cicd) builds each change for staging and builds each release again for production.
 
-Each environment is complete: its frontend calls its own API, and its services use their own databases and queue. The frontend of staging never calls the API of production, and the other way round.
+Each environment is complete: its frontend calls its own API, and its services use their own databases and queue. The frontend of staging never calls the API of production, and the other way round. Production and staging share one (1) thing, the [realm](#3108-keycloak) of their identity provider, in which each has its own clients.
 
 The three (3) environments run the same code. What changes from one (1) to another are the [settings](#365-settings), values such as the address of a database, which each environment hands to its services when it starts them.
 
@@ -981,7 +981,7 @@ The frontend works without Traefik and without HTTPS for two (2) reasons: (i) it
 
 In the local environment, [Keycloak](#3108-keycloak) keeps the accounts of three (3) test users, which a file of the repository describes. When Keycloak starts with no data, it reads that file, `local/keycloak/finmathly-realm.json`, and creates the [realm](#3108-keycloak) that it describes, named `finmathly`.
 
-That realm holds what the realm of any environment holds, as listed in [3.10.8](#3108-keycloak), with two (2) differences: (i) its only client is the frontend, because no bank system calls the local environment; and (ii) its users are three (3) test users, one (1) for each role, each with the name of its role:
+That realm holds what the realm of production and staging holds, as listed in [3.10.8](#3108-keycloak), with two (2) differences: (i) its only client is the frontend, because no bank system calls the local environment; and (ii) its users are three (3) test users, one (1) for each role, each with the name of its role:
 
 1. `calculator` receives `calculation:read`;
 2. `reader` receives `calculation:read` and `registry:read`;
@@ -1422,7 +1422,7 @@ Every call to an operation of the API of finmathly passes two (2) checks, in thi
 
 finmathly does not check credentials itself. It delegates that check to an identity provider, a separate system that checks credentials and issues tokens. The provider keeps an account for each user and a registration for each application allowed to call the API. A token is a string that the provider issues after it checks the credentials. The application that calls the API, called the client, as explained in [3.10.1](#3101-user-and-machine-access), then presents an access token instead of the credentials, and the services check that token, as detailed in [3.10.5](#3105-check-of-a-call).
 
-The identity provider of finmathly is [Keycloak](#3108-keycloak), and each environment has a Keycloak of its own.
+The identity provider of finmathly is [Keycloak](#3108-keycloak). Production and staging use one (1) Keycloak, which a third party hosts, and the local environment has its own.
 
 #### 3.10.1 User and machine access
 
@@ -1502,7 +1502,7 @@ In both flows, the client sends the access token in the `Authorization` header o
 
 The access token is a [JSON Web Token (JWT)↗](https://jwt.io/introduction), a string that holds data about the user or the bank system, and a signature. The provider signs it with its private key, and publishes the matching public key. Anyone can read the data, but only the provider can produce the signature.
 
-For authentication, each service checks four (4) things in the token: (i) the signature, checked with that public key and only with the algorithm that the service expects, which shows that the provider issued the token and that nobody changed it; (ii) the expiry, and the not-before time when the token has one; (iii) the token issuer, which must be the provider of that environment; and (iv) the audience, which must be the API of finmathly. A call without a valid token receives the status [401↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401).
+For authentication, each service checks four (4) things in the token: (i) the signature, checked with that public key and only with the algorithm that the service expects, which shows that the provider issued the token and that nobody changed it; (ii) the expiry, and the not-before time when the token has one; (iii) the token issuer, which must be the provider of that environment; and (iv) the audience, which must be the API of that environment. A call without a valid token receives the status [401↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401).
 
 For authorization, the service reads the scopes that the token also carries, in its `scope` claim, the field of its data that [RFC 9068↗](https://www.rfc-editor.org/rfc/rfc9068#section-2.2.3) sets for them, and compares them with the scope that the operation needs. A call without that scope receives the status [403↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403).
 
@@ -1569,7 +1569,7 @@ A BFF does not solve everything: (i) a script injected by XSS can still make cal
 
 #### 3.10.8 Keycloak
 
-The identity provider of finmathly is [Keycloak↗](https://www.keycloak.org/), an open-source provider. Each environment has a Keycloak of its own, so an account or a token of one (1) environment has no use in another. In production and in staging, a third party hosts it, so finmathly runs no identity provider on AWS. In the local environment, it runs in a container, as detailed in [3.6.3](#363-test-users).
+The identity provider of finmathly is [Keycloak↗](https://www.keycloak.org/), an open-source provider. Production and staging use the Keycloak that [Cloud-IAM↗](https://www.cloud-iam.com/) hosts, so finmathly runs no identity provider on AWS. The local environment has a Keycloak of its own, in a container, as detailed in [3.6.3](#363-test-users).
 
 Neither the frontend nor the services depend on Keycloak itself. They use only the two (2) standards of [3.10.2](#3102-oauth-20-and-openid-connect), and their [settings](#365-settings) hold the addresses of the provider, so another provider that follows those standards could take its place.
 
@@ -1577,9 +1577,13 @@ Keycloak keeps what belongs to finmathly in a [realm↗](https://www.keycloak.or
 
 A realm also has its own sign-in page, its own key to sign tokens and its own address, which ends in its name, as in `/realms/finmathly`. That address is the token issuer that the services check, as explained in [3.10.5](#3105-check-of-a-call).
 
-The realm of an environment holds four (4) things:
+Production and staging share one (1) realm, named `finmathly`, because the plan of Cloud-IAM that finmathly uses holds one (1) realm. Inside it, each environment has its own clients, and a token names the API of the environment of its client as its audience. A service of production therefore refuses a token of staging, and the other way round, by the check of [3.10.5](#3105-check-of-a-call).
 
-1. the clients of [3.10.1](#3101-user-and-machine-access): the frontend, a public client that signs in with the [authorization code flow](#3103-authorization-code-flow) and [PKCE](#3103-authorization-code-flow), and each bank system, a confidential client that uses the [client credentials flow](#3104-client-credentials-flow);
+The accounts, the roles and the scopes belong to the realm, so the two (2) environments share them: a user signs in to both with the same account, and receives the same scopes in both. The realm of the local environment is apart, so an account or a token of the local environment has no use in the other two (2).
+
+The realm of production and staging holds four (4) things:
+
+1. the clients of [3.10.1](#3101-user-and-machine-access): for each environment, its frontend, a public client that signs in with the [authorization code flow](#3103-authorization-code-flow) and [PKCE](#3103-authorization-code-flow), and each bank system that calls it, a confidential client that uses the [client credentials flow](#3104-client-credentials-flow);
 2. the three (3) scopes of [3.10.5](#3105-check-of-a-call);
 3. three (3) roles, one (1) for each kind of user of [3.10.5](#3105-check-of-a-call): `calculator`, for a user who only calculates prices, `reader`, for a user who also checks the registry, and `registrar`, for a user who registers;
 4. the accounts of the users, each with one (1) role.
