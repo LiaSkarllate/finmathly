@@ -29,7 +29,10 @@ public class Security extends VersionedEntity {
     private String code;
     private String name;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    // A security is read whole, with its modality, its index and its event
+    // schedule, because its attributes check themselves against the rules of
+    // the modality, also after the session that read the security has ended.
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "modality_id")
     private Modality modality;
 
@@ -40,7 +43,7 @@ public class Security extends VersionedEntity {
     private LocalDate maturityDate;
     private BigDecimal contractualRate;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "index_id")
     private Index index;
 
@@ -51,7 +54,7 @@ public class Security extends VersionedEntity {
 
     // The version of the security also counts the changes of its event
     // schedule, which is versioned together with it.
-    @OneToMany(mappedBy = "security", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "security", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @OrderBy("eventDate, eventType")
     private List<Event> events = new ArrayList<>();
 
@@ -109,6 +112,10 @@ public class Security extends VersionedEntity {
     private void schedule(Event event) {
         event.scheduleIn(this);
         events.add(event);
+    }
+
+    public String getCode() {
+        return code;
     }
 
     public SecurityAttributes getAttributes() {
