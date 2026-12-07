@@ -416,6 +416,8 @@ An interest payment and an interest capitalization never fall on the same date, 
 
 $$p = \sum_k p_k$$
 
+A date that has only an interest capitalization pays nothing, so it is not in the payment schedule, although its event is processed and raises the outstanding face value (VNe) for the events after it.
+
 At maturity, the two (2) implicit events of [2.1.10](#2110-events) settle the whole debt: the interest accrued and not yet paid, the kept interest included, is paid, and the final amortization repays the [adjusted face value](#218-adjusted-face-value-vna) (VNA), so the outstanding face value (VNe) reaches zero.
 
 #### 2.2.4 Par unit price (PU par)

@@ -66,6 +66,16 @@ public record SecuritySnapshot(
         events = List.copyOf(Objects.requireNonNull(events, "events"));
     }
 
+    /**
+     * Returns the date from which the months of a monthly index number are
+     * counted: the adjustment start date when the index factor multiplies
+     * the outstanding face value, and the compounding start date when it
+     * multiplies the rate factor.
+     */
+    public LocalDate monthCountStartDate() {
+        return indexFactorApplication == IndexFactorApplication.OUTSTANDING_FACE_VALUE ? adjustmentStartDate : compoundingStartDate;
+    }
+
     public IntermediateCut intermediateCut() {
         return new IntermediateCut(intermediateCutRule, intermediateDecimalPlaces, modalityCode);
     }
