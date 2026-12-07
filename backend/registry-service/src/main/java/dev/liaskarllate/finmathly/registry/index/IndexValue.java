@@ -52,7 +52,11 @@ public class IndexValue extends VersionedEntity {
         correct(value);
     }
 
-    /** Replaces the value. Rejects a value outside the range of the index value type of the index. */
+    /**
+     * Replaces the value, with the decimal places that it comes with.
+     * Rejects a value outside the range of the index value type of the
+     * index.
+     */
     public void correct(BigDecimal value) {
         boolean inRange = switch (index.getValueType()) {
             case MONTHLY_INDEX_NUMBER -> value.signum() > 0;

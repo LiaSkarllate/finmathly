@@ -111,4 +111,13 @@ class IndexValueTest {
                 () -> april.correct(new BigDecimal("-7596.10")));
         assertThat(april.getValue()).isEqualTo(new BigDecimal("7596.10"));
     }
+
+    @Test
+    void aCorrectionTakesTheDecimalPlacesThatTheUserTyped() {
+        IndexValue april = new IndexValue(IPCA, LocalDate.of(2026, 4, 1), new BigDecimal("7596.09"), JUNE_10);
+
+        april.correct(new BigDecimal("7596.090"));
+
+        assertThat(april.getValue()).isEqualTo(new BigDecimal("7596.090"));
+    }
 }
