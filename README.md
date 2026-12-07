@@ -1350,6 +1350,17 @@ It is staging brought to one (1) machine: it runs the pieces of staging, each wi
 
 [Docker Compose](#3104-docker-compose) starts the pieces, and each piece receives its [settings](#3105-settings) when it starts. Two (2) [build tools](#3106-build-tools), Maven and Yarn, turn the code of the services and of the frontend into what the containers run. The commands that use them are in [3.10.7](#3107-how-to-run-it).
 
+The three (3) environments run the same containers, and each one gives its own names to what runs them:
+
+| | Production | Staging | Local environment |
+| --- | --- | --- | --- |
+| What starts the containers | [ECS](#321-containers-on-amazon-ecs) | [k3s](#35-staging) | [Docker Compose](#3104-docker-compose) |
+| The machines | a cluster of two (2) to four (4) EC2 instances | a cluster of one (1) EC2 instance | one (1) machine, with no cluster |
+| A running container of a service | a task | a pod | a container |
+| What replaces a container that fails | the ECS service | the deployment | nothing |
+
+A cluster is the set of machines among which an orchestrator distributes its containers, as explained in [3.2.1](#321-containers-on-amazon-ecs). Docker Compose has none, as explained in [3.10.2](#3102-what-differs-from-staging).
+
 #### 3.10.1 What it shares with staging
 
 The local environment runs the pieces that staging runs, each as a container in place of a pod, as explained in [3.5](#35-staging):
