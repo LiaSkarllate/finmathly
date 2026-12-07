@@ -28,13 +28,14 @@ class Modality {
   DayCountConvention contractualRateDayCountConvention
   DaysOverFixedBase marketRateDayCountConvention
   Integer inputDecimalPlaces
-  RoundingRule intermediateRounding
+  CutRule intermediateCutRule
   Integer intermediateDecimalPlaces
-  RoundingRule outputRounding
+  CutRule outputCutRule
   Integer outputDecimalPlaces
   boolean allowsInterestPayment
   boolean allowsAmortization
   boolean allowsInterestCapitalization
+  int version
   Instant createdAt
   String createdBy
   Instant updatedAt
@@ -87,6 +88,7 @@ class Index {
   String code
   String name
   IndexValueType valueType
+  int version
   Instant createdAt
   String createdBy
   Instant updatedAt
