@@ -207,6 +207,16 @@ public final class SecuritySnapshots {
         return debenture;
     }
 
+    public SecuritySnapshots issuedOn(LocalDate issueDate) {
+        this.issueDate = issueDate;
+        return this;
+    }
+
+    public SecuritySnapshots withInputLimit(Integer inputDecimalPlaces) {
+        this.inputDecimalPlaces = inputDecimalPlaces;
+        return this;
+    }
+
     public SecuritySnapshots withContractualRate(String contractualRate) {
         this.contractualRate = new BigDecimal(contractualRate);
         return this;

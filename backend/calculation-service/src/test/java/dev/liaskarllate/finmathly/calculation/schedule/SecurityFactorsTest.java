@@ -1,6 +1,7 @@
 package dev.liaskarllate.finmathly.calculation.schedule;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -11,6 +12,7 @@ import dev.liaskarllate.finmathly.calculation.cut.CutRule;
 import dev.liaskarllate.finmathly.calculation.index.InMemoryIndexValueReader;
 import dev.liaskarllate.finmathly.calculation.index.IndexFactorCalculators;
 import dev.liaskarllate.finmathly.calculation.index.IndexValueType;
+import dev.liaskarllate.finmathly.calculation.rejection.NotCalculableException;
 import dev.liaskarllate.finmathly.calculation.security.SecuritySnapshots;
 
 class SecurityFactorsTest {
@@ -86,6 +88,17 @@ class SecurityFactorsTest {
         assertThat(debenture.rateFactor(start, monday, maturity).toPlainString()).isEqualTo("1.00015717605956");
         assertThat(debenture.indexFactor(start, monday).toPlainString()).isEqualTo("1.00082827483470");
         assertThat(debenture.compoundingFactor(start, monday, maturity).toPlainString()).isEqualTo("1.00098558107923");
+    }
+
+    @Test
+    void aDateOffTheAnniversariesNamesTheIndexAndTheAnniversariesNextToItInsideTheTerm() {
+        SecurityFactors bond = factorsOf(SecuritySnapshots.inflationBond(), ipca);
+
+        assertThatThrownBy(() -> bond.adjustmentFactor(LocalDate.of(2026, 6, 20)))
+                .isInstanceOfSatisfying(NotCalculableException.class, rejection -> assertThat(rejection.getFields())
+                        .containsEntry("indexCode", "IPCA")
+                        .containsEntry("previousAnniversary", LocalDate.of(2026, 6, 15))
+                        .containsEntry("nextAnniversary", null));
     }
 
     @Test
