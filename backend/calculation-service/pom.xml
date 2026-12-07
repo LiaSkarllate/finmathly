@@ -29,6 +29,10 @@
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>dynamodb</artifactId>
         </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>sqs</artifactId>
+        </dependency>
         <!-- Calculates the fractional powers, which BigDecimal cannot. -->
         <dependency>
             <groupId>ch.obermuhlner</groupId>

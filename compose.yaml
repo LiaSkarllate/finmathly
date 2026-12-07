@@ -101,8 +101,15 @@ services:
       DYNAMODB_ENDPOINT: http://dynamodb:8000
       # Nothing else creates the tables of the local environment.
       DYNAMODB_CREATE_TABLES: "true"
+      SQS_ENDPOINT: http://elasticmq:9324
+      SQS_QUEUE_URL: http://elasticmq:9324/000000000000/finmathly-snapshots
+      # The service stops only after the call that waits for a message
+      # returns, and Docker gives a container 10 seconds to stop.
+      SQS_WAIT_TIME: 5s
     depends_on:
       dynamodb:
+        condition: service_started
+      elasticmq:
         condition: service_started
     ports:
       - 127.0.0.1:8082:8082
