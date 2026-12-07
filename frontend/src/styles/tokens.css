@@ -1,0 +1,111 @@
+
+:root {
+    color-scheme: light;
+    --color-paper: #FAF7F2;
+    --color-surface: #FFFFFF;
+    --color-ink: #1F1D1A;
+    --color-ink-muted: #5E5A53;
+    --color-rule: #DDD7CD;
+    --color-rule-strong: #1F1D1A;
+    --color-accent: #0F5C57;
+    --color-accent-hover: #0A4440;
+    --color-accent-soft: #E4EFED;
+    --color-on-accent: #FFFFFF;
+    --color-error: #A3261D;
+    --color-error-soft: #F7E3E0;
+    --color-backdrop: rgba(31, 29, 26, .4);
+    --shadow-dialog: 0 8px 24px var(--color-backdrop);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --color-paper: #1A1917;
+        --color-surface: #22211E;
+        --color-ink: #EDE9E2;
+        --color-ink-muted: #A8A39A;
+        --color-rule: #3A3833;
+        --color-rule-strong: #EDE9E2;
+        --color-accent: #5FB8AE;
+        --color-accent-hover: #86CEC5;
+        --color-accent-soft: #1F3330;
+        --color-on-accent: #1A1917;
+        --color-error: #F08A7E;
+        --color-error-soft: #3A2220;
+        --color-backdrop: rgba(0, 0, 0, .6);
+    }
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --color-paper: #1A1917;
+    --color-surface: #22211E;
+    --color-ink: #EDE9E2;
+    --color-ink-muted: #A8A39A;
+    --color-rule: #3A3833;
+    --color-rule-strong: #EDE9E2;
+    --color-accent: #5FB8AE;
+    --color-accent-hover: #86CEC5;
+    --color-accent-soft: #1F3330;
+    --color-on-accent: #1A1917;
+    --color-error: #F08A7E;
+    --color-error-soft: #3A2220;
+    --color-backdrop: rgba(0, 0, 0, .6);
+}
+
+:root {
+    --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+    --font-size-display: 2.5rem;
+    --font-size-key-figure: 1.75rem;
+    --font-size-title: 1.5rem;
+    --font-size-figure: 1.25rem;
+    --font-size-body: 1rem;
+    --font-size-table: .875rem;
+    --font-size-small: .75rem;
+
+    --font-weight-regular: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --letter-spacing-caps: .06em;
+
+    --line-height-body: 1.5;
+    --line-height-table: 1.4;
+    --line-height-title: 1.2;
+
+    --space-4: .25rem;
+    --space-8: .5rem;
+    --space-12: .75rem;
+    --space-16: 1rem;
+    --space-20: 1.25rem;
+    --space-24: 1.5rem;
+    --space-32: 2rem;
+    --space-64: 4rem;
+
+    --width-content: 73.75rem;
+    --width-text: 65ch;
+
+    --radius-control: 2px;
+    --border-width: 1px;
+    --border-width-message: 4px;
+    --border-width-current: 2px;
+
+    --duration-enter: 200ms;
+    --duration-exit: 100ms;
+    --duration-loop: 1.5s;
+    --easing-fade: ease-out;
+    --easing-loop: ease-in-out;
+
+    --height-control: 2rem;
+    --height-control-primary: 2.5rem;
+    --focus-width: 2px;
+    --focus-offset: 2px;
+}
+
+@media (pointer: coarse) {
+    :root {
+        --height-control: 2.75rem;
+        --height-control-primary: 2.75rem;
+    }
+}
