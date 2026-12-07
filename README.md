@@ -1411,6 +1411,8 @@ cd ..
 docker compose --profile services up -d --build
 ```
 
+When it starts, the calculation service creates its two (2) [tables](#451-keys-and-items) in DynamoDB local, if they are not there yet. It does so only where a setting asks for it, as the local environment does, because nothing else creates them there.
+
 Each piece then answers at an address of its own: (i) the registry service, at `http://localhost:8081`; (ii) the calculation service, at `http://localhost:8082`; (iii) the mock OAuth 2.0 server, at `http://localhost:8090`; and (iv) PostgreSQL, DynamoDB local and ElasticMQ, at the ports 5432, 8000 and 9324.
 
 Two (2) commands show the state of each container and the memory that it uses:
@@ -1420,7 +1422,7 @@ docker compose ps
 docker stats --no-stream
 ```
 
-Maven runs the tests in two (2) groups: (i) the unit tests, which need no container, with `./mvnw test`; and (ii) the integration tests, which also need the local PostgreSQL and the local ElasticMQ, with `./mvnw verify`. The integration tests use a database and a queue of their own there, apart from those of the services. They read the addresses of both and the password of the database from environment variables, which one (1) file sets in the terminal:
+Maven runs the tests in two (2) groups: (i) the unit tests, which need no container, with `./mvnw test`; and (ii) the integration tests, which also need the local PostgreSQL, the local ElasticMQ and the local DynamoDB, with `./mvnw verify`. The integration tests use a database, a queue and tables of their own there, apart from those of the services. They read the addresses of the three (3) pieces and the password of the database from environment variables, which one (1) file sets in the terminal:
 
 ```sh
 . local/test-env.sh
@@ -2140,29 +2142,33 @@ This principle overlaps with open/closed, explained in [5.3.7.2](#5372-openclose
 
 The [interface segregation principle↗](https://en.wikipedia.org/wiki/Interface_segregation_principle) (I) says that a client should not depend on methods it does not use. A client is the code that calls an interface. Each interface therefore offers only what its client uses, and a class with two (2) kinds of client implements two (2) interfaces, one (1) for each.
 
-The storage of the [security snapshots](#452-versioning-and-the-snapshots) in the calculation service shows it. The storage offers two (2) operations, reading a snapshot and writing one, and each has its own client: (i) the calculation API only reads; and (ii) the [queue consumer](#334-synchronization) only writes. Each client depends on an interface with only its operation, and a single DynamoDB class implements both:
+The storage of the [security snapshots](#452-versioning-and-the-snapshots) in the calculation service shows it. The storage offers three (3) operations, and each has its own client: (i) the price calculation reads the snapshot of one (1) security; (ii) the list of the securities that the service can calculate, explained in [3.3.3](#333-read-side-the-calculation-service), reads the snapshots of all of them; and (iii) the [queue consumer](#334-synchronization) writes a snapshot. Each client depends on an interface with only its operation, and a single DynamoDB class implements the three (3):
 
 ```java
 public interface SecuritySnapshotReader {
     Optional<SecuritySnapshot> find(UUID securityId);
 }
 
+public interface SecuritySnapshotLister {
+    List<SecuritySnapshot> findAll();
+}
+
 public interface SecuritySnapshotWriter {
     void saveIfNewer(SecuritySnapshot snapshot);
 }
 
-class DynamoDbSecuritySnapshotRepository implements SecuritySnapshotReader, SecuritySnapshotWriter {
+class DynamoDbSecuritySnapshotRepository implements SecuritySnapshotReader, SecuritySnapshotLister, SecuritySnapshotWriter {
     // ...
 }
 ```
 
 `saveIfNewer` writes a snapshot only if none is stored or its version is higher than the stored one, as explained in [3.3.4](#334-synchronization).
 
-With a single interface holding both operations, the calculation API would depend on `saveIfNewer` without ever calling it. It could write a snapshot by mistake, and every in-memory implementation used in its tests would have to implement a write it never needs. With two (2) interfaces, the API sees only `find`, which is [least privilege↗](https://en.wikipedia.org/wiki/Principle_of_least_privilege) applied inside the code, and a test of the calculation needs an in-memory reader with a single method, as explained in [5.3.9](#539-refactoring-protected-by-tests). The [index value](#216-index-its-values-and-index-factor) snapshots are split in the same way, into `IndexValueReader`, shown in [5.4.2](#542-repository), and `IndexValueWriter`.
+With a single interface holding the three (3) operations, the price calculation would depend on `saveIfNewer` without ever calling it. It could write a snapshot by mistake, and every in-memory implementation used in its tests would have to implement a write and a list that it never needs. With three (3) interfaces, the price calculation sees only `find`, which is [least privilege↗](https://en.wikipedia.org/wiki/Principle_of_least_privilege) applied inside the code, and a test of the calculation needs an in-memory reader with a single method, as explained in [5.3.9](#539-refactoring-protected-by-tests). The [index value](#216-index-its-values-and-index-factor) snapshots are split by their clients too, into `IndexValueReader`, shown in [5.4.2](#542-repository), and `IndexValueWriter`.
 
 Interfaces are not split when there are no different clients, because that would only produce [shallow modules](#531-deep-modules-and-information-hiding).
 
-This principle overlaps with two (2) others. Single responsibility, explained in [5.3.7.1](#5371-single-responsibility-one-reason-to-change), cuts a class by its reasons to change, while interface segregation cuts an interface by its clients: the storage of the snapshots is one (1) class with one (1) responsibility, but it has two (2) interfaces, because it has two (2) clients. Liskov substitution, explained in [5.3.7.3](#5373-liskov-substitution-implementations-that-keep-the-contract), looks at the implementations of an interface, each of which must keep the contract, while interface segregation looks at its client, and asks that the contract hold only what the client uses.
+This principle overlaps with two (2) others. Single responsibility, explained in [5.3.7.1](#5371-single-responsibility-one-reason-to-change), cuts a class by its reasons to change, while interface segregation cuts an interface by its clients: the storage of the snapshots is one (1) class with one (1) responsibility, but it has three (3) interfaces, because it has three (3) clients. Liskov substitution, explained in [5.3.7.3](#5373-liskov-substitution-implementations-that-keep-the-contract), looks at the implementations of an interface, each of which must keep the contract, while interface segregation looks at its client, and asks that the contract hold only what the client uses.
 
 The day count conventions show Liskov substitution and interface segregation side by side. `DaysOverPeriodBase` cannot offer the term between any two (2) dates, so that term is not in the contract of every convention, which is Liskov. The calculation of interest at the contractual rate never needs that term, so it does not see it in `DayCountConvention`, which is interface segregation.
 

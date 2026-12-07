@@ -6,9 +6,12 @@ import java.time.LocalDate;
 import java.util.UUID;
 import java.util.function.Function;
 
+import org.springframework.stereotype.Component;
+
 import dev.liaskarllate.finmathly.calculation.cut.IntermediateCut;
 import dev.liaskarllate.finmathly.calculation.daycount.DayCounter;
 
+@Component
 class MonthlyIndexNumberCalculator implements IndexFactorCalculator {
 
     private final IndexValueReader indexValueReader;

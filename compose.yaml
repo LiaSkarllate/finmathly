@@ -97,6 +97,13 @@ services:
   calculation-service:
     profiles: [services]
     build: ./backend/calculation-service
+    environment:
+      DYNAMODB_ENDPOINT: http://dynamodb:8000
+      # Nothing else creates the tables of the local environment.
+      DYNAMODB_CREATE_TABLES: "true"
+    depends_on:
+      dynamodb:
+        condition: service_started
     ports:
       - 127.0.0.1:8082:8082
     healthcheck:

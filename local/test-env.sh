@@ -11,3 +11,4 @@ export TEST_JDBC_DATABASE_URL=jdbc:postgresql://localhost:5432/finmathly_test
 export TEST_JDBC_DATABASE_USERNAME="$POSTGRES_USER"
 export TEST_JDBC_DATABASE_PASSWORD="$POSTGRES_PASSWORD"
 export TEST_SQS_ENDPOINT=http://localhost:9324
+export TEST_DYNAMODB_ENDPOINT=http://localhost:8000
