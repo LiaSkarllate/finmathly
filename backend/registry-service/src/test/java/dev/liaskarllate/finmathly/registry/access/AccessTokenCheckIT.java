@@ -1,7 +1,9 @@
 package dev.liaskarllate.finmathly.registry.access;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -34,6 +36,7 @@ class AccessTokenCheckIT {
 
     private static final TestIdentityProvider PROVIDER = TestIdentityProvider.start();
     private static final String MODALITIES = "/registry/modalities";
+    private static final String FRONTEND = "http://localhost:3000";
 
     @DynamicPropertySource
     static void readTheKeysThatTheTestProviderPublishes(DynamicPropertyRegistry settings) {
@@ -123,5 +126,33 @@ class AccessTokenCheckIT {
     @Test
     void theHealthCheckNeedsNoAccessToken() throws Exception {
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());
+    }
+
+    @Test
+    void aBrowserMaySendACallOfTheFrontendWithTheHeadersOfTheApi() throws Exception {
+        mvc.perform(options(MODALITIES + "/019b2f6e-7c1a-7000-8000-000000000001")
+                        .header(HttpHeaders.ORIGIN, FRONTEND)
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "PUT")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "authorization, content-type, if-match, if-none-match"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, FRONTEND))
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS, containsString("if-match")));
+    }
+
+    @Test
+    void aBrowserShowsTheFrontendTheVersionAndThePathOfARecord() throws Exception {
+        call(get("/registry/nothing").header(HttpHeaders.ORIGIN, FRONTEND), PROVIDER.tokenWith("registry:read"))
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, FRONTEND))
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, containsString("ETag")))
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, containsString("Location")));
+    }
+
+    @Test
+    void aBrowserRefusesACallOfAnotherSite() throws Exception {
+        mvc.perform(options(MODALITIES)
+                        .header(HttpHeaders.ORIGIN, "https://another.test")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN));
     }
 }
