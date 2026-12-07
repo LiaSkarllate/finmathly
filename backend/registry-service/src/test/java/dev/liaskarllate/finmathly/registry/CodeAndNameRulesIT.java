@@ -25,7 +25,8 @@ class CodeAndNameRulesIT {
     private JdbcTemplate jdbc;
 
     static Stream<Arguments> tables() {
-        return Stream.of(Arguments.of("modality", (Supplier<Row>) Row::modality));
+        return Stream.of(Arguments.of("modality", (Supplier<Row>) Row::modality),
+                Arguments.of("index", (Supplier<Row>) Row::index));
     }
 
     static Stream<Arguments> tablesWith(String... values) {
