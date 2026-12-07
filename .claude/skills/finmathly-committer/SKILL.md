@@ -117,7 +117,7 @@ Secrets, credentials, `.env` files and generated build output are never committe
 
 ### 4.6 Each part of a message has one job
 
-This principle removes the cause of empty messages. The header says what changed, the body says why, and the footer carries breaking changes and references. The pull request description tells the story of the whole set of commits and how it was checked.
+This principle removes the cause of empty messages. The header says what changed, the body says why, and the footer carries breaking changes and references. The pull request description summarizes the whole set of commits and says how it was checked, as set in [6.5](#65-description).
 
 ### 4.7 Small pull requests
 
@@ -258,7 +258,7 @@ of unitPrice.
 
 ## 6. Branches and pull requests
 
-A short branch holds one (1) change while its author, the AI or a person, makes it, and its pull request tells the story of its commits to the person who decides whether to merge it.
+A short branch holds one (1) change while its author, the AI or a person, makes it, and its pull request summarizes its commits for the person who decides whether to merge it.
 
 ### 6.1 Branches
 
@@ -315,12 +315,12 @@ The title follows the format of a commit header, in Conventional Commits, as exp
 
 ### 6.5 Description
 
-The description is simple Markdown: short paragraphs and bulleted or numbered lists, with no headings, tables or diagrams. It says what changes and why, how the change was checked, and anything the reviewer must know before merging, such as a pull request outside its stack that must be merged first. It does not list every commit or file.
+The description is simple Markdown: short paragraphs and bulleted or numbered lists, with no headings, tables or diagrams. It speaks in the first person of its author and opens with what the author changed, as in "I revised the README in one (1) commit per subject". It summarizes what changes and why, in one (1) short item per subject, so that the reviewer knows the whole change before opening the diff. Each item names a thing as the reviewer sees it, such as a file, a commit type or a pull request, and not by a name that only the changed document uses, such as "the table of types", and shows an abstract rule on a case, such as the pull request in which the rule applied. It also says how the change was checked, and anything the reviewer must know before merging, such as a pull request outside its stack that must be merged first. It does not list every commit or file, and it does not tell the reviewer how to read the change, because the commits already follow the order of [4.4](#44-order-of-the-commits) and each one says what it did.
 
 Two (2) kinds of pull request start with one (1) more line:
 
 1. a pull request of a [stack](#63-stacked-pull-requests) says which part it is and links the pull request below it, as in "Part 2 of 3, after #12.". Two (2) parts side by side, as set in [6.3](#63-stacked-pull-requests), take the same number;
-2. a pull request above the limit of [4.7](#47-small-pull-requests) declares the exception and its reason, as in "Exception to the limit of 1,000 lines: the first version of the frontend, which nobody planned as a stack.", and then guides the reading, with the order of its parts and the files that the reviewer may skip, such as generated ones.
+2. a pull request above the limit of [4.7](#47-small-pull-requests) declares the exception and its reason, as in "Exception to the limit of 1,000 lines: the first version of the frontend, which nobody planned as a stack.", and names the files that the reviewer may skip, such as generated ones.
 
 The author revises the text of the description with the `rewriter` skill and then with the `stop-slop` skill, keeping every fact. Both passes are required: when either skill is missing, the AI neither opens the pull request nor changes its description, and tells the person behind it which skill is missing.
 
