@@ -70,6 +70,20 @@ class DayCountConventionTest {
     }
 
     @Test
+    void aConventionSaysTheDaysItCountedUnderTheirTypeOfDay() {
+        LocalDate nextSemesterEnd = LocalDate.of(2027, 1, 1);
+
+        assertThat(DaysOverFixedBase.BUSINESS_252.daysCounted(LocalDate.of(2026, 1, 2), LocalDate.of(2026, 7, 7), nextSemesterEnd))
+                .isEqualTo(new DaysCounted(126L, null, null));
+        assertThat(DaysOverFixedBase.ACTUAL_365.daysCounted(SEMESTER_START, SEMESTER_END, nextSemesterEnd))
+                .isEqualTo(new DaysCounted(null, 181L, null));
+        assertThat(DaysOverFixedBase.ACTUAL_360.daysCounted(SEMESTER_START, SEMESTER_START, SEMESTER_END))
+                .isEqualTo(new DaysCounted(null, 0L, null));
+        assertThat(DaysOverPeriodBase.BUSINESS_SEMIANNUAL.daysCounted(SEMESTER_END, LocalDate.of(2026, 11, 30), nextSemesterEnd))
+                .isEqualTo(new DaysCounted(104L, null, 127L));
+    }
+
+    @Test
     void theTermAtTheStartOfASemiannualPeriodIsZero() {
         assertThat(DaysOverPeriodBase.BUSINESS_SEMIANNUAL.termInYears(SEMESTER_START, SEMESTER_START, SEMESTER_END))
                 .isEqualByComparingTo("0");

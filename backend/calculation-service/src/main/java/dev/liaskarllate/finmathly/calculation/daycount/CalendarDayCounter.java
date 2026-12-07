@@ -16,4 +16,9 @@ public final class CalendarDayCounter implements DayCounter {
 
         return ChronoUnit.DAYS.between(start, end);
     }
+
+    @Override
+    public DaysCounted count(LocalDate start, LocalDate end) {
+        return DaysCounted.ofCalendarDays(daysBetween(start, end));
+    }
 }

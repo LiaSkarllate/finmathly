@@ -20,6 +20,11 @@ public final class BusinessDayCounter implements DayCounter {
         return start.datesUntil(end).filter(this::isBusinessDay).count();
     }
 
+    @Override
+    public DaysCounted count(LocalDate start, LocalDate end) {
+        return DaysCounted.ofBusinessDays(daysBetween(start, end));
+    }
+
     /**
      * Says whether the date is a business day. Rejects a weekday outside the
      * years of the holiday calendar, where it cannot tell.

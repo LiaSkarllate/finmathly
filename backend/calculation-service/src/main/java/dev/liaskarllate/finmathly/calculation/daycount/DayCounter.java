@@ -11,6 +11,9 @@ public interface DayCounter {
      */
     long daysBetween(LocalDate start, LocalDate end);
 
+    /** Returns the same count, under the type of day that this counter counts. */
+    DaysCounted count(LocalDate start, LocalDate end);
+
     static void requireNotBefore(LocalDate start, LocalDate end) {
         if (end.isBefore(start)) {
             throw new IllegalArgumentException("The end of a count of days, " + end + ", is before its start, " + start + ".");

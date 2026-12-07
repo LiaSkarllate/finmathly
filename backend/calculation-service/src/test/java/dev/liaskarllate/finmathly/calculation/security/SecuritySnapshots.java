@@ -108,6 +108,47 @@ public final class SecuritySnapshots {
         return ntnF;
     }
 
+    /**
+     * The NTN-F maturing on 1 January 2035 of the sample price that the
+     * frontend shows on its first page, which pays 10% a year in semiannual
+     * coupons.
+     */
+    public static SecuritySnapshots ntnF2035() {
+        SecuritySnapshots ntnF = ntnF2029();
+        ntnF.code = "NTN-F-010135";
+        ntnF.name = "NTN-F January 2035";
+        ntnF.version = 3;
+        ntnF.maturityDate = LocalDate.of(2035, 1, 1);
+        for (LocalDate coupon = LocalDate.of(2029, 1, 1); coupon.isBefore(ntnF.maturityDate); coupon = coupon.plusMonths(6)) {
+            ntnF.withEvent(coupon, EventType.INTEREST_PAYMENT);
+        }
+        return ntnF;
+    }
+
+    /** A floating-rate security that pays the DI rate alone, its index factor in the rate factor. */
+    public static SecuritySnapshots diBill() {
+        SecuritySnapshots bill = diDebenture();
+        bill.code = "BILL-DI-150729";
+        bill.name = "Bill DI July 2029";
+        bill.modalityCode = "BILL-DI";
+        bill.category = Category.FLOATING_RATE;
+        bill.contractualRateDayCountConvention = null;
+        bill.contractualRate = null;
+        return bill;
+    }
+
+    /** A floating-rate security whose monthly index adjusts its face value, and which has no source of interest. */
+    public static SecuritySnapshots inflationNote() {
+        SecuritySnapshots note = inflationBond();
+        note.code = "NOTE-150726";
+        note.name = "Inflation note July 2026";
+        note.modalityCode = "INFLATION-NOTE";
+        note.category = Category.FLOATING_RATE;
+        note.contractualRateDayCountConvention = null;
+        note.contractualRate = null;
+        return note;
+    }
+
     /** An LTN, which has no contractual rate and makes no payment before its maturity. */
     public static SecuritySnapshots ltn2029() {
         SecuritySnapshots ltn = new SecuritySnapshots();

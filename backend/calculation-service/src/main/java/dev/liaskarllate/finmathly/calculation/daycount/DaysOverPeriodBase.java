@@ -23,4 +23,9 @@ public enum DaysOverPeriodBase implements DayCountConvention {
         long base = counter.daysBetween(periodStart, periodEnd) * periodsPerYear;
         return DayCountConvention.divide(days, base);
     }
+
+    @Override
+    public DaysCounted daysCounted(LocalDate periodStart, LocalDate end, LocalDate periodEnd) {
+        return counter.count(periodStart, end).withBusinessDaysInPeriod(counter.daysBetween(periodStart, periodEnd));
+    }
 }

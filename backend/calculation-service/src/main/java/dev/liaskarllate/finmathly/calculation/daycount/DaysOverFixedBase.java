@@ -30,4 +30,9 @@ public enum DaysOverFixedBase implements DayCountConvention {
     public BigDecimal termInYears(LocalDate periodStart, LocalDate end, LocalDate periodEnd) {
         return termInYears(periodStart, end);
     }
+
+    @Override
+    public DaysCounted daysCounted(LocalDate periodStart, LocalDate end, LocalDate periodEnd) {
+        return counter.count(periodStart, end);
+    }
 }
