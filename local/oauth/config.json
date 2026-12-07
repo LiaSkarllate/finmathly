@@ -1,0 +1,52 @@
+{
+  "interactiveLogin": true,
+  "httpServer": "NettyWrapper",
+  "tokenCallbacks": [
+    {
+      "issuerId": "finmathly",
+      "tokenExpiry": 900,
+      "requestMappings": [
+        {
+          "requestParam": "subject",
+          "match": "registrar",
+          "claims": {
+            "sub": "${subject}",
+            "preferred_username": "${subject}",
+            "aud": ["finmathly-api"],
+            "scope": "calculation:read registry:read registry:write"
+          }
+        },
+        {
+          "requestParam": "subject",
+          "match": "reader",
+          "claims": {
+            "sub": "${subject}",
+            "preferred_username": "${subject}",
+            "aud": ["finmathly-api"],
+            "scope": "calculation:read registry:read"
+          }
+        },
+        {
+          "requestParam": "subject",
+          "match": "calculator",
+          "claims": {
+            "sub": "${subject}",
+            "preferred_username": "${subject}",
+            "aud": ["finmathly-api"],
+            "scope": "calculation:read"
+          }
+        },
+        {
+          "requestParam": "subject",
+          "match": ".*",
+          "claims": {
+            "sub": "${subject}",
+            "preferred_username": "${subject}",
+            "aud": ["finmathly-api"],
+            "scope": ""
+          }
+        }
+      ]
+    }
+  ]
+}

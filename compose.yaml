@@ -1,0 +1,94 @@
+# The local environment of finmathly, which README 3.10 explains: staging on
+# one machine. Docker Compose stands in for k3s, each piece runs with the
+# memory that staging gives its pod, and a mock OAuth 2.0 server stands in
+# for the identity provider, the only piece that staging does not have.
+#
+#   docker compose up -d                        the four pieces around the services
+#   docker compose --profile services up -d     those and the two services
+#   docker compose up -d postgres               one piece alone
+#
+# The services run from the jars that ./mvnw package builds in backend/.
+# Every port answers only on this machine.
+name: finmathly
+
+services:
+
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: finmathly
+      POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env first}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env first}
+    ports:
+      - 127.0.0.1:5432:5432
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./local/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: pg_isready --username ${POSTGRES_USER} --dbname finmathly
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    mem_limit: 256m
+
+  dynamodb:
+    image: amazon/dynamodb-local:3.3.2
+    # The user of the image cannot write to a volume that Docker creates.
+    user: root
+    command: -jar DynamoDBLocal.jar -sharedDb -dbPath /data
+    ports:
+      - 127.0.0.1:8000:8000
+    volumes:
+      - dynamodb-data:/data
+    mem_limit: 256m
+
+  # Keeps its messages in memory, as in staging.
+  elasticmq:
+    image: softwaremill/elasticmq-native:1.7.1
+    ports:
+      - 127.0.0.1:9324:9324
+    volumes:
+      - ./local/elasticmq/elasticmq.conf:/opt/elasticmq.conf:ro
+    mem_limit: 256m
+
+  # Signs in whoever types a name, with no password. The name decides the
+  # scopes, as local/oauth/config.json lists: calculator reads the
+  # calculation, reader also reads the registry, and registrar also changes it.
+  oauth:
+    image: ghcr.io/navikt/mock-oauth2-server:7.0.2
+    environment:
+      SERVER_PORT: 8080
+      JSON_CONFIG_PATH: /config/config.json
+    ports:
+      - 127.0.0.1:8090:8080
+    volumes:
+      - ./local/oauth/config.json:/config/config.json:ro
+    mem_limit: 256m
+
+  registry-service:
+    profiles: [services]
+    build: ./backend/registry-service
+    ports:
+      - 127.0.0.1:8081:8081
+    healthcheck:
+      test: wget --quiet --spider http://localhost:8081/actuator/health
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    mem_limit: 512m
+
+  calculation-service:
+    profiles: [services]
+    build: ./backend/calculation-service
+    ports:
+      - 127.0.0.1:8082:8082
+    healthcheck:
+      test: wget --quiet --spider http://localhost:8082/actuator/health
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    mem_limit: 512m
+
+volumes:
+  postgres-data:
+  dynamodb-data:

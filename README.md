@@ -92,6 +92,11 @@ This document explains what finmathly contains, how it was designed and why it w
     - [3.9.5 Check of a call](#395-check-of-a-call)
     - [3.9.6 Renewal and the session with the provider](#396-renewal-and-the-session-with-the-provider)
     - [3.9.7 CSRF and XSS](#397-csrf-and-xss)
+  - [3.10 Local environment](#310-local-environment)
+    - [3.10.1 What it shares with staging](#3101-what-it-shares-with-staging)
+    - [3.10.2 What differs from staging](#3102-what-differs-from-staging)
+    - [3.10.3 Test users](#3103-test-users)
+    - [3.10.4 How to run it](#3104-how-to-run-it)
 - [4. Data model](#4-data-model)
   - [4.1 Class diagram](#41-class-diagram)
   - [4.2 Conventions](#42-conventions)
@@ -628,7 +633,7 @@ A dash means that the value is not applicable.
 
 System design deals with how finmathly runs as a whole: on which machines, databases and networks, and how its two (2) services, the [registry service](#332-write-side-the-registry-service) and the [calculation service](#333-read-side-the-calculation-service), communicate. Its [quality requirements](#31-quality-requirements) are [availability](#311-availability), [scalability](#312-scalability) and [consistency](#313-consistency), and it applies two (2) architecture patterns: [CQRS](#33-cqrs) and [transactional outbox](#34-transactional-outbox). The contract of its API is detailed in [3.7](#37-api), the formats in which its parts exchange data, in [3.8](#38-formats), and how each call is authenticated and authorized, in [3.9](#39-authentication-and-authorization).
 
-finmathly runs in two (2) environments. Production runs on [Amazon Web Services (AWS)↗](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html), the cloud of Amazon, as detailed in [3.2](#32-production-on-aws). Staging also runs on AWS and it is where each change is tried before it reaches production, as detailed in [3.5](#35-staging). The [CI/CD](#36-cicd) builds each change for staging and builds each release again for production.
+finmathly runs in three (3) environments. Production runs on [Amazon Web Services (AWS)↗](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html), the cloud of Amazon, as detailed in [3.2](#32-production-on-aws). Staging also runs on AWS and it is where each change is tried before it reaches production, as detailed in [3.5](#35-staging). The local environment is the machine of a developer, where a change runs first, before staging, as detailed in [3.10](#310-local-environment). The [CI/CD](#36-cicd) builds each change for staging and builds each release again for production.
 
 Each environment is complete: its frontend calls its own API, and its services use their own databases and queue. The frontend of staging never calls the API of production, and the other way round.
 
@@ -904,9 +909,9 @@ Through the Internet Gateway, the instance downloads the images from ECR and rec
 
 The pods of the services and of the frontend are set to check ECR for their image every time they start, so a new pod always brings the latest version. The credentials of ECR last twelve (12) hours, so k3s gets them through the [ECR credential provider↗](https://docs.k3s.io/cli/agent), a plugin installed on the instance, which asks for new ones, with the role of the instance, whenever they are needed.
 
-Both environments serve files of the frontend built from the same code, so each serves, next to them, a small configuration file with the address of its API, which the frontend reads when it opens. That file belongs to its environment: it is not copied with the files of a [release](#361-version-numbers), and it is served without cache, so a change takes effect at once. In production, where the frontend and the API have different addresses, the API allows the calls of the frontend ([CORS↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)): it accepts the `Authorization`, `Content-Type`, `If-Match` and `If-None-Match` headers from the address of the frontend, and it exposes the `ETag` and `Location` headers of its responses, which a browser hides from the code of another address unless the API exposes them. Without the `ETag` header, the frontend could not read the version of a record, as explained in [3.7.6](#376-changes-and-concurrent-edits).
+Production and staging serve files of the frontend built from the same code, so each serves, next to them, a small configuration file with the address of its API, which the frontend reads when it opens. That file belongs to its environment: it is not copied with the files of a [release](#361-version-numbers), and it is served without cache, so a change takes effect at once. In production, where the frontend and the API have different addresses, the API allows the calls of the frontend ([CORS↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)): it accepts the `Authorization`, `Content-Type`, `If-Match` and `If-None-Match` headers from the address of the frontend, and it exposes the `ETag` and `Location` headers of its responses, which a browser hides from the code of another address unless the API exposes them. Without the `ETag` header, the frontend could not read the version of a record, as explained in [3.7.6](#376-changes-and-concurrent-edits).
 
-Both environments are served over HTTPS, each at a domain of its own, because a browser does not let a secure page call an insecure API, and the cryptography that [PKCE](#393-authorization-code-flow) needs exists only on a secure page. In production, CloudFront and the load balancer end the HTTPS connection, and in staging, Traefik does.
+Production and staging are served over HTTPS, each at a domain of its own, because a browser does not let a secure page call an insecure API, and the cryptography that [PKCE](#393-authorization-code-flow) needs exists only on a secure page. In production, CloudFront and the load balancer end the HTTPS connection, and in staging, Traefik does.
 
 ### 3.6 CI/CD
 
@@ -1325,6 +1330,105 @@ If a flaw still let a script run, that script would act as the frontend, so it c
 Stopping a script from obtaining tokens would take a server between the frontend and the API. That server is called a [backend for frontend (BFF)↗](https://www.rfc-editor.org/rfc/rfc10017.html#section-6.1). It signs the user in with the same authorization code flow of [3.9.3](#393-authorization-code-flow), but as a confidential client, with a client secret, as summarized in [3.9.4](#394-client-credentials-flow). It keeps the tokens to itself, and gives the browser only a session cookie that scripts cannot read. The browser then sends every call to the BFF with that cookie, and the BFF calls the API with the access token.
 
 A BFF does not solve everything: (i) a script injected by XSS can still make calls through the page while the page is open, although it cannot take the tokens away; and (ii) the session cookie brings back the risk of CSRF, so the BFF needs its own protection against it. finmathly has no BFF: its frontend is a set of static files that calls the API directly, as explained in [3.2](#32-production-on-aws). That is a decision of scope: a BFF would add a server between the frontend and the API, with its own session and its own protection against CSRF, and finmathly leaves it out to keep the system limited.
+
+### 3.10 Local environment
+
+The local environment is finmathly on the machine of a developer. It is the first place where a change runs, before it reaches [staging](#35-staging), and it uses neither AWS nor the [CI/CD](#36-cicd): the developer starts it and stops it with one (1) command each.
+
+It is staging brought to one (1) machine: it runs the pieces of staging, each with the memory that staging gives it, and replaces only what one (1) machine does not have, as detailed in [3.10.2](#3102-what-differs-from-staging). A problem between two (2) pieces, such as a [snapshot](#452-versioning-and-the-snapshots) that the [calculation service](#333-read-side-the-calculation-service) cannot read, therefore shows up on that machine, before the CI/CD builds anything.
+
+[Docker Compose↗](https://docs.docker.com/compose/) starts the pieces. It is the tool of Docker that reads a file with the list of the containers of an application and starts them together on one (1) machine. That file is `compose.yaml`, at the root of the repository, and the settings of each piece are in the folder `local/`.
+
+#### 3.10.1 What it shares with staging
+
+The local environment runs the pieces that staging runs behind its frontend, each as a container in place of a pod, as explained in [3.5](#35-staging):
+
+1. the [registry service](#332-write-side-the-registry-service) and the [calculation service](#333-read-side-the-calculation-service), with one (1) container each;
+2. PostgreSQL, in place of RDS;
+3. DynamoDB local, in place of DynamoDB;
+4. ElasticMQ, in place of SQS.
+
+PostgreSQL, DynamoDB local and ElasticMQ run from the same images as in staging. The image of each service is built from the same code, as detailed in [3.10.2](#3102-what-differs-from-staging).
+
+Each container has, as its memory limit, the memory that its pod reserves in staging: 512 MiB for each service, and 256 MiB each for PostgreSQL, ElasticMQ and DynamoDB local. A service therefore runs, on the machine of the developer, within the memory that staging reserves for it.
+
+PostgreSQL and DynamoDB local keep their data on the disk of the machine, in [Docker volumes↗](https://docs.docker.com/engine/storage/volumes/), storage that Docker keeps apart from the containers, so the data stays when a container is replaced. ElasticMQ keeps its messages in memory, as in staging.
+
+#### 3.10.2 What differs from staging
+
+Four (4) things differ from the staging of [3.5](#35-staging):
+
+1. Docker Compose takes the place of k3s. It only starts and stops containers on one (1) machine, with no cluster to control, so the local environment does without the 2 GiB that k3s asks of a machine;
+2. there is no Traefik and no HTTPS. Each piece answers at a port of its own, at `localhost`, the name by which a machine calls itself, and only to that machine: no other machine of the network reaches it;
+3. Docker builds the image of each service on the machine itself, from the code that is there and for the processor of that machine. The images of finmathly do not come from ECR, and neither the [CI/CD](#36-cicd) nor Systems Manager takes part;
+4. a mock OAuth 2.0 server takes the place of the [identity provider](#39-authentication-and-authorization), as detailed in [3.10.3](#3103-test-users). It is the only piece that staging does not have, and its memory limit is 256 MiB.
+
+With the mock server, the memory limits of the six (6) containers add up to 2048 MiB.
+
+#### 3.10.3 Test users
+
+[mock-oauth2-server↗](https://github.com/navikt/mock-oauth2-server) is an open-source server that answers as an OAuth 2.0 and OpenID Connect provider does: it has a sign-in page, it issues the tokens of [3.9.2](#392-oauth-20-and-openid-connect), and it publishes the public key that checks their signature. It serves only development and tests, because it checks no credentials: its sign-in page asks for a name and no password, and it signs in whoever types a name.
+
+The name typed decides the scopes that the access token carries. The settings of the mock server list three (3) test users, one (1) for each kind of user of [3.9.5](#395-check-of-a-call):
+
+1. `calculator` receives `calculation:read`;
+2. `reader` receives `calculation:read` and `registry:read`;
+3. `registrar` receives the three (3) scopes.
+
+Any other name signs in too, but receives no scope, so the services refuse every call of that user to the API, with the status 403.
+
+The name typed is also the name of the user in the token, so the registry service records it in the audit attributes of the rows that this user creates or changes, as explained in [4.2](#42-conventions).
+
+The services check a token of the mock server as they check a token of any provider, as explained in [3.9.5](#395-check-of-a-call). Only their settings name the mock server: the address of its public key, the token issuer and the audience.
+
+#### 3.10.4 How to run it
+
+The machine needs Docker, with Docker Compose, and Java 21, which builds the services. Every command below starts at the root of the repository.
+
+Before the first start, the developer copies the file that lists the settings of the local environment, and chooses, in the copy, a password for the local PostgreSQL. The copy is named `.env` and stays out of the repository:
+
+```sh
+cp .env.example .env
+```
+
+One (1) command starts the four (4) pieces around the services: PostgreSQL, DynamoDB local, ElasticMQ and the mock OAuth 2.0 server. One (1) piece also starts alone, by its name:
+
+```sh
+docker compose up -d
+docker compose up -d postgres
+```
+
+The two (2) services start only on request, through a [profile↗](https://docs.docker.com/compose/how-tos/profiles/) of Docker Compose, a name that marks the containers that a plain start leaves out. The image of a service holds its jar, as explained in [3.6.5](#365-from-a-pull-request-to-production), so Maven builds the jars first:
+
+```sh
+cd backend
+./mvnw package
+cd ..
+docker compose --profile services up -d --build
+```
+
+Each piece then answers at an address of its own: (i) the registry service, at `http://localhost:8081`; (ii) the calculation service, at `http://localhost:8082`; (iii) the mock OAuth 2.0 server, at `http://localhost:8090`; and (iv) PostgreSQL, DynamoDB local and ElasticMQ, at the ports 5432, 8000 and 9324.
+
+Two (2) commands show the state of each container and the memory that it uses:
+
+```sh
+docker compose ps
+docker stats --no-stream
+```
+
+Maven runs the tests in two (2) groups: (i) the unit tests, which need no container, with `./mvnw test`; and (ii) the integration tests, which also need the local PostgreSQL, with `./mvnw verify`. The integration tests use a database of their own there, apart from the one of the services. They read its address and its password from environment variables, which one (1) file sets in the terminal:
+
+```sh
+. local/test-env.sh
+cd backend
+./mvnw verify
+```
+
+The last command stops the containers and keeps their data. With `--volumes` at its end, it also deletes the data:
+
+```sh
+docker compose --profile services down
+```
 
 ## 4. Data model
 
