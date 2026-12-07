@@ -5,7 +5,7 @@ info:
   summary: The API of the registry service and of the calculation service of finmathly.
   description: |
     The contract of the API of finmathly, designed consumer first, from what the frontend needs, before any
-    code of the services (README 3.8.3). One (1) document covers both services: a rule of the load balancer sends every path that
+    code of the services (README 3.8.4). One (1) document covers both services: a rule of the load balancer sends every path that
     starts with `/registry` to the registry service and every path that starts with `/calculation` to the
     calculation service (README 3.2.2).
 
@@ -15,7 +15,7 @@ info:
     Every decimal is a JSON string holding a plain decimal number, every rate and percentage is a decimal,
     every date is a `full-date` and every date with a time is a `date-time` in UTC (README 3.9). Every
     error that a service returns is a Problem Details object (RFC 9457) whose values each come in a field of
-    their own (README 5.3.6); a 502, 503 or 504 of the load balancer is not (README 3.8.7).
+    their own (README 5.3.6); a 502, 503 or 504 of the load balancer is not (README 3.8.8).
   license:
     name: Apache 2.0
     identifier: Apache-2.0
@@ -116,7 +116,7 @@ paths:
       description: |
         Replaces every attribute of a modality that is not locked (README 4.4.1). `If-Match` carries the
         version that the user read, and the call fails with 412 when the stored version is different
-        (README 3.8.6). A call that changes nothing keeps the version.
+        (README 3.8.7). A call that changes nothing keeps the version.
       security:
         - accessToken: ['registry:write']
       parameters:
@@ -242,7 +242,7 @@ paths:
       description: |
         Replaces every attribute of an index that is not locked (README 4.4.5). `If-Match` carries the
         version that the user read, and the call fails with 412 when the stored version is different
-        (README 3.8.6). A call that changes nothing keeps the version.
+        (README 3.8.7). A call that changes nothing keeps the version.
       security:
         - accessToken: ['registry:write']
       parameters:
@@ -354,7 +354,7 @@ paths:
         The pair of index and reference date identifies a value, so one (1) call both adds and corrects it
         (README 4.4.5). `If-None-Match: *` adds a value that does not exist yet. `If-Match` with the version
         that the user read corrects it. The call fails with 412 when the value already exists for `If-None-Match`,
-        or when the stored version is different, or the value does not exist, for `If-Match` (README 3.8.6). A
+        or when the stored version is different, or the value does not exist, for `If-Match` (README 3.8.7). A
         call with neither header fails with 428. A correction with the value already
         stored changes nothing and keeps the version.
       security:
@@ -650,7 +650,7 @@ paths:
         - name: marketRate
           in: query
           description: |
-            The market rate as a decimal, accepted only for a fixed-rate security (README 3.8.4). Without it, the
+            The market rate as a decimal, accepted only for a fixed-rate security (README 3.8.5). Without it, the
             request asks only for the par unit price (PU par), so a fixed-rate security without a contractual rate,
             which has none, needs it.
           schema: { $ref: '#/components/schemas/Decimal' }
@@ -720,7 +720,7 @@ components:
       in: header
       description: |
         The version that the user read, as one (1) strong entity tag, such as `"3"`. It is optional in the schema
-        so that a call without it reaches the service and gets 428, not a 400 (README 3.8.6). `*` and a list of
+        so that a call without it reaches the service and gets 428, not a 400 (README 3.8.7). `*` and a list of
         tags are refused with 400, because either would skip the check of the version.
       schema: { type: string, pattern: '^"[1-9][0-9]*"$' }
       example: '"3"'
@@ -782,7 +782,7 @@ components:
               - $ref: '#/components/schemas/LockedProblem'
               - $ref: '#/components/schemas/CodeTakenProblem'
     VersionConflict:
-      description: 'The condition of the change failed. The version that the user read is not the current one, the value already exists for `If-None-Match: *`, or the value does not exist for `If-Match` (README 3.8.6).'
+      description: 'The condition of the change failed. The version that the user read is not the current one, the value already exists for `If-None-Match: *`, or the value does not exist for `If-Match` (README 3.8.7).'
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/VersionConflictProblem' }
@@ -793,14 +793,14 @@ components:
           schema: { $ref: '#/components/schemas/PreconditionRequiredProblem' }
     InternalError:
       description: |
-        The service failed for a reason that the request did not cause, such as a defect (README 3.8.7). The
+        The service failed for a reason that the request did not cause, such as a defect (README 3.8.8). The
         body says nothing of the cause, which goes only to the logs.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/InternalErrorProblem' }
     ServerError:
       description: |
-        The service could not answer, such as a 502, 503 or 504 from the load balancer (README 3.8.7). Its body
+        The service could not answer, such as a 502, 503 or 504 from the load balancer (README 3.8.8). Its body
         is not Problem Details, so a client reads only the status.
     RuleBroken:
       description: The data breaks a rule that the registry service validates (README 4.6).
@@ -831,7 +831,7 @@ components:
         The code of a security, a modality or an index (README 4.6): one (1) to 30 characters, each a capital
         letter from A to Z, a digit or a hyphen, with no hyphen at its start or its end and never two (2) in a
         row. It holds no lowercase letter, so its uniqueness ignores case, as the search by code does
-        (README 3.3.2). A code that breaks this makes the request malformed (README 3.8.7).
+        (README 3.3.2). A code that breaks this makes the request malformed (README 3.8.8).
       minLength: 1
       maxLength: 30
       pattern: '^[A-Z0-9]+(-[A-Z0-9]+)*$'
@@ -841,7 +841,7 @@ components:
       description: |
         The name of a security, a modality or an index (README 4.6): one (1) to 200 Unicode characters, with no
         character that Unicode classes as white space at its start or its end, and no line break (LF, CR, U+0085,
-        U+2028, U+2029). A name that breaks this makes the request malformed (README 3.8.7).
+        U+2028, U+2029). A name that breaks this makes the request malformed (README 3.8.8).
       minLength: 1
       maxLength: 200
       pattern: '^[^\t-\r \u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]([^\n\r\u0085\u2028\u2029]*[^\t-\r \u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000])?$'
@@ -943,7 +943,7 @@ components:
             version:
               type: integer
               minimum: 1
-              description: Serves only the optimistic locking of a change, sent back in `If-Match` (README 3.8.6).
+              description: Serves only the optimistic locking of a change, sent back in `If-Match` (README 3.8.7).
             locked:
               type: boolean
               description: Whether securities refer to the modality, so that it can be neither changed nor deleted (README 4.4.1).
@@ -986,7 +986,7 @@ components:
             version:
               type: integer
               minimum: 1
-              description: Serves only the optimistic locking of a change, sent back in `If-Match` (README 3.8.6).
+              description: Serves only the optimistic locking of a change, sent back in `If-Match` (README 3.8.7).
             locked:
               type: boolean
               description: Whether values or securities refer to the index, so that it can be neither changed nor deleted (README 4.4.5).
@@ -1276,7 +1276,7 @@ components:
       type: object
       description: |
         The values from which the par unit price (PU par) is built (README 2.2.4), each named with the words
-        of the README (README 3.8.4). The adjusted face value and the compounding factor are always present,
+        of the README (README 3.8.5). The adjusted face value and the compounding factor are always present,
         since the formula of the par unit price uses them, and the kept interest is `"0"` when there is none.
         Any other component that the security does not have, such as the index factor of a fixed-rate
         security, is `null`.
@@ -1364,14 +1364,14 @@ components:
           description: |
             The index factor application of the modality that the calculation used, which sets the order of the
             components of the par unit price (PU par), so that a price can be read without its modality, and
-            `null` for a fixed-rate security (README 3.8.4).
+            `null` for a fixed-rate security (README 3.8.5).
           oneOf:
             - $ref: '#/components/schemas/IndexFactorApplication'
             - type: 'null'
         marketRateDayCountConvention:
           description: |
             The day count convention of the market rate that counted the days of the payment schedule, `null`
-            without a unit price (PU) (README 3.8.4).
+            without a unit price (PU) (README 3.8.5).
           oneOf:
             - $ref: '#/components/schemas/MarketRateDayCountConvention'
             - type: 'null'
@@ -1435,7 +1435,7 @@ components:
         - type: object
           description: |
             The code is taken by another record of the same kind: the body names that record by its id, in
-            `securityId`, `modalityId` or `indexId`, and who saved it last and when (README 3.8.7).
+            `securityId`, `modalityId` or `indexId`, and who saved it last and when (README 3.8.8).
           required: [code, updatedBy, updatedAt]
           oneOf:
             - required: [securityId]
@@ -1466,7 +1466,7 @@ components:
             type: { const: /problems/version-conflict }
             readVersion:
               type: [integer, 'null']
-              description: 'The version in `If-Match`, or `null` for `If-None-Match: *`, when the user read none (README 3.8.6).'
+              description: 'The version in `If-Match`, or `null` for `If-None-Match: *`, when the user read none (README 3.8.7).'
             currentVersion:
               type: [integer, 'null']
               description: The stored version, or `null` when `If-Match` names an index value that does not exist.
