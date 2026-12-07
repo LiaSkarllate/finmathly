@@ -72,6 +72,12 @@ services:
       JDBC_DATABASE_URL: jdbc:postgresql://postgres:5432/finmathly
       JDBC_DATABASE_USERNAME: ${POSTGRES_USER}
       JDBC_DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+      # The service reads the keys of the mock server by its name among the
+      # containers, while a token names the issuer by the address at which
+      # the browser signed in.
+      OAUTH_JWK_SET_URI: http://oauth:8080/finmathly/jwks
+      OAUTH_ISSUER_URI: http://localhost:8090/finmathly
+      OAUTH_AUDIENCE: finmathly-api
     depends_on:
       postgres:
         condition: service_healthy
