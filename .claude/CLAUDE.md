@@ -4,7 +4,7 @@ A reference system for Brazilian fixed-income securities, made of a registry ser
 
 ## Layout
 
-- `backend/`: Java, Spring Boot and Maven (`./mvnw`), with one (1) module per service: `registry-service/` and `calculation-service/`. The unit tests, named `*Test`, run with `./mvnw test`, and the integration tests, named `*IT`, with `./mvnw verify`.
+- `backend/`: Java, Spring Boot and Maven (`./mvnw`), with one (1) module per service: `registry-service/` and `calculation-service/`. The unit tests, named `*Test`, run with `./mvnw test`, and the integration tests, named `*IT`, with `./mvnw verify`. The integration tests read their settings, such as those of the database, from environment variables, as in `backend/registry-service/src/test/resources/config/application.properties`.
 - `frontend/`: React, TypeScript and Vite (`yarn dev`, `yarn build`).
 - `compose.yaml` and `local/`: the local environment of [README 3.10](../README.md#310-local-environment), which is staging on one (1) machine, with Docker Compose in place of k3s and a mock OAuth 2.0 server in place of the identity provider (`docker compose up -d`). `local/` holds the settings of each piece, and `.env.example` lists the variables to copy to `.env`.
 - `docs/`: the sources of the diagrams and their generated images, and the contract of the API in `docs/api/openapi.yaml`.

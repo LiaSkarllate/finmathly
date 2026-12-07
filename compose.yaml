@@ -68,6 +68,13 @@ services:
   registry-service:
     profiles: [services]
     build: ./backend/registry-service
+    environment:
+      JDBC_DATABASE_URL: jdbc:postgresql://postgres:5432/finmathly
+      JDBC_DATABASE_USERNAME: ${POSTGRES_USER}
+      JDBC_DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports:
       - 127.0.0.1:8081:8081
     healthcheck:
