@@ -5,9 +5,12 @@
 #
 #   docker compose up -d                        the four pieces around the services
 #   docker compose --profile services up -d     those and the two services
+#   docker compose --profile services --profile frontend up -d
+#                                               those and the frontend
 #   docker compose up -d postgres               one piece alone
 #
-# The services run from the jars that ./mvnw package builds in backend/.
+# The services run from the jars that ./mvnw package builds in backend/, and
+# the frontend from the files that yarn build makes in frontend/.
 # Every port answers only on this machine.
 name: finmathly
 
@@ -123,6 +126,18 @@ services:
       timeout: 3s
       retries: 12
     mem_limit: 512m
+
+  frontend:
+    profiles: [frontend]
+    build: ./frontend
+    ports:
+      - 127.0.0.1:3000:80
+    volumes:
+      # The settings of the web server and of the frontend belong to the
+      # environment, so the local ones take the place of those of the image.
+      - ./local/frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./frontend/public/config.js:/usr/share/nginx/html/config.js:ro
+    mem_limit: 64m
 
 volumes:
   postgres-data:

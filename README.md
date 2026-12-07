@@ -1345,16 +1345,19 @@ It is staging brought to one (1) machine: it runs the pieces of staging, each wi
 
 #### 3.10.1 What it shares with staging
 
-The local environment runs the pieces that staging runs behind its frontend, each as a container in place of a pod, as explained in [3.5](#35-staging):
+The local environment runs the pieces that staging runs, each as a container in place of a pod, as explained in [3.5](#35-staging):
 
-1. the [registry service](#332-write-side-the-registry-service) and the [calculation service](#333-read-side-the-calculation-service), with one (1) container each;
-2. PostgreSQL, in place of RDS;
-3. DynamoDB local, in place of DynamoDB;
-4. ElasticMQ, in place of SQS.
+1. the frontend, in a web server with its React files;
+2. the [registry service](#332-write-side-the-registry-service) and the [calculation service](#333-read-side-the-calculation-service), with one (1) container each;
+3. PostgreSQL, in place of RDS;
+4. DynamoDB local, in place of DynamoDB;
+5. ElasticMQ, in place of SQS.
 
-PostgreSQL, DynamoDB local and ElasticMQ run from the same images as in staging. The image of each service is built from the same code, as detailed in [3.10.2](#3102-what-differs-from-staging).
+PostgreSQL, DynamoDB local and ElasticMQ run from the same images as in staging. The images of the services and of the frontend are built from the same code, as detailed in [3.10.2](#3102-what-differs-from-staging).
 
-Each container has, as its memory limit, the memory that its pod reserves in staging: 512 MiB for each service, and 256 MiB each for PostgreSQL, ElasticMQ and DynamoDB local. A service therefore runs, on the machine of the developer, within the memory that staging reserves for it.
+Each container has, as its memory limit, the memory that its pod reserves in staging: 512 MiB for each service, 256 MiB each for PostgreSQL, ElasticMQ and DynamoDB local, and 64 MiB for the frontend. A service therefore runs, on the machine of the developer, within the memory that staging reserves for it.
+
+The frontend reads the address of its API and of the provider from the configuration file explained in [3.5](#35-staging). The repository holds that file with the values of the local environment, and every other environment serves a file of its own in its place.
 
 PostgreSQL and DynamoDB local keep their data on the disk of the machine, in [Docker volumes↗](https://docs.docker.com/engine/storage/volumes/), storage that Docker keeps apart from the containers, so the data stays when a container is replaced. ElasticMQ keeps its messages in memory, as in staging.
 
@@ -1364,10 +1367,12 @@ Four (4) things differ from the staging of [3.5](#35-staging):
 
 1. Docker Compose takes the place of k3s. It only starts and stops containers on one (1) machine, with no cluster to control, so the local environment does without the 2 GiB that k3s asks of a machine;
 2. there is no Traefik and no HTTPS. Each piece answers at a port of its own, at `localhost`, the name by which a machine calls itself, and only to that machine: no other machine of the network reaches it;
-3. Docker builds the image of each service on the machine itself, from the code that is there and for the processor of that machine. The images of finmathly do not come from ECR, and neither the [CI/CD](#36-cicd) nor Systems Manager takes part;
+3. Docker builds the images of the services and of the frontend on the machine itself, from the code that is there and for the processor of that machine. The images of finmathly do not come from ECR, and neither the [CI/CD](#36-cicd) nor Systems Manager takes part;
 4. a mock OAuth 2.0 server takes the place of the [identity provider](#39-authentication-and-authorization), as detailed in [3.10.3](#3103-test-users). It is the only piece that staging does not have, and its memory limit is 256 MiB.
 
-With the mock server, the memory limits of the six (6) containers add up to 2048 MiB.
+With the mock server, the memory limits of the seven (7) containers add up to 2112 MiB.
+
+The frontend works without Traefik and without HTTPS for two (2) reasons: (i) its web server sends each call of the API to its service, by the URL path, as Traefik does in staging, so the frontend and the API share one (1) address; and (ii) a browser treats a page at `localhost` as a [secure page↗](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts), where the cryptography that [PKCE](#393-authorization-code-flow) needs exists, so the sign-in needs no HTTPS there.
 
 #### 3.10.3 Test users
 
@@ -1385,9 +1390,14 @@ The name typed is also the name of the user in the token, so the registry servic
 
 The services check a token of the mock server as they check a token of any provider, as explained in [3.9.5](#395-check-of-a-call). Only their settings name the mock server: the address of its public key, the token issuer and the audience.
 
+The mock server differs from a provider in two (2) ways that show on the screen:
+
+1. it keeps no [session](#396-renewal-and-the-session-with-the-provider), so it shows its sign-in page every time the authorization code flow starts, even when the frontend opens at its first page and asks for no form. A page that is reloaded therefore asks for the name again;
+2. its answer to the frontend never lists the scopes granted, so the frontend takes the three (3) as granted, as explained in [3.9.5](#395-check-of-a-call), and shows every screen to every test user. The access token still carries only the scopes of the name typed, so the services refuse, with the status 403, what that user cannot do. The local environment therefore tests the check that the services make, but not the choice of the screens that the frontend shows.
+
 #### 3.10.4 How to run it
 
-The machine needs Docker, with Docker Compose, and Java 21, which builds the services. Every command below starts at the root of the repository.
+The machine needs Docker, with Docker Compose, Java 21, which builds the services, and Node.js with Yarn, which build the frontend. Every command below starts at the root of the repository.
 
 Before the first start, the developer copies the file that lists the settings of the local environment, and chooses, in the copy, a password for the local PostgreSQL. The copy is named `.env` and stays out of the repository:
 
@@ -1413,7 +1423,27 @@ docker compose --profile services up -d --build
 
 When it starts, the calculation service creates its two (2) [tables](#451-keys-and-items) in DynamoDB local, if they are not there yet. It does so only where a setting asks for it, as the local environment does, because nothing else creates them there.
 
-Each piece then answers at an address of its own: (i) the registry service, at `http://localhost:8081`; (ii) the calculation service, at `http://localhost:8082`; (iii) the mock OAuth 2.0 server, at `http://localhost:8090`; and (iv) PostgreSQL, DynamoDB local and ElasticMQ, at the ports 5432, 8000 and 9324.
+The frontend starts through a second profile. Its image holds the files that Yarn builds, so Yarn builds them first, after it installs, once, the libraries that the frontend uses:
+
+```sh
+cd frontend
+yarn install
+yarn build
+cd ..
+docker compose --profile services --profile frontend up -d --build
+```
+
+The frontend then opens at `http://localhost:3000`, and its sign-in page is that of the mock server, which signs in a [test user](#3103-test-users) by its name.
+
+While its code changes, the frontend runs from the development server of [Vite↗](https://vite.dev/guide/), which shows each change on the screen as soon as the file is saved. That server answers at the same address as the container of the frontend, so the container stops first, and it sends the calls of the API to the two (2) services as the web server of the container does:
+
+```sh
+docker compose stop frontend
+cd frontend
+yarn dev
+```
+
+Each piece answers at an address of its own: (i) the frontend, at `http://localhost:3000`; (ii) the registry service, at `http://localhost:8081`; (iii) the calculation service, at `http://localhost:8082`; (iv) the mock OAuth 2.0 server, at `http://localhost:8090`; and (v) PostgreSQL, DynamoDB local and ElasticMQ, at the ports 5432, 8000 and 9324.
 
 Two (2) commands show the state of each container and the memory that it uses:
 
@@ -1433,7 +1463,7 @@ cd backend
 The last command stops the containers and keeps their data. With `--volumes` at its end, it also deletes the data:
 
 ```sh
-docker compose --profile services down
+docker compose --profile services --profile frontend down
 ```
 
 ## 4. Data model
