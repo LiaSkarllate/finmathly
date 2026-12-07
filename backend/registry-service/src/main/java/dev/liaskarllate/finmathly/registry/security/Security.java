@@ -5,9 +5,9 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-import dev.liaskarllate.finmathly.registry.audit.AuditedEntity;
 import dev.liaskarllate.finmathly.registry.index.Index;
 import dev.liaskarllate.finmathly.registry.modality.Modality;
+import dev.liaskarllate.finmathly.registry.version.VersionedEntity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -18,11 +18,10 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
-import jakarta.persistence.Version;
 
 @Entity
 @Table(name = "security")
-public class Security extends AuditedEntity {
+public class Security extends VersionedEntity {
 
     private String code;
     private String name;
@@ -47,14 +46,11 @@ public class Security extends AuditedEntity {
     @Enumerated(EnumType.STRING)
     private AmortizationBase amortizationBase;
 
+    // The version of the security also counts the changes of its event
+    // schedule, which is versioned together with it.
     @OneToMany(mappedBy = "security", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("eventDate, eventType")
     private List<Event> events = new ArrayList<>();
-
-    // JPA would start the version at 0. The version also counts the changes
-    // of the event schedule, which is versioned together with the security.
-    @Version
-    private int version = 1;
 
     protected Security() {
     }
@@ -84,9 +80,5 @@ public class Security extends AuditedEntity {
         return new SecurityAttributes(code, name, modality, faceValueAtIssue, issueDate, compoundingStartDate,
                 adjustmentStartDate, maturityDate, contractualRate, index, indexPercentage, amortizationBase,
                 new EventSchedule(events));
-    }
-
-    public int getVersion() {
-        return version;
     }
 }
