@@ -6,8 +6,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionOperations;
@@ -16,16 +14,17 @@ import dev.liaskarllate.finmathly.registry.api.RecordNotFoundException;
 import dev.liaskarllate.finmathly.registry.list.CodePageRequest;
 import dev.liaskarllate.finmathly.registry.list.Page;
 import dev.liaskarllate.finmathly.registry.rule.ConflictException;
+import dev.liaskarllate.finmathly.registry.rule.UniqueCode;
 
 @Service
 public class ModalityService {
 
     private final ModalityRepository modalities;
-    private final TransactionOperations transaction;
+    private final UniqueCode uniqueCode;
 
     ModalityService(ModalityRepository modalities, TransactionOperations transaction) {
         this.modalities = modalities;
-        this.transaction = transaction;
+        this.uniqueCode = new UniqueCode("modality", modalities::findByCode, transaction);
     }
 
     @Transactional(readOnly = true)
@@ -41,8 +40,8 @@ public class ModalityService {
     }
 
     public ModalityDetails register(String code, String name, ModalityRules rules) {
-        return savedUnderCode(code, null, () -> {
-            requireCodeFree(code, null);
+        return uniqueCode.inTransaction(code, null, () -> {
+            uniqueCode.requireFree(code, null);
 
             return detailsOf(modalities.saveAndFlush(new Modality(code, name, rules)));
         });
@@ -58,11 +57,11 @@ public class ModalityService {
      *                    version that the user read are checked
      */
     public ModalityDetails replace(UUID id, BigInteger readVersion, String code, String name, Supplier<ModalityRules> rules) {
-        return savedUnderCode(code, id, () -> {
+        return uniqueCode.inTransaction(code, id, () -> {
             Modality modality = unlockedToChange(id);
             modality.requireVersion(readVersion);
             ModalityRules checkedRules = rules.get();
-            requireCodeFree(code, id);
+            uniqueCode.requireFree(code, id);
             modality.replace(code, name, checkedRules);
 
             return detailsOf(modalities.saveAndFlush(modality));
@@ -87,30 +86,6 @@ public class ModalityService {
         }
 
         return modality;
-    }
-
-    // Two calls at the same time can both find the code free. The unique
-    // constraint of the database then refuses the second one, after its
-    // transaction ended, and its error still names the record that took the code.
-    private ModalityDetails savedUnderCode(String code, @Nullable UUID idOfTheModality, Supplier<ModalityDetails> change) {
-        try {
-            return transaction.execute(status -> change.get());
-        } catch (DataIntegrityViolationException refusedByTheDatabase) {
-            requireCodeFree(code, idOfTheModality);
-            throw refusedByTheDatabase;
-        }
-    }
-
-    private void requireCodeFree(String code, @Nullable UUID idOfTheModality) {
-        modalities.findByCode(code)
-                .filter(holder -> !holder.getId().equals(idOfTheModality))
-                .ifPresent(holder -> {
-                    throw new ConflictException("code-taken",
-                            "The code " + code + " already belongs to another modality, and a code names one (1) record."
-                                    + " Please choose another code.",
-                            Map.of("code", code, "modalityId", holder.getId(), "updatedBy", holder.getUpdatedBy(),
-                                    "updatedAt", holder.getUpdatedAt()));
-                });
     }
 
     // Read in the transaction of the call, as everything that its response shows.
