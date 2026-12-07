@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.SortedMap;
 
 import org.springframework.lang.Nullable;
+import org.springframework.stereotype.Component;
 
 import dev.liaskarllate.finmathly.calculation.index.IndexFactorCalculators;
 import dev.liaskarllate.finmathly.calculation.rejection.NotCalculableException;
@@ -15,6 +16,7 @@ import dev.liaskarllate.finmathly.calculation.schedule.PaymentSchedule;
 import dev.liaskarllate.finmathly.calculation.schedule.SecurityFactors;
 import dev.liaskarllate.finmathly.calculation.security.SecuritySnapshot;
 
+@Component
 public final class PriceCalculator {
 
     private final IndexFactorCalculators calculators;
