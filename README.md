@@ -144,6 +144,9 @@ This document explains what finmathly contains, how it was designed and why it w
     - [5.4.1 Strategy](#541-strategy)
     - [5.4.2 Repository](#542-repository)
     - [5.4.3 Adapter](#543-adapter)
+  - [5.5 Tests](#55-tests)
+    - [5.5.1 Unit tests](#551-unit-tests)
+    - [5.5.2 Integration tests](#552-integration-tests)
 
 ## 1. Approach: strategic programming with AI
 
@@ -1466,9 +1469,9 @@ A build tool turns the code of a project into what runs: it downloads the librar
 
 Maven orders its work in a [lifecycle↗](https://maven.apache.org/guides/introduction/introduction-to-the-lifecycle.html), a fixed sequence of steps called phases. A command names a phase, and Maven runs every phase up to that one. finmathly uses three (3) phases, in this order:
 
-1. `test` compiles the code and runs the unit tests, which need no container;
+1. `test` compiles the code and runs the [unit tests](#551-unit-tests), which need no container;
 2. `package` also builds the jar of each service, from which Docker builds its image;
-3. `verify` also runs the integration tests, which need PostgreSQL, ElasticMQ and DynamoDB local.
+3. `verify` also runs the [integration tests](#552-integration-tests), which need PostgreSQL, ElasticMQ and DynamoDB local.
 
 Maven tells the two (2) groups of tests apart by the name of the class: a class whose name ends in `Test` is a unit test, and one whose name ends in `IT` is an integration test. One (1) more phase, `clean`, belongs to a lifecycle of its own and only deletes `target/`, the folder where Maven keeps what a build produces. A command may name both, as in `./mvnw clean verify`, which deletes that folder and then builds and tests the backend from nothing.
 
@@ -1890,7 +1893,7 @@ A row lock does not replace the [optimistic locking](#376-changes-and-concurrent
 
 ## 5. Software design
 
-Software design deals with how the code inside each service is organized: its classes, methods, names and tests. It follows the steps of the [approach](#1-approach-strategic-programming-with-ai): the [quality requirements](#51-quality-requirements) of the code, the [complexity](#52-complexity) that works against them, the [principles](#53-principles) that remove its causes and the [design patterns](#54-design-patterns) that apply these principles.
+Software design deals with how the code inside each service is organized: its classes, methods, names and tests. It follows the steps of the [approach](#1-approach-strategic-programming-with-ai): the [quality requirements](#51-quality-requirements) of the code, the [complexity](#52-complexity) that works against them, the [principles](#53-principles) that remove its causes and the [design patterns](#54-design-patterns) that apply these principles. Its last part describes the [tests](#55-tests) that protect the code.
 
 ### 5.1 Quality requirements
 
@@ -1906,7 +1909,7 @@ Testability means that each part of the code can be tested on its own. In finmat
 
 #### 5.1.3 Correctness
 
-Correctness means that the prices are right. Several choices serve it directly: (i) [precise names](#533-precise-and-consistent-names), so that [business days](#252-day-count-conventions) are never confused with [calendar days](#252-day-count-conventions); (ii) [errors](#536-errors-defined-out-of-existence-and-early-failure) that are either made impossible or reported at once; (iii) [tests](#539-refactoring-protected-by-tests) built on reference values published by the [Treasury](#212-dates); and (iv) `BigDecimal`, the Java type for exact decimal numbers, for every amount and rate.
+Correctness means that the prices are right. Several choices serve it directly: (i) [precise names](#533-precise-and-consistent-names), so that [business days](#252-day-count-conventions) are never confused with [calendar days](#252-day-count-conventions); (ii) [errors](#536-errors-defined-out-of-existence-and-early-failure) that are either made impossible or reported at once; (iii) [tests](#55-tests) built on reference values published by the [Treasury](#212-dates); and (iv) `BigDecimal`, the Java type for exact decimal numbers, for every amount and rate.
 
 A [cut rule](#253-cut-rules) that rounds breaks a tie with `RoundingMode.HALF_UP`. Each division uses [`MathContext.DECIMAL128`↗](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/MathContext.html#DECIMAL128), as shown in [5.3.7.3](#5373-liskov-substitution-implementations-that-keep-the-contract), because a division such as 1/365 never ends. That context breaks a tie at its last digit with `HALF_EVEN`, and `HALF_UP` applies only to a cut by rounding. Each fractional power, such as $(1 + i)^n$ with $n = 124/252$, comes from the [big-math↗](https://github.com/eobermuhlner/big-math) library, with the same precision, because `BigDecimal` cannot calculate it.
 
@@ -1983,7 +1986,7 @@ Two (2) reasons set that default. First, a comment is a second copy of something
 
 On comments, as on the size of functions, two (2) authors disagree. [Robert C. Martin↗](https://en.wikipedia.org/wiki/Robert_C._Martin) treats a comment as a failure to express oneself in code, and writes in [*Clean Code*↗](https://www.oreilly.com/library/view/clean-code-a/9780136083238/chapter04.xhtml), chapter 4, that the truth can only be found in one place: the code. Ousterhout, in chapters 12 and 13 of his book, argues that good code is not enough by itself, and that comments should describe what is not obvious from the code. finmathly takes the default of Martin and the exceptions of Ousterhout, which are the cases in which the code cannot be made clear enough.
 
-Before writing a comment, the author tries four (4) things, in this order, and writes the comment only if none of them says what is needed: (i) a name that says it, as explained in [5.3.3](#533-precise-and-consistent-names); (ii) a function or a constant named after the concept, as explained in [5.3.4](#534-functions-that-do-one-thing); (iii) a type that carries it, such as an enumeration or a class for the value, in place of a text or a number; and (iv) a test named after the business rule, as explained in [5.3.9](#539-refactoring-protected-by-tests).
+Before writing a comment, the author tries four (4) things, in this order, and writes the comment only if none of them says what is needed: (i) a name that says it, as explained in [5.3.3](#533-precise-and-consistent-names); (ii) a function or a constant named after the concept, as explained in [5.3.4](#534-functions-that-do-one-thing); (iii) a type that carries it, such as an enumeration or a class for the value, in place of a text or a number; and (iv) a test named after the business rule, as explained in [5.5](#55-tests).
 
 What passes that test is the exception, and it has two (2) forms, each with one (1) job: (i) a contract, the facts of a type, or of a method that other classes call, that its name, its signature and its types cannot carry, such as the cases in which a method fails, the unit of a value, whether the end of an interval is included or what a `null` means in a field; and (ii) a reason, why some lines are written the way they are, when the reason lies outside the code, such as a business rule or the behavior of a system that the code talks to. A comment never repeats the code. When the code beside a comment changes, the same commit changes or removes the comment, and a review treats a stale comment as a defect.
 
@@ -2320,7 +2323,7 @@ class DynamoDbSecuritySnapshotRepository implements SecuritySnapshotReader, Secu
 
 `saveIfNewer` writes a snapshot only if none is stored or its version is higher than the stored one, as explained in [3.3.4](#334-synchronization).
 
-With a single interface holding the three (3) operations, the price calculation would depend on `saveIfNewer` without ever calling it. It could write a snapshot by mistake, and every in-memory implementation used in its tests would have to implement a write and a list that it never needs. With three (3) interfaces, the price calculation sees only `find`, which is [least privilege↗](https://en.wikipedia.org/wiki/Principle_of_least_privilege) applied inside the code, and a test of the calculation needs an in-memory reader with a single method, as explained in [5.3.9](#539-refactoring-protected-by-tests). The [index value](#216-index-its-values-and-index-factor) snapshots are split by their clients too, into `IndexValueReader`, shown in [5.4.2](#542-repository), and `IndexValueWriter`.
+With a single interface holding the three (3) operations, the price calculation would depend on `saveIfNewer` without ever calling it. It could write a snapshot by mistake, and every in-memory implementation used in its tests would have to implement a write and a list that it never needs. With three (3) interfaces, the price calculation sees only `find`, which is [least privilege↗](https://en.wikipedia.org/wiki/Principle_of_least_privilege) applied inside the code, and a test of the calculation needs an in-memory reader with a single method, as explained in [5.5.1](#551-unit-tests). The [index value](#216-index-its-values-and-index-factor) snapshots are split by their clients too, into `IndexValueReader`, shown in [5.4.2](#542-repository), and `IndexValueWriter`.
 
 Interfaces are not split when there are no different clients, because that would only produce [shallow modules](#531-deep-modules-and-information-hiding).
 
@@ -2381,26 +2384,7 @@ These rules overlap with [SOLID](#537-solid), and they keep it in check. The thi
 
 [Refactoring↗](https://martinfowler.com/books/refactoring.html) changes the structure of code without changing its behavior, and it is how every principle above is applied in practice, a little at a time. Tests check that a refactoring changed nothing, which is why passing the tests comes first among the rules of simple design, in [5.3.8](#538-simplicity). Without tests, code that is risky to touch is never improved, and it only gets worse.
 
-The calculation is tested without AWS. Its tests use in-memory readers, which implement the same interfaces as the DynamoDB classes, as explained in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients):
-
-```java
-class InMemorySecuritySnapshotReader implements SecuritySnapshotReader {
-    private final Map<UUID, SecuritySnapshot> snapshots;
-
-    InMemorySecuritySnapshotReader(Map<UUID, SecuritySnapshot> snapshots) {
-        this.snapshots = new HashMap<>(snapshots);
-    }
-
-    @Override
-    public Optional<SecuritySnapshot> find(UUID securityId) {
-        return Optional.ofNullable(snapshots.get(securityId));
-    }
-}
-```
-
-The tests include reference cases built from rates and prices published by the Treasury, which check correctness against the market rather than against the opinion of the code itself. They also include edge cases, such as a [calculation date](#212-dates) on the maturity date, which the calculation rejects, an event on the calculation date, a negative rate, and a date after the last [index value](#216-index-its-values-and-index-factor).
-
-Each business rule has one (1) test, named after the rule, such as `rejectsCalculationDateThatIsNotAMonthlyAnniversary`, so that the tests also document the rules.
+The tests that protect the code of finmathly are described in [5.5](#55-tests).
 
 ### 5.4 Design patterns
 
@@ -2507,7 +2491,7 @@ class DailyRateCalculator implements IndexFactorCalculator {
 
 The class that implements the interface with DynamoDB is an adapter, as explained in [5.4.3](#543-adapter).
 
-The pattern applies two (2) principles: (i) dependency inversion, since the interface belongs to the business side, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules); and (ii) interface segregation, since reading and writing are separate interfaces, `IndexValueReader` and `IndexValueWriter`, one (1) for each client, as explained in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients). It also lets the tests replace the storage with an in-memory reader, as [5.3.9](#539-refactoring-protected-by-tests) shows for the security snapshots.
+The pattern applies two (2) principles: (i) dependency inversion, since the interface belongs to the business side, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules); and (ii) interface segregation, since reading and writing are separate interfaces, `IndexValueReader` and `IndexValueWriter`, one (1) for each client, as explained in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients). It also lets the tests replace the storage with an in-memory reader, as [5.5.1](#551-unit-tests) shows for the security snapshots.
 
 #### 5.4.3 Adapter
 
@@ -2541,3 +2525,76 @@ The DynamoDB implementations of the repositories are adapters as well, such as `
 The pattern applies two (2) principles: (i) dependency inversion, since the business side owns `MessagePublisher` and the adapter implements it, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules); and (ii) information hiding, since the adapter is the only class that knows the ready-made part, as explained in [5.3.1](#531-deep-modules-and-information-hiding).
 
 Like a strategy, an adapter implements an interface, but it does not offer another way of doing a step. It translates the calls to a part that the code does not own.
+
+### 5.5 Tests
+
+Tests check that the code does what this README describes, and they protect every [refactoring](#539-refactoring-protected-by-tests). finmathly has two (2) kinds of test, which [Maven](#3106-build-tools) runs in different phases.
+
+Each business rule has one (1) test, named after the rule, such as `rejectsCalculationDateThatIsNotAMonthlyAnniversary`, so that the tests also document the rules.
+
+#### 5.5.1 Unit tests
+
+A unit test checks one (1) class, or a few classes that work together, and nothing outside the code: no database, no queue and no HTTP. It creates the objects, calls a method and compares the result with the expected one, in milliseconds. The rules of the domain and the calculations are tested this way, as in this test of the [compounding factor](#221-compound-interest) of a rate of 10% a year:
+
+```java
+class CompoundInterestTest {
+
+    @Test
+    void theCompoundingFactorIsOnePlusTheRateRaisedToTheTerm() {
+        assertThat(compoundingFactor(new BigDecimal("0.10"), new BigDecimal("2"))).isEqualByComparingTo("1.21");
+        assertThat(compoundingFactor(new BigDecimal("0.10"), new BigDecimal("1.00000000000000"))).isEqualByComparingTo("1.1");
+    }
+}
+```
+
+The calculation is tested without AWS. Its tests use in-memory readers, which implement the same interfaces as the DynamoDB classes, as explained in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients):
+
+```java
+class InMemorySecuritySnapshotReader implements SecuritySnapshotReader {
+    private final Map<UUID, SecuritySnapshot> snapshots;
+
+    InMemorySecuritySnapshotReader(Map<UUID, SecuritySnapshot> snapshots) {
+        this.snapshots = new HashMap<>(snapshots);
+    }
+
+    @Override
+    public Optional<SecuritySnapshot> find(UUID securityId) {
+        return Optional.ofNullable(snapshots.get(securityId));
+    }
+}
+```
+
+The tests include reference cases built from rates and prices published by the Treasury, which check correctness against the market rather than against the opinion of the code itself. They also include edge cases, such as a [calculation date](#212-dates) on the maturity date, which the calculation rejects, an event on the calculation date, a negative rate, and a date after the last [index value](#216-index-its-values-and-index-factor).
+
+#### 5.5.2 Integration tests
+
+An integration test checks that the parts work together. It starts a whole service and uses a real PostgreSQL, ElasticMQ or DynamoDB local, so it finds what a unit test cannot see, such as a query that the database refuses, a column that does not match its class, or a response that differs from the contract of the API. A test of the API sends a request as a client does and checks the response. This test registers a modality and then tries to register another with the same code:
+
+```java
+@SpringBootTest
+@AutoConfigureMockMvc
+@ExtendWith(EmptyTables.class)
+class ModalitiesApiIT {
+
+    // ...
+
+    @Test
+    void refusesACodeThatAnotherModalityHoldsAndNamesThatModality() throws Exception {
+        String holder = pathOfTheRegistered(NTN_B);
+
+        register(withName("Another NTN-B"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value("/problems/code-taken"))
+                .andExpect(jsonPath("$.code").value("NTN-B"))
+                .andExpect(jsonPath("$.modalityId").value(holder.substring(MODALITIES.length() + 1)))
+                .andExpect(jsonPath("$.updatedBy").value("maria"))
+                .andExpect(jsonPath("$.updatedAt").value(notNullValue()));
+    }
+}
+```
+
+`@SpringBootTest` starts the service, `register` sends a `POST` with the body of a modality, and each `andExpect` checks one (1) part of the response: the status 409, the `type` of the error and its fields, as set in [3.7.7](#377-errors).
+
+A test must leave nothing in the database for the next test, and finmathly does it in two (2) ways. A test of the tables or of a repository runs inside a [transaction](#47-transactions) of its own, which `@Transactional` opens and rolls back when the test ends.
+
+A test of the API cannot do the same. That transaction would stay open during the whole call, and the test would not see what happens after the transaction of the service ends, such as a response that needs data that the service did not read. A test of the API therefore saves its data as a real call does, and `EmptyTables` empties the tables of the test database before and after each test.
