@@ -14,10 +14,6 @@
     flex: none;
 }
 
-.vnote {
-    align-self: center;
-}
-
 .vsec {
     font-size: var(--font-size-body);
     font-weight: var(--font-weight-semibold);
@@ -326,26 +322,8 @@ tbody tr.link:active {
     justify-content: flex-end;
 }
 
-.total {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-16);
-    margin-top: var(--space-16);
-    font-size: var(--font-size-table);
-    font-weight: var(--font-weight-medium);
-}
-
 .ht {
     display: inline-block;
-}
-
-@media (min-width:56em) {
-    .half {
-        max-width: calc((100% - var(--space-24)) / 2);
-    }
-    .quarter {
-        max-width: calc((100% - 3 * var(--space-24)) / 4);
-    }
 }
 
 .msg.out {
@@ -447,11 +425,6 @@ tbody tr.link:active {
     max-width: var(--width-text);
 }
 
-.lp .logo-lg {
-    width: 64px;
-    height: 64px;
-    margin-bottom: var(--space-24);
-}
 
 .cols {
     display: grid;
@@ -486,14 +459,6 @@ tbody tr.link:active {
     margin-top: var(--space-8);
 }
 
-.provider {
-    max-width: 24rem;
-    margin: var(--space-64) auto;
-    border: var(--border-width) dashed var(--color-ink-muted);
-    padding: var(--space-24);
-    display: grid;
-    gap: var(--space-16);
-}
 
 .after-note {
     margin-top: var(--space-16);
