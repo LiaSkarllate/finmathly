@@ -153,7 +153,7 @@ The type states the main intent of the change:
 | `test` | Adding or correcting tests only |
 | `docs` | Documentation only: the README, comments, the diagrams in `docs/`, the contract of the API in `docs/api/openapi.yaml` when no code changes with it, and the project instructions in `.claude/CLAUDE.md` |
 | `perf` | A performance improvement, measured before and after |
-| `build` | Build system and dependencies (Maven, npm) |
+| `build` | Build system and dependencies (Maven, Yarn) |
 | `ci` | Continuous integration configuration |
 | `chore` | Maintenance that fits no other type, such as tooling, repository settings and the skills in `.claude/skills/` |
 | `revert` | Reverting a previous commit |
