@@ -452,6 +452,10 @@
     opacity: 1;
 }
 
+.combo ul:not(.in) {
+    pointer-events: none;
+}
+
 .combo li {
     padding: var(--space-8) var(--space-12);
     border: var(--border-width) solid transparent;

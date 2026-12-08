@@ -8,6 +8,7 @@ import { LOADING, STILL_LOADING } from '../text/components';
 import type { Language, Pair } from '../text/language';
 import { DELAY_LOADING, DELAY_STILL_WORKING, DURATION_MESSAGE_MIN, DURATION_MESSAGE_NOTICE, DURATION_MESSAGE_WORD } from '../timing';
 import { CloseIcon } from './icons';
+import { useLeaving } from './useLeaving';
 
 export type MessageLevel = 'info' | 'error';
 
@@ -43,6 +44,7 @@ export function MessagesProvider({ children }: { children: ReactNode }) {
         };
     }, [announce, silence]);
     const value = useMemo(() => ({ show, clear, announce, silence, wait }), [show, clear, announce, silence, wait]);
+    const { staying, leaving } = useLeaving(message);
     const { pathname } = useLocation();
     const redirected = useNavigationType() === 'REPLACE';
     const screen = useRef(pathname);
@@ -56,7 +58,7 @@ export function MessagesProvider({ children }: { children: ReactNode }) {
         <MessagesContext.Provider value={value}>
             {children}
             <div className="msgs" role="status" aria-live="polite">
-                {message && <MessageBox key={message.id} message={message} onClose={clear} />}
+                {staying && <MessageBox key={staying.id} message={staying} leaving={leaving} onClose={clear} />}
             </div>
             <div className="sr" aria-live="polite">
                 {spoken && <span key={spoken.id}>{t(spoken.text)}</span>}
@@ -80,7 +82,7 @@ export function useMessages() {
 const readingTime = (text: string) =>
     Math.max(DURATION_MESSAGE_MIN, DURATION_MESSAGE_NOTICE + DURATION_MESSAGE_WORD * text.split(/\s+/).filter(Boolean).length);
 
-function MessageBox({ message, onClose }: { message: Shown; onClose(): void }) {
+function MessageBox({ message, leaving, onClose }: { message: Shown; leaving: boolean; onClose(): void }) {
     const { language, t } = usePreferences();
     const ref = useRef<HTMLDivElement>(null);
     const [shown, setShown] = useState(false);
@@ -102,19 +104,19 @@ function MessageBox({ message, onClose }: { message: Shown; onClose(): void }) {
     }, [text]);
 
     useEffect(() => {
-        if (message.level !== 'info' || held) return;
+        if (message.level !== 'info' || held || leaving) return;
         const started = performance.now();
         const timer = setTimeout(onClose, left.current);
         return () => {
             clearTimeout(timer);
             left.current -= performance.now() - started;
         };
-    }, [message.level, held, onClose]);
+    }, [message.level, held, leaving, onClose]);
 
     return (
         <div
             ref={ref}
-            className={`msg ${message.level}${shown ? ' in' : ''}`}
+            className={`msg ${message.level}${leaving ? ' out' : shown ? ' in' : ''}`}
             onMouseEnter={() => setHeld(true)}
             onMouseLeave={() => setHeld(false)}
             onFocus={() => setHeld(true)}
