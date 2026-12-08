@@ -426,9 +426,11 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
         const adjustment = adjusted ? date('adjustment', LABEL.adjustment) : '';
         const face = checkInput('number', form.faceValue, language, requiredText(LABEL.faceValue), limit, RANGE.faceValue);
         if (face.error) found.faceValue = face.error;
-        const rate = checkInput('rate', form.rate, language, null, limit, RANGE.contractualRate);
+        const indexed = !!modality && modality.category !== 'FIXED_RATE';
+        const rate = checkInput('rate', form.rate, language, modality?.hasContractualRate ? requiredText(LABEL.rate) : null, limit, RANGE.contractualRate);
         if (rate.error) found.rate = rate.error;
-        const percentage = checkInput('rate', form.percentage, language, null, limit, RANGE.indexPercentage);
+        if (indexed && !form.indexId) found.indexId = L(chooseText(LABEL.index));
+        const percentage = checkInput('rate', form.percentage, language, indexed ? requiredText(LABEL.percentage) : null, limit, RANGE.indexPercentage);
         if (percentage.error) found.percentage = percentage.error;
         const events: SecurityInput['events'] = [];
         const eventErrors: NonNullable<Errors['events']> = {};
@@ -616,7 +618,7 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
                                         text={form.rate}
                                         onText={(value) => set('rate', value)}
                                         error={err('rate')}
-                                        check={typed('rate', null, limit, RANGE.contractualRate)}
+                                        check={typed('rate', LABEL.rate, limit, RANGE.contractualRate)}
                                         reference={checkInput('rate', form.rate, language, null).value ?? ''}
                                     />
                                 ) : (
@@ -644,7 +646,7 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
                                             text={form.percentage}
                                             onText={(value) => set('percentage', value)}
                                             error={err('percentage')}
-                                            check={typed('rate', null, limit, RANGE.indexPercentage)}
+                                            check={typed('rate', LABEL.percentage, limit, RANGE.indexPercentage)}
                                             reference={checkInput('rate', form.percentage, language, null).value ?? ''}
                                         />
                                     </>
