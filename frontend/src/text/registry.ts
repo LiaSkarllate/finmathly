@@ -150,15 +150,10 @@ export function changeFailureText(change: Change, failure: CallFailure, language
                 const code = text(context.indexCode);
                 const reference = context.indexMonthly ? formatMonth(text(context.referenceDate), language) : formatDate(text(context.referenceDate), language);
                 const again = context.indexMonthly ? L('Please type the month again to correct it.', 'Digite o mês de novo para corrigi-lo.') : L('Please type the date again to correct it.', 'Digite a data de novo para corrigi-lo.');
-                return p.currentVersion === 1
-                    ? L(
-                          `${not}. The ${code} value for ${reference} already exists, added by ${text(p.updatedBy)} on ${when(p.updatedAt)}. ${again}`,
-                          `${not}. O valor do ${code} de ${reference} já existe, incluído por ${text(p.updatedBy)} em ${when(p.updatedAt)}. ${again}`,
-                      )
-                    : L(
-                          `${not}. The ${code} value for ${reference} already exists, saved as version ${text(p.currentVersion)} by ${text(p.updatedBy)} on ${when(p.updatedAt)}. ${again}`,
-                          `${not}. O valor do ${code} de ${reference} já existe, salvo como versão ${text(p.currentVersion)} por ${text(p.updatedBy)} em ${when(p.updatedAt)}. ${again}`,
-                      );
+                return L(
+                    `${not}. The ${code} value for ${reference} already exists, last saved by ${text(p.updatedBy)} on ${when(p.updatedAt)}. ${again}`,
+                    `${not}. O valor do ${code} de ${reference} já existe, salvo por último por ${text(p.updatedBy)} em ${when(p.updatedAt)}. ${again}`,
+                );
             }
             return change === 'securitySaved'
                 ? L(
