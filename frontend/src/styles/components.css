@@ -739,7 +739,7 @@ tfoot td:last-child {
     right: var(--gutter);
     bottom: max(var(--space-16), env(safe-area-inset-bottom, 0px));
     z-index: 45;
-    width: min(28rem, calc(100vw - 2 * var(--space-16)));
+    width: min(28rem, calc(100vw - 2 * var(--gutter)));
 }
 
 .msg {
@@ -772,14 +772,6 @@ tfoot td:last-child {
     margin-right: var(--space-4);
     color: var(--color-error);
     font-weight: var(--font-weight-medium);
-}
-
-@media (max-width: 37.5em) {
-    .msgs {
-        left: var(--space-16);
-        right: var(--space-16);
-        width: auto;
-    }
 }
 
 .panel {
