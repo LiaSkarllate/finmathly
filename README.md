@@ -221,7 +221,7 @@ A debenture is a concrete example: its contract may start both its interest and 
 
 #### 2.1.3 Face value and face value at issue (VNE)
 
-The face value is the principal of one (1) [unit](#211-loan-and-security). The face value at issue (VNE) is the face value set in the contract, and it never changes. It is stated without monetary adjustment: in a security with monetary adjustment, it is the face value on the [adjustment start date](#212-dates), such as R$ 1,000.00 on 15 July 2000 for every NTN-B, and otherwise on the [issue date](#212-dates).
+The face value is the principal of one (1) [unit](#211-loan-and-security). The face value at issue (VNE) is the face value set in the contract, and it never changes. It is stated without monetary adjustment: in a security with monetary adjustment, it is the face value on the [adjustment start date](#212-dates), such as R$ 1,000.00 on 15 July 2000 for every [NTN-B](#212-dates), and otherwise on the [issue date](#212-dates).
 
 The face value itself changes over the life of a security, and finmathly measures it in two (2) ways: the [outstanding face value](#215-outstanding-face-value-vne) (VNe), without monetary adjustment, and the [adjusted face value](#218-adjusted-face-value-vna) (VNA), with it. The abbreviations VNE and VNe differ only in the case of their last letter. The market does not keep the two apart, and either abbreviation can mean the face value at issue or its outstanding balance, so this distinction is a convention of finmathly.
 
@@ -255,7 +255,7 @@ The variation of a period is how much the index grew in it, written as a decimal
 
 $$\text{monthly variation} = \frac{\text{index value of the month}}{\text{index value of the previous month}} - 1 \qquad \text{daily variation} = (1 + \text{index value})^{1/252} - 1$$
 
-finmathly applies to every monthly index number the lag that the Treasury uses for the NTN-B: each date uses the index value of the month before its own, so the index factor between two (2) dates uses the index values of the months before them. For example, the month from 15 January to 15 February uses the index values of December and January, so its variation is the index value of January divided by that of December, minus $1$.
+finmathly applies to every monthly index number the lag that the [Treasury](#212-dates) uses for the [NTN-B](#212-dates): each date uses the index value of the month before its own, so the index factor between two (2) dates uses the index values of the months before them. For example, the month from 15 January to 15 February uses the index values of December and January, so its variation is the index value of January divided by that of December, minus $1$.
 
 Each period has a period factor: $1$ plus the variation multiplied by the index percentage. The index percentage is therefore applied to each variation, before $1$ is added:
 
@@ -271,7 +271,7 @@ The index factor is the product of the period factors, not of the variations:
 
 $$\text{index factor} = \prod \text{period factor}$$
 
-Once calculated, the index factor enters the calculation in one (1) of two (2) places. Which one depends not on the index but on the [modality](#2112-modalities), through its index factor application. The index factor either: (i) multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe), which is how inflation indexes such as the IPCA usually work and how the Treasury applies the Selic rate in its LFT bonds; or (ii) multiplies the [rate factor](#219-contractual-rate-and-rate-factor), which is how the DI rate usually works.
+Once calculated, the index factor enters the calculation in one (1) of two (2) places. Which one depends not on the index but on the [modality](#2112-modalities), through its index factor application. The index factor either: (i) multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe), which is how inflation indexes such as the IPCA usually work and how the Treasury applies the Selic rate in the LFT, its bond indexed to that rate, which makes no payment before maturity; or (ii) multiplies the [rate factor](#219-contractual-rate-and-rate-factor), which is how the DI rate usually works.
 
 The monthly periods are counted from the [adjustment start date](#212-dates) when the index factor multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe), and from the [compounding start date](#212-dates) when it multiplies the [rate factor](#219-contractual-rate-and-rate-factor).
 
@@ -327,14 +327,14 @@ This classification is specific to finmathly.
 
 The rules shared by a kind of [security](#211-loan-and-security) are held by a modality. A modality defines: (i) the [category](#2111-categories); (ii) the [index factor application](#216-index-its-values-and-index-factor), that is, where the index factor applies; (iii) whether there is a [contractual rate](#219-contractual-rate-and-rate-factor); (iv) the [day count conventions](#252-day-count-conventions) of the contractual rate and of the [market rate](#225-unit-price-pu); (v) the [input limit and the cut rules](#253-cut-rules); and (vi) which [event types](#2110-events) are allowed.
 
-For example, every NTN-B follows the same modality, and each NTN-B, such as the one maturing in 2031, is a security of that modality.
+For example, every [NTN-B](#212-dates) follows the same modality, and each NTN-B, such as the one maturing in 2031, is a security of that modality.
 
 A source of interest is what makes the [compounding factor](#222-compounding-factor-of-a-security) of a security differ from $1$, so that interest accrues. There are two (2) sources of interest: (i) a [contractual rate](#219-contractual-rate-and-rate-factor); and (ii) an [index factor](#216-index-its-values-and-index-factor) that multiplies the [rate factor](#219-contractual-rate-and-rate-factor).
 
 A modality without a source of interest has a compounding factor of $1$, so no interest accrues, and it allows no [interest payment](#2110-events) and no [interest capitalization](#2110-events), because there is no interest to pay or to add. Two (2) kinds of modality have no source of interest:
 
 1. a [fixed-rate](#2111-categories) modality without a contractual rate, such as the LTN, a Treasury bill that makes no payment before maturity, explained in [2.2.4](#224-par-unit-price-pu-par), which has no index either, so its securities earn only the difference between their price and the [face value](#213-face-value-and-face-value-at-issue-vne) they repay;
-2. a [floating-rate](#2111-categories) modality whose index factor multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe), such as the LFT, whose index factor is therefore the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment), so the growth of its index is monetary adjustment, not interest.
+2. a [floating-rate](#2111-categories) modality whose index factor multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe), such as the [LFT](#216-index-its-values-and-index-factor), whose index factor is therefore the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment), so the growth of its index is monetary adjustment, not interest.
 
 Having no contractual rate is therefore not the same as having no source of interest. A floating-rate modality whose index factor multiplies the rate factor, as the DI usually does, has no contractual rate, but its index factor is a source of interest: multiplied by the rate factor of $1$, it makes the variation of the index accrue as interest.
 
@@ -459,7 +459,7 @@ A [fixed-rate](#2111-categories) security without a contractual rate and without
 
 $$PU = \frac{\text{face value at issue}}{(1+i_m)^{n}}$$
 
-Only fixed-rate securities have future [payments](#2110-events) known in advance, as explained in [2.1.11](#2111-categories), and they are the only ones whose unit price (PU) finmathly calculates. Leaving out the unit price (PU) of a security with an index is a decision of scope, to keep the system limited. Pricing it would take rules that finmathly does not define, which differ for each index: the Treasury, in its [calculation methodology↗](https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/26310_1658601/Metodologia%20de%20Calculo%20-%20290424.pdf), for example, quotes an NTN-B at a real yield and an LFT at a premium over the Selic rate, and multiplies the quote by the face value updated by the index up to the calculation date.
+Only fixed-rate securities have future [payments](#2110-events) known in advance, as explained in [2.1.11](#2111-categories), and they are the only ones whose unit price (PU) finmathly calculates. Leaving out the unit price (PU) of a security with an index is a decision of scope, to keep the system limited. Pricing it would take rules that finmathly does not define, which differ for each index: the [Treasury](#212-dates), in its [calculation methodology↗](https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/26310_1658601/Metodologia%20de%20Calculo%20-%20290424.pdf), for example, quotes an [NTN-B](#212-dates) at a real yield and an [LFT](#216-index-its-values-and-index-factor) at a spread over or under the Selic rate, and multiplies the quote by the face value updated by the index up to the calculation date.
 
 The market rate may be negative. The formula is valid for any rate greater than $-1$, so only rates less than or equal to $-1$ are rejected.
 
@@ -467,7 +467,7 @@ The market rate may be negative. The formula is valid for any rate greater than 
 
 Only a [fixed-rate](#2111-categories) security with a [contractual rate](#219-contractual-rate-and-rate-factor) has both prices in finmathly. Comparing its [unit price](#225-unit-price-pu) (PU) with its [par unit price](#224-par-unit-price-pu-par) (PU par) tells whether it trades: (i) at par, when the two are equal; (ii) at a premium, when the unit price (PU) is higher; or (iii) at a discount, when it is lower.
 
-A [market rate](#225-unit-price-pu) below the contractual rate usually means a premium, and one above it a discount. Equal rates give exactly par only when both use the same [day count convention](#252-day-count-conventions). In an [NTN-F](#252-day-count-conventions), the coupon always pays the interest of half a year, while the market rate counts business days over $252$, so the two (2) prices differ slightly even at equal rates.
+A [market rate](#225-unit-price-pu) below the contractual rate usually means a premium, and one above it a discount. Equal rates give exactly par only when both use the same [day count convention](#252-day-count-conventions). Even then, a [cut rule](#253-cut-rules) that truncates can leave the unit price (PU) one (1) unit of its last decimal place below the par unit price (PU par), which reads as a discount, because each present value is cut before the sum. In an [NTN-F](#252-day-count-conventions), the coupon always pays the interest of half a year, while the market rate counts business days over $252$, so the two (2) prices differ slightly even at equal rates.
 
 A fixed-rate security without a contractual rate has no par unit price (PU par), as explained in [2.2.4](#224-par-unit-price-pu-par), so its unit price (PU) is compared with its [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) instead. Without [intermediate amortizations](#214-amortizations) and at a positive market rate, it always trades at a discount to its face value at issue (VNE) before maturity. The only exception is a [term in years](#221-compound-interest) of zero, which happens under a [convention of business days](#252-day-count-conventions) when no business day is left before maturity. The unit price (PU) then equals the face value at issue (VNE). A calculation date on the maturity date is rejected, as set in [2.1.2](#212-dates), because no payment remains after it and the unit price (PU) would be $0$.
 
@@ -508,7 +508,7 @@ $$n = \frac{bd}{bd_{\text{period}} \cdot 2}$$
 
 A whole interest period is therefore always exactly half a year, whatever its number of business days. This convention serves securities whose semiannual coupon always pays $(1 + i)^{1/2} - 1$ of the [adjusted face value](#218-adjusted-face-value-vna) (VNA). With business days over $252$, a semester of $124$ business days would pay $(1 + i)^{124/252} - 1$ instead. The [NTN-B](#212-dates) and the NTN-F, a fixed-rate Treasury bond, are concrete examples.
 
-The methodology of the Treasury defines only the coupon of a whole semester. The term inside a semester, which the [par unit price](#224-par-unit-price-pu-par) (PU par) needs on any date, is a choice of finmathly: it grows in proportion to the business days elapsed in the period and reaches exactly half a year on the date of the coupon. For this to hold, every interest period of the security must last exactly six (6) months, a rule validated as listed in [4.6](#46-validations).
+The methodology of the [Treasury](#212-dates) defines only the coupon of a whole semester. The term inside a semester, which the [par unit price](#224-par-unit-price-pu-par) (PU par) needs on any date, is a choice of finmathly: it grows in proportion to the business days elapsed in the period and reaches exactly half a year on the date of the coupon. For this to hold, every interest period of the security must last exactly six (6) months, a rule validated as listed in [4.6](#46-validations).
 
 Each [modality](#2112-modalities) sets two (2) conventions, as explained in [2.1.12](#2112-modalities): (i) the convention of the [contractual rate](#219-contractual-rate-and-rate-factor), which can be any of the four (4) and exists only when the modality has a contractual rate; and (ii) the convention of the [market rate](#225-unit-price-pu), which always has a fixed base and exists only for [fixed-rate](#2111-categories) modalities, the only ones with a [unit price](#225-unit-price-pu) (PU), as explained in [2.2.5](#225-unit-price-pu).
 
@@ -540,7 +540,7 @@ A price that is a sum, such as the unit price (PU) as the sum of the present val
 
 Because the market uses a different cut rule for each value, a price calculated by finmathly may differ from the official price in its last decimal places. This is a limit of the model that the decision of scope above accepts: finmathly does not promise the official price down to the last decimal place when the methodology of a security cuts each value with its own rule, and a divergence is an exception of the scope, not a defect of the calculation.
 
-The NTN-F is an example of such a security. In its column of Table 3 of the [Treasury methodology↗](https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/26310_1658601/Metodologia%20de%20Calculo%20-%20290424.pdf), the Treasury rounds the semiannual interest at five (5) places, so the coupon of $10\%$ a year is $48.80885$ per $1000$, rounds the discounted payments at nine (9), truncates the exponent of its discounting factor, the business days divided by $252$, at fourteen (14) places and truncates the unit price (PU) at six (6). finmathly has one (1) cut rule for the whole intermediate stage, so it cannot round the coupon at five (5) places and cut the other values at fourteen (14), and the unit price (PU) of an NTN-F may differ from the official one in its last decimal places. Setting the intermediate cut rule to five (5) places would not close the gap, because it would also cut the factors and the present values at five (5) places, which moves the price far more than the coupon does.
+The [NTN-F](#252-day-count-conventions) is an example of such a security. In its column of Table 3 of the [Treasury methodology↗](https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/26310_1658601/Metodologia%20de%20Calculo%20-%20290424.pdf), the Treasury rounds the semiannual interest at five (5) places, so the coupon of $10\%$ a year is $48.80885$ per $1000$, rounds the discounted payments at nine (9), truncates the exponent of its discounting factor, the business days divided by $252$, at fourteen (14) places and truncates the unit price (PU) at six (6). finmathly has one (1) cut rule for the whole intermediate stage, so it cannot round the coupon at five (5) places and cut the other values at fourteen (14), and the unit price (PU) of an NTN-F may differ from the official one in its last decimal places. Setting the intermediate cut rule to five (5) places would not close the gap, because it would also cut the factors and the present values at five (5) places, which moves the price far more than the coupon does.
 
 ### 2.6 Glossary
 
@@ -575,10 +575,11 @@ A dash means that the value is not applicable.
 | [Compounding factor](#221-compound-interest) | Fator de capitalização | `compoundingFactor` | — |
 | [Compounding start date](#212-dates) | Data de início da rentabilidade | `compoundingStartDate` | `security.compounding_start_date` |
 | [Contractual rate](#219-contractual-rate-and-rate-factor) | Taxa do contrato | `contractualRate` | `security.contractual_rate` |
+| [Contractual remuneration](#224-par-unit-price-pu-par) | Remuneração do contrato | — | — |
 | [Cut rule](#253-cut-rules) | Regra de corte | `CutRule` | `modality.intermediate_cut_rule`, `modality.output_cut_rule` |
 | [Daily rate](#216-index-its-values-and-index-factor) | Taxa diária | `DAILY_RATE` | `index.value_type` |
 | [Day count convention](#252-day-count-conventions) | Convenção de contagem de dias | `contractualRateDayCountConvention`, `marketRateDayCountConvention` | `modality.contractual_rate_day_count_convention`, `modality.market_rate_day_count_convention` |
-| [Debt](#223-payment-schedule) | Dívida | — | — |
+| [Debt](#223-payment-schedule) | Dívida | `debt` | — |
 | [Discount](#23-reading-a-price) | Deságio | `discount` | — |
 | [Discounting](#221-compound-interest) | Descontar | `discounting` | — |
 | [Discounting factor](#221-compound-interest) | Fator de desconto | `discountingFactor` | — |
