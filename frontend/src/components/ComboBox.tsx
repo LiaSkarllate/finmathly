@@ -35,6 +35,7 @@ export function ComboBox({ id, label, tip, options, loading = false, value, onCh
     const [text, setText] = useState(() => labelOf(value));
     const [open, setOpen] = useState(false);
     const [shown, setShown] = useState(false);
+    const [pickedAtOnce, setPickedAtOnce] = useState(false);
     const { staying: listStays } = useLeaving(open ? true : null);
     const [active, setActive] = useState(-1);
     const list = useRef<HTMLUListElement>(null);
@@ -69,9 +70,16 @@ export function ComboBox({ id, label, tip, options, loading = false, value, onCh
             (option.detail ?? '').toLowerCase().includes(query),
     );
 
+    const openList = () => {
+        setPickedAtOnce(false);
+        setOpen(true);
+    };
+
     const asking = useRef(false);
     const choose = (option: ComboOption) => {
         setText(option.label);
+        // The chosen value is content, so the list goes at once, without its fade-out.
+        setPickedAtOnce(true);
         setOpen(false);
         setActive(-1);
         if (option.value === value || asking.current) return;
@@ -99,7 +107,7 @@ export function ComboBox({ id, label, tip, options, loading = false, value, onCh
     const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
         if (event.key === 'ArrowDown') {
             event.preventDefault();
-            setOpen(true);
+            openList();
             setActive((k) => Math.min(k + 1, matching.length - 1));
         } else if (event.key === 'ArrowUp') {
             event.preventDefault();
@@ -137,20 +145,19 @@ export function ComboBox({ id, label, tip, options, loading = false, value, onCh
                     ref={input}
                     id={id}
                     role="combobox"
-                    aria-expanded={open}
+                    aria-expanded={open && !empty}
                     aria-controls={`${id}-list`}
                     aria-autocomplete="list"
                     aria-activedescendant={open && active >= 0 ? `${id}-o${active}` : undefined}
                     autoComplete="off"
                     aria-invalid={error ? true : undefined}
                     aria-describedby={described || undefined}
-                    disabled={empty}
                     aria-busy={loading || undefined}
                     value={text}
-                    onClick={() => setOpen(true)}
+                    onClick={openList}
                     onChange={(event) => {
                         setText(event.target.value);
-                        setOpen(true);
+                        openList();
                         setActive(0);
                     }}
                     onKeyDown={onKeyDown}
@@ -180,7 +187,7 @@ export function ComboBox({ id, label, tip, options, loading = false, value, onCh
                 id={`${id}-list`}
                 role="listbox"
                 aria-label={label}
-                hidden={!listStays}
+                hidden={empty || !listStays || (!open && pickedAtOnce)}
                 className={shown ? 'in' : undefined}
                 onMouseDown={(event) => event.preventDefault()}
             >
