@@ -649,7 +649,7 @@ System design deals with how finmathly runs as a whole: on which machines, datab
 
 finmathly runs in three (3) environments. Production runs on [Amazon Web Services (AWS)↗](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html), the cloud of Amazon, as detailed in [3.4](#34-production-on-aws). Staging also runs on AWS and it is where each change is tried before it reaches production, as detailed in [3.5](#35-staging). The local environment is the machine of a developer, where a change runs first, before staging, as detailed in [3.6](#36-local-environment). The [CI/CD](#37-cicd) builds each change for staging and builds each release again for production.
 
-Each environment is complete: its frontend calls its own API, and its services use their own databases and queue. The frontend of staging never calls the API of production, and the other way round. Production and staging share one (1) thing, the [realm](#3108-keycloak) of their identity provider, in which each has its own clients.
+Each environment is complete: its frontend calls its own API, and its services use their own databases and queue. The frontend of staging never calls the API of production, and the other way round. Production and staging share two (2) things: (i) the registry of images, [Amazon ECR](#34-production-on-aws), from which both download their images; and (ii) the [realm](#3108-keycloak) of their identity provider, in which each has its own clients.
 
 The three (3) environments run the same code. What changes from one (1) to another are the [settings](#365-settings), values such as the address of a database, which each environment hands to its services when it starts them.
 
@@ -900,9 +900,9 @@ The instance runs [k3s↗](https://docs.k3s.io/), a light distribution of [Kuber
 
 The word deployment therefore names different things in the two (2) orchestrators. In Kubernetes, a deployment is a permanent object, the equivalent of an ECS service. An ECS deployment is an event with a start and an end, the replacement of the tasks of an ECS service, as explained in [3.4.1](#341-containers-on-amazon-ecs). The CI/CD does the same in both environments: in production it starts an ECS deployment of each ECS service, and in staging it starts a rollout of the deployments of the services and of the frontend. Either way, the new copies download the new image.
 
-k3s runs the same Docker images as ECS, because they follow the [OCI↗](https://opencontainers.org/) standard, which both orchestrators read.
+k3s runs Docker images as ECS does, because the images follow the [OCI↗](https://opencontainers.org/) standard, which both orchestrators read.
 
-Everything runs as a pod on that instance, and each pod has a deployment of its own, as each service of finmathly has its own ECS service in production:
+Everything runs as a pod on that instance, except the identity provider, which a third party hosts, as explained in [3.10.8](#3108-keycloak), and each pod has a deployment of its own, as each service of finmathly has its own ECS service in production:
 
 1. the frontend, in a web server with React files built from the same code as those that production serves from S3, as explained in [3.7.4](#374-releases-rebuilt-from-builds);
 2. the [registry service](#322-write-side-the-registry-service) and the [calculation service](#323-read-side-the-calculation-service), with one (1) replica each;
@@ -927,7 +927,7 @@ Through the Internet Gateway, the instance downloads the images from ECR and rec
 
 The pods of the services and of the frontend are set to check ECR for their image every time they start, so a new pod always brings the latest version. The credentials of ECR last twelve (12) hours, so k3s gets them through the [ECR credential provider↗](https://docs.k3s.io/cli/agent), a plugin installed on the instance, which asks for new ones, with the role of the instance, whenever they are needed.
 
-Production and staging serve files of the frontend built from the same code, so each serves, next to them, a small configuration file with the address of its API, which the frontend reads when it opens. That file belongs to its environment: it is not copied with the files of a [release](#371-version-numbers), and it is served without cache, so a change takes effect at once. In production, where the frontend and the API have different addresses, the API allows the calls of the frontend ([CORS↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)): it accepts the `Authorization`, `Content-Type`, `If-Match` and `If-None-Match` headers from the address of the frontend, and it exposes the `ETag` and `Location` headers of its responses, which a browser hides from the code of another address unless the API exposes them. Without the `ETag` header, the frontend could not read the version of a record, as explained in [3.8.7](#387-changes-and-concurrent-edits).
+Production and staging serve files of the frontend built from the same code, so each serves, next to them, a small configuration file with the address of its API, which the frontend reads when it opens. That file belongs to its environment: it is not copied with the files of a [release](#371-version-numbers), and it is served without cache, so a change takes effect at once. In production, where the frontend and the API have different addresses, the API allows the calls of the frontend ([CORS↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)): from the address of the frontend, the registry service accepts the `Authorization`, `Content-Type`, `If-Match` and `If-None-Match` headers, and the calculation service, which answers only `GET` calls, accepts `Authorization` alone. The registry service also exposes the `ETag` and `Location` headers of its responses, which a browser hides from the code of another address unless the API exposes them. Without the `ETag` header, the frontend could not read the version of a record, as explained in [3.8.7](#387-changes-and-concurrent-edits).
 
 Production and staging are served over HTTPS, each at a domain of its own, because a browser does not let a secure page call an insecure API, and the cryptography that [PKCE](#3103-authorization-code-flow) needs exists only on a secure page. In production, CloudFront and the load balancer end the HTTPS connection, and in staging, Traefik does.
 
@@ -983,7 +983,7 @@ The frontend works without Traefik and without HTTPS for two (2) reasons: (i) it
 
 In the local environment, [Keycloak](#3108-keycloak) keeps the accounts of three (3) test users, which a file of the repository describes. When Keycloak starts with no data, it reads that file, `local/keycloak/finmathly-realm.json`, and creates the [realm](#3108-keycloak) that it describes, named `finmathly`.
 
-That realm holds what the realm of production and staging holds, as listed in [3.10.8](#3108-keycloak), with two (2) differences: (i) its only client is the frontend, because no bank system calls the local environment; and (ii) its users are three (3) test users, one (1) for each role, each with the name of its role:
+That realm holds what the realm of production and staging holds, as listed in [3.10.8](#3108-keycloak), with two (2) differences: (i) its only [client](#3101-user-and-machine-access) is the frontend, because no [bank system](#3101-user-and-machine-access) calls the local environment; and (ii) its users are three (3) test users, one (1) for each [role](#3108-keycloak), each with the name of its role and the [scopes](#3105-check-of-a-call) of that role:
 
 1. `calculator` receives `calculation:read`;
 2. `reader` receives `calculation:read` and `registry:read`;
@@ -1023,7 +1023,7 @@ Three (3) commands cover the daily use: (i) `docker compose up -d` creates and s
 
 #### 3.6.5 Settings
 
-A setting is a value that changes from one (1) environment to another, such as the address of a database, its password or the address of the identity provider. The code of the services holds no address and no password of any environment: each service receives its settings when it starts, so the same image runs in every environment, a practice that [The Twelve-Factor App↗](https://12factor.net/config) describes.
+A setting is a value that changes from one (1) environment to another, such as the address of a database, its password or the address of the identity provider. The code of the services holds no address and no password of any environment: each service receives its settings when it starts, so an image holds nothing of one (1) environment and can run in any of them, a practice that [The Twelve-Factor App↗](https://12factor.net/config) describes.
 
 A setting reaches a service as an [environment variable↗](https://en.wikipedia.org/wiki/Environment_variable), a named value that a program receives from whoever starts it. The setting is the value, and the environment variable is the way in which the value arrives.
 
@@ -1052,7 +1052,7 @@ A build tool turns the code of a project into what runs: it downloads the librar
 Maven orders its work in a [lifecycle↗](https://maven.apache.org/guides/introduction/introduction-to-the-lifecycle.html), a fixed sequence of steps called phases. A command names a phase, and Maven runs every phase up to that one. finmathly uses three (3) phases, in this order:
 
 1. `test` compiles the code and runs the [unit tests](#551-unit-tests), which need no container;
-2. `package` also builds the jar of each service, from which Docker builds its image;
+2. `package` also builds the jar of each service, the file that packages its compiled Java code, from which Docker builds its image;
 3. `verify` also runs the [integration tests](#552-integration-tests), which need PostgreSQL, ElasticMQ and DynamoDB local.
 
 Maven tells the two (2) groups of tests apart by the name of the class: a class whose name ends in `Test` is a unit test, and one whose name ends in `IT` is an integration test. One (1) more phase, `clean`, belongs to a lifecycle of its own and only deletes `target/`, the folder where Maven keeps what a build produces. A command may name both, as in `./mvnw clean verify`, which deletes that folder and then builds and tests the backend from nothing.
@@ -1141,7 +1141,7 @@ cd backend
 ./mvnw verify
 ```
 
-The last command stops the containers and keeps their data. With `--volumes` at its end, it also deletes the data:
+The last command removes the containers and keeps the data of PostgreSQL and of the local DynamoDB, which live in volumes, while Keycloak goes back to the realm of its file, as explained in [3.6.3](#363-test-users). With `--volumes` at its end, it also deletes that data:
 
 ```sh
 docker compose --profile services --profile frontend down
@@ -1172,7 +1172,7 @@ The workflows reach AWS through [OpenID Connect↗](https://docs.github.com/en/a
 
 #### 3.7.1 Version numbers
 
-One (1) version covers the whole system: the jar of each service (the file that packages its compiled Java code), the images of the registry service and of the calculation service, the image of the frontend that a build makes for staging, and the files of the frontend, all built from the same commit. The API has no version of its own: its version is the version of the system.
+One (1) version covers the whole system: the [jar](#366-build-tools) of each service, the images of the registry service and of the calculation service, the image of the frontend that a build makes for staging, and the files of the frontend, all built from the same commit. The API has no version of its own: its version is the version of the system.
 
 The frontend and the backend do not have separate versions because two (2) numbers are useful only when the two (2) parts can be released and changed independently, and here they cannot. Both live in the same repository, are built from the same commit and are released together, so each version has exactly one (1) frontend and one (1) backend that work with each other. Separate numbers would add a table of which frontend works with which backend, to be kept and checked, with nothing to gain while the system is released as a whole. What can break a client is the API, and the API is already tracked: the major version goes up when the comparison of its contract finds a break, as explained below. The decision would be reviewed if the frontend started to be released on its own, at a different pace from the backend, or if clients other than the frontend, such as the bank systems, had to keep working across releases. In both cases, the API would need a version of its own before the frontend would.
 
