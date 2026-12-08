@@ -2000,7 +2000,7 @@ A module is any unit of code with an interface and an implementation: a method, 
 
 [Information hiding↗](https://en.wikipedia.org/wiki/Information_hiding), a principle introduced by David Parnas, means that each module hides its internal decisions from the others. Its opposite is information leakage, which happens when the same decision is reflected in several modules, so that changing it requires changing all of them. Between the two (2) services of finmathly, one (1) leakage cannot be avoided: both must know the formats of the [snapshots](#452-versioning-and-the-snapshots), the security snapshot and the index value snapshot. These formats are therefore made explicit, as contracts, as explained in [4.5.2](#452-versioning-and-the-snapshots).
 
-These ideas hold at every scale. The calculation API hides all of the mathematics behind a few operations, which makes the [calculation service](#323-read-side-the-calculation-service) a deep module at system scale. Inside it, `calculateParUnitPrice` hides the [adjusted face value](#218-adjusted-face-value-vna) (VNA) and the factors behind a single call.
+These ideas hold at every scale. The calculation API hides all of the mathematics behind a few operations, which makes the [calculation service](#323-read-side-the-calculation-service) a deep module at system scale. Inside it, the method `calculate` of the class `PriceCalculator` hides the [payment schedule](#223-payment-schedule), the factors and the [cut rules](#253-cut-rules) behind a single call.
 
 #### 5.3.2 High cohesion, low coupling and behavior with its data
 
@@ -2022,20 +2022,26 @@ Rules that apply everywhere are stated once, as project rules, instead of being 
 
 #### 5.3.4 Functions that do one thing
 
-A function does one (1) thing, at one (1) level of abstraction. The calculation of the [par unit price](#224-par-unit-price-pu-par) (PU par) reads like its formula:
+A function does one (1) thing, at one (1) level of abstraction. The calculation of the [par unit price](#224-par-unit-price-pu-par) (PU par) reads like its formula. It is a method of the record that holds the values of that formula:
 
 ```java
-BigDecimal calculateParUnitPrice(SecuritySnapshot snapshot, LocalDate calculationDate) {
-    BigDecimal adjustedFaceValue = adjustedFaceValue(snapshot, calculationDate);
-    BigDecimal compoundingFactor = compoundingFactor(snapshot, calculationDate);
-    BigDecimal keptInterest = keptInterest(snapshot, calculationDate);
+public record ParUnitPriceComponents(
+        // ...
+        BigDecimal adjustedFaceValue,
+        // ...
+        BigDecimal compoundingFactor,
+        BigDecimal keptInterest) {
 
-    BigDecimal accruedValue = cutByIntermediateRule(snapshot, adjustedFaceValue.multiply(compoundingFactor, MathContext.DECIMAL128));
-    return cutByOutputRule(snapshot, accruedValue.add(keptInterest, MathContext.DECIMAL128));
+    // ...
+
+    public BigDecimal parUnitPrice(SecuritySnapshot snapshot) {
+        BigDecimal accruedValue = snapshot.intermediateCut().apply(adjustedFaceValue.multiply(compoundingFactor, MathContext.DECIMAL128));
+        return snapshot.cutByOutputRule(accruedValue.add(keptInterest, MathContext.DECIMAL128));
+    }
 }
 ```
 
-Details such as counting [business days](#252-day-count-conventions) or applying the index percentage to each daily variation of the DI rate live in the functions it calls, so a reader understands the whole calculation in five (5) lines and goes down into the details only when needed.
+Details such as counting [business days](#252-day-count-conventions) or applying the index percentage to each daily variation of the DI rate live in the classes that calculate each value, so a reader understands the whole formula in two (2) lines and goes down into the details only when needed.
 
 On the size of functions, two (2) authors disagree. [Robert C. Martin↗](https://en.wikipedia.org/wiki/Robert_C._Martin) argues for very small functions, while Ousterhout warns that splitting too much produces shallow functions, which force the reader to jump between them to follow a single idea. finmathly reconciles the two by splitting a function only when the extracted part has its own domain concept, with a domain name. `adjustedFaceValue` has one: the [adjusted face value](#218-adjusted-face-value-vna) (VNA). A helper called `multiplyValues` would not, so that multiplication stays inline.
 
@@ -2053,27 +2059,33 @@ What passes that test is the exception, and it has two (2) forms, each with one 
 
 Java has two (2) kinds of comment, and finmathly gives each one (1) job: (i) the block comment, between `/*` and `*/`, which finmathly writes in its [Javadoc↗](https://en.wikipedia.org/wiki/Javadoc) form, between `/**` and `*/`, to state the contract of a type or of a method; and (ii) the line comment, which starts with `//` and says why the lines below it are written the way they are.
 
-The contract of the calculation of the [par unit price](#224-par-unit-price-pu-par) (PU par), shown in [5.3.4](#534-functions-that-do-one-thing), is an example of a block comment:
+The contract of the method that calculates the prices of a [security](#211-loan-and-security) is an example of a block comment:
 
 ```java
 /**
- * Calculates the par unit price (PU par) of one unit of the security on the calculation date.
- * Fails, with a message that names the problem, when the calculation date is outside the life
- * of the security or, for a monthly index number, is not a monthly anniversary, when a needed
- * index value is not registered, when a count of business days needs a date outside the holiday
- * calendar, when a value it divides by is cut to zero, when the security has no PU par, or when
- * the schedule leaves an invalid outstanding face value, debt or period factor.
+ * Calculates the prices of one unit of the security on the calculation
+ * date: its par unit price (PU par), when it has one, and, at a market
+ * rate, its unit price (PU) with the payments it discounts.
+ * Rejects, with the code of the security and the calculation date, a
+ * calculation date outside the term of the security or, for a monthly
+ * index number, not on a monthly anniversary, a market rate that the
+ * security does not take, of -1 or less or with more decimal places than
+ * the input limit, a request without a market rate for a security
+ * without a par unit price, a needed index value that is not held, a
+ * count of business days that needs a date outside the holiday calendar,
+ * a value it divides by that is cut to zero, and a schedule that leaves
+ * an invalid outstanding face value, debt or period factor.
  *
  * @param snapshot        the security, with its contractual rules and its events
- * @param calculationDate the date of the price
- * @return the PU par of one unit, cut by the output cut rule of the security
+ * @param calculationDate the date of the prices
+ * @param marketRate      an effective annual rate as a decimal, or null to ask for the par unit price alone
  */
-BigDecimal calculateParUnitPrice(SecuritySnapshot snapshot, LocalDate calculationDate) {
+public Price calculate(SecuritySnapshot snapshot, LocalDate calculationDate, @Nullable BigDecimal marketRate) {
     // ...
 }
 ```
 
-The signature alone does not say that the price is for one (1) unit, that it is cut by the output cut rule explained in [2.5.3](#253-cut-rules), or when the method fails. The comment says it.
+The signature alone does not say that the prices are for one (1) unit, that the market rate is a decimal and may be absent, or when the method rejects a calculation. The comment says it.
 
 A comment describes the contract, not the product. It says that "the queue delivers each message at least once and without ordering" rather than naming SQS, so that it stays true if the queue product changes. The line comment that explains the [conditional write](#324-synchronization) is an example:
 
@@ -2117,29 +2129,39 @@ A variant is one (1) of the kinds of something that the code handles differently
 
 There are two (2) approaches to writing the operations of a set of variants: (i) inside each variant, which follows the principle; or (ii) in a `switch` that lists the variants, which does not follow it, but is sometimes the better choice. finmathly uses both.
 
-Counting days follows the first approach. Each way of counting is a class that implements the interface `DayCounter`, whose only operation, `daysBetween`, counts the days between two (2) dates:
+Counting days follows the first approach. Each way of counting is a class that implements the interface `DayCounter`, whose main operation, `daysBetween`, counts the days between two (2) dates:
 
 ```java
 public interface DayCounter {
-    // Counts the days from start to end: start is counted, end is not.
-    // Rejects an end before the start, and a day it cannot classify, such as one outside the years of a holiday calendar.
+
+    /**
+     * Counts the days from start to end: start is counted, end is not.
+     * Rejects an end before the start, and a day it cannot classify, such as
+     * one outside the years of a holiday calendar.
+     */
     long daysBetween(LocalDate start, LocalDate end);
+
+    // ...
+
+    static void requireNotBefore(LocalDate start, LocalDate end) {
+        // Rejects an end before the start.
+    }
 }
 
 public final class CalendarDayCounter implements DayCounter {
 
     public static final CalendarDayCounter INSTANCE = new CalendarDayCounter();
 
-    private CalendarDayCounter() {}
+    private CalendarDayCounter() {
+    }
 
     @Override
     public long daysBetween(LocalDate start, LocalDate end) {
-        if (end.isBefore(start)) {
-            // Rejects an end before the start.
-        }
-
+        DayCounter.requireNotBefore(start, end);
         return ChronoUnit.DAYS.between(start, end);
     }
+
+    // ...
 }
 
 public final class BusinessDayCounter implements DayCounter {
@@ -2154,19 +2176,20 @@ public final class BusinessDayCounter implements DayCounter {
 
     @Override
     public long daysBetween(LocalDate start, LocalDate end) {
-        if (end.isBefore(start)) {
-            // Rejects an end before the start.
-        }
-
+        DayCounter.requireNotBefore(start, end);
         return start.datesUntil(end).filter(this::isBusinessDay).count();
     }
 
-    private boolean isBusinessDay(LocalDate date) {
+    // ...
+
+    public boolean isBusinessDay(LocalDate date) {
         DayOfWeek day = date.getDayOfWeek();
         return day != DayOfWeek.SATURDAY && day != DayOfWeek.SUNDAY && !calendar.isHoliday(date);
     }
 }
 ```
+
+The example leaves out the second operation of a counter, `count`, which returns the same count under the name of its type of day, business or calendar, so that the response of a price can say how many days of each type it counted.
 
 `BusinessDayCounter` knows what a business day is, and `HolidayCalendar` knows which dates are holidays. `HolidayCalendar.NATIONAL` holds the national holidays, read once from a file packaged with the code, with one (1) date per line: the dates of the list of ANBIMA for the years from 2001 to 2099, as explained in [2.5.2](#252-day-count-conventions). The calendar takes the first and last years it covers from the file itself, and `isHoliday` rejects a date outside them, since it cannot tell whether that date is a holiday, so `daysBetween` rejects a count that reaches such a date. Each counter needs a single instance, so each one offers it as a constant. The constructor of `CalendarDayCounter` is private, so `INSTANCE` is its only instance. The constructor of `BusinessDayCounter` is visible only inside its package, so the rest of the system uses `NATIONAL`, while a test in the same package can build a counter with a small calendar of its own.
 
@@ -2175,76 +2198,100 @@ The code that needs a count of days holds a `DayCounter` and calls `daysBetween`
 ```java
 public enum DaysOverFixedBase implements DayCountConvention {
     BUSINESS_252(BusinessDayCounter.NATIONAL, 252),
-    ACTUAL_365  (CalendarDayCounter.INSTANCE, 365),
-    ACTUAL_360  (CalendarDayCounter.INSTANCE, 360);
+    ACTUAL_365(CalendarDayCounter.INSTANCE, 365),
+    ACTUAL_360(CalendarDayCounter.INSTANCE, 360);
 
     private final DayCounter counter;
     private final int base;
 
     // ...
 
-    public BigDecimal termInYears(LocalDate start, LocalDate end) {
-        return DayCountConvention.divide(counter.daysBetween(start, end), base);
+    public long daysBetween(LocalDate start, LocalDate end) {
+        return counter.daysBetween(start, end);
     }
+
+    public BigDecimal termInYears(LocalDate start, LocalDate end) {
+        return DayCountConvention.divide(daysBetween(start, end), base);
+    }
+
+    // ...
 }
 ```
 
-A new way of counting would be one (1) more class, one (1) more constant in each service and a wider `CHECK`, and no existing method would be edited. An example is the 30/360 convention, which counts every month as 30 days and may still enter, as explained in [5.3.8](#538-simplicity). The calculation of the index factor follows the same approach, with one (1) class for each [index value type](#216-index-its-values-and-index-factor), chosen in a single `switch`, as shown in [5.4.1](#541-strategy).
+A new way of counting would be one (1) more class, one (1) more constant in each service and a wider `CHECK`, and no method of the calculation would be edited. An example is the 30/360 convention, which counts every month as 30 days and may still enter, as explained in [5.3.8](#538-simplicity). Its days are neither business days nor calendar days, the two (2) names that the response of a price gives to the days it counted, so how the response would name them is a decision still to take. The calculation of the index factor follows the same approach, with one (1) class for each [index value type](#216-index-its-values-and-index-factor), chosen in a single `switch`, as shown in [5.4.1](#541-strategy).
 
 The event types follow the second approach. Applying an event to the payments is the method `apply` of `PaymentScheduleState`, which holds the state of the payments and returns the state after each event. `apply` is a single `switch` over the `EventType` of the event, which lists the three (3) event types and says what each one does:
 
 ```java
-record EventContext(BigDecimal compoundingFactor, BigDecimal adjustmentFactor, BigDecimal keptInterestGrowth, BigDecimal amortizationBaseValue) {}
+public record EventContext(BigDecimal compoundingFactor, BigDecimal adjustmentFactor, BigDecimal keptInterestGrowth,
+        BigDecimal amortizationBaseValue, IntermediateCut cut) {
+}
 
-record PaymentScheduleState(BigDecimal outstandingFaceValue, BigDecimal accruedInterest, LocalDate interestPeriodStart, LocalDate keptInterestDate, BigDecimal payment) {
+public record PaymentScheduleState(BigDecimal outstandingFaceValue, BigDecimal keptInterestOnItsDate, LocalDate interestPeriodStart,
+        LocalDate keptInterestDate, BigDecimal payment) {
+
+    // ...
 
     PaymentScheduleState apply(Event event, EventContext context) {
         return switch (event.eventType()) {
-            case INTEREST_PAYMENT        -> payAccruedInterest(context);
-            case AMORTIZATION            -> amortize(event.amortizationFraction(), context);
-            case INTEREST_CAPITALIZATION -> capitalizeAccruedInterest(context);
+            case INTEREST_PAYMENT -> payAccruedInterest(event.eventDate(), context);
+            case AMORTIZATION -> amortize(event, context);
+            case INTEREST_CAPITALIZATION -> capitalizeAccruedInterest(event.eventDate(), context);
         };
     }
 
-    private PaymentScheduleState payAccruedInterest(EventContext context) {
+    // ...
+
+    private PaymentScheduleState payAccruedInterest(LocalDate eventDate, EventContext context) {
         // ...
     }
 
-    private PaymentScheduleState amortize(BigDecimal amortizationFraction, EventContext context) {
+    private PaymentScheduleState capitalizeAccruedInterest(LocalDate eventDate, EventContext context) {
         // ...
     }
 
-    private PaymentScheduleState capitalizeAccruedInterest(EventContext context) {
+    private PaymentScheduleState amortize(Event amortization, EventContext context) {
         // ...
     }
+
+    // ...
 }
 ```
 
-The calculation processes the events of a security in date order, as explained in [2.2.3](#223-payment-schedule), and applies each one to the state. The state does not hold everything an event needs. The calculation works out the compounding factor, the adjustment factor, the growth of the kept interest and the value of the amortization base from the event and the state before it, and hands them to `apply` in an `EventContext`, a small record created for each event. An interest event starts a new interest period in the state, so an amortization on the same date keeps no interest. The events of the same date add up to a single payment:
+The calculation processes the events of a security in date order, as explained in [2.2.3](#223-payment-schedule), and applies each one to the state. The state does not hold everything an event needs. The calculation works out the compounding factor, the adjustment factor, the growth of the kept interest and the value of the amortization base from the date of the event and the state before it, and hands them to `apply` in an `EventContext`, a small record created for each event, together with the [intermediate cut rule](#253-cut-rules) of the security, which cuts each value that the event calculates. An interest event starts a new interest period in the state, so an amortization on the same date keeps no interest. The events of the same date add up to a single payment, and the list keeps the payments after the calculation date, called `date` below:
 
 ```java
 for (Event event : events) {
-    state = state.apply(event, contextOn(event, state));
-    payments.merge(event.eventDate(), state.payment(), (total, payment) -> total.add(payment, MathContext.DECIMAL128));
+    state = state.apply(event, contextOn(event.eventDate(), state));
+    if (event.eventDate().isAfter(date)) {
+        payments.merge(event.eventDate(), state.payment(), (total, payment) -> total.add(payment, MathContext.DECIMAL128));
+    }
 }
 ```
 
-A new event type would mean editing the `switch` of `apply`, which the principle avoids. The `switch` is still the better choice here, for two (2) reasons: (i) the event types are few, defined by the market and rarely change, so that edit almost never happens; and (ii) only the state knows how to pay, amortize and capitalize, because it holds the values that these operations change. A method in each event type would only call the state back, and the state would have to expose those operations outside the record. With the `switch` inside the state, they stay private, and `apply` is its only operation besides the accessors of its values.
+A new event type would mean editing the `switch` of `apply`, which the principle avoids. The `switch` is still the better choice here, for two (2) reasons: (i) the event types are few, defined by the market and rarely change, so that edit almost never happens; and (ii) only the state knows how to pay, amortize and capitalize, because it holds the values that these operations change. A method in each event type would only call the state back, and the state would have to expose those operations outside the record. With the `switch` inside the state, they stay private. Besides `apply` and the accessors of its values, the state offers only two (2) readings of itself on a date, the [adjusted face value](#218-adjusted-face-value-vna) (VNA) and the [kept interest](#223-payment-schedule), which the par unit price uses.
 
 The compiler also guards the edit: since the `switch` returns a value and has no `default` branch, the code does not compile until it handles the new type.
 
 The registry service does the same in the method `allows` of the class `Modality`, which says whether a [modality](#2112-modalities) allows an event type by reading its three (3) boolean columns, as explained in [4.4.1](#441-modality):
 
 ```java
-public class Modality {
+@Entity
+@Table(name = "modality")
+public class Modality extends VersionedEntity {
+
+    // ...
+
     private boolean allowsInterestPayment;
     private boolean allowsAmortization;
     private boolean allowsInterestCapitalization;
 
+    // ...
+
     public boolean allows(EventType type) {
         return switch (type) {
-            case INTEREST_PAYMENT        -> allowsInterestPayment;
-            case AMORTIZATION            -> allowsAmortization;
+            case INTEREST_PAYMENT -> allowsInterestPayment;
+            case AMORTIZATION -> allowsAmortization;
             case INTEREST_CAPITALIZATION -> allowsInterestCapitalization;
         };
     }
@@ -2256,7 +2303,7 @@ public class Modality {
 When an event is registered, the registry service rejects it if the modality of its security does not allow its type, as explained in [4.6](#46-validations):
 
 ```java
-if (!modality.allows(eventType)) {
+if (!modality.allows(event.getEventType())) {
     // Rejects an event not allowed.
 }
 ```
@@ -2285,13 +2332,22 @@ The [day count conventions](#252-day-count-conventions) show what to do when one
 
 The [market rate](#225-unit-price-pu) needs the [term in years](#221-compound-interest) between any two (2) dates, such as the calculation date and a payment date, and it has no interest period. A convention with a period base cannot give that term. If `BUSINESS_SEMIANNUAL` were one (1) more value of `DaysOverFixedBase`, it would have to throw an exception whenever it was asked for that term, a hidden rule that every caller would have to know.
 
-finmathly therefore gives the two (2) kinds two (2) types. Both implement `DayCountConvention`, whose operation also receives the end of the interest period, and the calculation of interest at the contractual rate uses that interface. Only `DaysOverFixedBase` adds an operation without the end of the period, the term between any two (2) dates:
+finmathly therefore gives the two (2) kinds two (2) types. Both implement `DayCountConvention`, whose operation also receives the end of the interest period, and the calculation of interest at the contractual rate uses that interface. Only `DaysOverFixedBase` adds the operations without the end of the period, the days and the term between any two (2) dates:
 
 ```java
 public interface DayCountConvention {
+
+    /**
+     * Returns the term in years from the start of an interest period to a
+     * date inside it: the start is counted, the date is not.
+     *
+     * @param periodEnd the end of that interest period, from which a convention with a period base takes its base
+     */
     BigDecimal termInYears(LocalDate periodStart, LocalDate end, LocalDate periodEnd);
 
-    // Divides at the working precision of every calculation: 34 significant digits.
+    // ...
+
+    /** Divides at the working precision of every calculation: 34 significant digits. */
     static BigDecimal divide(long days, long base) {
         return BigDecimal.valueOf(days).divide(BigDecimal.valueOf(base), MathContext.DECIMAL128);
     }
@@ -2299,8 +2355,8 @@ public interface DayCountConvention {
 
 public enum DaysOverFixedBase implements DayCountConvention {
     BUSINESS_252(BusinessDayCounter.NATIONAL, 252),
-    ACTUAL_365  (CalendarDayCounter.INSTANCE, 365),
-    ACTUAL_360  (CalendarDayCounter.INSTANCE, 360);
+    ACTUAL_365(CalendarDayCounter.INSTANCE, 365),
+    ACTUAL_360(CalendarDayCounter.INSTANCE, 360);
 
     private final DayCounter counter;
     private final int base;
@@ -2310,14 +2366,22 @@ public enum DaysOverFixedBase implements DayCountConvention {
         this.base = base;
     }
 
+    /** Counts the days of the convention from start to end: start is counted, end is not. */
+    public long daysBetween(LocalDate start, LocalDate end) {
+        return counter.daysBetween(start, end);
+    }
+
+    /** Returns the term in years between any two dates: start is counted, end is not. */
     public BigDecimal termInYears(LocalDate start, LocalDate end) {
-        return DayCountConvention.divide(counter.daysBetween(start, end), base);
+        return DayCountConvention.divide(daysBetween(start, end), base);
     }
 
     @Override
     public BigDecimal termInYears(LocalDate periodStart, LocalDate end, LocalDate periodEnd) {
         return termInYears(periodStart, end);
     }
+
+    // ...
 }
 
 public enum DaysOverPeriodBase implements DayCountConvention {
@@ -2340,10 +2404,12 @@ public enum DaysOverPeriodBase implements DayCountConvention {
         long base = counter.daysBetween(periodStart, periodEnd) * periodsPerYear;
         return DayCountConvention.divide(days, base);
     }
+
+    // ...
 }
 ```
 
-`DaysOverFixedBase` answers the operation of the interface by calling its own operation of two (2) dates, which leaves out the end of the period, since its base does not depend on it. It still gives the right term, so it keeps the contract.
+`DaysOverFixedBase` answers the operation of the interface by calling its own operation of two (2) dates, which leaves out the end of the period, since its base does not depend on it. It still gives the right term, so it keeps the contract. The example leaves out what the rest of the service asks of a convention besides the term: its name, as a [snapshot](#452-versioning-and-the-snapshots) carries it, and the days that it counted.
 
 Each constant declares its counter and its base, or its number of periods in a year, so a new convention is one (1) more constant in each service and a wider `CHECK`, with a new counter when it counts days in a new way, as explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code). `divide` keeps the working precision of every calculation, as explained in [2.5.3](#253-cut-rules).
 
@@ -2377,6 +2443,7 @@ public interface SecuritySnapshotWriter {
     void saveIfNewer(SecuritySnapshot snapshot);
 }
 
+@Repository
 class DynamoDbSecuritySnapshotRepository implements SecuritySnapshotReader, SecuritySnapshotLister, SecuritySnapshotWriter {
     // ...
 }
@@ -2396,7 +2463,7 @@ The day count conventions show Liskov substitution and interface segregation sid
 
 The [dependency inversion principle↗](https://en.wikipedia.org/wiki/Dependency_inversion_principle) (D) says that the business rules define the interfaces they need, and technology implements them. Without it, the business code would call the technology directly, such as the AWS SDK, and a change of technology would reach the business rules. With it, the dependency is inverted: the technology depends on an interface that the business side owns.
 
-The outbox [relay](#332-solution) of the registry service shows it. The relay needs to publish messages, so the business side defines the interface `MessagePublisher`, and `SqsMessagePublisher`, the only class that knows SQS, implements it. The example leaves out details that [5.4.3](#543-adapter) shows:
+The outbox [relay](#332-solution) of the registry service shows it. The relay needs to publish messages, so the business side defines the interface `MessagePublisher`, and `SqsMessagePublisher`, the only class that sends anything to SQS, implements it. The example leaves out details that [5.4.3](#543-adapter) shows:
 
 ```java
 public interface MessagePublisher {
@@ -2424,7 +2491,7 @@ Kent Beck gives four (4) [rules of simple design↗](https://martinfowler.com/bl
 3. has no duplication;
 4. has the fewest elements.
 
-When the second and third rules conflict, clarity wins: a little obvious repetition is better than an obscure abstraction. When duplication can be removed without loss of clarity, it is removed. The [unit price](#225-unit-price-pu) (PU), for instance, is calculated by a single `presentValue(payments, marketRate, convention, calculationDate)` function, whether the security has one (1) payment or many, because the [present value](#221-compound-interest) of discounted payments is a concept of the domain, so one (1) function for both cases is also the clearer one.
+When the second and third rules conflict, clarity wins: a little obvious repetition is better than an obscure abstraction. When duplication can be removed without loss of clarity, it is removed. The [unit price](#225-unit-price-pu) (PU), for instance, comes from a single `presentValue(paymentSchedule)` function, which adds the present values of the payments, whether the security has one (1) payment or many, because the [present value](#221-compound-interest) of discounted payments is a concept of the domain, so one (1) function for both cases is also the clearer one.
 
 [KISS↗](https://en.wikipedia.org/wiki/KISS_principle) asks for the simplest solution that works. [YAGNI↗](https://martinfowler.com/bliki/Yagni.html) asks that nothing be built before it is needed. Code built for the future costs maintenance from the start, is usually built for a future that turns out differently, and adds [cognitive load](#52-complexity).
 
@@ -2461,7 +2528,20 @@ The [Strategy↗](https://en.wikipedia.org/wiki/Strategy_pattern) pattern solves
 
 ```java
 public interface IndexFactorCalculator {
-    BigDecimal indexFactor(UUID indexId, LocalDate monthCountStart, LocalDate start, LocalDate end, BigDecimal indexPercentage);
+
+    /**
+     * Returns the index factor from start to end, the product of the period
+     * factors between them: start is included, end is not. The factor of no
+     * period is 1. Rejects the dates when the index value type cannot handle
+     * them, a value that is needed and not held, and a period factor that
+     * is zero or negative.
+     *
+     * @param monthCountStart the date from which the months of a monthly index number are counted
+     * @param indexPercentage the percentage of each variation that enters its period factor, as a decimal
+     * @param cut             cuts each variation, each period factor and the index factor
+     */
+    BigDecimal indexFactor(UUID indexId, LocalDate monthCountStart, LocalDate start, LocalDate end, BigDecimal indexPercentage,
+            IntermediateCut cut);
 }
 
 @Component
@@ -2471,7 +2551,8 @@ class MonthlyIndexNumberCalculator implements IndexFactorCalculator {
     // ...
 
     @Override
-    public BigDecimal indexFactor(UUID indexId, LocalDate monthCountStart, LocalDate start, LocalDate end, BigDecimal indexPercentage) {
+    public BigDecimal indexFactor(UUID indexId, LocalDate monthCountStart, LocalDate start, LocalDate end, BigDecimal indexPercentage,
+            IntermediateCut cut) {
         // Product of the monthly period factors: IPCA, IGP-M.
     }
 }
@@ -2483,28 +2564,29 @@ class DailyRateCalculator implements IndexFactorCalculator {
     // ...
 
     @Override
-    public BigDecimal indexFactor(UUID indexId, LocalDate monthCountStart, LocalDate start, LocalDate end, BigDecimal indexPercentage) {
+    public BigDecimal indexFactor(UUID indexId, LocalDate monthCountStart, LocalDate start, LocalDate end, BigDecimal indexPercentage,
+            IntermediateCut cut) {
         // Product of the daily period factors: DI, Selic.
     }
 }
 ```
 
-Both calculators read the index values through the repository of [5.4.2](#542-repository), which Spring hands to each of them when it creates them, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules). `monthCountStart` is the date from which the months are counted, as explained in [2.1.6](#216-index-its-values-and-index-factor). The monthly calculator needs it to know which days are monthly anniversaries, because `start` may be the start of a later period. The daily calculator does not use it.
+Both calculators read the index values through the repository of [5.4.2](#542-repository), which Spring hands to each of them when it creates them, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules). `monthCountStart` is the date from which the months are counted, as explained in [2.1.6](#216-index-its-values-and-index-factor). The monthly calculator needs it to know which days are monthly anniversaries, because `start` may be the start of a later period. The daily calculator does not use it. `cut` is the [intermediate cut rule](#253-cut-rules) of the security.
 
 Choosing the implementation for an index value type is a separate operation. It follows the second approach of [5.3.7.2](#5372-openclosed-new-variants-as-new-code): a single `switch` over the index value type, in the class `IndexFactorCalculators`:
 
 ```java
 @Component
-class IndexFactorCalculators {
+public class IndexFactorCalculators {
     private final MonthlyIndexNumberCalculator monthlyIndexNumberCalculator;
     private final DailyRateCalculator dailyRateCalculator;
 
     // ...
 
-    IndexFactorCalculator forType(IndexValueType indexValueType) {
+    public IndexFactorCalculator forType(IndexValueType indexValueType) {
         return switch (indexValueType) {
             case MONTHLY_INDEX_NUMBER -> monthlyIndexNumberCalculator;
-            case DAILY_RATE           -> dailyRateCalculator;
+            case DAILY_RATE -> dailyRateCalculator;
         };
     }
 }
@@ -2513,11 +2595,11 @@ class IndexFactorCalculators {
 The rest of the calculation asks for the calculator of an index value type and calls `indexFactor`, without knowing which implementation it received:
 
 ```java
-BigDecimal indexFactor = calculators.forType(indexValueType)
-        .indexFactor(indexId, monthCountStart, start, end, indexPercentage);
+return calculators.forType(snapshot.indexValueType())
+        .indexFactor(snapshot.indexId(), snapshot.monthCountStartDate(), start, end, snapshot.indexPercentage(), cut);
 ```
 
-The two (2) operations follow different approaches on purpose. The calculation of each type is a complete algorithm, so it lives in its own class, as the first approach asks. The choice takes one (1) line for each type, and the index value types are few, defined by the market and rarely change, so a `switch` is simpler, as the second approach allows. In the calculation service, a new index value type is one (1) more class, one (1) more `IndexValueType` constant, and one (1) more field, constructor parameter and branch in `IndexFactorCalculators`. In the registry service, it is one (1) more constant, a wider `CHECK` and the rules of its reference date and value. Since the `switch` returns a value and has no `default` branch, the compiler points to the missing branch, as explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code).
+The two (2) operations follow different approaches on purpose. The calculation of each type is a complete algorithm, so it lives in its own class, as the first approach asks. The choice takes one (1) line for each type, and the index value types are few, defined by the market and rarely change, so a `switch` is simpler, as the second approach allows. In the calculation service, a new index value type is one (1) more class, one (1) more `IndexValueType` constant, and one (1) more field, constructor parameter and branch in `IndexFactorCalculators`, whose method that builds the calculators for the tests gains one (1) more argument. In the registry service, it is one (1) more constant, a wider `CHECK` and the rules of its reference date and value. Since the `switch` returns a value and has no `default` branch, the compiler points to the missing branch, as explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code).
 
 The day count conventions choose their counter without a `switch`, as shown in [5.3.7.2](#5372-openclosed-new-variants-as-new-code): each constant of the enumeration holds its counter, instead of receiving it in every call, where the wrong counter could be passed. Java creates these constants by itself, the first time the enumeration is used, so Spring does not create them and does not inject anything into them. That works for the counters, which need nothing from Spring, since the holidays come from a file packaged with the code. The calculators need the repository, which only Spring provides, so they cannot be passed to an enumeration constant when it is created, and the choice is the `switch` above.
 
@@ -2531,24 +2613,33 @@ The [Repository↗](https://martinfowler.com/eaaCatalog/repository.html) pattern
 
 ```java
 public interface IndexValueReader {
-    // Returns the values from start to end: start is included, end is not.
+
+    /** Returns the values from start to end, in the order of their reference date: start is included, end is not. */
     List<IndexValue> findBetween(UUID indexId, LocalDate start, LocalDate end);
+
+    Optional<LocalDate> findLatestReferenceDate(UUID indexId);
 }
 ```
 
-The calculator of a daily rate, shown in [5.4.1](#541-strategy), asks it for the index values between two (2) dates, without knowing that DynamoDB exists:
+The two (2) calculators of [5.4.1](#541-strategy) ask it for the index values between two (2) dates, without knowing that DynamoDB exists. Both do it through `IndexValuesNeeded`, a class that reads once the values that one (1) index factor needs:
 
 ```java
-class DailyRateCalculator implements IndexFactorCalculator {
+final class IndexValuesNeeded {
+
     // ...
 
-    @Override
-    public BigDecimal indexFactor(UUID indexId, LocalDate monthCountStart, LocalDate start, LocalDate end, BigDecimal indexPercentage) {
-        List<IndexValue> indexValues = indexValueReader.findBetween(indexId, start, end);
+    IndexValuesNeeded(IndexValueReader reader, UUID indexId, LocalDate firstReferenceDate, LocalDate afterLast,
+            LocalDate neededFor) {
         // ...
+        this.valueByReferenceDate = reader.findBetween(indexId, firstReferenceDate, afterLast).stream()
+                .collect(Collectors.toMap(IndexValue::referenceDate, IndexValue::value));
     }
+
+    // ...
 }
 ```
+
+When a value is missing, the same class asks the repository for the latest reference date that it holds, so that the rejection can name it.
 
 The class that implements the interface with DynamoDB is an adapter, as explained in [5.4.3](#543-adapter).
 
@@ -2591,7 +2682,7 @@ Like a strategy, an adapter implements an interface, but it does not offer anoth
 
 Tests check that the code does what this README describes, and they protect every [refactoring](#539-refactoring-protected-by-tests). finmathly has two (2) kinds of test, which [Maven](#366-build-tools) runs in different phases.
 
-Each business rule has one (1) test, named after the rule, such as `rejectsCalculationDateThatIsNotAMonthlyAnniversary`, so that the tests also document the rules.
+Each business rule has a test named after the rule, such as `rejectsADateThatIsNotAMonthlyAnniversaryAndNamesTheAnniversariesNextToIt`, so that the tests also document the rules.
 
 #### 5.5.1 Unit tests
 
@@ -2605,18 +2696,22 @@ class CompoundInterestTest {
         assertThat(compoundingFactor(new BigDecimal("0.10"), new BigDecimal("2"))).isEqualByComparingTo("1.21");
         assertThat(compoundingFactor(new BigDecimal("0.10"), new BigDecimal("1.00000000000000"))).isEqualByComparingTo("1.1");
     }
+
+    // ...
 }
 ```
 
 The calculation is tested without AWS. Its tests use in-memory readers, which implement the same interfaces as the DynamoDB classes, as explained in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients):
 
 ```java
-class InMemorySecuritySnapshotReader implements SecuritySnapshotReader {
+public class InMemorySecuritySnapshotReader implements SecuritySnapshotReader {
     private final Map<UUID, SecuritySnapshot> snapshots;
 
-    InMemorySecuritySnapshotReader(Map<UUID, SecuritySnapshot> snapshots) {
+    public InMemorySecuritySnapshotReader(Map<UUID, SecuritySnapshot> snapshots) {
         this.snapshots = new HashMap<>(snapshots);
     }
+
+    // ...
 
     @Override
     public Optional<SecuritySnapshot> find(UUID securityId) {
