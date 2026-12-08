@@ -1054,12 +1054,19 @@ tfoot td:last-child {
     color: var(--color-rule);
 }
 
+/* A label keeps the muted ink, and so its contrast: only what the calculation service returned turns into a bar. */
+.skeleton .result.pending :is(dt, th, h3, .lblrow, tfoot td:not(.num)),
+.skeleton .result.pending :is(dt, th, h3, .lblrow) * {
+    color: var(--color-ink-muted);
+}
+
 .skeleton .result.pending .txt {
-    animation: none;
     opacity: 1;
 }
 
-.skeleton .result.pending > :not(.mark) {
+/* Only the bars pulse: a label that faded with them would lose its contrast for half of each pulse. */
+.skeleton .result.pending .rhead dd,
+.skeleton .result.pending .num:not(.rhead dd *) {
     animation: pulse var(--duration-loop) var(--easing-loop) infinite alternate;
 }
 
@@ -1164,7 +1171,8 @@ tfoot td:last-child {
     .skeleton .btn.primary,
     .skeleton .ref,
     .skeleton .txt,
-    .skeleton .result.pending > :not(.mark),
+    .skeleton .result.pending .rhead dd,
+    .skeleton .result.pending .num,
     .dots i {
         animation: none;
     }
