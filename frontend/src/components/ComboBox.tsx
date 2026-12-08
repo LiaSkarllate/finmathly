@@ -6,6 +6,7 @@ import type { TipKey } from '../text/tips';
 import { WithTip } from './ConceptTip';
 import { CloseIcon, OpenIcon } from './icons';
 import { ReadOnlyValue } from './ReadOnly';
+import { useLeaving } from './useLeaving';
 
 export interface ComboOption {
     value: string;
@@ -34,6 +35,7 @@ export function ComboBox({ id, label, tip, options, loading = false, value, onCh
     const [text, setText] = useState(() => labelOf(value));
     const [open, setOpen] = useState(false);
     const [shown, setShown] = useState(false);
+    const { staying: listStays } = useLeaving(open ? true : null);
     const [active, setActive] = useState(-1);
     const list = useRef<HTMLUListElement>(null);
     const input = useRef<HTMLInputElement>(null);
@@ -178,7 +180,7 @@ export function ComboBox({ id, label, tip, options, loading = false, value, onCh
                 id={`${id}-list`}
                 role="listbox"
                 aria-label={label}
-                hidden={!open}
+                hidden={!listStays}
                 className={shown ? 'in' : undefined}
                 onMouseDown={(event) => event.preventDefault()}
             >
