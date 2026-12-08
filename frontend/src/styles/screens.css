@@ -118,9 +118,11 @@
 }
 
 .check {
+    position: relative;
     display: flex;
     gap: var(--space-8);
     align-items: center;
+    width: fit-content;
     min-height: var(--height-control);
 }
 
@@ -129,6 +131,13 @@
     height: 1.125rem;
     margin: 0;
     accent-color: var(--color-accent);
+}
+
+/* The label answers a click on the whole row, which is as high as a field and as wide as the box with its label. */
+.check label::before {
+    content: "";
+    position: absolute;
+    inset: 0;
 }
 
 section.sec {
