@@ -81,6 +81,8 @@ const formOf = (s: Security | null, language: Language): Form =>
           }
         : { code: '', name: '', modalityId: '', issue: '', start: '', maturity: '', adjustment: '', faceValue: '', rate: '', indexId: '', percentage: SUGGESTED_PERCENTAGE, base: '', events: [] };
 
+const inOrder = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
 const comparable = (form: Form) => JSON.stringify({ ...form, events: form.events.map(({ key: _key, ...rest }) => rest) });
 
 function rewrite(form: Form, from: Language, to: Language): Form {
@@ -451,6 +453,8 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
 
     const latestValidate = useRef(validate);
     latestValidate.current = validate;
+    const latestForm = useRef(form);
+    latestForm.current = form;
     useEffect(() => {
         if (!recheck) return;
         setRecheck(false);
@@ -476,14 +480,20 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
             indexId: form.indexId || null,
             indexPercentage: untouchedRate(form.percentage, s?.indexPercentage, language) ?? (percentage.value || null),
             amortizationBase: (hasAmortization ? form.base : null) as SecurityInput['amortizationBase'],
-            events: [...events].sort((a, b) => (a.eventDate < b.eventDate ? -1 : a.eventDate > b.eventDate ? 1 : 0)),
+            events: [...events].sort((a, b) => inOrder(a.eventDate, b.eventDate)),
         };
         setBusy(true);
         try {
             const answer = await call(() => (s ? registryServiceApi.replaceSecurity(s.id, input, s.version) : registryServiceApi.createSecurity(input)));
             setDirty(false);
             if (s && answer.version === s.version) {
-                setSaved(form);
+                // The screen is not loaded again after a save that changes nothing, so it sorts its own rows.
+                // A form that the user changed during the call keeps its rows where they are.
+                const dateOf = new Map(form.events.map((e, k) => [e.key, events[k].eventDate]));
+                const sorted = { ...form, events: [...form.events].sort((a, b) => inOrder(dateOf.get(a.key)!, dateOf.get(b.key)!)) };
+                const untouched = latestForm.current === form;
+                if (untouched) setForm(sorted);
+                setSaved(untouched ? sorted : form);
                 messages.show({ level: 'info', text: (lang) => pick(lang, securityUnchanged(s.version)) });
                 return;
             }
