@@ -1382,7 +1382,7 @@ The search by code is the parameter `search`, and the filters of the securities 
 
 An item of a list holds only the fields that the list shows, such as the code, the name and the last change of the record, so that a page stays small. The whole record comes from its own path.
 
-The list of the calculation service comes whole, without pages, because the calculation service reads it with a scan of a table of a few thousand items, as explained in [4.5.1](#451-keys-and-items).
+The list of the calculation service comes whole, without pages, because the calculation service reads it with a scan of a table of a few thousand items, as explained in [4.5.1](#451-keys-and-items). The two (2) version histories of [3.8.5](#385-resources), of a security and of an index value, come whole too, with the latest version first.
 
 #### 3.8.7 Changes and concurrent edits
 
