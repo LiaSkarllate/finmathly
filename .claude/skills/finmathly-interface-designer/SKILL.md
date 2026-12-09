@@ -526,7 +526,7 @@ Empty space is as much a part of a screen as its text and its colors: the space 
 
 #### 3.4.1 Spacing scale
 
-A spacing scale is the short, fixed list of distances that may separate the elements of a screen, as the [type scale](#332-type-scale-and-weights) is for text sizes. finmathly uses eight (8): 4, 8, 12, 16, 20, 24, 32 and 64 pixels, the last one only between the parts of the [landing page](#375-the-landing-page).
+A spacing scale is the short, fixed list of distances that may separate the elements of a screen, as the [type scale](#332-type-scale-and-weights) is for text sizes. finmathly uses seven (7): 4, 8, 12, 16, 24, 32 and 64 pixels, the last one only between the parts of the [landing page](#375-the-landing-page).
 
 With a scale, the same relation has the same distance on every screen. A rule that separates two (2) blocks has the same space above it and below it, so that it never looks closer to one (1) of them. A label sits 4 pixels above its field, two (2) fields are 16 pixels apart, and two (2) sections of a form are 32 pixels apart. The larger the distance, the weaker the relation, as explained in [3.4.2](#342-grouping).
 
@@ -1247,7 +1247,7 @@ Each token is named by its role, never by its value, so that `--color-accent` st
 | Weight | `--font-weight-regular`, `--font-weight-medium`, `--font-weight-semibold` | [3.3.2](#332-type-scale-and-weights) |
 | Letter spacing | `--letter-spacing-caps` | [3.3.2](#332-type-scale-and-weights) |
 | Line height | `--line-height-body`, `--line-height-table`, `--line-height-title`, the last one also used by figures | [3.3.3](#333-line-height-and-line-length) |
-| Space | `--space-4`, `--space-8`, `--space-12`, `--space-16`, `--space-20`, `--space-24`, `--space-32`, `--space-64` | [3.4.1](#341-spacing-scale) |
+| Space | `--space-4`, `--space-8`, `--space-12`, `--space-16`, `--space-24`, `--space-32`, `--space-64` | [3.4.1](#341-spacing-scale) |
 | Width | `--width-content`, `--width-text` | [3.4.3](#343-layout-and-responsiveness) and [3.3.3](#333-line-height-and-line-length) |
 | Shape | `--radius-control`, `--border-width`, `--border-width-message`, `--border-width-current`, `--shadow-dialog` | [3.5.1](#351-corners-borders-and-shadows) |
 | Motion | `--duration-enter`, `--duration-exit`, `--duration-loop`, `--easing-fade`, `--easing-loop` | [3.5.3](#353-motion) |
