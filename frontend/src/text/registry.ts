@@ -54,7 +54,10 @@ const LOCKED_FIX: Partial<Record<Change, Pair>> = {
     modalitySaved: ['Please register a new modality with the new rules and move the securities to it.', 'Cadastre uma nova modalidade com as novas regras e mova os títulos para ela.'],
     modalityDeleted: ['Please move its securities to another modality before you delete it.', 'Mova os títulos dela para outra modalidade antes de excluí-la.'],
     indexSaved: ['Please register a new index with the changes.', 'Cadastre um novo indexador com as alterações.'],
-    indexDeleted: ['Please open, from the screen of the index, the securities and the values that refer to it.', 'Abra, pela tela do indexador, os títulos e os valores que se referem a ele.'],
+    indexDeleted: [
+        'Please find its securities with "Search by index", in the list of securities, and its values on the screen of the index.',
+        'Encontre os títulos dele com "Buscar por indexador", na lista de títulos, e os valores dele na tela do indexador.',
+    ],
 };
 
 const GONE: Partial<Record<Change, Pair>> = {
