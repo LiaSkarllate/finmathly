@@ -564,7 +564,7 @@ A dash means that the value is not applicable.
 | [Amortization fraction](#214-amortizations) | Fração de amortização | `amortizationFraction` | `event.amortization_fraction` |
 | [Amortized face value](#223-payment-schedule) | Valor nominal amortizado | `amortizedFaceValue` | — |
 | [At par](#23-reading-a-price) | Ao par | `AT_PAR` | — |
-| [Borrower](#211-loan-and-security) | Devedor | `borrower` | — |
+| [Borrower](#211-loan-and-security) | Devedor | — | — |
 | [Business days](#252-day-count-conventions) | Dias úteis | `businessDays` | — |
 | [Business days over 252](#252-day-count-conventions) | Dias úteis sobre 252 | `BUSINESS_252` | `modality.contractual_rate_day_count_convention`, `modality.market_rate_day_count_convention` |
 | [Business days over a semiannual period](#252-day-count-conventions) | Dias úteis sobre período semestral | `BUSINESS_SEMIANNUAL` | `modality.contractual_rate_day_count_convention` |
@@ -584,9 +584,9 @@ A dash means that the value is not applicable.
 | [Day count convention](#252-day-count-conventions) | Convenção de contagem de dias | `contractualRateDayCountConvention`, `marketRateDayCountConvention` | `modality.contractual_rate_day_count_convention`, `modality.market_rate_day_count_convention` |
 | [Debt](#223-payment-schedule) | Dívida | `debt` | — |
 | [Discount](#23-reading-a-price) | Deságio | `DISCOUNT` | — |
-| [Discounting](#221-compound-interest) | Descontar | `discounting` | — |
-| [Discounting factor](#221-compound-interest) | Fator de desconto | `discountingFactor` | — |
-| [Effective annual rate](#251-effective-annual-rates) | Taxa efetiva anual | `effectiveAnnualRate` | — |
+| [Discounting](#221-compound-interest) | Descontar | — | — |
+| [Discounting factor](#221-compound-interest) | Fator de desconto | — | — |
+| [Effective annual rate](#251-effective-annual-rates) | Taxa efetiva anual | — | — |
 | [Event](#2110-events) | Evento | `event` | `event` |
 | [Event date](#2110-events) | Data do evento | `eventDate` | `event.event_date` |
 | [Event schedule](#2110-events) | Agenda de eventos | `eventSchedule`, `events` | — |
@@ -597,8 +597,8 @@ A dash means that the value is not applicable.
 | [Fixed base](#252-day-count-conventions) | Base fixa | `DaysOverFixedBase` | — |
 | [Fixed-rate](#2111-categories) | Prefixado | `FIXED_RATE` | `modality.category` |
 | [Floating-rate](#2111-categories) | Pós-fixado | `FLOATING_RATE` | `modality.category` |
-| [Future value](#221-compound-interest) | Montante | `futureValue` | — |
-| [Grace period](#2110-events) | Carência | `gracePeriod` | — |
+| [Future value](#221-compound-interest) | Montante | — | — |
+| [Grace period](#2110-events) | Carência | — | — |
 | [Holiday calendar](#252-day-count-conventions) | Calendário de feriados | `HolidayCalendar` | — |
 | [Hybrid](#2111-categories) | Híbrido | `HYBRID` | `modality.category` |
 | [Index](#216-index-its-values-and-index-factor) | Indexador | `index` | `index` |
@@ -612,18 +612,18 @@ A dash means that the value is not applicable.
 | [Interest](#221-compound-interest) | Juros | `interest` | — |
 | [Interest capitalization](#2110-events) | Incorporação de juros | `INTEREST_CAPITALIZATION` | `event.event_type` |
 | [Interest payment, coupon payment](#2110-events) | Pagamento de juros, pagamento de cupom | `INTEREST_PAYMENT` | `event.event_type` |
-| [Interest period](#222-compounding-factor-of-a-security) | Período de juros | `interestPeriod` | — |
+| [Interest period](#222-compounding-factor-of-a-security) | Período de juros | `InterestPeriod` | — |
 | [Intermediate amortization](#214-amortizations), amortization in the event schedule | Amortização intermediária, amortização na agenda de eventos | `AMORTIZATION` | `event.event_type` |
 | [Intermediate cut rule](#253-cut-rules) | Regra de corte intermediária | `intermediateCutRule` | `modality.intermediate_cut_rule` |
-| [Investor](#211-loan-and-security) | Investidor | `investor` | — |
+| [Investor](#211-loan-and-security) | Investidor | — | — |
 | [Issue date](#212-dates) | Data de emissão | `issueDate` | `security.issue_date` |
-| [Issuer](#211-loan-and-security) | Emissor | `issuer` | — |
+| [Issuer](#211-loan-and-security) | Emissor | — | — |
 | [Kept interest](#223-payment-schedule) | Juros retidos | `keptInterest` | — |
-| [Lender](#211-loan-and-security) | Credor | `lender` | — |
+| [Lender](#211-loan-and-security) | Credor | — | — |
 | [Market rate](#225-unit-price-pu) | Taxa de mercado | `marketRate` | — |
 | [Maturity date](#212-dates) | Data de vencimento | `maturityDate` | `security.maturity_date` |
 | [Modality](#2112-modalities) | Modalidade | `modality` | `modality` |
-| [Monetary adjustment](#217-adjustment-factor-and-monetary-adjustment) | Atualização monetária, correção monetária | `monetaryAdjustment` | — |
+| [Monetary adjustment](#217-adjustment-factor-and-monetary-adjustment) | Atualização monetária, correção monetária | — | — |
 | [Monthly anniversary](#216-index-its-values-and-index-factor) | Aniversário mensal | — | — |
 | [Monthly index number](#216-index-its-values-and-index-factor) | Número-índice mensal | `MONTHLY_INDEX_NUMBER` | `index.value_type` |
 | [Output cut rule](#253-cut-rules) | Regra de corte de saída | `outputCutRule` | `modality.output_cut_rule` |
@@ -635,7 +635,7 @@ A dash means that the value is not applicable.
 | [Period factor](#216-index-its-values-and-index-factor) | Fator do período | `periodFactor` | — |
 | [Premium](#23-reading-a-price) | Ágio | `PREMIUM` | — |
 | [Present value](#221-compound-interest) | Capital | `presentValue` | — |
-| [Principal](#211-loan-and-security) | Principal | `principal` | — |
+| [Principal](#211-loan-and-security) | Principal | — | — |
 | [Rate factor](#219-contractual-rate-and-rate-factor) | Fator da taxa | `rateFactor`, `RATE_FACTOR` | `modality.index_factor_application` |
 | [Reference date](#216-index-its-values-and-index-factor) | Data de referência | `referenceDate` | `index_value.reference_date` |
 | [Rounding](#253-cut-rules) | Arredondamento | `ROUND` | `modality.intermediate_cut_rule`, `modality.output_cut_rule` |
