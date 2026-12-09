@@ -375,7 +375,9 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
                 return false;
             }
         }
-        const lost = previous ? lostBy(form, fitTo(form, target), s ? null : formOf(null, language)) : [];
+        // The rules may have taken a moment to load, so the question is about the form as it is now, with anything typed meanwhile.
+        const now = latestForm.current;
+        const lost = previous ? lostBy(now, fitTo(now, target), s ? null : formOf(null, language)) : [];
         if (lost.length) {
             const answer = await ask({
                 title: SECURITY.changeModalityTitle,
