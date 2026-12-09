@@ -146,9 +146,10 @@ function VersionView({ id, version, hold }: { id: string; version: number; hold:
         let current = true;
         (async () => {
             try {
+                // Both versions must load: a version shown without the one before it would mark no value as changed.
                 const [answer, before] = await Promise.all([
                     call(() => registryServiceApi.getSecurityVersion(id, version)),
-                    version > 1 ? call(() => registryServiceApi.getSecurityVersion(id, version - 1)).catch(() => null) : null,
+                    version > 1 ? call(() => registryServiceApi.getSecurityVersion(id, version - 1)) : null,
                 ]);
                 if (current) setShown({ snapshot: answer.snapshot, before: before?.snapshot ?? null });
             } catch (failure) {
