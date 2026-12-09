@@ -274,6 +274,7 @@ function VersionView({ id, version, hold }: { id: string; version: number; hold:
             ) : (
                 <Note>{t(VERSION_HISTORY.noEvents)}</Note>
             )}
+            {amortizes && d.events.some((e) => e.eventType !== 'AMORTIZATION') && <p className="note event-note">{t(SECURITY.onlyAmortization)}</p>}
             {eventsDiffer && q && <p className="note event-note">{t(eventsDifferText(q.version))}</p>}
             {d.amortizationBase && (
                 <div className="rules-gap">
