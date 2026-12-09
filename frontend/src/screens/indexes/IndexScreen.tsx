@@ -242,7 +242,7 @@ function IndexBody({ index: i, latest, afterSave = false, onSaved, onReload }: {
         >
             <FormBody ref={body} saving={busy}>
                 {i && !write && <Note>{t(INDEX.noWrite)}</Note>}
-                {i && <StatusNote kind="index" locked={i.locked} id={i.id} hasSecurities={i.locked} />}
+                {i && <StatusNote kind="index" locked={i.locked} id={i.id} />}
                 <Section title={TEXT.identification}>
                     {editable ? (
                         <div className="grid">
