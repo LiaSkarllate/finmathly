@@ -1483,7 +1483,7 @@ An access token represents the access granted to a client, on behalf of a user o
 The two (2) flows involve three (3) types of tokens:
 
 1. the access token, which the client sends to the API in every call. It is valid for a few minutes, and both the frontend and the bank systems use it;
-2. the refresh token, which the frontend sends only to the provider, to obtain a new access token when the current one expires. It is valid for hours and exists only in the authorization code flow. In the client credentials flow, the bank system obtains a new access token with its machine credentials instead;
+2. the refresh token, which the frontend sends only to the provider, to obtain a new access token before the current one expires. It is valid for hours and exists only in the authorization code flow. In the client credentials flow, the bank system obtains a new access token with its machine credentials instead;
 3. the ID token, which comes from OpenID Connect and tells the frontend who signed in, so that the page can, for example, show the name of the user. It exists only in the authorization code flow and is never sent to the API.
 
 The access token is short-lived because the services cannot cancel an access token once it is issued, as explained in [3.10.5](#3105-check-of-a-call). The refresh token exists so that the short life of the access token does not send the user back to the sign-in page every few minutes.
