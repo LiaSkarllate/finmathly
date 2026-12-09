@@ -44,7 +44,7 @@
     }
 }
 
-.brand svg {
+.brand img {
     width: 2rem;
     height: 2rem;
 }
@@ -792,7 +792,7 @@ tfoot td:last-child {
     height: 24px;
 }
 
-.result .mark svg {
+.result .mark img {
     display: block;
     width: 24px;
     height: 24px;
