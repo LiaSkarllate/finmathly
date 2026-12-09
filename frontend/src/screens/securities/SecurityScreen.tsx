@@ -485,7 +485,6 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
         setBusy(true);
         try {
             const answer = await call(() => (s ? registryServiceApi.replaceSecurity(s.id, input, s.version) : registryServiceApi.createSecurity(input)));
-            setDirty(false);
             if (s && answer.version === s.version) {
                 // The screen is not loaded again after a save that changes nothing, so it sorts its own rows.
                 // A form that the user changed during the call keeps its rows where they are.
@@ -497,6 +496,7 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
                 messages.show({ level: 'info', text: (lang) => pick(lang, securityUnchanged(s.version)) });
                 return;
             }
+            setDirty(false);
             messages.show({ level: 'info', text: (lang) => pick(lang, securitySaved(answer.version)) });
             if (s) onSaved();
             else navigate(`/securities/${answer.id}`, { replace: true });
