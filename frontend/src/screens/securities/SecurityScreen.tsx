@@ -268,7 +268,7 @@ function SecuritySkeleton({ readOnly }: { readOnly: boolean }) {
                                             <SkeletonField srLabel label={LABEL.eventType} />
                                         </td>
                                         <td role="cell" className="r">
-                                            {!readOnly && <span className="btn quiet"><BothWidths text={SECURITY.removeEvent} /></span>}
+                                            {!readOnly && <span className="btn quiet">{t(SECURITY.removeEvent)}</span>}
                                         </td>
                                     </tr>
                                 ))}
@@ -747,7 +747,7 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
                                                             <td role="cell" className="r">
                                                                 {!readOnly && (
                                                                     <button type="button" id={`ev-x-${e.key}`} className="btn quiet" onClick={() => removeEvent(e.key)}>
-                                                                        <BothWidths text={SECURITY.removeEvent} />
+                                                                        {t(SECURITY.removeEvent)}
                                                                     </button>
                                                                 )}
                                                             </td>
