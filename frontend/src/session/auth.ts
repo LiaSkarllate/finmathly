@@ -38,7 +38,7 @@ const manager = new UserManager({
     scope: ['openid', 'profile', ...PERMISSIONS].join(' '),
     userStore: new WebStorageStateStore({ store: new InMemoryWebStorage() }),
     stateStore: new WebStorageStateStore({ store: sessionStorage }),
-    automaticSilentRenew: true,
+    automaticSilentRenew: false,
     revokeTokensOnSignout: true,
 });
 
@@ -48,7 +48,7 @@ let ended = false;
 let announced = false;
 let starting: Promise<void> | null = null;
 let completing: Promise<Completion> | null = null;
-let renewing: Promise<string> | null = null;
+let renewing: Promise<User | null> | null = null;
 
 const consume = (key: string): boolean => {
     try {
@@ -144,19 +144,20 @@ export async function accessToken(): Promise<string> {
     return user && !user.expired ? user.access_token : renewAccessToken();
 }
 
+// The provider takes a refresh token once, so no two renewals may run at the same time.
+const renew = (): Promise<User | null> =>
+    (renewing ??= manager.signinSilent().finally(() => {
+        renewing = null;
+    }));
+
+manager.events.addAccessTokenExpiring(() => {
+    if (!ended) void renew().catch(() => undefined);
+});
+
 export async function renewAccessToken(): Promise<string> {
     if (ended) expire();
-    renewing ??= manager.signinSilent().then(
-        (user) => {
-            renewing = null;
-            return user ? user.access_token : expire();
-        },
-        () => {
-            renewing = null;
-            return expire();
-        },
-    );
-    return renewing;
+    const user = await renew().catch(() => null);
+    return user ? user.access_token : expire();
 }
 
 export async function signOut(): Promise<void> {

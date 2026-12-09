@@ -1524,7 +1524,7 @@ The service does not call the provider for each check: the token holds the data 
 
 #### 3.10.6 Renewal and the session with the provider
 
-The frontend keeps the tokens only in the memory of the page. When the access token expires, the frontend sends the refresh token to the provider and receives a new access token and a new refresh token, which replaces the previous one, and the user notices nothing. The frontend does this again every time the access token expires, while the refresh token is valid.
+The frontend keeps the tokens only in the memory of the page. One (1) minute before the access token expires, the frontend sends the refresh token to the provider and receives a new access token and a new refresh token, which replaces the previous one, and the user notices nothing. The frontend does this again for each new access token, while the refresh token is valid. It runs one (1) renewal at a time, because the provider takes each refresh token only once, as set in [3.10.8](#3108-keycloak).
 
 The frontend loses the tokens in two (2) cases: (i) the user closes, reloads or leaves the page, which erases the memory of the page; and (ii) the refresh token expires or is cancelled. In case (i), the frontend starts the authorization code flow again when the page opens, as explained below. In case (ii), the screen stays open, and the call that failed tells the user that the session ended; the user starts the authorization code flow again, from step 1 of [3.10.3](#3103-authorization-code-flow), with the button that signs in. The browser keeps nothing that the user typed, so the changes not yet saved on that screen are lost when the browser goes to the provider.
 
