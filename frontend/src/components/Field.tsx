@@ -4,6 +4,7 @@ import { usePreferences } from '../preferences/Preferences';
 import { decimalText } from '../text/components';
 import type { TipKey } from '../text/tips';
 import { WithTip } from './ConceptTip';
+import { useLocked } from './FormBody';
 import { DELAY_TYPING } from '../timing';
 import { CloseIcon } from './icons';
 import { ReadOnlyValue } from './ReadOnly';
@@ -32,6 +33,7 @@ export function Field({ id, label, tip, text, onText, onLeave, onEnter, onFocus,
     children?: ReactNode;
 }) {
     const { t } = usePreferences();
+    const locked = useLocked();
     const [revealed, setRevealed] = useState(false);
     const typed = useRef(false);
     const found = check?.(text);
@@ -51,6 +53,7 @@ export function Field({ id, label, tip, text, onText, onLeave, onEnter, onFocus,
         onText(next);
     };
     const leave = () => {
+        if (locked) return;
         if (typed.current && found) setRevealed(true);
         onLeave?.();
     };
@@ -63,6 +66,8 @@ export function Field({ id, label, tip, text, onText, onLeave, onEnter, onFocus,
             autoComplete="off"
             inputMode={kind === 'text' ? 'text' : 'decimal'}
             value={text}
+            readOnly={locked || undefined}
+            aria-disabled={locked || undefined}
             aria-invalid={shownError ? true : undefined}
             aria-describedby={described || undefined}
             onChange={(event) => change(event.target.value)}
@@ -87,7 +92,7 @@ export function Field({ id, label, tip, text, onText, onLeave, onEnter, onFocus,
             {readOnly ? null : clearLabel ? (
                 <div className="box">
                     {input}
-                    <button type="button" className="clr" aria-label={clearLabel} hidden={!text} onClick={onClear}>
+                    <button type="button" className="clr" aria-label={clearLabel} aria-disabled={locked || undefined} hidden={!text} onClick={locked ? undefined : onClear}>
                         <CloseIcon />
                     </button>
                 </div>

@@ -8,6 +8,7 @@ import { AUDIT, STATUS } from '../text/components';
 import type { Pair } from '../text/language';
 import type { TipKey } from '../text/tips';
 import { TipButton } from './ConceptTip';
+import { useLocked } from './FormBody';
 import { ReadOnly, type ReadOnlyItem } from './ReadOnly';
 
 export function Section({ title, tip, children }: { title: Pair; tip?: TipKey; children: ReactNode }) {
@@ -68,9 +69,10 @@ export function StatusNote({ kind, locked, id, hasSecurities = true, skeleton = 
 }
 
 export function Checkbox({ id, label, tip, checked, onChange }: { id: string; label: string; tip?: TipKey; checked: boolean; onChange(checked: boolean): void }) {
+    const locked = useLocked();
     return (
         <div className="check">
-            <input type="checkbox" id={id} checked={checked} onChange={(event) => onChange(event.target.checked)} />
+            <input type="checkbox" id={id} checked={checked} aria-disabled={locked || undefined} onChange={(event) => !locked && onChange(event.target.checked)} />
             <span>
                 <label htmlFor={id}>{tip ? label.slice(0, label.lastIndexOf(' ') + 1) : label}{tip && <span className="tipgap">{label.slice(label.lastIndexOf(' ') + 1)}</span>}</label>
                 {tip && <TipButton tip={tip} name={label} glued />}

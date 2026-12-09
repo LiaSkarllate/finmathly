@@ -8,6 +8,7 @@ import { ActionButton } from '../../components/ActionButton';
 import { ComboBox } from '../../components/ComboBox';
 import { useDialog } from '../../components/Dialog';
 import { Field } from '../../components/Field';
+import { FormBody } from '../../components/FormBody';
 import { BothWidths } from '../../components/BothWidths';
 import { Layout } from '../../components/Layout';
 import { useMessages } from '../../components/Messages';
@@ -237,7 +238,7 @@ function IndexBody({ index: i, latest, afterSave = false, onSaved, onReload }: {
                 ) : undefined
             }
         >
-            <div ref={body}>
+            <FormBody ref={body} saving={busy}>
                 {i && !write && <Note>{t(INDEX.noWrite)}</Note>}
                 {i && <StatusNote kind="index" locked={i.locked} id={i.id} hasSecurities={i.locked} />}
                 <Section title={TEXT.identification}>
@@ -283,7 +284,7 @@ function IndexBody({ index: i, latest, afterSave = false, onSaved, onReload }: {
                         </button>
                     </div>
                 )}
-            </div>
+            </FormBody>
         </Layout>
     );
 }

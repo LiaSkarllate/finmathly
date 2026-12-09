@@ -4,6 +4,7 @@ import { usePreferences } from '../preferences/Preferences';
 import { TEXT } from '../text/common';
 import type { TipKey } from '../text/tips';
 import { WithTip } from './ConceptTip';
+import { useLocked } from './FormBody';
 import { CloseIcon, OpenIcon } from './icons';
 import { ReadOnlyValue } from './ReadOnly';
 import { useLeaving } from './useLeaving';
@@ -31,6 +32,7 @@ export function ComboBox({ id, label, tip, options, loading = false, value, onCh
     children?: ReactNode;
 }) {
     const { t } = usePreferences();
+    const locked = useLocked();
     const labelOf = (v: string) => options.find((option) => option.value === v)?.label ?? '';
     const [text, setText] = useState(() => labelOf(value));
     const [open, setOpen] = useState(false);
@@ -71,6 +73,7 @@ export function ComboBox({ id, label, tip, options, loading = false, value, onCh
     );
 
     const openList = () => {
+        if (locked) return;
         setPickedAtOnce(false);
         setOpen(true);
     };
@@ -94,7 +97,7 @@ export function ComboBox({ id, label, tip, options, loading = false, value, onCh
     };
 
     const leave = () => {
-        if (asking.current) return;
+        if (asking.current || locked) return;
         const exact = options.find((option) => option.label.toLowerCase() === query);
         if (exact) choose(exact);
         else {
@@ -105,6 +108,7 @@ export function ComboBox({ id, label, tip, options, loading = false, value, onCh
     };
 
     const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+        if (locked) return;
         if (event.key === 'ArrowDown') {
             event.preventDefault();
             openList();
@@ -153,6 +157,8 @@ export function ComboBox({ id, label, tip, options, loading = false, value, onCh
                     aria-invalid={error ? true : undefined}
                     aria-describedby={described || undefined}
                     aria-busy={loading || undefined}
+                    readOnly={locked || undefined}
+                    aria-disabled={locked || undefined}
                     value={text}
                     onClick={openList}
                     onChange={(event) => {
@@ -168,8 +174,10 @@ export function ComboBox({ id, label, tip, options, loading = false, value, onCh
                         type="button"
                         className="clr"
                         aria-label={clearLabel}
+                        aria-disabled={locked || undefined}
                         hidden={!value}
                         onClick={() => {
+                            if (locked) return;
                             setText('');
                             onChange('');
                             input.current?.focus();
