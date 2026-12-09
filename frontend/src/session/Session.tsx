@@ -35,7 +35,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const settle = useCallback(() => setPending(null), []);
 
     useEffect(() => {
-        const offSignedIn = onSignedIn((signed) => setSession(usable(signed)));
+        // The library also announces the user after each renewal, and the permissions are read once, at the sign-in.
+        const offSignedIn = onSignedIn((signed) => setSession((now) => now ?? usable(signed)));
         const offEnded = onEnded(() => setEnded(true));
         return () => {
             offSignedIn();
