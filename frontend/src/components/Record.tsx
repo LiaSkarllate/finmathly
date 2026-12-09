@@ -46,7 +46,7 @@ export function Audit({ createdBy, createdAt, updatedBy, updatedAt }: { createdB
     );
 }
 
-export function StatusNote({ kind, locked, id, hasSecurities = true, skeleton = false }: { kind: 'modality' | 'index'; locked: boolean; id: string; hasSecurities?: boolean; skeleton?: boolean }) {
+export function StatusNote({ kind, locked, id, skeleton = false }: { kind: 'modality' | 'index'; locked: boolean; id: string; skeleton?: boolean }) {
     const { t } = usePreferences();
     const { can } = useSession();
     const text = STATUS[kind];
@@ -58,7 +58,7 @@ export function StatusNote({ kind, locked, id, hasSecurities = true, skeleton = 
                         {t(text.locked)}
                         {can('registry:write') && t(text.action)}{' '}
                     </span>
-                    {!skeleton && locked ? hasSecurities && <Link to={`/securities?${kind}=${id}`}>{t(text.link)}</Link> : <span className="txt">{t(text.link)}</span>}
+                    {text.link && (!skeleton && locked ? <Link to={`/securities?${kind}=${id}`}>{t(text.link)}</Link> : <span className="txt">{t(text.link)}</span>)}
                 </p>
                 <p className="note" data-shown={(!skeleton && !locked) || undefined} aria-hidden={(skeleton || locked) || undefined}>
                     <span className="txt">{t(can('registry:write') ? text.open : text.unused)}</span>
