@@ -167,6 +167,7 @@ function IndexBody({ index: i, latest, afterSave = false, onSaved, onReload }: {
     };
 
     const reload = async () => {
+        if (busy) return;
         if (dirty) {
             const answer = await ask({
                 title: DISCARD.title,
@@ -182,6 +183,7 @@ function IndexBody({ index: i, latest, afterSave = false, onSaved, onReload }: {
     };
 
     const remove = async () => {
+        if (busy) return;
         if (!i) return;
         const answer = await ask({
             title: INDEX.deleteTitle,
@@ -228,7 +230,7 @@ function IndexBody({ index: i, latest, afterSave = false, onSaved, onReload }: {
                             </button>
                         ) : (
                             reloadable && (
-                                <button type="button" className="btn" onClick={reload}>
+                                <button type="button" className="btn" aria-disabled={busy || undefined} onClick={reload}>
                                     <BothWidths text={INDEX.reload} />
                                 </button>
                             )
@@ -279,7 +281,7 @@ function IndexBody({ index: i, latest, afterSave = false, onSaved, onReload }: {
                 {i && <Audit createdBy={i.createdBy} createdAt={i.createdAt} updatedBy={i.updatedBy} updatedAt={i.updatedAt} />}
                 {i && editable && (
                     <div className="del-zone">
-                        <button type="button" className="btn" onClick={remove}>
+                        <button type="button" className="btn" aria-disabled={busy || undefined} onClick={remove}>
                             <BothWidths text={INDEX.delete} />
                         </button>
                     </div>

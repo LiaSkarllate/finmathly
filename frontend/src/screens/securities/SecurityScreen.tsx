@@ -514,6 +514,7 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
     };
 
     const reload = async () => {
+        if (busy) return;
         if (dirty) {
             const answer = await ask({
                 title: DISCARD.title,
@@ -568,7 +569,7 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
                             </button>
                         ) : (
                             reloadable && (
-                                <button type="button" className="btn" onClick={reload}>
+                                <button type="button" className="btn" aria-disabled={busy || undefined} onClick={reload}>
                                     <BothWidths text={SECURITY.reload} />
                                 </button>
                             )
