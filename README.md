@@ -2689,7 +2689,7 @@ Each business rule has a test named after the rule, such as `rejectsADateThatIsN
 
 #### 5.5.1 Unit tests
 
-A unit test checks one (1) class, or a few classes that work together, and nothing outside the code: no database, no queue and no HTTP. It creates the objects, calls a method and compares the result with the expected one, in milliseconds. The rules of the domain and the calculations are tested this way, as in this test of the [compounding factor](#221-compound-interest) of a rate of 10% a year:
+A unit test checks one (1) class, or a few classes that work together, and nothing outside its own process: no database, no queue and no network. It creates the objects, calls a method and compares the result with the expected one, in milliseconds. The rules of the domain and the calculations are tested this way, as in this test of the [compounding factor](#221-compound-interest) of a rate of 10% a year:
 
 ```java
 class CompoundInterestTest {
@@ -2723,6 +2723,8 @@ public class InMemorySecuritySnapshotReader implements SecuritySnapshotReader {
 }
 ```
 
+A unit test may start a part of Spring when the class that it checks works only inside it. The test of the error handler of each service starts the web layer alone, with `@WebMvcTest`, and sends it calls in memory, with no network and no other part of the service.
+
 The tests include reference cases built from rates and prices published by the Treasury, which check correctness against the market rather than against the opinion of the code itself. They also include edge cases, such as a [calculation date](#212-dates) on the maturity date, which the calculation rejects, an event on the calculation date, a negative rate, and a date after the last [index value](#216-index-its-values-and-index-factor).
 
 #### 5.5.2 Integration tests
@@ -2754,6 +2756,8 @@ class ModalitiesApiIT {
 
 `@SpringBootTest` starts the service, `register` sends a `POST` with the body of a modality, and each `andExpect` checks one (1) part of the response: the status 409, the `type` of the error and its fields, as set in [3.8.8](#388-errors).
 
-A test must leave nothing in the database for the next test, and finmathly does it in two (2) ways. A test of the tables or of a repository runs inside a [transaction](#47-transactions) of its own, which `@Transactional` opens and rolls back when the test ends.
+A test must start from tables that hold nothing of another test, and finmathly ensures it in three (3) ways. In the registry service, a test of the tables or of a repository runs inside a [transaction](#47-transactions) of its own, which `@Transactional` opens and rolls back when the test ends. In a class of such tests, a test that needs two (2) transactions of its own, such as the one in which two (2) relays read the same rows, saves its rows outside that transaction and deletes them when it ends.
 
-A test of the API cannot do the same. That transaction would stay open during the whole call, and the test would not see what happens after the transaction of the service ends, such as a response that needs data that the service did not read. A test of the API therefore saves its data as a real call does, and `EmptyTables` empties the tables of the test database before and after each test.
+A test of the API cannot run inside a transaction of its own. That transaction would stay open during the whole call, and the test would not see what happens after the transaction of the service ends, such as a response that needs data that the service did not read. A test of the API therefore saves its data as a real call does, and `EmptyTables` empties the tables of the test database before and after each test. The test of the [row locks](#472-row-locks), in which two (2) calls run at the same time, does the same.
+
+The calculation service has no transaction to roll back, because DynamoDB applies each write by itself. Each of its integration tests empties the tables or the queue that it uses before it runs, so it starts from empty ones whatever the test before it left.
