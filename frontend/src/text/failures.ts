@@ -107,8 +107,8 @@ function problemText(problem: Problem, language: Language, security?: Calculable
         }
         case '/problems/market-rate-too-low':
             return notCalculated + L(
-                'a market rate of −100% or less has no unit price (PU). Please type a rate greater than −100%.',
-                'uma taxa de mercado de −100% ou menos não tem preço unitário (PU). Digite uma taxa maior que −100%.',
+                'a market rate of -100% or less has no unit price (PU). Please type a rate greater than -100%.',
+                'uma taxa de mercado de -100% ou menos não tem preço unitário (PU). Digite uma taxa maior que -100%.',
             );
         case '/problems/market-rate-too-many-decimal-places': {
             const places = Number(problem.inputDecimalPlaces);
