@@ -187,6 +187,14 @@ class ModalitiesApiIT {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("inputDecimalPlaces"))
                 .andExpect(jsonPath("$.errors[0].reason").value("MINIMUM"));
+        register(NTN_B.replace("\"intermediateDecimalPlaces\": 14", "\"intermediateDecimalPlaces\": 35"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("intermediateDecimalPlaces"))
+                .andExpect(jsonPath("$.errors[0].reason").value("MAXIMUM"));
+        register(NTN_B.replace("\"outputDecimalPlaces\": 6", "\"outputDecimalPlaces\": 35"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("outputDecimalPlaces"))
+                .andExpect(jsonPath("$.errors[0].reason").value("MAXIMUM"));
     }
 
     @Test

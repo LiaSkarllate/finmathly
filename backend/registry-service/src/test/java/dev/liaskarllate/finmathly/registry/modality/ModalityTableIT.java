@@ -155,4 +155,12 @@ class ModalityTableIT {
     void refusesNegativeDecimalPlaces(String stage) {
         assertRefused(Row.modality().with(stage + "_decimal_places", -1), "modality_" + stage + "_decimal_places_check");
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "intermediate", "output" })
+    void refusesMoreDecimalPlacesThanTheWorkingPrecisionOfACalculation(String stage) {
+        assertThatCode(() -> Row.modality().with(stage + "_decimal_places", 34).insertInto(jdbc)).doesNotThrowAnyException();
+        assertRefused(Row.modality().with("code", "OTHER").with(stage + "_decimal_places", 35),
+                "modality_" + stage + "_decimal_places_check");
+    }
 }

@@ -913,9 +913,9 @@ components:
             - type: 'null'
         inputDecimalPlaces: { type: [integer, 'null'], minimum: 2 }
         intermediateCutRule: { $ref: '#/components/schemas/CutRule' }
-        intermediateDecimalPlaces: { type: [integer, 'null'], minimum: 0 }
+        intermediateDecimalPlaces: { type: [integer, 'null'], minimum: 0, maximum: 34 }
         outputCutRule: { $ref: '#/components/schemas/CutRule' }
-        outputDecimalPlaces: { type: [integer, 'null'], minimum: 0 }
+        outputDecimalPlaces: { type: [integer, 'null'], minimum: 0, maximum: 34 }
     ModalityRules:
       description: The rules of a modality (README 4.4.1), those of a calculation and the types of event that it allows.
       allOf:
