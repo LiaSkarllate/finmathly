@@ -1324,6 +1324,8 @@ The two (2) services answer with twelve (12) statuses:
 
 A client may also receive [502 Bad Gateway↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/502), [503 Service Unavailable↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/503) or [504 Gateway Timeout↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/504). These three come from the [load balancer](#342-load-balancing), which stands between the client and the services, when a service does not answer it.
 
+A call that the contract does not describe may receive three (3) more statuses, which [Spring Boot](#341-containers-on-amazon-ecs), the framework of the services, answers on its own: (i) [405 Method Not Allowed↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/405), the path exists and does not take that method; (ii) [406 Not Acceptable↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/406), the client accepts only a media type other than JSON; and (iii) [415 Unsupported Media Type↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/415), the body of the request is not JSON. The body of each is a [Problem Details](#388-errors) object without a `type`, so the status alone names the error. The contract leaves these three out, because a client that follows it never receives them.
+
 The statuses of a change, with its condition, are detailed in [3.8.7](#387-changes-and-concurrent-edits), and the statuses of an error, with the body that comes with each, in [3.8.8](#388-errors).
 
 #### 3.8.3 The contract: OpenAPI and Swagger
