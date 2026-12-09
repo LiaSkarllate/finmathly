@@ -281,7 +281,7 @@ For a partial month, the market prorates the index exponentially: it raises $1$ 
 
 Monetary adjustment corrects the [principal](#211-loan-and-security) by an index, usually an inflation index, so that the principal keeps its value over time.
 
-When the [index factor](#216-index-its-values-and-index-factor) multiplies the [rate factor](#219-contractual-rate-and-rate-factor), it keeps its name and becomes part of the [compounding factor of the security](#222-compounding-factor-of-a-security). When it multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe) instead, it is called the adjustment factor, measured from the [adjustment start date](#212-dates) to the date being calculated: the [calculation date](#212-dates) for a [price](#22-calculations), or the date of each [event](#2110-events) in the [payment schedule](#223-payment-schedule). The change that the adjustment factor makes to the outstanding face value (VNe) is the monetary adjustment. Only a security whose index factor multiplies the outstanding face value (VNe) has monetary adjustment, and only such a security has an adjustment start date.
+When the [index factor](#216-index-its-values-and-index-factor) multiplies the [rate factor](#219-contractual-rate-and-rate-factor), it keeps its name and becomes part of the [compounding factor of the security](#222-compounding-factor-of-a-security). When it multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe) instead, it is called the adjustment factor, measured from the [adjustment start date](#212-dates) to the date being calculated. The date being calculated is the date for which a factor or a value is wanted: the [calculation date](#212-dates) for a [price](#22-calculations), or, in the [payment schedule](#223-payment-schedule), the date of each [event](#2110-events) and the [maturity date](#212-dates). The change that the adjustment factor makes to the outstanding face value (VNe) is the monetary adjustment. Only a security whose index factor multiplies the outstanding face value (VNe) has monetary adjustment, and only such a security has an adjustment start date.
 
 The adjustment factor is $1$, and there is no monetary adjustment, in two (2) cases: (i) in a [fixed-rate](#2111-categories) security, whose index factor is $1$, as explained in [2.1.6](#216-index-its-values-and-index-factor); and (ii) when the index factor multiplies the rate factor instead of the outstanding face value (VNe).
 
@@ -293,7 +293,7 @@ The adjusted face value (VNA) is the [face value](#213-face-value-and-face-value
 
 The contractual rate is the [interest](#221-compound-interest) rate set in the contract, and it does not change with the market. The rate factor is the part of the [compounding factor of a security](#222-compounding-factor-of-a-security) that comes from the contractual rate. The other part is the [index factor](#216-index-its-values-and-index-factor), when it multiplies the rate factor. Otherwise, the compounding factor is the rate factor alone.
 
-The rate factor uses the [term in years](#221-compound-interest) $n$ from the start of the current [interest period](#222-compounding-factor-of-a-security) to the date being calculated, given by the [day count convention](#252-day-count-conventions) of the contractual rate:
+The rate factor uses the [term in years](#221-compound-interest) $n$ from the start of the current [interest period](#222-compounding-factor-of-a-security) to the [date being calculated](#217-adjustment-factor-and-monetary-adjustment), given by the [day count convention](#252-day-count-conventions) of the contractual rate:
 
 $$\text{rate factor} = (1 + \text{contractual rate})^n$$
 
@@ -370,7 +370,7 @@ When the index factor application is the outstanding face value (VNe), the index
 
 An interest period starts on the [compounding start date](#212-dates) or on an [interest payment](#2110-events) or [interest capitalization](#2110-events), and it ends on the next interest payment or interest capitalization, or on the [maturity date](#212-dates).
 
-The rate factor and the index factor in the compounding factor run from the start of the current interest period to the date being calculated. The adjustment factor runs from the [adjustment start date](#212-dates) to that date, as explained in [2.1.7](#217-adjustment-factor-and-monetary-adjustment).
+The rate factor and the index factor in the compounding factor run from the start of the current interest period to the [date being calculated](#217-adjustment-factor-and-monetary-adjustment). The adjustment factor runs from the [adjustment start date](#212-dates) to that date, as explained in [2.1.7](#217-adjustment-factor-and-monetary-adjustment).
 
 #### 2.2.3 Payment schedule
 
@@ -407,7 +407,7 @@ The kept interest belongs to the amortized face value: it is the interest that t
 
 $$\text{kept interest} = \text{adjusted amortized face value} \cdot (\text{compounding factor} - 1)$$
 
-The debt is what the [issuer](#211-loan-and-security) still owes: the adjusted face value (VNA) plus the interest accrued and not yet paid, the kept interest included. Until the next interest payment or interest capitalization, or the maturity date, the kept interest grows like the rest of the debt: it is multiplied by the growth of the compounding factor and of the adjustment factor since the amortization date. The growth of a factor is its value on the date being calculated divided by its value on the amortization date.
+The debt is what the [issuer](#211-loan-and-security) still owes: the adjusted face value (VNA) plus the interest accrued and not yet paid, the kept interest included. Until the next interest payment or interest capitalization, or the maturity date, the kept interest grows like the rest of the debt: it is multiplied by the growth of the compounding factor and of the adjustment factor since the amortization date. The growth of a factor is its value on the [date being calculated](#217-adjustment-factor-and-monetary-adjustment) divided by its value on the amortization date.
 
 When several amortizations fall in the same interest period, each one keeps its own interest, grown from its own date, and the kept interest is their sum. The interest on the next interest payment or interest capitalization date, or on the maturity date, is then:
 
@@ -578,6 +578,7 @@ A dash means that the value is not applicable.
 | [Contractual remuneration](#224-par-unit-price-pu-par) | Remuneração do contrato | — | — |
 | [Cut rule](#253-cut-rules) | Regra de corte | `CutRule` | `modality.intermediate_cut_rule`, `modality.output_cut_rule` |
 | [Daily rate](#216-index-its-values-and-index-factor) | Taxa diária | `DAILY_RATE` | `index.value_type` |
+| [Date being calculated](#217-adjustment-factor-and-monetary-adjustment) | Data sendo calculada | `date` | — |
 | [Day count convention](#252-day-count-conventions) | Convenção de contagem de dias | `contractualRateDayCountConvention`, `marketRateDayCountConvention` | `modality.contractual_rate_day_count_convention`, `modality.market_rate_day_count_convention` |
 | [Debt](#223-payment-schedule) | Dívida | `debt` | — |
 | [Discount](#23-reading-a-price) | Deságio | `DISCOUNT` | — |
