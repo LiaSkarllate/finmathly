@@ -122,6 +122,7 @@ function Values({ index: i, first }: { index: Index; first: Pending<FirstPage> }
     const [referenceError, setReferenceError] = useState<Pair | string>();
     const [valueError, setValueError] = useState<Pair | string>();
     const [saving, setSaving] = useState(false);
+    const [recheck, setRecheck] = useState(false);
     const lastSaved = useRef<IndexValue | null>(null);
     const form = useRef<HTMLFormElement>(null);
 
@@ -155,10 +156,26 @@ function Values({ index: i, first }: { index: Index; first: Pending<FirstPage> }
         previousLanguage.current = language;
         if (before === language) return;
         setValueText((text) => rewriteNumber(text, before, language));
+        setRecheck(true);
         if (monthly) return;
         setReferenceText((text) => rewriteDate(text, before, language));
         setSearchText((text) => rewriteDate(text, before, language));
     }, [language, monthly]);
+
+    // An error on the screen was written in the language of its check, so a change of language checks the form again.
+    const check = () => ({
+        reference: checkInput(kind, referenceText, language, requiredText(referenceLabel)),
+        value: checkInput(monthly ? 'number' : 'rate', valueText, language, requiredText(valueLabel), null, valueRange),
+    });
+    const latestCheck = useRef(check);
+    latestCheck.current = check;
+    useEffect(() => {
+        if (!recheck) return;
+        setRecheck(false);
+        const found = latestCheck.current();
+        setReferenceError((shown) => (shown ? found.reference.error : shown));
+        setValueError((shown) => (shown ? found.value.error : shown));
+    }, [recheck]);
 
     useLayoutEffect(() => {
         if (host.current) setFill(Math.max(1, Math.ceil((innerHeight - host.current.getBoundingClientRect().top - 40) / 56)));
@@ -283,8 +300,7 @@ function Values({ index: i, first }: { index: Index; first: Pending<FirstPage> }
     const save = async (event: React.FormEvent) => {
         event.preventDefault();
         if (saving) return;
-        const reference = checkInput(kind, referenceText, language, requiredText(referenceLabel));
-        const value = checkInput(monthly ? 'number' : 'rate', valueText, language, requiredText(valueLabel), null, valueRange);
+        const { reference, value } = check();
         setReferenceError(reference.error);
         setValueError(value.error);
         if (reference.error || value.error) return focusFirstInvalid(form.current);
