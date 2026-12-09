@@ -122,6 +122,7 @@ function Values({ index: i, first }: { index: Index; first: Pending<FirstPage> }
     const [referenceError, setReferenceError] = useState<Pair | string>();
     const [valueError, setValueError] = useState<Pair | string>();
     const [saving, setSaving] = useState(false);
+    const lastSaved = useRef<IndexValue | null>(null);
     const form = useRef<HTMLFormElement>(null);
 
     const [params, setParams] = useSearchParams();
@@ -291,8 +292,12 @@ function Values({ index: i, first }: { index: Index; first: Pending<FirstPage> }
         setSaving(true);
         const referenceDate = reference.value!;
         try {
-            const stored = rows?.find((row) => row.referenceDate === referenceDate) ?? null;
+            // While the table loads again after a save, the value just saved tells its own version: without it, a second
+            // save of the same date would ask to create a value that exists, and report a conflict with the first save.
+            const justSaved = rows === null && lastSaved.current?.referenceDate === referenceDate ? lastSaved.current : null;
+            const stored = rows?.find((row) => row.referenceDate === referenceDate) ?? justSaved;
             const answer = await call(() => registryServiceApi.putIndexValue(i.id, referenceDate, value.value!, stored ? stored.version : null));
+            lastSaved.current = answer.value;
             const when = (lang: Language) => monthName(referenceDate, monthly, lang);
             if (stored && answer.value.version === stored.version) {
                 messages.show({ level: 'info', text: (lang) => pick(lang, valueUnchanged(i.code, when(lang), stored.version)) });
