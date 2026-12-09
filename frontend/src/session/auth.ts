@@ -2,6 +2,7 @@ import { ErrorResponse, InMemoryWebStorage, UserManager, WebStorageStateStore, t
 
 import { config } from '../config';
 import type { Language } from '../text/language';
+import { TIMEOUT_REQUEST } from '../timing';
 
 export const PERMISSIONS = ['registry:read', 'registry:write', 'calculation:read'] as const;
 
@@ -29,6 +30,10 @@ const NO_SESSION = ['login_required', 'interaction_required', 'consent_required'
 
 export class SessionEnded extends Error {}
 
+// A wait on the provider ends as a wait on the API does. The library sets no limit unless asked, and asks for
+// the limit of a renewal apart from the others.
+const TIMEOUT_SECONDS = TIMEOUT_REQUEST / 1000;
+
 const manager = new UserManager({
     authority: config.oidcAuthority,
     client_id: config.oidcClientId,
@@ -40,6 +45,7 @@ const manager = new UserManager({
     stateStore: new WebStorageStateStore({ store: sessionStorage }),
     automaticSilentRenew: false,
     revokeTokensOnSignout: true,
+    requestTimeoutInSeconds: TIMEOUT_SECONDS,
 });
 
 const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(CHANNEL);
@@ -146,7 +152,7 @@ export async function accessToken(): Promise<string> {
 
 // The provider takes a refresh token once, so no two renewals may run at the same time.
 const renew = (): Promise<User | null> =>
-    (renewing ??= manager.signinSilent().finally(() => {
+    (renewing ??= manager.signinSilent({ silentRequestTimeoutInSeconds: TIMEOUT_SECONDS }).finally(() => {
         renewing = null;
     }));
 
