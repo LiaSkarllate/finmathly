@@ -19,7 +19,10 @@ export const ReadOnly = ({ items, className = 'ro' }: { items: ReadOnlyItem[]; c
                     <WithTip text={item.label} tip={item.tip} />
                 </dt>
                 {item.note ? (
-                    <dd className="note">{item.value}</dd>
+                    <dd className="note">
+                        {item.value}
+                        {item.was && <div className="was">{item.was}</div>}
+                    </dd>
                 ) : (
                     <dd>
                         <span className="val">{item.value}</span>
