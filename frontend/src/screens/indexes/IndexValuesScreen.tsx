@@ -163,15 +163,15 @@ function Values({ index: i, first }: { index: Index; first: Pending<FirstPage> }
         if (host.current) setFill(Math.max(1, Math.ceil((innerHeight - host.current.getBoundingClientRect().top - 40) / 56)));
     }, []);
 
-    useEffect(() => {
-        const wait = setTimeout(() => {
-            const typed = searchText.trim();
-            const checked = checkInput(kind, searchText, language, null);
-            if (typed && !checked.value) return;
-            setSearch(checked.value ?? '');
-        }, DELAY_SEARCH);
-        return () => clearTimeout(wait);
+    const endPause = useCallback(() => {
+        const checked = checkInput(kind, searchText, language, null);
+        if (searchText.trim() && !checked.value) return;
+        setSearch(checked.value ?? '');
     }, [searchText, kind, language]);
+    useEffect(() => {
+        const wait = setTimeout(endPause, DELAY_SEARCH);
+        return () => clearTimeout(wait);
+    }, [endPause]);
 
     useEffect(() => {
         if (kept === written.current) return;
@@ -379,6 +379,8 @@ function Values({ index: i, first }: { index: Index; first: Pending<FirstPage> }
                     label={t(VALUE_LIST.searchByReferenceDate)}
                     text={searchText}
                     onText={setSearchText}
+                    onLeave={endPause}
+                    onEnter={endPause}
                     check={(text) => checkInput(kind, text, language, null).error}
                     clearLabel={t(LIST.clearSearch)}
                     onClear={() => {

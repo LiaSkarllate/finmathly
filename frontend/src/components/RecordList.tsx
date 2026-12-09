@@ -202,10 +202,11 @@ export function RecordList<T extends { id: string; code: string }>({ title, femi
     const latest = useRef({ t, messages, title, ending, empty });
     latest.current = { t, messages, title, ending, empty };
 
+    const endPause = useCallback(() => setQuery(search.trim()), [search]);
     useEffect(() => {
-        const wait = setTimeout(() => setQuery(search.trim()), DELAY_SEARCH);
+        const wait = setTimeout(endPause, DELAY_SEARCH);
         return () => clearTimeout(wait);
-    }, [search]);
+    }, [endPause]);
 
     const written = useRef(kept);
     useEffect(() => {
@@ -298,6 +299,8 @@ export function RecordList<T extends { id: string; code: string }>({ title, femi
                     label={t(LIST.searchByCode)}
                     text={search}
                     onText={(typed) => setSearch(typed.slice(0, CODE_LENGTH))}
+                    onLeave={endPause}
+                    onEnter={endPause}
                     clearLabel={t(LIST.clearSearch)}
                     onClear={() => {
                         setSearch('');
