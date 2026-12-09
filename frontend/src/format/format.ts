@@ -79,7 +79,7 @@ export function parseIsoDate(text: string): Parsed {
 }
 
 export function parseNumber(text: string, language: Language): Parsed | { thousands: true } {
-    const typed = text.trim().replace(/^[-‐−]/, '-');
+    const typed = text.trim().replace(/^[-−]/, '-');
     if (!typed) return { empty: true };
     const separator = decimalSeparator(language);
     if (/\s/.test(typed) || typed.includes(separator === ',' ? '.' : ',')) return { thousands: true };
