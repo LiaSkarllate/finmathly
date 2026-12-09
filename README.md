@@ -1594,6 +1594,8 @@ The realm of production and staging holds four (4) things:
 
 A role is a label that Keycloak gives to a user. The realm lists, for each scope, the roles that may receive it, and Keycloak grants a scope [only to a user with one (1) of those roles↗](https://www.keycloak.org/docs/latest/server_admin/#client-scopes-permissions). The frontend asks for the three (3) scopes, and Keycloak leaves out those that the role of the user does not allow, so the role decides the scopes that the token carries.
 
+The realm also sets that [a refresh token works once↗](https://www.keycloak.org/docs/latest/server_admin/#_timeouts). At each renewal of [3.10.6](#3106-renewal-and-the-session-with-the-provider), Keycloak cancels the refresh token that it receives and issues another. When a refresh token that was already used arrives again, Keycloak refuses it and cancels every refresh token of that session, which is the detection of reuse of [3.10.7](#3107-csrf-and-xss).
+
 ## 4. Data model
 
 The data model describes how finmathly organizes and stores its data: the classes of the [registry service](#332-write-side-the-registry-service) and the tables they become in PostgreSQL, with their database indexes, the tables of the [calculation service](#333-read-side-the-calculation-service) in DynamoDB, how each change produces a new [version](#452-versioning-and-the-snapshots) and its [snapshot](#452-versioning-and-the-snapshots), the rules validated before the data is stored, and the [transaction](#47-transactions) in which each change is saved.
