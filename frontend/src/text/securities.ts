@@ -117,4 +117,9 @@ export const noVersionText = (version: number): Pair => [`This security has no v
 
 export const wasText = (old: string, version: number): Pair => [`Was ${old} in version ${version}.`, `Era ${old} na versão ${version}.`];
 
+export const wasIndexText = (code: string, percentage: string, version: number): Pair => [
+    `Was ${code}, with an index percentage of ${percentage}, in version ${version}.`,
+    `Era ${code}, com percentual do indexador de ${percentage}, na versão ${version}.`,
+];
+
 export const eventsDifferText = (version: number): Pair => [`The events differ from those of version ${version}.`, `Os eventos diferem dos da versão ${version}.`];

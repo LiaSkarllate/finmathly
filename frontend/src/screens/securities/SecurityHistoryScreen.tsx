@@ -17,7 +17,7 @@ import { AMORTIZATION_BASE, EVENT_TYPE, TEXT } from '../../text/common';
 import { pick, type Language, type Pair } from '../../text/language';
 import { readFailureText, RELOAD } from '../../text/registry';
 import type { TipKey } from '../../text/tips';
-import { eventsDifferText, LABEL, noVersionText, SECTION, SECURITY, SECURITY_NOTES, VERSION_HISTORY, wasText } from '../../text/securities';
+import { eventsDifferText, LABEL, noVersionText, SECTION, SECURITY, SECURITY_NOTES, VERSION_HISTORY, wasIndexText, wasText } from '../../text/securities';
 import { isId } from '../ids';
 import { NotFoundScreen } from '../NotFoundScreen';
 import { useRecord } from '../registry';
@@ -204,7 +204,9 @@ function VersionView({ id, version, hold }: { id: string; version: number; hold:
         value: <span className={className}>{format(d[key])}</span>,
         was: was(key, format, language),
     });
-    const note = (text: Pair, label: Pair): ReadOnlyItem => ({ label: t(label), note: true, value: t(text) });
+    // A note stands for a value that the version does not have, so it shows what the version before had in that place.
+    const note = (text: Pair, label: Pair, before?: string): ReadOnlyItem => ({ label: t(label), note: true, value: t(text), was: before });
+    const wasIndex = q?.indexCode ? pick(language, wasIndexText(q.indexCode, show.percent(q.indexPercentage), q.version)) : undefined;
     const amortizes = d.events.some((e) => e.eventType === 'AMORTIZATION');
     const eventsDiffer = q && JSON.stringify(q.events) !== JSON.stringify(d.events);
 
@@ -222,17 +224,17 @@ function VersionView({ id, version, hold }: { id: string; version: number; hold:
                     row(LABEL.issue, 'issueDate', show.date, 'num', 'issue'),
                     row(LABEL.start, 'compoundingStartDate', show.date, 'num', 'compstart'),
                     row(LABEL.maturity, 'maturityDate', show.date, 'num', 'maturity'),
-                    d.adjustmentStartDate ? row(LABEL.adjustment, 'adjustmentStartDate', show.date, 'num', 'adjstart') : note(SECURITY_NOTES.adjustment(d.modalityCode), LABEL.adjustment),
+                    d.adjustmentStartDate ? row(LABEL.adjustment, 'adjustmentStartDate', show.date, 'num', 'adjstart') : note(SECURITY_NOTES.adjustment(d.modalityCode), LABEL.adjustment, was('adjustmentStartDate', show.date, language)),
                 ]}
             />
             <h3 className="vsec">{t(SECTION.remuneration)}</h3>
             <ReadOnlyGrid
                 items={[
                     row(LABEL.faceValue, 'faceValueAtIssue', show.decimal, 'num', 'vne'),
-                    d.contractualRate ? row(LABEL.rate, 'contractualRate', show.rate, 'num', 'contract') : note(SECURITY_NOTES.rate(d.modalityCode), TEXT.contractualRate),
+                    d.contractualRate ? row(LABEL.rate, 'contractualRate', show.rate, 'num', 'contract') : note(SECURITY_NOTES.rate(d.modalityCode), TEXT.contractualRate, was('contractualRate', show.rate, language)),
                     ...(d.indexCode
                         ? [row(LABEL.index, 'indexCode', show.text, 'mono', 'index'), row(LABEL.percentage, 'indexPercentage', show.percent, 'num', 'idxpct')]
-                        : [note(SECURITY_NOTES.index(d.modalityCode), LABEL.index)]),
+                        : [note(SECURITY_NOTES.index(d.modalityCode), LABEL.index, wasIndex)]),
                 ]}
             />
             <h3 className="vsec">
