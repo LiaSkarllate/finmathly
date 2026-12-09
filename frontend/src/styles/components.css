@@ -367,7 +367,10 @@
     border-radius: var(--radius-control);
     background: var(--color-surface);
     color: var(--color-ink);
+    /* A field keeps its text size inside a table, whose cells have a smaller one. */
     font: inherit;
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
 }
 
 .field.invalid input {
@@ -436,6 +439,8 @@
     list-style: none;
     background: var(--color-surface);
     border: var(--border-width) solid var(--color-rule);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
     opacity: 0;
     transition: opacity var(--duration-exit) var(--easing-fade);
 }

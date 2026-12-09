@@ -478,7 +478,7 @@ The table gives each role of text its size, in pixels (px), and its weight. A fi
 | Notes, validation errors and decimal references | 12px | Regular (400) |
 | Table headers | 12px | SemiBold (600), uppercase |
 
-Form fields are 16px because, below that size, [Safari on the iPhone enlarges the page↗](https://css-tricks.com/16px-or-larger-text-prevents-ios-form-zoom/) when the user taps a field. Labels, notes, validation errors and table headers share 12px and differ by weight, by uppercase and, for a validation error, by its [color](#321-palette-and-roles), and a decimal reference, also 12px, differs by its [typeface](#331-typefaces).
+Form fields are 16px because, below that size, [Safari on the iPhone enlarges the page↗](https://css-tricks.com/16px-or-larger-text-prevents-ios-form-zoom/) when the user taps a field. A field keeps that size inside a [table](#367-tables) too, with the list of its [combo box](#365-combo-box), although the cells of a table are 14px. Labels, notes, validation errors and table headers share 12px and differ by weight, by uppercase and, for a validation error, by its [color](#321-palette-and-roles), and a decimal reference, also 12px, differs by its [typeface](#331-typefaces).
 
 Every browser has a setting for the size of text, which is 16px unless the user changes it, for example to read more comfortably. finmathly follows that setting.
 
