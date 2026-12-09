@@ -8,6 +8,7 @@ import { ActionButton } from '../../components/ActionButton';
 import { ComboBox } from '../../components/ComboBox';
 import { useDialog } from '../../components/Dialog';
 import { Field } from '../../components/Field';
+import { FormBody } from '../../components/FormBody';
 import { BothWidths } from '../../components/BothWidths';
 import { Layout } from '../../components/Layout';
 import { useMessages } from '../../components/Messages';
@@ -441,7 +442,7 @@ function ModalityForm({ modality: m, afterSave = false, onSaved, onReload }: { m
                 </>
             }
         >
-            <div ref={body}>
+            <FormBody ref={body} saving={busy}>
                 {m && <StatusNote kind="modality" locked={false} id={m.id} />}
                 <Section title={SECTIONS.identification}>
                     <div className="grid">
@@ -601,7 +602,7 @@ function ModalityForm({ modality: m, afterSave = false, onSaved, onReload }: { m
                         </button>
                     </div>
                 )}
-            </div>
+            </FormBody>
         </Layout>
     );
 }

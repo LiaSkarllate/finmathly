@@ -9,6 +9,7 @@ import { ComboBox } from '../../components/ComboBox';
 import { TipButton } from '../../components/ConceptTip';
 import { useDialog } from '../../components/Dialog';
 import { Field } from '../../components/Field';
+import { FormBody } from '../../components/FormBody';
 import { BothWidths } from '../../components/BothWidths';
 import { Layout } from '../../components/Layout';
 import { useMessages } from '../../components/Messages';
@@ -398,11 +399,13 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
     };
 
     const addEvent = () => {
+        if (busy) return;
         const key = ++nextKey;
         setForm((before) => ({ ...before, events: [...before.events, { key, date: '', type: '', fraction: '' }] }));
         requestAnimationFrame(() => document.getElementById(`ev-d-${key}`)?.focus());
     };
     const removeEvent = (key: number) => {
+        if (busy) return;
         const at = form.events.findIndex((e) => e.key === key);
         const neighbour = form.events[at + 1] ?? form.events[at - 1];
         setForm((before) => ({ ...before, events: before.events.filter((e) => e.key !== key) }));
@@ -575,7 +578,7 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
                 )
             }
         >
-            <div ref={body}>
+            <FormBody ref={body} saving={busy}>
                 {readOnly && <Note>{t(SECURITY.noWrite)}</Note>}
                 <Section title={SECTION.identification}>
                     <div className="grid">
@@ -758,7 +761,7 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
                                                             )}
                                                             <td role="cell" className="r">
                                                                 {!readOnly && (
-                                                                    <button type="button" id={`ev-x-${e.key}`} className="btn quiet" onClick={() => removeEvent(e.key)}>
+                                                                    <button type="button" id={`ev-x-${e.key}`} className="btn quiet" aria-disabled={busy || undefined} onClick={() => removeEvent(e.key)}>
                                                                         {t(SECURITY.removeEvent)}
                                                                     </button>
                                                                 )}
@@ -773,7 +776,7 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
                                 )}
                                 {!readOnly && (
                                     <div className="event-actions">
-                                        <button type="button" id="ev-add" className="btn" onClick={addEvent}>
+                                        <button type="button" id="ev-add" className="btn" aria-disabled={busy || undefined} onClick={addEvent}>
                                             <BothWidths text={SECURITY.addEvent} />
                                         </button>
                                     </div>
@@ -798,7 +801,7 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
                     </div>
                 </section>
                 {s && <Audit createdBy={s.createdBy} createdAt={s.createdAt} updatedBy={s.updatedBy} updatedAt={s.updatedAt} />}
-            </div>
+            </FormBody>
         </Layout>
     );
 }

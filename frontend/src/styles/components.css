@@ -284,7 +284,12 @@
     }
 }
 
-.btn[aria-disabled='true'] {
+/* What waits for an action shows it under the pointer: the button that started it and the fields that it locks. */
+.btn[aria-disabled='true'],
+.clr[aria-disabled='true'],
+.field input[aria-disabled='true'],
+.check input[aria-disabled='true'],
+.check input[aria-disabled='true'] + span label {
     cursor: progress;
 }
 
