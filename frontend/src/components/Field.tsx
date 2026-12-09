@@ -8,13 +8,14 @@ import { DELAY_TYPING } from '../timing';
 import { CloseIcon } from './icons';
 import { ReadOnlyValue } from './ReadOnly';
 
-export function Field({ id, label, tip, text, onText, onLeave, onFocus, error, check, reference, note, inputRef, kind = 'decimal', mono = false, full = false, clearLabel, onClear, readOnly = false, srLabel = false, children }: {
+export function Field({ id, label, tip, text, onText, onLeave, onEnter, onFocus, error, check, reference, note, inputRef, kind = 'decimal', mono = false, full = false, clearLabel, onClear, readOnly = false, srLabel = false, children }: {
     id: string;
     label: string;
     tip?: TipKey;
     text: string;
     onText(text: string): void;
     onLeave?(): void;
+    onEnter?(): void;
     onFocus?(): void;
     error?: string;
     check?(text: string): string | undefined;
@@ -67,7 +68,9 @@ export function Field({ id, label, tip, text, onText, onLeave, onFocus, error, c
             onChange={(event) => change(event.target.value)}
             onBlur={leave}
             onKeyDown={(event) => {
-                if (event.key === 'Enter' && typed.current && found) setRevealed(true);
+                if (event.key !== 'Enter') return;
+                if (typed.current && found) setRevealed(true);
+                onEnter?.();
             }}
             onFocus={onFocus}
         />
