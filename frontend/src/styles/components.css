@@ -718,6 +718,13 @@ tfoot td:last-child {
     width: 12ch;
 }
 
+.skeleton .txt {
+    background: var(--color-rule);
+    color: transparent;
+    opacity: .5;
+    animation: pulse var(--duration-loop) var(--easing-loop) infinite alternate;
+}
+
 .skeleton .box svg,
 .skeleton .btn svg {
     visibility: hidden;
@@ -1172,7 +1179,7 @@ tfoot td:last-child {
     .skeleton .ref,
     .skeleton .txt,
     .skeleton .result.pending .rhead dd,
-    .skeleton .result.pending .num,
+    .skeleton .result.pending .num:not(.rhead dd *),
     .dots i {
         animation: none;
     }

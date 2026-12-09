@@ -258,13 +258,6 @@ tbody tr.link:active {
     visibility: hidden;
 }
 
-.skeleton .txt {
-    background: var(--color-rule);
-    color: transparent;
-    opacity: .5;
-    animation: pulse var(--duration-loop) var(--easing-loop) infinite alternate;
-}
-
 .grid>.note, .grid>div>.note {
     --label-height: calc(var(--font-size-small) * var(--line-height-table) + var(--space-4));
     --reference-height: 0rem;
