@@ -124,7 +124,7 @@ Accessibility is not ranked among them, because it is not traded against the oth
 
 ### 2.2 Users and their tasks
 
-finmathly is used by fixed-income analysts in banks. They already know what a [par unit price](../../../README.md#224-par-unit-price-pu-par) (PU par) or a [day count convention](../../../README.md#252-day-count-conventions) is, so the interface uses the terms of the market without explaining them, except in short [concept tips](#264-concept-tips). What they need from the interface is to check how each price was calculated, so the interface always shows it.
+finmathly is designed for fixed-income analysts in banks. The design assumes that they already know what a [par unit price](../../../README.md#224-par-unit-price-pu-par) (PU par) or a [day count convention](../../../README.md#252-day-count-conventions) is, so the interface uses the terms of the market without explaining them, except in short [concept tips](#264-concept-tips). It also assumes that what they need from the interface is to check how each price was calculated, so the interface always shows it.
 
 Their tasks, taken from the [README](../../../README.md), are:
 
@@ -133,7 +133,7 @@ Their tasks, taken from the [README](../../../README.md), are:
 3. register and edit [indexes and their values](../../../README.md#216-index-its-values-and-index-factor);
 4. calculate the [par unit price](../../../README.md#224-par-unit-price-pu-par) (PU par) and the [unit price](../../../README.md#225-unit-price-pu) (PU) of a security on a date, and [read the result](../../../README.md#23-reading-a-price).
 
-These users work mostly on a computer, for long periods, often comparing numbers on the screen with numbers from another source. They also open finmathly on a phone, to check a price away from their desk. On a large screen, the design system therefore favors exact reading and density, which is many values on one (1) screen. Every screen also works well on a phone, as explained in [3.4.3](#343-layout-and-responsiveness).
+The design assumes that these users work mostly on a computer, for long periods, often comparing numbers on the screen with numbers from another source, and that they also open finmathly on a phone, to check a price away from their desk. On a large screen, the design system therefore favors exact reading and density, which is many values on one (1) screen. Every screen also works well on a phone, as explained in [3.4.3](#343-layout-and-responsiveness).
 
 ### 2.3 How people read and use a screen
 
