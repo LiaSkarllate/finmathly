@@ -73,9 +73,13 @@ const noAnswer = (failure: CallFailure, language: Language) =>
         ? pick(language, ['because the server did not answer within 30 seconds.', 'porque o servidor não respondeu em 30 segundos.'])
         : pick(language, ['because the server did not answer.', 'porque o servidor não respondeu.']);
 
+// Another user may delete a record between two reads of a screen, so a read that finds none is no defect of the frontend.
+const NO_LONGER_EXISTS: Pair = ['the record no longer exists. Please reload the page.', 'o registro não existe mais. Recarregue a página.'];
+
 export function readFailureText(what: Pair, failure: CallFailure, retry: Pair, language: Language): string {
     const common = commonReason(failure, language);
     if (common) return `${pick(language, what)}, ${common}`;
+    if (failure.kind === 'problem' && failure.problem.type === '/problems/not-found') return `${pick(language, what)}${pick(language, [', because ', ', porque '])}${pick(language, NO_LONGER_EXISTS)}`;
     if (failure.kind === 'problem') return `${pick(language, what)}, ${pick(language, DEFECT)}`;
     return `${pick(language, what)}, ${noAnswer(failure, language)} ${pick(language, ['It may be busy or out of reach.', 'Ele pode estar ocupado ou fora de alcance.'])} ${pick(language, retry)}`;
 }
@@ -177,7 +181,7 @@ export function changeFailureText(change: Change, failure: CallFailure, language
                       );
         case '/problems/not-found': {
             const gone = GONE[change];
-            return gone ? `${not}, ${pick(language, gone)}` : because + L('the record no longer exists. Please reload the page.', 'o registro não existe mais. Recarregue a página.');
+            return gone ? `${not}, ${pick(language, gone)}` : because + pick(language, NO_LONGER_EXISTS);
         }
         default: {
             const rule = ruleText(p, language, context.indexMonthly === true);
