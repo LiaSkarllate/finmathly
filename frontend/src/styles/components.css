@@ -233,7 +233,11 @@
 
 .msel {
     display: grid;
-    gap: var(--space-16);
+    gap: var(--space-4);
+}
+
+.msel .lbl:not(:first-child) {
+    margin-top: var(--space-12);
 }
 
 .btn {
