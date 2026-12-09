@@ -1213,7 +1213,7 @@ Some visual, behavioral and verbal patterns have become so common in AI-generate
 
 A design token is a decision of the design system stored under a name, such as the [accent](#321-palette-and-roles) color stored as `--color-accent`. The code uses the name, never the value, so that a decision changes in one (1) place and every screen follows.
 
-In CSS, the tokens are [custom properties↗](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascading_variables/Using_custom_properties), defined once for the light theme and defined again, with the same names, for the dark theme. The dark values apply when the user chose the dark theme or, before any choice, when the operating system asks for it. A component never knows which theme is active, and no component has a literal color, typeface, size or space. The logo is the only exception, as explained in [3.1.2](#312-logo-and-product-name).
+In CSS, the tokens are [custom properties↗](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascading_variables/Using_custom_properties), defined once for the light theme and defined again, with the same names, for the dark theme. The dark values apply when the user chose the dark theme or, before any choice, when the operating system asks for it. A component never knows which theme is active, and no component has a literal color, typeface, text size or space between elements: each comes from a token. A measure that belongs to one (1) piece is written in the rules of that piece, such as the side of the logo in the bar, the 44 pixels of a click target on a touch screen, set in [3.6.2](#362-affordance-and-click-targets), the width of a bar of a [skeleton](#3611-skeletons) or the largest width of a [message box](#366-message-boxes), because it is the size of that piece and no decision that other pieces share. The logo is the only exception to the colors, as explained in [3.1.2](#312-logo-and-product-name).
 
 ```css
 :root {
@@ -1284,7 +1284,7 @@ To review a screen, an agent checks that:
 6. every component has its [states](#361-states) and follows its subsection of [3.6](#36-components), and the screen has at most one (1) [primary button](#363-buttons-and-links);
 7. every requirement of [2.7](#27-accessibility) is met;
 8. every path of [3.8](#38-navigation) ends on a screen with a defined state, and every list has its empty and failed states, as set in [3.6.1](#361-states) and [3.6.11](#3611-skeletons);
-9. every size, space, width, border, radius, shadow, duration and timing comes from a [token](#5-design-tokens), sizes stay on the [type scale](#332-type-scale-and-weights), and blocks are grouped by [space](#342-grouping);
+9. every color, typeface, text size, space, border, radius, shadow, duration and timing comes from a [token](#5-design-tokens), a measure written as a literal belongs to one (1) piece, as set in [5.1](#51-tokens-in-css), text sizes stay on the [type scale](#332-type-scale-and-weights), and blocks are grouped by [space](#342-grouping);
 10. icons, corners, shadows and motion follow [3.5](#35-shape-icons-and-motion), including [reduced motion](#353-motion);
 11. the screen follows its own subsection of [3.7](#37-screens), if it has one;
 12. no [pattern to avoid](#4-patterns-to-avoid) appears;
