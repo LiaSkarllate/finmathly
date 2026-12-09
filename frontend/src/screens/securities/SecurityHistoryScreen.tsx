@@ -229,10 +229,10 @@ function VersionView({ id, version, hold }: { id: string; version: number; hold:
             <ReadOnlyGrid
                 items={[
                     row(LABEL.faceValue, 'faceValueAtIssue', show.decimal, 'num', 'vne'),
-                    ...(d.contractualRate ? [row(LABEL.rate, 'contractualRate', show.rate, 'num', 'contract')] : []),
-                    ...(d.indexCode ? [row(LABEL.index, 'indexCode', show.text, 'mono', 'index'), row(LABEL.percentage, 'indexPercentage', show.percent, 'num', 'idxpct')] : []),
-                    ...(d.contractualRate ? [] : [note(SECURITY_NOTES.rate(d.modalityCode), TEXT.contractualRate)]),
-                    ...(d.indexCode ? [] : [note(SECURITY_NOTES.index(d.modalityCode), LABEL.index)]),
+                    d.contractualRate ? row(LABEL.rate, 'contractualRate', show.rate, 'num', 'contract') : note(SECURITY_NOTES.rate(d.modalityCode), TEXT.contractualRate),
+                    ...(d.indexCode
+                        ? [row(LABEL.index, 'indexCode', show.text, 'mono', 'index'), row(LABEL.percentage, 'indexPercentage', show.percent, 'num', 'idxpct')]
+                        : [note(SECURITY_NOTES.index(d.modalityCode), LABEL.index)]),
                 ]}
             />
             <h3 className="vsec">
