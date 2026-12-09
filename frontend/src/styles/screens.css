@@ -9,7 +9,6 @@
 
 .who {
     color: var(--color-ink-muted);
-    font-size: var(--font-size-table);
     white-space: nowrap;
     flex: none;
 }
@@ -103,7 +102,6 @@
     flex-wrap: wrap;
     gap: var(--space-16);
     align-items: center;
-    font-size: var(--font-size-table);
 }
 
 .actions {
