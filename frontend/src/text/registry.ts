@@ -216,7 +216,7 @@ function ruleText(p: Problem, language: Language, monthly: boolean): string | nu
         case '/problems/contractual-rate-not-allowed':
             return L(`${m} has no contractual rate, and this security has one. Please clear its contractual rate.`, `${m} não tem taxa do contrato, e este título tem. Apague sua taxa do contrato.`);
         case '/problems/contractual-rate-too-low':
-            return L('a contractual rate of −100% or less has no rate factor. Please type a rate greater than −100%.', 'uma taxa do contrato de −100% ou menos não tem fator da taxa. Digite uma taxa maior que −100%.');
+            return L('a contractual rate of -100% or less has no rate factor. Please type a rate greater than -100%.', 'uma taxa do contrato de -100% ou menos não tem fator da taxa. Digite uma taxa maior que -100%.');
         case '/problems/index-required':
             return L(`${m} is not fixed-rate, and this security has no index. Please choose its index.`, `${m} não é prefixada, e este título não tem indexador. Escolha seu indexador.`);
         case '/problems/index-not-allowed':
@@ -333,7 +333,7 @@ function ruleText(p: Problem, language: Language, monthly: boolean): string | nu
         case '/problems/index-value-out-of-range':
             return p.valueType === 'MONTHLY_INDEX_NUMBER'
                 ? L('a monthly index number must be greater than 0. Please type a greater value.', 'um número-índice mensal precisa ser maior que 0. Digite um valor maior.')
-                : L('a daily rate of −100% or less is not a rate. Please type a rate greater than −100%.', 'uma taxa diária de −100% ou menos não é uma taxa. Digite uma taxa maior que −100%.');
+                : L('a daily rate of -100% or less is not a rate. Please type a rate greater than -100%.', 'uma taxa diária de -100% ou menos não é uma taxa. Digite uma taxa maior que -100%.');
         default:
             return null;
     }

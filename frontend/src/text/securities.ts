@@ -42,7 +42,7 @@ export const LABEL = {
 
 export const SECURITY_RANGE = {
     faceValue: ['Type a face value at issue (VNE) greater than 0.', 'Digite um valor nominal de emissão (VNE) maior que 0.'],
-    rate: ['Type a rate greater than −100%, since a rate of −100% or less has no rate factor.', 'Digite uma taxa maior que −100%, porque uma taxa de −100% ou menos não tem fator da taxa.'],
+    rate: ['Type a rate greater than -100%, since a rate of -100% or less has no rate factor.', 'Digite uma taxa maior que -100%, porque uma taxa de -100% ou menos não tem fator da taxa.'],
     percentage: ['Type a percentage greater than 0%.', 'Digite um percentual maior que 0%.'],
     fraction: [
         'Type a fraction greater than 0% and less than 100%, since only the final amortization repays the whole face value.',

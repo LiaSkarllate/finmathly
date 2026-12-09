@@ -7,8 +7,8 @@ export const PRICE = {
     noRate: ['Type the market rate.', 'Digite a taxa de mercado.'],
     rateExample: ['Type a number, such as 13.5.', 'Digite um número, como 13,5.'],
     rateAtMostMinus100: [
-        'Type a rate greater than −100%, since a rate of −100% or less has no unit price (PU).',
-        'Digite uma taxa maior que −100%, porque uma taxa de −100% ou menos não tem preço unitário (PU).',
+        'Type a rate greater than -100%, since a rate of -100% or less has no unit price (PU).',
+        'Digite uma taxa maior que -100%, porque uma taxa de -100% ou menos não tem preço unitário (PU).',
     ],
 } satisfies Record<string, Pair>;
 
