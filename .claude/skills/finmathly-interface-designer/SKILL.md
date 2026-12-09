@@ -354,7 +354,7 @@ The discarded alternative was the bright and rounded look of consumer apps, whic
 
 #### 3.1.2 Logo and product name
 
-The logo is a square in `#0F5C57` with the letters `fm` in white, in IBM Plex Mono SemiBold. It is the file [`docs/logo.svg`](../../../docs/logo.svg), with its letters drawn as shapes rather than typed as text, so that it looks the same everywhere, even where IBM Plex is not installed. It is always used from that file, never redrawn or retyped.
+The logo is a square in `#0F5C57` with the letters `fm` in white, in IBM Plex Mono SemiBold. It is the file [`docs/logo.svg`](../../../docs/logo.svg), with its letters drawn as shapes rather than typed as text, so that it looks the same everywhere, even where IBM Plex is not installed. It is always used from that file, never redrawn or retyped: the frontend serves the file itself, at `/logo.svg`, and every place that shows the logo loads it from there.
 
 The logo is fixed: it has the same colors in the [light and the dark theme](#322-light-and-dark-themes), so that the brand has one (1) appearance. It is also the icon of the browser tab, and finmathly does not control the theme of the browser around that tab. The logo is therefore the only element of the interface whose colors are written directly in it, instead of coming from the theme through a [design token](#51-tokens-in-css).
 
