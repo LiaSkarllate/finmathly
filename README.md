@@ -1342,7 +1342,7 @@ The diagram uses two (2) kinds of UML relationship: (i) an association links a [
 
 Each class of the registry service becomes a table named in `snake_case`, and each attribute becomes a column in `snake_case` too, so `publishedAt` becomes `published_at`. In the prose of this part, a name in `camelCase` is the class or attribute, and a name in `snake_case` is the table or column it becomes, the form that constraints and database indexes use.
 
-Every table has a primary key called `id`, a [UUID version 7↗](https://www.postgresql.org/docs/current/datatype-uuid.html) stored in a PostgreSQL `uuid` column. The backend generates it with the `@UuidGenerator` of Hibernate in the `VERSION_7` style, available from Hibernate 7, which Spring Boot 4.0 brings. Hibernate is the library that implements JPA (Jakarta Persistence), the standard Java API that maps classes to tables.
+Every table has a primary key called `id`, a [UUID version 7↗](https://www.postgresql.org/docs/current/datatype-uuid.html) stored in a PostgreSQL `uuid` column. The backend generates it with the `@UuidGenerator` of Hibernate in the `VERSION_7` style, available from Hibernate 7, which Spring Boot 4 brings. Hibernate is the library that implements JPA (Jakarta Persistence), the standard Java API that maps classes to tables.
 
 Version 7 starts with the creation time, so new ids come out in order and the database index does not fragment. The API also does not expose a sequence that anyone could guess, although each id reveals when its row was created.
 
