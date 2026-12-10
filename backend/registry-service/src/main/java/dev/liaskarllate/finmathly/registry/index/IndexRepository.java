@@ -23,6 +23,16 @@ public interface IndexRepository extends JpaRepository<Index, UUID> {
     @Query("select index from Index index where index.id = :id")
     Optional<Index> findToChange(UUID id);
 
+    /**
+     * Reads an index to add a value to it, and holds its row until the
+     * transaction ends, so that no one changes or deletes the index in the
+     * meantime. PostgreSQL takes the lock with FOR SHARE, which lets other
+     * values in at the same time.
+     */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select index from Index index where index.id = :id")
+    Optional<Index> findToReferTo(UUID id);
+
     Optional<Index> findByCode(String code);
 
     /** Tells whether a value or a security refers to the index, which then can be neither changed nor deleted. */

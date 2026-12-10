@@ -3,6 +3,7 @@ package dev.liaskarllate.finmathly.registry.index;
 import java.math.BigInteger;
 import java.net.URI;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
@@ -24,12 +25,12 @@ import dev.liaskarllate.finmathly.registry.list.Page;
 @RestController
 class IndexController implements IndexesApi {
 
-    private static final String VALUES_NOT_YET_SERVED = "The operations on the values of an index are not served yet.";
-
     private final IndexService indexService;
+    private final IndexValueService indexValueService;
 
-    IndexController(IndexService indexService) {
+    IndexController(IndexService indexService, IndexValueService indexValueService) {
         this.indexService = indexService;
+        this.indexValueService = indexValueService;
     }
 
     @Override
@@ -72,28 +73,39 @@ class IndexController implements IndexesApi {
                 .body(IndexDtos.bodyOf(details.index(), details.locked(), details.latestReferenceDate()));
     }
 
-    // The contract puts the indexes and their values in one interface. The
-    // next part of the stack serves the four operations below.
-
     @Override
     public ResponseEntity<IndexValuePageDto> listIndexValues(UUID indexId, LocalDate referenceDate, LocalDate before,
             Integer limit) {
-        throw new UnsupportedOperationException(VALUES_NOT_YET_SERVED);
+        Page<IndexValue, LocalDate> page = indexValueService.list(indexId, referenceDate, before, limit);
+        return ResponseEntity.ok(new IndexValuePageDto(page.items().stream().map(IndexValueDtos::bodyOf).toList(), page.next()));
     }
 
     @Override
     public ResponseEntity<IndexValueDto> getIndexValue(UUID indexId, LocalDate referenceDate) {
-        throw new UnsupportedOperationException(VALUES_NOT_YET_SERVED);
+        return withItsVersion(ResponseEntity.ok(), indexValueService.find(indexId, referenceDate));
     }
 
     @Override
     public ResponseEntity<IndexValueDto> putIndexValue(UUID indexId, LocalDate referenceDate, IndexValueInputDto input,
             String ifMatch, String ifNoneMatch) {
-        throw new UnsupportedOperationException(VALUES_NOT_YET_SERVED);
+        IndexValueCondition condition = IndexValueCondition.of(ifMatch, ifNoneMatch);
+        IndexValue indexValue = indexValueService.put(indexId, referenceDate, input.getValue(), condition);
+
+        // A call that passes the condition of a date without a value has added the value.
+        if (condition.noValueYet()) {
+            URI path = UriComponentsBuilder.fromPath(PATH_GET_INDEX_VALUE).build(indexId, referenceDate);
+            return withItsVersion(ResponseEntity.created(path), indexValue);
+        }
+        return withItsVersion(ResponseEntity.ok(), indexValue);
     }
 
     @Override
     public ResponseEntity<ListIndexValueVersions200ResponseDto> listIndexValueVersions(UUID indexId, LocalDate referenceDate) {
-        throw new UnsupportedOperationException(VALUES_NOT_YET_SERVED);
+        List<IndexValueVersion> versions = indexValueService.versionsOf(indexId, referenceDate);
+        return ResponseEntity.ok(new ListIndexValueVersions200ResponseDto(versions.stream().map(IndexValueDtos::bodyOf).toList()));
+    }
+
+    private ResponseEntity<IndexValueDto> withItsVersion(ResponseEntity.BodyBuilder response, IndexValue indexValue) {
+        return response.eTag(EntityTag.of(indexValue.getVersion())).body(IndexValueDtos.bodyOf(indexValue));
     }
 }

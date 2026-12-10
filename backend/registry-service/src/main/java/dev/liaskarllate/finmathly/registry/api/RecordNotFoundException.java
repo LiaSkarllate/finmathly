@@ -10,4 +10,9 @@ public class RecordNotFoundException extends RuntimeException {
         super("No " + kind + " has the id " + id + ". It may have been deleted since the list was read."
                 + " Please read the list again.");
     }
+
+    /** @param detail what the call names that does not exist, and what the user can do about it */
+    public RecordNotFoundException(String detail) {
+        super(detail);
+    }
 }
