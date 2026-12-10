@@ -1,5 +1,6 @@
 package dev.liaskarllate.finmathly.registry;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -35,6 +36,22 @@ public final class Row {
                 .with("allows_interest_payment", true).with("version", 1).audited();
     }
 
+    public static Row index() {
+        return new Row("index").with("code", "IPCA").with("name", "IPCA")
+                .with("value_type", "MONTHLY_INDEX_NUMBER").with("version", 1).audited();
+    }
+
+    public static Row indexValue(Object indexId) {
+        return new Row("index_value").with("index_id", indexId)
+                .with("reference_date", LocalDate.of(2026, 4, 1)).with("value", "7596.09")
+                .with("version", 1).audited();
+    }
+
+    public static Row indexValueHistory(Object indexValueId) {
+        return new Row("index_value_history").with("index_value_id", indexValueId)
+                .with("version", 1).with("snapshot", "{}").audited();
+    }
+
     public Row with(String column, Object value) {
         values.put(column, value);
         return this;
@@ -46,7 +63,7 @@ public final class Row {
 
     public Row insertInto(JdbcTemplate jdbc) {
         String columns = String.join(", ", values.keySet());
-        String parameters = values.keySet().stream().map(column -> "?").collect(Collectors.joining(", "));
+        String parameters = values.keySet().stream().map(Row::parameterOf).collect(Collectors.joining(", "));
         jdbc.update("INSERT INTO " + table + " (" + columns + ") VALUES (" + parameters + ")", values.values().toArray());
         return this;
     }
@@ -54,5 +71,13 @@ public final class Row {
     private Row audited() {
         return with("created_at", OffsetDateTime.now()).with("created_by", "test")
                 .with("updated_at", OffsetDateTime.now()).with("updated_by", "test");
+    }
+
+    private static String parameterOf(String column) {
+        return switch (column) {
+            case "snapshot" -> "?::jsonb";
+            case "value" -> "?::numeric";
+            default -> "?";
+        };
     }
 }
