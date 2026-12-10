@@ -74,6 +74,14 @@ public class Modality extends AuditedEntity {
         this.allowsInterestCapitalization = rules.allowsInterestCapitalization();
     }
 
+    public boolean allows(EventType type) {
+        return switch (type) {
+            case INTEREST_PAYMENT -> allowsInterestPayment;
+            case AMORTIZATION -> allowsAmortization;
+            case INTEREST_CAPITALIZATION -> allowsInterestCapitalization;
+        };
+    }
+
     public String getCode() {
         return code;
     }

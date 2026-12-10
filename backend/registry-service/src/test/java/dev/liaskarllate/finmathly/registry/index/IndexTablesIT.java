@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -42,7 +43,7 @@ class IndexTablesIT {
 
     private IndexValue savedValue(String value) {
         Index ipca = indexes.saveAndFlush(new Index("IPCA", "IPCA", IndexValueType.MONTHLY_INDEX_NUMBER));
-        return indexValues.saveAndFlush(new IndexValue(ipca, APRIL_2026, new BigDecimal(value)));
+        return indexValues.saveAndFlush(new IndexValue(ipca, APRIL_2026, new BigDecimal(value), Clock.systemUTC()));
     }
 
     private void assertRefused(Row row, String constraint) {

@@ -36,6 +36,17 @@
     </properties>
 
     <build>
+        <!-- Each service packages the same holiday calendar, a list kept
+             once, in holiday-calendar, next to the modules. -->
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>${project.basedir}/../holiday-calendar</directory>
+            </resource>
+        </resources>
+
         <plugins>
             <!-- Runs the integration tests, the classes named *IT, in the
                  verify phase. The unit tests, named *Test, run in the test
