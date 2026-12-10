@@ -98,6 +98,10 @@ services:
     profiles: [services]
     build: ./backend/calculation-service
     environment:
+      # The same two addresses of the mock server as in the registry service.
+      OAUTH_JWK_SET_URI: http://oauth:8080/finmathly/jwks
+      OAUTH_ISSUER_URI: http://localhost:8090/finmathly
+      OAUTH_AUDIENCE: finmathly-api
       DYNAMODB_ENDPOINT: http://dynamodb:8000
       # Nothing else creates the tables of the local environment.
       DYNAMODB_CREATE_TABLES: "true"
