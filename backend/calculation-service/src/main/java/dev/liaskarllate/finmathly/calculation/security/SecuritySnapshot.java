@@ -84,6 +84,24 @@ public record SecuritySnapshot(
         return hasContractualRate || indexFactorApplication == IndexFactorApplication.RATE_FACTOR;
     }
 
+    /**
+     * Says whether the security has a par unit price (PU par): every
+     * security has one, except a fixed-rate security without a contractual
+     * rate, whose contract only sets the face value it repays.
+     */
+    public boolean hasParUnitPrice() {
+        return hasContractualRate || category != Category.FIXED_RATE;
+    }
+
+    /**
+     * Says whether a price can be calculated on the date: a calculation date
+     * is never before the issue date or the compounding start date, and is
+     * always before the maturity date.
+     */
+    public boolean allowsCalculationOn(LocalDate date) {
+        return !date.isBefore(issueDate) && !date.isBefore(compoundingStartDate) && date.isBefore(maturityDate);
+    }
+
     public IntermediateCut intermediateCut() {
         return new IntermediateCut(intermediateCutRule, intermediateDecimalPlaces, modalityCode);
     }

@@ -101,7 +101,8 @@ class MonthlyIndexNumberCalculatorTest {
                 .isInstanceOfSatisfying(NotCalculableException.class, rejection -> {
                     assertThat(rejection.getType()).isEqualTo("calculation-date-not-monthly-anniversary");
                     assertThat(rejection.getFields()).containsOnly(entry("date", LocalDate.of(2026, 2, 16)),
-                            entry("monthCountStartDate", DECEMBER_15));
+                            entry("monthCountStartDate", DECEMBER_15),
+                            entry("previousAnniversary", FEBRUARY_15), entry("nextAnniversary", MARCH_15));
                 });
         assertThatThrownBy(() -> indexFactor(LocalDate.of(2026, 1, 14), FEBRUARY_15, WHOLE, TRUNCATED_AT_14))
                 .isInstanceOf(NotCalculableException.class);

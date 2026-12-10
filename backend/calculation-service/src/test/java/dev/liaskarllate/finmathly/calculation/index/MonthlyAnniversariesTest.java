@@ -38,12 +38,33 @@ class MonthlyAnniversariesTest {
     }
 
     @Test
-    void rejectsADateThatIsNotAMonthlyAnniversary() {
+    void findsTheAnniversariesNextToADate() {
+        assertThat(ofThe15th.latestBefore(LocalDate.of(2026, 3, 20))).isEqualTo(LocalDate.of(2026, 3, 15));
+        assertThat(ofThe15th.firstAfter(LocalDate.of(2026, 3, 20))).isEqualTo(LocalDate.of(2026, 4, 15));
+        assertThat(ofThe15th.latestBefore(LocalDate.of(2026, 3, 10))).isEqualTo(LocalDate.of(2026, 2, 15));
+        assertThat(ofThe15th.firstAfter(LocalDate.of(2026, 3, 10))).isEqualTo(LocalDate.of(2026, 3, 15));
+        assertThat(ofThe15th.latestBefore(LocalDate.of(2026, 3, 15))).isEqualTo(LocalDate.of(2026, 2, 15));
+        assertThat(ofThe15th.firstAfter(LocalDate.of(2026, 3, 15))).isEqualTo(LocalDate.of(2026, 4, 15));
+        assertThat(ofThe31st.latestBefore(LocalDate.of(2026, 3, 30))).isEqualTo(LocalDate.of(2026, 2, 28));
+        assertThat(ofThe31st.firstAfter(LocalDate.of(2026, 2, 28))).isEqualTo(LocalDate.of(2026, 3, 31));
+    }
+
+    @Test
+    void rejectsADateThatIsNotAMonthlyAnniversaryAndNamesTheAnniversariesNextToIt() {
         assertThatThrownBy(() -> ofThe15th.requireToInclude(LocalDate.of(2026, 5, 18)))
                 .isInstanceOfSatisfying(NotCalculableException.class, rejection -> {
                     assertThat(rejection.getType()).isEqualTo("calculation-date-not-monthly-anniversary");
                     assertThat(rejection.getFields()).containsOnly(entry("date", LocalDate.of(2026, 5, 18)),
-                            entry("monthCountStartDate", LocalDate.of(2000, 7, 15)));
+                            entry("monthCountStartDate", LocalDate.of(2000, 7, 15)),
+                            entry("previousAnniversary", LocalDate.of(2026, 5, 15)), entry("nextAnniversary", LocalDate.of(2026, 6, 15)));
                 });
+    }
+
+    @Test
+    void aDateBeforeTheFirstAnniversaryHasNoPreviousAnniversary() {
+        assertThatThrownBy(() -> ofThe15th.requireToInclude(LocalDate.of(2000, 5, 10)))
+                .isInstanceOfSatisfying(NotCalculableException.class, rejection -> assertThat(rejection.getFields())
+                        .containsEntry("previousAnniversary", null)
+                        .containsEntry("nextAnniversary", LocalDate.of(2000, 7, 15)));
     }
 }

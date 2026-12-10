@@ -21,6 +21,19 @@ public class NotCalculableException extends RuntimeException {
         this.fields = Collections.unmodifiableMap(new HashMap<>(fields));
     }
 
+    /**
+     * Returns this rejection with more fields, from a layer that knows what
+     * the layer that rejected does not. A field given here replaces one of
+     * the same name.
+     */
+    public NotCalculableException with(Map<String, Object> moreFields) {
+        Map<String, Object> allFields = new HashMap<>(fields);
+        allFields.putAll(moreFields);
+        NotCalculableException withMore = new NotCalculableException(type, getMessage(), allFields);
+        withMore.setStackTrace(getStackTrace());
+        return withMore;
+    }
+
     public String getType() {
         return type;
     }

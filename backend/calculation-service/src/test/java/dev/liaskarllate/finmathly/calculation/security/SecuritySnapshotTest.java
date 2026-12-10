@@ -31,6 +31,27 @@ class SecuritySnapshotTest {
     }
 
     @Test
+    void onlyAFixedRateSecurityWithoutAContractualRateHasNoParUnitPrice() {
+        assertThat(SecuritySnapshots.ltn2029().build().hasParUnitPrice()).isFalse();
+        assertThat(SecuritySnapshots.ntnF2029().build().hasParUnitPrice()).isTrue();
+        assertThat(SecuritySnapshots.diBill().build().hasParUnitPrice()).isTrue();
+        assertThat(SecuritySnapshots.inflationNote().build().hasParUnitPrice()).isTrue();
+    }
+
+    @Test
+    void aCalculationDateIsNeverBeforeTheIssueOrTheCompoundingStartAndAlwaysBeforeTheMaturity() {
+        SecuritySnapshot ntnF = SecuritySnapshots.ntnF2029().build();
+        SecuritySnapshot issuedBeforeItCompounds = SecuritySnapshots.fixedRateBond().issuedOn(LocalDate.of(2025, 12, 1)).build();
+
+        assertThat(ntnF.allowsCalculationOn(LocalDate.of(2026, 1, 1))).isFalse();
+        assertThat(ntnF.allowsCalculationOn(LocalDate.of(2026, 1, 2))).isTrue();
+        assertThat(ntnF.allowsCalculationOn(LocalDate.of(2028, 12, 31))).isTrue();
+        assertThat(ntnF.allowsCalculationOn(LocalDate.of(2029, 1, 1))).isFalse();
+        assertThat(issuedBeforeItCompounds.allowsCalculationOn(LocalDate.of(2025, 12, 31))).isFalse();
+        assertThat(issuedBeforeItCompounds.allowsCalculationOn(LocalDate.of(2026, 1, 1))).isTrue();
+    }
+
+    @Test
     void theIntermediateCutCarriesTheRuleThePlacesAndTheModality() {
         SecuritySnapshot ntnB = SecuritySnapshots.ntnB2031().build();
 

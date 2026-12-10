@@ -125,6 +125,36 @@ public final class SecuritySnapshots {
         return ntnF;
     }
 
+    /** The LTN maturing on 1 July 2010 of the example of the calculation methodology of the Treasury. */
+    public static SecuritySnapshots treasuryLtn2010() {
+        SecuritySnapshots ltn = ltn2029();
+        ltn.code = "LTN-010710";
+        ltn.name = "LTN July 2010";
+        ltn.issueDate = LocalDate.of(2008, 1, 2);
+        ltn.compoundingStartDate = LocalDate.of(2008, 1, 2);
+        ltn.maturityDate = LocalDate.of(2010, 7, 1);
+        return ltn;
+    }
+
+    /** The NTN-F maturing on 1 January 2014 of the example of the calculation methodology of the Treasury. */
+    public static SecuritySnapshots treasuryNtnF2014() {
+        SecuritySnapshots ntnF = new SecuritySnapshots();
+        ntnF.code = "NTN-F-010114";
+        ntnF.name = "NTN-F January 2014";
+        ntnF.modalityCode = "NTN-F";
+        ntnF.category = Category.FIXED_RATE;
+        ntnF.contractualRateDayCountConvention = DaysOverPeriodBase.BUSINESS_SEMIANNUAL;
+        ntnF.marketRateDayCountConvention = DaysOverFixedBase.BUSINESS_252;
+        ntnF.issueDate = LocalDate.of(2008, 1, 2);
+        ntnF.compoundingStartDate = LocalDate.of(2008, 1, 1);
+        ntnF.maturityDate = LocalDate.of(2014, 1, 1);
+        ntnF.contractualRate = new BigDecimal("0.10");
+        for (LocalDate coupon = LocalDate.of(2008, 7, 1); coupon.isBefore(ntnF.maturityDate); coupon = coupon.plusMonths(6)) {
+            ntnF.withEvent(coupon, EventType.INTEREST_PAYMENT);
+        }
+        return ntnF;
+    }
+
     /** A floating-rate security that pays the DI rate alone, its index factor in the rate factor. */
     public static SecuritySnapshots diBill() {
         SecuritySnapshots bill = diDebenture();
@@ -205,6 +235,16 @@ public final class SecuritySnapshots {
         debenture.indexValueType = IndexValueType.DAILY_RATE;
         debenture.indexPercentage = new BigDecimal("1.00");
         return debenture;
+    }
+
+    public SecuritySnapshots issuedOn(LocalDate issueDate) {
+        this.issueDate = issueDate;
+        return this;
+    }
+
+    public SecuritySnapshots withInputLimit(Integer inputDecimalPlaces) {
+        this.inputDecimalPlaces = inputDecimalPlaces;
+        return this;
     }
 
     public SecuritySnapshots withContractualRate(String contractualRate) {
