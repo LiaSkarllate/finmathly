@@ -2,7 +2,6 @@ package dev.liaskarllate.finmathly.registry.security;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.List;
 
 import dev.liaskarllate.finmathly.registry.index.Index;
 import dev.liaskarllate.finmathly.registry.modality.Modality;
@@ -24,5 +23,5 @@ public record SecurityAttributes(
         Index index,
         BigDecimal indexPercentage,
         AmortizationBase amortizationBase,
-        List<Event> events) {
+        EventSchedule eventSchedule) {
 }

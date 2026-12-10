@@ -1,8 +1,8 @@
 package dev.liaskarllate.finmathly.registry.index;
 
+import static dev.liaskarllate.finmathly.registry.rule.BrokenRules.assertBroken;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -11,10 +11,8 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Map;
 
-import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
 
-import dev.liaskarllate.finmathly.registry.rule.BrokenRuleException;
 
 class IndexValueTest {
 
@@ -23,14 +21,6 @@ class IndexValueTest {
 
     // Wednesday, 10 June 2026, at noon in Brasília.
     private static final Clock JUNE_10 = Clock.fixed(Instant.parse("2026-06-10T15:00:00Z"), ZoneOffset.UTC);
-
-    private static void assertBroken(String type, Map<String, Object> fields, ThrowingCallable creation) {
-        assertThatThrownBy(creation).isInstanceOfSatisfying(BrokenRuleException.class, broken -> {
-            assertThat(broken.getType()).isEqualTo(type);
-            assertThat(broken.getFields()).containsExactlyInAnyOrderEntriesOf(fields);
-            assertThat(broken).hasMessageContaining("Please");
-        });
-    }
 
     @Test
     void theReferenceDateOfAMonthlyIndexNumberIsTheFirstDayOfAMonth() {
