@@ -1,0 +1,58 @@
+package dev.liaskarllate.finmathly.registry;
+
+import java.time.OffsetDateTime;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/**
+ * A row written straight into a table, without the backend, to test what
+ * PostgreSQL itself refuses. Each factory method gives a valid row, and a test
+ * changes the columns that break the rule it tests.
+ */
+public final class Row {
+
+    private final String table;
+    private final Map<String, Object> values = new LinkedHashMap<>();
+
+    private Row(String table) {
+        this.table = table;
+        with("id", UUID.randomUUID());
+    }
+
+    public static Row modality() {
+        return new Row("modality").with("code", "NTN-F").with("name", "NTN-F")
+                .with("category", "FIXED_RATE").with("index_factor_application", null)
+                .with("has_contractual_rate", true)
+                .with("contractual_rate_day_count_convention", "BUSINESS_SEMIANNUAL")
+                .with("market_rate_day_count_convention", "BUSINESS_252")
+                .with("input_decimal_places", 8)
+                .with("intermediate_cut_rule", "TRUNCATE").with("intermediate_decimal_places", 14)
+                .with("output_cut_rule", "TRUNCATE").with("output_decimal_places", 6)
+                .with("allows_interest_payment", true).with("version", 1).audited();
+    }
+
+    public Row with(String column, Object value) {
+        values.put(column, value);
+        return this;
+    }
+
+    public Object id() {
+        return values.get("id");
+    }
+
+    public Row insertInto(JdbcTemplate jdbc) {
+        String columns = String.join(", ", values.keySet());
+        String parameters = values.keySet().stream().map(column -> "?").collect(Collectors.joining(", "));
+        jdbc.update("INSERT INTO " + table + " (" + columns + ") VALUES (" + parameters + ")", values.values().toArray());
+        return this;
+    }
+
+    private Row audited() {
+        return with("created_at", OffsetDateTime.now()).with("created_by", "test")
+                .with("updated_at", OffsetDateTime.now()).with("updated_by", "test");
+    }
+}
