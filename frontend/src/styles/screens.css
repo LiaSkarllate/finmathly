@@ -9,13 +9,8 @@
 
 .who {
     color: var(--color-ink-muted);
-    font-size: var(--font-size-table);
     white-space: nowrap;
     flex: none;
-}
-
-.vnote {
-    align-self: center;
 }
 
 .vsec {
@@ -107,7 +102,6 @@
     flex-wrap: wrap;
     gap: var(--space-16);
     align-items: center;
-    font-size: var(--font-size-table);
 }
 
 .actions {
@@ -118,9 +112,11 @@
 }
 
 .check {
+    position: relative;
     display: flex;
     gap: var(--space-8);
     align-items: center;
+    width: fit-content;
     min-height: var(--height-control);
 }
 
@@ -129,6 +125,13 @@
     height: 1.125rem;
     margin: 0;
     accent-color: var(--color-accent);
+}
+
+/* The label answers a click on the whole row, which is as high as a field and as wide as the box with its label. */
+.check label::before {
+    content: "";
+    position: absolute;
+    inset: 0;
 }
 
 section.sec {
@@ -255,13 +258,6 @@ tbody tr.link:active {
     visibility: hidden;
 }
 
-.skeleton .txt {
-    background: var(--color-rule);
-    color: transparent;
-    opacity: .5;
-    animation: pulse var(--duration-loop) var(--easing-loop) infinite alternate;
-}
-
 .grid>.note, .grid>div>.note {
     --label-height: calc(var(--font-size-small) * var(--line-height-table) + var(--space-4));
     --reference-height: 0rem;
@@ -317,26 +313,8 @@ tbody tr.link:active {
     justify-content: flex-end;
 }
 
-.total {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-16);
-    margin-top: var(--space-16);
-    font-size: var(--font-size-table);
-    font-weight: var(--font-weight-medium);
-}
-
 .ht {
     display: inline-block;
-}
-
-@media (min-width:56em) {
-    .half {
-        max-width: calc((100% - var(--space-24)) / 2);
-    }
-    .quarter {
-        max-width: calc((100% - 3 * var(--space-24)) / 4);
-    }
 }
 
 .msg.out {
@@ -438,11 +416,6 @@ tbody tr.link:active {
     max-width: var(--width-text);
 }
 
-.lp .logo-lg {
-    width: 64px;
-    height: 64px;
-    margin-bottom: var(--space-24);
-}
 
 .cols {
     display: grid;
@@ -477,14 +450,6 @@ tbody tr.link:active {
     margin-top: var(--space-8);
 }
 
-.provider {
-    max-width: 24rem;
-    margin: var(--space-64) auto;
-    border: var(--border-width) dashed var(--color-ink-muted);
-    padding: var(--space-24);
-    display: grid;
-    gap: var(--space-16);
-}
 
 .after-note {
     margin-top: var(--space-16);

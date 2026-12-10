@@ -17,7 +17,7 @@ import { AMORTIZATION_BASE, EVENT_TYPE, TEXT } from '../../text/common';
 import { pick, type Language, type Pair } from '../../text/language';
 import { readFailureText, RELOAD } from '../../text/registry';
 import type { TipKey } from '../../text/tips';
-import { eventsDifferText, LABEL, noVersionText, SECTION, SECURITY, SECURITY_NOTES, VERSION_HISTORY, wasText } from '../../text/securities';
+import { eventsDifferText, LABEL, noVersionText, SECTION, SECURITY, SECURITY_NOTES, VERSION_HISTORY, wasIndexText, wasText } from '../../text/securities';
 import { isId } from '../ids';
 import { NotFoundScreen } from '../NotFoundScreen';
 import { useRecord } from '../registry';
@@ -62,7 +62,7 @@ function SecurityHistory({ id }: { id: string }) {
         const moment = formatDateTime(at, language);
         return `${moment.date} ${moment.time}`;
     };
-    const path = `/securities/${id}/history`;
+    const path = `/securities/${id}/versions`;
     const code = s?.code ?? codeOf(id);
 
     return (
@@ -146,9 +146,10 @@ function VersionView({ id, version, hold }: { id: string; version: number; hold:
         let current = true;
         (async () => {
             try {
+                // Both versions must load: a version shown without the one before it would mark no value as changed.
                 const [answer, before] = await Promise.all([
                     call(() => registryServiceApi.getSecurityVersion(id, version)),
-                    version > 1 ? call(() => registryServiceApi.getSecurityVersion(id, version - 1)).catch(() => null) : null,
+                    version > 1 ? call(() => registryServiceApi.getSecurityVersion(id, version - 1)) : null,
                 ]);
                 if (current) setShown({ snapshot: answer.snapshot, before: before?.snapshot ?? null });
             } catch (failure) {
@@ -204,7 +205,9 @@ function VersionView({ id, version, hold }: { id: string; version: number; hold:
         value: <span className={className}>{format(d[key])}</span>,
         was: was(key, format, language),
     });
-    const note = (text: Pair, label: Pair): ReadOnlyItem => ({ label: t(label), note: true, value: t(text) });
+    // A note stands for a value that the version does not have, so it shows what the version before had in that place.
+    const note = (text: Pair, label: Pair, before?: string): ReadOnlyItem => ({ label: t(label), note: true, value: t(text), was: before });
+    const wasIndex = q?.indexCode ? pick(language, wasIndexText(q.indexCode, show.percent(q.indexPercentage), q.version)) : undefined;
     const amortizes = d.events.some((e) => e.eventType === 'AMORTIZATION');
     const eventsDiffer = q && JSON.stringify(q.events) !== JSON.stringify(d.events);
 
@@ -222,17 +225,17 @@ function VersionView({ id, version, hold }: { id: string; version: number; hold:
                     row(LABEL.issue, 'issueDate', show.date, 'num', 'issue'),
                     row(LABEL.start, 'compoundingStartDate', show.date, 'num', 'compstart'),
                     row(LABEL.maturity, 'maturityDate', show.date, 'num', 'maturity'),
-                    d.adjustmentStartDate ? row(LABEL.adjustment, 'adjustmentStartDate', show.date, 'num', 'adjstart') : note(SECURITY_NOTES.adjustment(d.modalityCode), LABEL.adjustment),
+                    d.adjustmentStartDate ? row(LABEL.adjustment, 'adjustmentStartDate', show.date, 'num', 'adjstart') : note(SECURITY_NOTES.adjustment(d.modalityCode), LABEL.adjustment, was('adjustmentStartDate', show.date, language)),
                 ]}
             />
             <h3 className="vsec">{t(SECTION.remuneration)}</h3>
             <ReadOnlyGrid
                 items={[
                     row(LABEL.faceValue, 'faceValueAtIssue', show.decimal, 'num', 'vne'),
-                    ...(d.contractualRate ? [row(LABEL.rate, 'contractualRate', show.rate, 'num', 'contract')] : []),
-                    ...(d.indexCode ? [row(LABEL.index, 'indexCode', show.text, 'mono', 'index'), row(LABEL.percentage, 'indexPercentage', show.percent, 'num', 'idxpct')] : []),
-                    ...(d.contractualRate ? [] : [note(SECURITY_NOTES.rate(d.modalityCode), TEXT.contractualRate)]),
-                    ...(d.indexCode ? [] : [note(SECURITY_NOTES.index(d.modalityCode), LABEL.index)]),
+                    d.contractualRate ? row(LABEL.rate, 'contractualRate', show.rate, 'num', 'contract') : note(SECURITY_NOTES.rate(d.modalityCode), TEXT.contractualRate, was('contractualRate', show.rate, language)),
+                    ...(d.indexCode
+                        ? [row(LABEL.index, 'indexCode', show.text, 'mono', 'index'), row(LABEL.percentage, 'indexPercentage', show.percent, 'num', 'idxpct')]
+                        : [note(SECURITY_NOTES.index(d.modalityCode), LABEL.index, wasIndex)]),
                 ]}
             />
             <h3 className="vsec">
@@ -274,6 +277,7 @@ function VersionView({ id, version, hold }: { id: string; version: number; hold:
             ) : (
                 <Note>{t(VERSION_HISTORY.noEvents)}</Note>
             )}
+            {amortizes && d.events.some((e) => e.eventType !== 'AMORTIZATION') && <p className="note event-note">{t(SECURITY.onlyAmortization)}</p>}
             {eventsDiffer && q && <p className="note event-note">{t(eventsDifferText(q.version))}</p>}
             {d.amortizationBase && (
                 <div className="rules-gap">

@@ -4,17 +4,19 @@ import { usePreferences } from '../preferences/Preferences';
 import { decimalText } from '../text/components';
 import type { TipKey } from '../text/tips';
 import { WithTip } from './ConceptTip';
+import { useLocked } from './FormBody';
 import { DELAY_TYPING } from '../timing';
 import { CloseIcon } from './icons';
 import { ReadOnlyValue } from './ReadOnly';
 
-export function Field({ id, label, tip, text, onText, onLeave, onFocus, error, check, reference, note, inputRef, kind = 'decimal', mono = false, full = false, clearLabel, onClear, readOnly = false, srLabel = false, children }: {
+export function Field({ id, label, tip, text, onText, onLeave, onEnter, onFocus, error, check, reference, note, inputRef, kind = 'decimal', mono = false, full = false, clearLabel, onClear, readOnly = false, srLabel = false, children }: {
     id: string;
     label: string;
     tip?: TipKey;
     text: string;
     onText(text: string): void;
     onLeave?(): void;
+    onEnter?(): void;
     onFocus?(): void;
     error?: string;
     check?(text: string): string | undefined;
@@ -31,6 +33,7 @@ export function Field({ id, label, tip, text, onText, onLeave, onFocus, error, c
     children?: ReactNode;
 }) {
     const { t } = usePreferences();
+    const locked = useLocked();
     const [revealed, setRevealed] = useState(false);
     const typed = useRef(false);
     const found = check?.(text);
@@ -50,6 +53,7 @@ export function Field({ id, label, tip, text, onText, onLeave, onFocus, error, c
         onText(next);
     };
     const leave = () => {
+        if (locked) return;
         if (typed.current && found) setRevealed(true);
         onLeave?.();
     };
@@ -62,12 +66,16 @@ export function Field({ id, label, tip, text, onText, onLeave, onFocus, error, c
             autoComplete="off"
             inputMode={kind === 'text' ? 'text' : 'decimal'}
             value={text}
+            readOnly={locked || undefined}
+            aria-disabled={locked || undefined}
             aria-invalid={shownError ? true : undefined}
             aria-describedby={described || undefined}
             onChange={(event) => change(event.target.value)}
             onBlur={leave}
             onKeyDown={(event) => {
-                if (event.key === 'Enter' && typed.current && found) setRevealed(true);
+                if (event.key !== 'Enter') return;
+                if (typed.current && found) setRevealed(true);
+                onEnter?.();
             }}
             onFocus={onFocus}
         />
@@ -84,7 +92,7 @@ export function Field({ id, label, tip, text, onText, onLeave, onFocus, error, c
             {readOnly ? null : clearLabel ? (
                 <div className="box">
                     {input}
-                    <button type="button" className="clr" aria-label={clearLabel} hidden={!text} onClick={onClear}>
+                    <button type="button" className="clr" aria-label={clearLabel} aria-disabled={locked || undefined} hidden={!text} onClick={locked ? undefined : onClear}>
                         <CloseIcon />
                     </button>
                 </div>

@@ -6,6 +6,7 @@ import { usePreferences } from '../preferences/Preferences';
 import { TEXT } from '../text/common';
 import { TIPS, type TipKey } from '../text/tips';
 import { InfoIcon } from './icons';
+import { useLeaving } from './useLeaving';
 
 interface OpenTip {
     id: string;
@@ -45,15 +46,16 @@ export function TipsProvider({ children }: { children: ReactNode }) {
     }, [open]);
 
     const value = useMemo(() => ({ open, toggle, close }), [open, toggle, close]);
+    const { staying, leaving } = useLeaving(open);
     return (
         <TipsContext.Provider value={value}>
             {children}
-            {open && <TipText key={open.id} {...open} />}
+            {staying && <TipText key={staying.id} {...staying} leaving={leaving} />}
         </TipsContext.Provider>
     );
 }
 
-function TipText({ id, tip, button }: OpenTip) {
+function TipText({ id, tip, button, leaving }: OpenTip & { leaving: boolean }) {
     const { language } = usePreferences();
     const ref = useRef<HTMLDivElement>(null);
     const [shown, setShown] = useState(false);
@@ -85,7 +87,7 @@ function TipText({ id, tip, button }: OpenTip) {
     flush();
 
     return createPortal(
-        <div ref={ref} id={`tip-${id}`} className={`tip${shown ? ' in' : ''}`} role="note">
+        <div ref={ref} id={`tip-${id}`} className={`tip${shown && !leaving ? ' in' : ''}`} role="note">
             {blocks}
         </div>,
         document.body,

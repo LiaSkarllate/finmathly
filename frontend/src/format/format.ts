@@ -26,11 +26,7 @@ export function compareDecimals(a: string, b: string): number {
     return difference > 0n ? 1 : difference < 0n ? -1 : 0;
 }
 
-export function formatDecimal(value: string, language: Language): string {
-    const negative = value.startsWith('-');
-    const plain = negative ? value.slice(1) : value;
-    return (negative ? '−' : '') + plain.replace('.', decimalSeparator(language));
-}
+export const formatDecimal = (value: string, language: Language) => value.replace('.', decimalSeparator(language));
 
 export const untouchedRate = (text: string, decimal: string | null | undefined, language: Language): string | null =>
     decimal && text === formatDecimal(movePoint(decimal, 2), language) ? decimal : null;
@@ -83,7 +79,7 @@ export function parseIsoDate(text: string): Parsed {
 }
 
 export function parseNumber(text: string, language: Language): Parsed | { thousands: true } {
-    const typed = text.trim().replace(/^[-‐−]/, '-');
+    const typed = text.trim().replace(/^[-−]/, '-');
     if (!typed) return { empty: true };
     const separator = decimalSeparator(language);
     if (/\s/.test(typed) || typed.includes(separator === ',' ? '.' : ',')) return { thousands: true };

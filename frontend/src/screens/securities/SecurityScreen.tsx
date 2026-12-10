@@ -9,6 +9,7 @@ import { ComboBox } from '../../components/ComboBox';
 import { TipButton } from '../../components/ConceptTip';
 import { useDialog } from '../../components/Dialog';
 import { Field } from '../../components/Field';
+import { FormBody } from '../../components/FormBody';
 import { BothWidths } from '../../components/BothWidths';
 import { Layout } from '../../components/Layout';
 import { useMessages } from '../../components/Messages';
@@ -80,6 +81,8 @@ const formOf = (s: Security | null, language: Language): Form =>
               events: s.events.map((e) => ({ key: ++nextKey, date: formatDate(e.eventDate, language), type: e.eventType, fraction: percentText(e.amortizationFraction ?? null, language), original: e.amortizationFraction ?? undefined })),
           }
         : { code: '', name: '', modalityId: '', issue: '', start: '', maturity: '', adjustment: '', faceValue: '', rate: '', indexId: '', percentage: SUGGESTED_PERCENTAGE, base: '', events: [] };
+
+const inOrder = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 const comparable = (form: Form) => JSON.stringify({ ...form, events: form.events.map(({ key: _key, ...rest }) => rest) });
 
@@ -183,7 +186,7 @@ function SecurityRecord({ id }: { id?: string }) {
                             <span>
                                 {t(TEXT.versionLabel)} <Bar width="2ch" inline />
                             </span>{' '}
-                            <Link to={`/securities/${id}/history`}>{t(SECURITY.versionHistory)}</Link>{' '}
+                            <Link to={`/securities/${id}/versions`}>{t(SECURITY.versionHistory)}</Link>{' '}
                             {can('calculation:read') && <Link to={`/prices?security=${id}`}>{t(TEXT.priceCalculation)}</Link>} <BackLink />
                         </>
                     )
@@ -268,7 +271,7 @@ function SecuritySkeleton({ readOnly }: { readOnly: boolean }) {
                                             <SkeletonField srLabel label={LABEL.eventType} />
                                         </td>
                                         <td role="cell" className="r">
-                                            {!readOnly && <span className="btn quiet"><BothWidths text={SECURITY.removeEvent} /></span>}
+                                            {!readOnly && <span className="btn quiet">{t(SECURITY.removeEvent)}</span>}
                                         </td>
                                     </tr>
                                 ))}
@@ -372,7 +375,9 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
                 return false;
             }
         }
-        const lost = previous ? lostBy(form, fitTo(form, target), s ? null : formOf(null, language)) : [];
+        // The rules may have taken a moment to load, so the question is about the form as it is now, with anything typed meanwhile.
+        const now = latestForm.current;
+        const lost = previous ? lostBy(now, fitTo(now, target), s ? null : formOf(null, language)) : [];
         if (lost.length) {
             const answer = await ask({
                 title: SECURITY.changeModalityTitle,
@@ -396,11 +401,13 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
     };
 
     const addEvent = () => {
+        if (busy) return;
         const key = ++nextKey;
         setForm((before) => ({ ...before, events: [...before.events, { key, date: '', type: '', fraction: '' }] }));
         requestAnimationFrame(() => document.getElementById(`ev-d-${key}`)?.focus());
     };
     const removeEvent = (key: number) => {
+        if (busy) return;
         const at = form.events.findIndex((e) => e.key === key);
         const neighbour = form.events[at + 1] ?? form.events[at - 1];
         setForm((before) => ({ ...before, events: before.events.filter((e) => e.key !== key) }));
@@ -426,9 +433,11 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
         const adjustment = adjusted ? date('adjustment', LABEL.adjustment) : '';
         const face = checkInput('number', form.faceValue, language, requiredText(LABEL.faceValue), limit, RANGE.faceValue);
         if (face.error) found.faceValue = face.error;
-        const rate = checkInput('rate', form.rate, language, null, limit, RANGE.contractualRate);
+        const indexed = !!modality && modality.category !== 'FIXED_RATE';
+        const rate = checkInput('rate', form.rate, language, modality?.hasContractualRate ? requiredText(LABEL.rate) : null, limit, RANGE.contractualRate);
         if (rate.error) found.rate = rate.error;
-        const percentage = checkInput('rate', form.percentage, language, null, limit, RANGE.indexPercentage);
+        if (indexed && !form.indexId) found.indexId = L(chooseText(LABEL.index));
+        const percentage = checkInput('rate', form.percentage, language, indexed ? requiredText(LABEL.percentage) : null, limit, RANGE.indexPercentage);
         if (percentage.error) found.percentage = percentage.error;
         const events: SecurityInput['events'] = [];
         const eventErrors: NonNullable<Errors['events']> = {};
@@ -449,6 +458,8 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
 
     const latestValidate = useRef(validate);
     latestValidate.current = validate;
+    const latestForm = useRef(form);
+    latestForm.current = form;
     useEffect(() => {
         if (!recheck) return;
         setRecheck(false);
@@ -474,17 +485,23 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
             indexId: form.indexId || null,
             indexPercentage: untouchedRate(form.percentage, s?.indexPercentage, language) ?? (percentage.value || null),
             amortizationBase: (hasAmortization ? form.base : null) as SecurityInput['amortizationBase'],
-            events: [...events].sort((a, b) => (a.eventDate < b.eventDate ? -1 : a.eventDate > b.eventDate ? 1 : 0)),
+            events: [...events].sort((a, b) => inOrder(a.eventDate, b.eventDate)),
         };
         setBusy(true);
         try {
             const answer = await call(() => (s ? registryServiceApi.replaceSecurity(s.id, input, s.version) : registryServiceApi.createSecurity(input)));
-            setDirty(false);
             if (s && answer.version === s.version) {
-                setSaved(form);
+                // The screen is not loaded again after a save that changes nothing, so it sorts its own rows.
+                // A form that the user changed during the call keeps its rows where they are.
+                const dateOf = new Map(form.events.map((e, k) => [e.key, events[k].eventDate]));
+                const sorted = { ...form, events: [...form.events].sort((a, b) => inOrder(dateOf.get(a.key)!, dateOf.get(b.key)!)) };
+                const untouched = latestForm.current === form;
+                if (untouched) setForm(sorted);
+                setSaved(untouched ? sorted : form);
                 messages.show({ level: 'info', text: (lang) => pick(lang, securityUnchanged(s.version)) });
                 return;
             }
+            setDirty(false);
             messages.show({ level: 'info', text: (lang) => pick(lang, securitySaved(answer.version)) });
             if (s) onSaved();
             else navigate(`/securities/${answer.id}`, { replace: true });
@@ -499,6 +516,7 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
     };
 
     const reload = async () => {
+        if (busy) return;
         if (dirty) {
             const answer = await ask({
                 title: DISCARD.title,
@@ -537,7 +555,7 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
                         <span>
                             {t(TEXT.versionLabel)} {s.version}
                         </span>{' '}
-                        <Link to={`/securities/${s.id}/history`}>{t(SECURITY.versionHistory)}</Link>{' '}
+                        <Link to={`/securities/${s.id}/versions`}>{t(SECURITY.versionHistory)}</Link>{' '}
                         {can('calculation:read') && <Link to={`/prices?security=${s.id}`}>{t(TEXT.priceCalculation)}</Link>} <BackLink />
                     </>
                 ) : (
@@ -553,7 +571,7 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
                             </button>
                         ) : (
                             reloadable && (
-                                <button type="button" className="btn" onClick={reload}>
+                                <button type="button" className="btn" aria-disabled={busy || undefined} onClick={reload}>
                                     <BothWidths text={SECURITY.reload} />
                                 </button>
                             )
@@ -563,7 +581,7 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
                 )
             }
         >
-            <div ref={body}>
+            <FormBody ref={body} saving={busy}>
                 {readOnly && <Note>{t(SECURITY.noWrite)}</Note>}
                 <Section title={SECTION.identification}>
                     <div className="grid">
@@ -616,7 +634,7 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
                                         text={form.rate}
                                         onText={(value) => set('rate', value)}
                                         error={err('rate')}
-                                        check={typed('rate', null, limit, RANGE.contractualRate)}
+                                        check={typed('rate', LABEL.rate, limit, RANGE.contractualRate)}
                                         reference={checkInput('rate', form.rate, language, null).value ?? ''}
                                     />
                                 ) : (
@@ -644,7 +662,7 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
                                             text={form.percentage}
                                             onText={(value) => set('percentage', value)}
                                             error={err('percentage')}
-                                            check={typed('rate', null, limit, RANGE.indexPercentage)}
+                                            check={typed('rate', LABEL.percentage, limit, RANGE.indexPercentage)}
                                             reference={checkInput('rate', form.percentage, language, null).value ?? ''}
                                         />
                                     </>
@@ -746,8 +764,8 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
                                                             )}
                                                             <td role="cell" className="r">
                                                                 {!readOnly && (
-                                                                    <button type="button" id={`ev-x-${e.key}`} className="btn quiet" onClick={() => removeEvent(e.key)}>
-                                                                        <BothWidths text={SECURITY.removeEvent} />
+                                                                    <button type="button" id={`ev-x-${e.key}`} className="btn quiet" aria-disabled={busy || undefined} onClick={() => removeEvent(e.key)}>
+                                                                        {t(SECURITY.removeEvent)}
                                                                     </button>
                                                                 )}
                                                             </td>
@@ -761,7 +779,7 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
                                 )}
                                 {!readOnly && (
                                     <div className="event-actions">
-                                        <button type="button" id="ev-add" className="btn" onClick={addEvent}>
+                                        <button type="button" id="ev-add" className="btn" aria-disabled={busy || undefined} onClick={addEvent}>
                                             <BothWidths text={SECURITY.addEvent} />
                                         </button>
                                     </div>
@@ -786,7 +804,7 @@ function SecurityForm({ security: s, modalities, indexes, rules: known = {}, aft
                     </div>
                 </section>
                 {s && <Audit createdBy={s.createdBy} createdAt={s.createdAt} updatedBy={s.updatedBy} updatedAt={s.updatedAt} />}
-            </div>
+            </FormBody>
         </Layout>
     );
 }

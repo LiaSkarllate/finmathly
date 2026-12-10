@@ -8,6 +8,7 @@ import { AUDIT, STATUS } from '../text/components';
 import type { Pair } from '../text/language';
 import type { TipKey } from '../text/tips';
 import { TipButton } from './ConceptTip';
+import { useLocked } from './FormBody';
 import { ReadOnly, type ReadOnlyItem } from './ReadOnly';
 
 export function Section({ title, tip, children }: { title: Pair; tip?: TipKey; children: ReactNode }) {
@@ -45,7 +46,7 @@ export function Audit({ createdBy, createdAt, updatedBy, updatedAt }: { createdB
     );
 }
 
-export function StatusNote({ kind, locked, id, hasSecurities = true, skeleton = false }: { kind: 'modality' | 'index'; locked: boolean; id: string; hasSecurities?: boolean; skeleton?: boolean }) {
+export function StatusNote({ kind, locked, id, skeleton = false }: { kind: 'modality' | 'index'; locked: boolean; id: string; skeleton?: boolean }) {
     const { t } = usePreferences();
     const { can } = useSession();
     const text = STATUS[kind];
@@ -57,7 +58,7 @@ export function StatusNote({ kind, locked, id, hasSecurities = true, skeleton = 
                         {t(text.locked)}
                         {can('registry:write') && t(text.action)}{' '}
                     </span>
-                    {!skeleton && locked ? hasSecurities && <Link to={`/securities?${kind}=${id}`}>{t(text.link)}</Link> : <span className="txt">{t(text.link)}</span>}
+                    {text.link && (!skeleton && locked ? <Link to={`/securities?${kind}=${id}`}>{t(text.link)}</Link> : <span className="txt">{t(text.link)}</span>)}
                 </p>
                 <p className="note" data-shown={(!skeleton && !locked) || undefined} aria-hidden={(skeleton || locked) || undefined}>
                     <span className="txt">{t(can('registry:write') ? text.open : text.unused)}</span>
@@ -68,9 +69,10 @@ export function StatusNote({ kind, locked, id, hasSecurities = true, skeleton = 
 }
 
 export function Checkbox({ id, label, tip, checked, onChange }: { id: string; label: string; tip?: TipKey; checked: boolean; onChange(checked: boolean): void }) {
+    const locked = useLocked();
     return (
         <div className="check">
-            <input type="checkbox" id={id} checked={checked} onChange={(event) => onChange(event.target.checked)} />
+            <input type="checkbox" id={id} checked={checked} aria-disabled={locked || undefined} onChange={(event) => !locked && onChange(event.target.checked)} />
             <span>
                 <label htmlFor={id}>{tip ? label.slice(0, label.lastIndexOf(' ') + 1) : label}{tip && <span className="tipgap">{label.slice(label.lastIndexOf(' ') + 1)}</span>}</label>
                 {tip && <TipButton tip={tip} name={label} glued />}

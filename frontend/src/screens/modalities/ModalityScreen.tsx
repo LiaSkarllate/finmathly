@@ -8,6 +8,7 @@ import { ActionButton } from '../../components/ActionButton';
 import { ComboBox } from '../../components/ComboBox';
 import { useDialog } from '../../components/Dialog';
 import { Field } from '../../components/Field';
+import { FormBody } from '../../components/FormBody';
 import { BothWidths } from '../../components/BothWidths';
 import { Layout } from '../../components/Layout';
 import { useMessages } from '../../components/Messages';
@@ -354,6 +355,7 @@ function ModalityForm({ modality: m, afterSave = false, onSaved, onReload }: { m
     };
 
     const reload = async () => {
+        if (busy) return;
         if (dirty) {
             const answer = await ask({
                 title: DISCARD.title,
@@ -369,6 +371,7 @@ function ModalityForm({ modality: m, afterSave = false, onSaved, onReload }: { m
     };
 
     const remove = async () => {
+        if (busy) return;
         if (!m) return;
         const answer = await ask({
             title: MODALITY.deleteTitle,
@@ -432,7 +435,7 @@ function ModalityForm({ modality: m, afterSave = false, onSaved, onReload }: { m
                         </button>
                     ) : (
                         reloadable && (
-                            <button type="button" className="btn" onClick={reload}>
+                            <button type="button" className="btn" aria-disabled={busy || undefined} onClick={reload}>
                                 <BothWidths text={MODALITY.reload} />
                             </button>
                         )
@@ -441,7 +444,7 @@ function ModalityForm({ modality: m, afterSave = false, onSaved, onReload }: { m
                 </>
             }
         >
-            <div ref={body}>
+            <FormBody ref={body} saving={busy}>
                 {m && <StatusNote kind="modality" locked={false} id={m.id} />}
                 <Section title={SECTIONS.identification}>
                     <div className="grid">
@@ -596,12 +599,12 @@ function ModalityForm({ modality: m, afterSave = false, onSaved, onReload }: { m
                 {m && <Audit createdBy={m.createdBy} createdAt={m.createdAt} updatedBy={m.updatedBy} updatedAt={m.updatedAt} />}
                 {m && (
                     <div className="del-zone">
-                        <button type="button" className="btn" onClick={remove}>
+                        <button type="button" className="btn" aria-disabled={busy || undefined} onClick={remove}>
                             <BothWidths text={MODALITY.delete} />
                         </button>
                     </div>
                 )}
-            </div>
+            </FormBody>
         </Layout>
     );
 }

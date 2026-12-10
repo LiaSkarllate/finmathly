@@ -107,7 +107,7 @@ export const router = createBrowserRouter(
                 gated('/securities', <SecurityListScreen />, READ),
                 gated('/securities/new', <SecurityScreen key="new" />, WRITE),
                 gated('/securities/:id', <SecurityScreen />, READ),
-                gated('/securities/:id/history', <SecurityHistoryScreen />, READ),
+                gated('/securities/:id/versions', <SecurityHistoryScreen />, READ),
                 gated('/modalities', <ModalityListScreen />, READ),
                 gated('/modalities/new', <ModalityScreen key="new" />, WRITE),
                 gated('/modalities/:id', <ModalityScreen />, READ),

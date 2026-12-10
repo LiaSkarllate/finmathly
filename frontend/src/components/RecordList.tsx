@@ -6,6 +6,7 @@ import type { CallFailure, Page } from '../api/types';
 import { formatDate, formatDateTime } from '../format/format';
 import { usePreferences } from '../preferences/Preferences';
 import { LIST, listNotLoaded, moreRecordsLoaded, moreRecordsNotLoaded, pluralEnding, recordsFound, recordsNotLoaded } from '../text/components';
+import { CODE_LENGTH } from '../text/inputs';
 import type { Language, Pair } from '../text/language';
 import { readFailureText, RELOAD, SCROLL_AGAIN } from '../text/registry';
 import type { TipKey } from '../text/tips';
@@ -183,7 +184,7 @@ export function RecordList<T extends { id: string; code: string }>({ title, femi
     const navigate = useNavigate();
     const widths = useColumnWidths(columns);
     const [params, setParams] = useSearchParams();
-    const kept = params.get('search') ?? '';
+    const kept = (params.get('search') ?? '').slice(0, CODE_LENGTH);
     const [search, setSearch] = useState(kept);
     const [query, setQuery] = useState(kept.trim());
     const [rows, setRows] = useState<T[] | null>(null);
@@ -198,13 +199,14 @@ export function RecordList<T extends { id: string; code: string }>({ title, femi
     const plural = t(title).toLowerCase();
     const ending = pluralEnding(feminine);
     const generation = useRef(0);
-    const latest = useRef({ t, messages, title, ending });
-    latest.current = { t, messages, title, ending };
+    const latest = useRef({ t, messages, title, ending, empty });
+    latest.current = { t, messages, title, ending, empty };
 
+    const endPause = useCallback(() => setQuery(search.trim()), [search]);
     useEffect(() => {
-        const wait = setTimeout(() => setQuery(search.trim()), DELAY_SEARCH);
+        const wait = setTimeout(endPause, DELAY_SEARCH);
         return () => clearTimeout(wait);
-    }, [search]);
+    }, [endPause]);
 
     const written = useRef(kept);
     useEffect(() => {
@@ -246,7 +248,7 @@ export function RecordList<T extends { id: string; code: string }>({ title, femi
                 rememberCodes(page.items);
                 setRows(page.items);
                 setNext(page.next);
-                setAnnounce(latest.current.t(recordsFound(page.items.length, !!page.next, latest.current.ending)));
+                setAnnounce(latest.current.t(page.items.length ? recordsFound(page.items.length, !!page.next, latest.current.ending) : latest.current.empty(query)));
             },
             (failure: CallFailure) => {
                 if (!current) return;
@@ -296,7 +298,9 @@ export function RecordList<T extends { id: string; code: string }>({ title, femi
                     kind="text"
                     label={t(LIST.searchByCode)}
                     text={search}
-                    onText={setSearch}
+                    onText={(typed) => setSearch(typed.slice(0, CODE_LENGTH))}
+                    onLeave={endPause}
+                    onEnter={endPause}
                     clearLabel={t(LIST.clearSearch)}
                     onClear={() => {
                         setSearch('');

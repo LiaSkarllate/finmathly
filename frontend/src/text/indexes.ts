@@ -67,7 +67,7 @@ export const VALUE_LIST = {
 
 export const VALUE_RANGE = {
     monthly: ['Type a value greater than 0.', 'Digite um valor maior que 0.'],
-    daily: ['Type a rate greater than −100%.', 'Digite uma taxa maior que −100%.'],
+    daily: ['Type a rate greater than -100%.', 'Digite uma taxa maior que -100%.'],
 } satisfies Record<string, Pair>;
 
 export const HISTORY: Record<'show' | 'hide' | 'loading' | 'stillLoading', Pair> = {

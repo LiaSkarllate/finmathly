@@ -8,6 +8,7 @@ import { ActionButton } from '../../components/ActionButton';
 import { ComboBox } from '../../components/ComboBox';
 import { useDialog } from '../../components/Dialog';
 import { Field } from '../../components/Field';
+import { FormBody } from '../../components/FormBody';
 import { BothWidths } from '../../components/BothWidths';
 import { Layout } from '../../components/Layout';
 import { useMessages } from '../../components/Messages';
@@ -166,6 +167,7 @@ function IndexBody({ index: i, latest, afterSave = false, onSaved, onReload }: {
     };
 
     const reload = async () => {
+        if (busy) return;
         if (dirty) {
             const answer = await ask({
                 title: DISCARD.title,
@@ -181,6 +183,7 @@ function IndexBody({ index: i, latest, afterSave = false, onSaved, onReload }: {
     };
 
     const remove = async () => {
+        if (busy) return;
         if (!i) return;
         const answer = await ask({
             title: INDEX.deleteTitle,
@@ -227,7 +230,7 @@ function IndexBody({ index: i, latest, afterSave = false, onSaved, onReload }: {
                             </button>
                         ) : (
                             reloadable && (
-                                <button type="button" className="btn" onClick={reload}>
+                                <button type="button" className="btn" aria-disabled={busy || undefined} onClick={reload}>
                                     <BothWidths text={INDEX.reload} />
                                 </button>
                             )
@@ -237,9 +240,9 @@ function IndexBody({ index: i, latest, afterSave = false, onSaved, onReload }: {
                 ) : undefined
             }
         >
-            <div ref={body}>
+            <FormBody ref={body} saving={busy}>
                 {i && !write && <Note>{t(INDEX.noWrite)}</Note>}
-                {i && <StatusNote kind="index" locked={i.locked} id={i.id} hasSecurities={i.locked} />}
+                {i && <StatusNote kind="index" locked={i.locked} id={i.id} />}
                 <Section title={TEXT.identification}>
                     {editable ? (
                         <div className="grid">
@@ -278,12 +281,12 @@ function IndexBody({ index: i, latest, afterSave = false, onSaved, onReload }: {
                 {i && <Audit createdBy={i.createdBy} createdAt={i.createdAt} updatedBy={i.updatedBy} updatedAt={i.updatedAt} />}
                 {i && editable && (
                     <div className="del-zone">
-                        <button type="button" className="btn" onClick={remove}>
+                        <button type="button" className="btn" aria-disabled={busy || undefined} onClick={remove}>
                             <BothWidths text={INDEX.delete} />
                         </button>
                     </div>
                 )}
-            </div>
+            </FormBody>
         </Layout>
     );
 }

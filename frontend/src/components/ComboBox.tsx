@@ -4,8 +4,10 @@ import { usePreferences } from '../preferences/Preferences';
 import { TEXT } from '../text/common';
 import type { TipKey } from '../text/tips';
 import { WithTip } from './ConceptTip';
+import { useLocked } from './FormBody';
 import { CloseIcon, OpenIcon } from './icons';
 import { ReadOnlyValue } from './ReadOnly';
+import { useLeaving } from './useLeaving';
 
 export interface ComboOption {
     value: string;
@@ -30,10 +32,13 @@ export function ComboBox({ id, label, tip, options, loading = false, value, onCh
     children?: ReactNode;
 }) {
     const { t } = usePreferences();
+    const locked = useLocked();
     const labelOf = (v: string) => options.find((option) => option.value === v)?.label ?? '';
     const [text, setText] = useState(() => labelOf(value));
     const [open, setOpen] = useState(false);
     const [shown, setShown] = useState(false);
+    const [pickedAtOnce, setPickedAtOnce] = useState(false);
+    const { staying: listStays } = useLeaving(open ? true : null);
     const [active, setActive] = useState(-1);
     const list = useRef<HTMLUListElement>(null);
     const input = useRef<HTMLInputElement>(null);
@@ -67,9 +72,17 @@ export function ComboBox({ id, label, tip, options, loading = false, value, onCh
             (option.detail ?? '').toLowerCase().includes(query),
     );
 
+    const openList = () => {
+        if (locked) return;
+        setPickedAtOnce(false);
+        setOpen(true);
+    };
+
     const asking = useRef(false);
     const choose = (option: ComboOption) => {
         setText(option.label);
+        // The chosen value is content, so the list goes at once, without its fade-out.
+        setPickedAtOnce(true);
         setOpen(false);
         setActive(-1);
         if (option.value === value || asking.current) return;
@@ -84,7 +97,7 @@ export function ComboBox({ id, label, tip, options, loading = false, value, onCh
     };
 
     const leave = () => {
-        if (asking.current) return;
+        if (asking.current || locked) return;
         const exact = options.find((option) => option.label.toLowerCase() === query);
         if (exact) choose(exact);
         else {
@@ -95,9 +108,10 @@ export function ComboBox({ id, label, tip, options, loading = false, value, onCh
     };
 
     const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+        if (locked) return;
         if (event.key === 'ArrowDown') {
             event.preventDefault();
-            setOpen(true);
+            openList();
             setActive((k) => Math.min(k + 1, matching.length - 1));
         } else if (event.key === 'ArrowUp') {
             event.preventDefault();
@@ -135,20 +149,21 @@ export function ComboBox({ id, label, tip, options, loading = false, value, onCh
                     ref={input}
                     id={id}
                     role="combobox"
-                    aria-expanded={open}
+                    aria-expanded={open && !empty}
                     aria-controls={`${id}-list`}
                     aria-autocomplete="list"
                     aria-activedescendant={open && active >= 0 ? `${id}-o${active}` : undefined}
                     autoComplete="off"
                     aria-invalid={error ? true : undefined}
                     aria-describedby={described || undefined}
-                    disabled={empty}
                     aria-busy={loading || undefined}
+                    readOnly={locked || undefined}
+                    aria-disabled={locked || undefined}
                     value={text}
-                    onClick={() => setOpen(true)}
+                    onClick={openList}
                     onChange={(event) => {
                         setText(event.target.value);
-                        setOpen(true);
+                        openList();
                         setActive(0);
                     }}
                     onKeyDown={onKeyDown}
@@ -159,8 +174,10 @@ export function ComboBox({ id, label, tip, options, loading = false, value, onCh
                         type="button"
                         className="clr"
                         aria-label={clearLabel}
+                        aria-disabled={locked || undefined}
                         hidden={!value}
                         onClick={() => {
+                            if (locked) return;
                             setText('');
                             onChange('');
                             input.current?.focus();
@@ -178,7 +195,7 @@ export function ComboBox({ id, label, tip, options, loading = false, value, onCh
                 id={`${id}-list`}
                 role="listbox"
                 aria-label={label}
-                hidden={!open}
+                hidden={empty || !listStays || (!open && pickedAtOnce)}
                 className={shown ? 'in' : undefined}
                 onMouseDown={(event) => event.preventDefault()}
             >

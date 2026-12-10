@@ -42,7 +42,7 @@ export const LABEL = {
 
 export const SECURITY_RANGE = {
     faceValue: ['Type a face value at issue (VNE) greater than 0.', 'Digite um valor nominal de emissão (VNE) maior que 0.'],
-    rate: ['Type a rate greater than −100%, since a rate of −100% or less has no rate factor.', 'Digite uma taxa maior que −100%, porque uma taxa de −100% ou menos não tem fator da taxa.'],
+    rate: ['Type a rate greater than -100%, since a rate of -100% or less has no rate factor.', 'Digite uma taxa maior que -100%, porque uma taxa de -100% ou menos não tem fator da taxa.'],
     percentage: ['Type a percentage greater than 0%.', 'Digite um percentual maior que 0%.'],
     fraction: [
         'Type a fraction greater than 0% and less than 100%, since only the final amortization repays the whole face value.',
@@ -116,5 +116,10 @@ export const VERSION_HISTORY = {
 export const noVersionText = (version: number): Pair => [`This security has no version ${version}.`, `Este título não tem versão ${version}.`];
 
 export const wasText = (old: string, version: number): Pair => [`Was ${old} in version ${version}.`, `Era ${old} na versão ${version}.`];
+
+export const wasIndexText = (code: string, percentage: string, version: number): Pair => [
+    `Was ${code}, with an index percentage of ${percentage}, in version ${version}.`,
+    `Era ${code}, com percentual do indexador de ${percentage}, na versão ${version}.`,
+];
 
 export const eventsDifferText = (version: number): Pair => [`The events differ from those of version ${version}.`, `Os eventos diferem dos da versão ${version}.`];

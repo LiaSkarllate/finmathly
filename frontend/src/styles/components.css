@@ -44,7 +44,7 @@
     }
 }
 
-.brand svg {
+.brand img {
     width: 2rem;
     height: 2rem;
 }
@@ -233,7 +233,11 @@
 
 .msel {
     display: grid;
-    gap: var(--space-16);
+    gap: var(--space-4);
+}
+
+.msel .lbl:not(:first-child) {
+    margin-top: var(--space-12);
 }
 
 .btn {
@@ -280,7 +284,12 @@
     }
 }
 
-.btn[aria-disabled='true'] {
+/* What waits for an action shows it under the pointer: the button that started it and the fields that it locks. */
+.btn[aria-disabled='true'],
+.clr[aria-disabled='true'],
+.field input[aria-disabled='true'],
+.check input[aria-disabled='true'],
+.check input[aria-disabled='true'] + span label {
     cursor: progress;
 }
 
@@ -367,7 +376,10 @@
     border-radius: var(--radius-control);
     background: var(--color-surface);
     color: var(--color-ink);
+    /* A field keeps its text size inside a table, whose cells have a smaller one. */
     font: inherit;
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
 }
 
 .field.invalid input {
@@ -436,6 +448,8 @@
     list-style: none;
     background: var(--color-surface);
     border: var(--border-width) solid var(--color-rule);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
     opacity: 0;
     transition: opacity var(--duration-exit) var(--easing-fade);
 }
@@ -450,6 +464,10 @@
 
 .combo ul.in {
     opacity: 1;
+}
+
+.combo ul:not(.in) {
+    pointer-events: none;
 }
 
 .combo li {
@@ -714,6 +732,13 @@ tfoot td:last-child {
     width: 12ch;
 }
 
+.skeleton .txt {
+    background: var(--color-rule);
+    color: transparent;
+    opacity: .5;
+    animation: pulse var(--duration-loop) var(--easing-loop) infinite alternate;
+}
+
 .skeleton .box svg,
 .skeleton .btn svg {
     visibility: hidden;
@@ -735,7 +760,7 @@ tfoot td:last-child {
     right: var(--gutter);
     bottom: max(var(--space-16), env(safe-area-inset-bottom, 0px));
     z-index: 45;
-    width: min(28rem, calc(100vw - 2 * var(--space-16)));
+    width: min(28rem, calc(100vw - 2 * var(--gutter)));
 }
 
 .msg {
@@ -770,14 +795,6 @@ tfoot td:last-child {
     font-weight: var(--font-weight-medium);
 }
 
-@media (max-width: 37.5em) {
-    .msgs {
-        left: var(--space-16);
-        right: var(--space-16);
-        width: auto;
-    }
-}
-
 .panel {
     padding: var(--space-24);
     background: var(--color-surface);
@@ -796,7 +813,7 @@ tfoot td:last-child {
     height: 24px;
 }
 
-.result .mark svg {
+.result .mark img {
     display: block;
     width: 24px;
     height: 24px;
@@ -1058,12 +1075,19 @@ tfoot td:last-child {
     color: var(--color-rule);
 }
 
+/* A label keeps the muted ink, and so its contrast: only what the calculation service returned turns into a bar. */
+.skeleton .result.pending :is(dt, th, h3, .lblrow, tfoot td:not(.num)),
+.skeleton .result.pending :is(dt, th, h3, .lblrow) * {
+    color: var(--color-ink-muted);
+}
+
 .skeleton .result.pending .txt {
-    animation: none;
     opacity: 1;
 }
 
-.skeleton .result.pending > :not(.mark) {
+/* Only the bars pulse: a label that faded with them would lose its contrast for half of each pulse. */
+.skeleton .result.pending .rhead dd,
+.skeleton .result.pending .num:not(.rhead dd *) {
     animation: pulse var(--duration-loop) var(--easing-loop) infinite alternate;
 }
 
@@ -1168,7 +1192,8 @@ tfoot td:last-child {
     .skeleton .btn.primary,
     .skeleton .ref,
     .skeleton .txt,
-    .skeleton .result.pending > :not(.mark),
+    .skeleton .result.pending .rhead dd,
+    .skeleton .result.pending .num:not(.rhead dd *),
     .dots i {
         animation: none;
     }
