@@ -1,6 +1,7 @@
 package dev.liaskarllate.finmathly.calculation.daycount;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -81,6 +82,21 @@ class DayCountConventionTest {
                 .isEqualTo(new DaysCounted(null, 0L, null));
         assertThat(DaysOverPeriodBase.BUSINESS_SEMIANNUAL.daysCounted(SEMESTER_END, LocalDate.of(2026, 11, 30), nextSemesterEnd))
                 .isEqualTo(new DaysCounted(104L, null, 127L));
+    }
+
+    @Test
+    void aConventionIsFoundByTheNameThatASnapshotCarries() {
+        assertThat(DayCountConvention.named("BUSINESS_252")).isSameAs(DaysOverFixedBase.BUSINESS_252);
+        assertThat(DayCountConvention.named("ACTUAL_365")).isSameAs(DaysOverFixedBase.ACTUAL_365);
+        assertThat(DayCountConvention.named("ACTUAL_360")).isSameAs(DaysOverFixedBase.ACTUAL_360);
+        assertThat(DayCountConvention.named("BUSINESS_SEMIANNUAL")).isSameAs(DaysOverPeriodBase.BUSINESS_SEMIANNUAL);
+        assertThat(DayCountConvention.named("BUSINESS_SEMIANNUAL").name()).isEqualTo("BUSINESS_SEMIANNUAL");
+    }
+
+    @Test
+    void rejectsANameThatNoConventionHas() {
+        assertThatThrownBy(() -> DayCountConvention.named("THIRTY_360")).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("THIRTY_360");
     }
 
     @Test
