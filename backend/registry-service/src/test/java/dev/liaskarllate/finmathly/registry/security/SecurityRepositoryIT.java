@@ -49,7 +49,7 @@ class SecurityRepositoryIT {
     void saveTheNtnB2031() {
         Modality ntnB = modalities.saveAndFlush(Modalities.ntnB());
         Index ipca = indexes.saveAndFlush(new Index("IPCA", "IPCA", IndexValueType.MONTHLY_INDEX_NUMBER));
-        ntnB2031 = securities.saveAndFlush(new Security(Securities.ntnB2031(ntnB, ipca)));
+        ntnB2031 = securities.saveAndFlush(new Security(Securities.ntnB2031(ntnB, ipca).build()));
         entityManager.clear();
     }
 
