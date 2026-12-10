@@ -28,6 +28,7 @@ public class SnapshotFormat {
 
     private static final TypeReference<Map<String, Object>> FIELDS = new TypeReference<>() {
     };
+    private static final String SECURITY_ID = "securityId";
 
     // A mapper of its own, so that a setting of the JSON of the API never changes the contract of the snapshots.
     private final JsonMapper json = JsonMapper.builder()
@@ -37,6 +38,20 @@ public class SnapshotFormat {
                     .addDeserializer(DayCountConvention.class, new DayCountConventionReader()))
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
             .build();
+
+    /**
+     * Tells which of the two kinds a snapshot in JSON is. A security snapshot
+     * is the only one that carries the id of a security, so an index value
+     * snapshot must never gain a field of that name. Rejects a text that is
+     * not JSON, with an IllegalArgumentException.
+     */
+    public boolean isSecuritySnapshot(String snapshotJson) {
+        try {
+            return json.readTree(snapshotJson).has(SECURITY_ID);
+        } catch (JacksonException malformed) {
+            throw new IllegalArgumentException("The text is not a snapshot.", malformed);
+        }
+    }
 
     /** Reads a security snapshot from its JSON. Rejects a text that is not one, with an IllegalArgumentException. */
     public SecuritySnapshot readSecuritySnapshot(String snapshotJson) {

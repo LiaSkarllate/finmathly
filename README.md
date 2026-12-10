@@ -1422,7 +1422,7 @@ docker compose ps
 docker stats --no-stream
 ```
 
-Maven runs the tests in two (2) groups: (i) the unit tests, which need no container, with `./mvnw test`; and (ii) the integration tests, which also need the local PostgreSQL, the local ElasticMQ and the local DynamoDB, with `./mvnw verify`. The integration tests use a database, a queue and tables of their own there, apart from those of the services. They read the addresses of the three (3) pieces and the password of the database from environment variables, which one (1) file sets in the terminal:
+Maven runs the tests in two (2) groups: (i) the unit tests, which need no container, with `./mvnw test`; and (ii) the integration tests, which also need the local PostgreSQL, the local ElasticMQ and the local DynamoDB, with `./mvnw verify`. The integration tests use a database, queues and tables of their own there, apart from those of the services. They read the addresses of the three (3) pieces and the password of the database from environment variables, which one (1) file sets in the terminal:
 
 ```sh
 . local/test-env.sh
@@ -1612,6 +1612,8 @@ Every time a security is created or changed, or an index value is created or cor
 A snapshot is a complete copy of the state of something at one (1) version, with everything the calculation needs from it. finmathly has two (2) kinds: (i) the security snapshot carries the data of the security, the id and the code of its [modality](#2112-modalities) with the rules of that modality that the calculation needs, the id, the code and the [value type](#216-index-its-values-and-index-factor) of its [index](#216-index-its-values-and-index-factor), and its event schedule; and (ii) the index value snapshot carries the id and the code of the index, the [reference date](#216-index-its-values-and-index-factor), the value type, the value and the version of an index value.
 
 Each snapshot is stored as JSON in a history table, sent to the queue and copied into a table of the [calculation service](#333-read-side-the-calculation-service): the security snapshot through [`security_history`](#444-security_history) and `security_snapshot`, and the index value snapshot through [`index_value_history`](#446-index_value_history) and `index_value_snapshot`.
+
+Both kinds travel in the same queue, each snapshot as the body of one (1) message. The [queue consumer](#334-synchronization) tells them apart by the id of the security, `securityId`, a field that only the security snapshot carries. An index value snapshot must therefore never gain a field with that name.
 
 The two (2) examples below use real contract and index data, with illustrative ids, and refer to the same index. The security snapshot describes a [hybrid](#2111-categories) security indexed to the IPCA, with a contractual rate of $6$ per cent a year paid in semiannual coupons, and whose issue, adjustment start and compounding start dates all differ, as explained in [2.1.2](#212-dates). The concrete example is the [NTN-B](#212-dates) maturing on 15 May 2031, issued on 14 January 2026, whose coupons fall on every 15 May and 15 November, so its contractual rate uses business days over a semiannual period, as explained in [2.5.2](#252-day-count-conventions).
 

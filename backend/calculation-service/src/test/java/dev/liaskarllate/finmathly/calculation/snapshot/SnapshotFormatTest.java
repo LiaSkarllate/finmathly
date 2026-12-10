@@ -3,16 +3,14 @@ package dev.liaskarllate.finmathly.calculation.snapshot;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import dev.liaskarllate.finmathly.calculation.daycount.DaysOverFixedBase;
 import dev.liaskarllate.finmathly.calculation.index.IndexValue;
@@ -20,6 +18,8 @@ import dev.liaskarllate.finmathly.calculation.index.IndexValueType;
 import dev.liaskarllate.finmathly.calculation.security.AmortizationBase;
 import dev.liaskarllate.finmathly.calculation.security.SecuritySnapshot;
 import dev.liaskarllate.finmathly.calculation.security.SecuritySnapshots;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
 class SnapshotFormatTest {
 
@@ -28,28 +28,30 @@ class SnapshotFormatTest {
 
     private final SnapshotFormat format = new SnapshotFormat();
 
-    // The two examples of README 4.5.2, copied as they are.
-    private static String example(String name) {
-        try (InputStream example = SnapshotFormatTest.class.getResourceAsStream("/snapshots/" + name)) {
-            return new String(example.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException unreadable) {
-            throw new UncheckedIOException(unreadable);
-        }
-    }
-
     @Test
     void readsTheSecuritySnapshotOfTheReadme() {
-        assertThat(format.readSecuritySnapshot(example("security-snapshot.json"))).isEqualTo(SecuritySnapshots.ntnB2031().build());
+        assertThat(format.readSecuritySnapshot(SnapshotExamples.securitySnapshot())).isEqualTo(SecuritySnapshots.ntnB2031().build());
     }
 
     @Test
     void readsTheIndexValueSnapshotOfTheReadme() {
-        assertThat(format.readIndexValue(example("index-value-snapshot.json"))).isEqualTo(IPCA_OF_APRIL_2026);
+        assertThat(format.readIndexValue(SnapshotExamples.indexValueSnapshot())).isEqualTo(IPCA_OF_APRIL_2026);
+    }
+
+    @Test
+    void tellsASecuritySnapshotFromAnIndexValueSnapshotByTheIdOfTheSecurity() {
+        assertThat(format.isSecuritySnapshot(SnapshotExamples.securitySnapshot())).isTrue();
+        assertThat(format.isSecuritySnapshot(SnapshotExamples.indexValueSnapshot())).isFalse();
+    }
+
+    @Test
+    void aTextThatIsNotJsonIsOfNeitherKind() {
+        assertThatThrownBy(() -> format.isSecuritySnapshot("not a snapshot")).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void aDecimalKeepsThePlacesItWasWrittenWith() {
-        SecuritySnapshot snapshot = format.readSecuritySnapshot(example("security-snapshot.json"));
+        SecuritySnapshot snapshot = format.readSecuritySnapshot(SnapshotExamples.securitySnapshot());
 
         assertThat(snapshot.faceValueAtIssue().toPlainString()).isEqualTo("1000.00");
         assertThat(snapshot.indexPercentage().toPlainString()).isEqualTo("1.00");
@@ -57,21 +59,21 @@ class SnapshotFormatTest {
 
     @Test
     void ignoresAFieldThatItDoesNotKnow() {
-        String withANewField = example("index-value-snapshot.json").replace("\"version\": 1", "\"version\": 1, \"source\": \"IBGE\"");
+        String withANewField = SnapshotExamples.indexValueSnapshot().replace("\"version\": 1", "\"version\": 1, \"source\": \"IBGE\"");
 
         assertThat(format.readIndexValue(withANewField)).isEqualTo(IPCA_OF_APRIL_2026);
     }
 
     @Test
     void readsADayCountConventionOfEitherTypeByItsName() {
-        String withAFixedBase = example("security-snapshot.json").replace("\"BUSINESS_SEMIANNUAL\"", "\"BUSINESS_252\"");
+        String withAFixedBase = SnapshotExamples.securitySnapshot().replace("\"BUSINESS_SEMIANNUAL\"", "\"BUSINESS_252\"");
 
         assertThat(format.readSecuritySnapshot(withAFixedBase).contractualRateDayCountConvention()).isSameAs(DaysOverFixedBase.BUSINESS_252);
     }
 
     @Test
     void rejectsADecimalWrittenAsANumber() {
-        String withANumber = example("index-value-snapshot.json").replace("\"7596.09\"", "7596.09");
+        String withANumber = SnapshotExamples.indexValueSnapshot().replace("\"7596.09\"", "7596.09");
 
         assertThatThrownBy(() -> format.readIndexValue(withANumber)).isInstanceOf(IllegalArgumentException.class);
     }
@@ -80,6 +82,50 @@ class SnapshotFormatTest {
     void rejectsATextThatIsNotASnapshot() {
         assertThatThrownBy(() -> format.readSecuritySnapshot("not a snapshot")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> format.readIndexValue("{\"valueType\": \"WEEKLY_RATE\"}")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "securityId", "version", "code", "name", "modalityId", "modalityCode", "category", "hasContractualRate",
+            "intermediateCutRule", "outputCutRule", "faceValueAtIssue", "issueDate", "compoundingStartDate", "maturityDate", "events" })
+    void rejectsASecuritySnapshotWithoutAFieldThatEverySecurityHas(String field) {
+        assertThatThrownBy(() -> format.readSecuritySnapshot(without(field, SnapshotExamples.securitySnapshot())))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> format.readSecuritySnapshot(withNullAs(field, SnapshotExamples.securitySnapshot())))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "eventDate", "eventType" })
+    void rejectsASecuritySnapshotWithAnEventWithoutItsDateOrItsType(String field) {
+        String withoutTheField = SnapshotExamples.securitySnapshot()
+                .replace("{ \"eventDate\": \"2026-05-15\", \"eventType\": \"INTEREST_PAYMENT\",", "{ \"" + otherThan(field) + ",");
+
+        assertThatThrownBy(() -> format.readSecuritySnapshot(withoutTheField)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "indexId", "indexCode", "referenceDate", "valueType", "value", "version" })
+    void rejectsAnIndexValueSnapshotWithoutOneOfItsFields(String field) {
+        assertThatThrownBy(() -> format.readIndexValue(without(field, SnapshotExamples.indexValueSnapshot())))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> format.readIndexValue(withNullAs(field, SnapshotExamples.indexValueSnapshot())))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void theRejectionOfASnapshotNamesTheFieldThatItLacks() {
+        assertThatThrownBy(() -> format.readSecuritySnapshot(without("maturityDate", SnapshotExamples.securitySnapshot())))
+                .hasMessageContaining("maturityDate");
+        assertThatThrownBy(() -> format.readIndexValue(without("value", SnapshotExamples.indexValueSnapshot())))
+                .hasMessageContaining("value");
+    }
+
+    @Test
+    void rejectsFieldsReadFromTheStorageThatLackOneThatEverySecurityHas() {
+        Map<String, Object> fields = new java.util.HashMap<>(format.fieldsOf(SecuritySnapshots.ntnB2031().build()));
+        fields.remove("code");
+
+        assertThatThrownBy(() -> format.fromFields(fields, SecuritySnapshot.class)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -122,5 +168,28 @@ class SnapshotFormatTest {
 
         assertThat(format.fromFields(format.fieldsOf(bond), SecuritySnapshot.class)).isEqualTo(bond);
         assertThat(format.fromFields(format.fieldsOf(IPCA_OF_APRIL_2026), IndexValue.class)).isEqualTo(IPCA_OF_APRIL_2026);
+    }
+
+    private static final JsonMapper PLAIN_JSON = JsonMapper.builder().build();
+    private static final TypeReference<Map<String, Object>> FIELDS = new TypeReference<>() {
+    };
+
+    private static String without(String field, String snapshotJson) {
+        Map<String, Object> fields = PLAIN_JSON.readValue(snapshotJson, FIELDS);
+        assertThat(fields).containsKey(field);
+        fields.remove(field);
+        return PLAIN_JSON.writeValueAsString(fields);
+    }
+
+    private static String withNullAs(String field, String snapshotJson) {
+        Map<String, Object> fields = PLAIN_JSON.readValue(snapshotJson, FIELDS);
+        assertThat(fields).containsKey(field);
+        fields.put(field, null);
+        return PLAIN_JSON.writeValueAsString(fields);
+    }
+
+    // The first event of the example with one of its two fields that every event has, and not the other.
+    private static String otherThan(String field) {
+        return field.equals("eventDate") ? "eventType\": \"INTEREST_PAYMENT\"" : "eventDate\": \"2026-05-15\"";
     }
 }
