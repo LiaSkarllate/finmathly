@@ -13,6 +13,8 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.Errors;
 import org.springframework.validation.method.ParameterErrors;
 import org.springframework.validation.method.ParameterValidationResult;
@@ -29,9 +31,11 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import dev.liaskarllate.finmathly.registry.access.Scope;
 import dev.liaskarllate.finmathly.registry.api.InvalidRequest.FieldError;
 import dev.liaskarllate.finmathly.registry.api.InvalidRequest.Reason;
 import dev.liaskarllate.finmathly.registry.rule.BrokenRuleException;
+import jakarta.servlet.http.HttpServletRequest;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DatabindException;
 import tools.jackson.databind.exc.InvalidFormatException;
@@ -48,6 +52,25 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<ProblemDetail> brokenRule(BrokenRuleException broken) {
         return ResponseEntity.unprocessableContent()
                 .body(Problems.of(HttpStatus.UNPROCESSABLE_CONTENT, broken.getType(), broken.getMessage(), broken.getFields()));
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    ResponseEntity<ProblemDetail> unauthenticated(AuthenticationException unauthenticated) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Problems.of(HttpStatus.UNAUTHORIZED, "unauthenticated",
+                        "The call has no valid access token. Please obtain a new access token and send the call again.",
+                        Map.of()));
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    ResponseEntity<ProblemDetail> forbidden(AccessDeniedException forbidden, HttpServletRequest call) {
+        String scope = Scope.neededBy(call).getName();
+
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(Problems.of(HttpStatus.FORBIDDEN, "forbidden",
+                        "The access token lacks the scope " + scope + ", which this operation needs."
+                                + " Please ask for an account with that scope.",
+                        Map.of("scope", scope)));
     }
 
     // The cause goes only to the logs, so that the response never shows the inside of the service.
