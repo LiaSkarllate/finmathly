@@ -2,6 +2,7 @@ import { ErrorResponse, InMemoryWebStorage, UserManager, WebStorageStateStore, t
 
 import { config } from '../config';
 import type { Language } from '../text/language';
+import { TIMEOUT_REQUEST } from '../timing';
 
 export const PERMISSIONS = ['registry:read', 'registry:write', 'calculation:read'] as const;
 
@@ -29,6 +30,10 @@ const NO_SESSION = ['login_required', 'interaction_required', 'consent_required'
 
 export class SessionEnded extends Error {}
 
+// A wait on the provider ends as a wait on the API does. The library sets no limit unless asked, and asks for
+// the limit of a renewal apart from the others.
+const TIMEOUT_SECONDS = TIMEOUT_REQUEST / 1000;
+
 const manager = new UserManager({
     authority: config.oidcAuthority,
     client_id: config.oidcClientId,
@@ -38,8 +43,9 @@ const manager = new UserManager({
     scope: ['openid', 'profile', ...PERMISSIONS].join(' '),
     userStore: new WebStorageStateStore({ store: new InMemoryWebStorage() }),
     stateStore: new WebStorageStateStore({ store: sessionStorage }),
-    automaticSilentRenew: true,
+    automaticSilentRenew: false,
     revokeTokensOnSignout: true,
+    requestTimeoutInSeconds: TIMEOUT_SECONDS,
 });
 
 const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(CHANNEL);
@@ -48,7 +54,7 @@ let ended = false;
 let announced = false;
 let starting: Promise<void> | null = null;
 let completing: Promise<Completion> | null = null;
-let renewing: Promise<string> | null = null;
+let renewing: Promise<User | null> | null = null;
 
 const consume = (key: string): boolean => {
     try {
@@ -144,19 +150,29 @@ export async function accessToken(): Promise<string> {
     return user && !user.expired ? user.access_token : renewAccessToken();
 }
 
+// The provider takes a refresh token once, so no two renewals may run at the same time.
+const renew = (): Promise<User | null> =>
+    (renewing ??= manager.signinSilent({ silentRequestTimeoutInSeconds: TIMEOUT_SECONDS }).finally(() => {
+        renewing = null;
+    }));
+
+manager.events.addAccessTokenExpiring(() => {
+    if (!ended) void renew().catch(() => undefined);
+});
+
+// The session ends only when the refresh token is gone or the provider refuses it (README 3.10.6). A renewal that got
+// no answer keeps the tokens, so the call fails as any call that got no answer, and the next one tries to renew again.
 export async function renewAccessToken(): Promise<string> {
     if (ended) expire();
-    renewing ??= manager.signinSilent().then(
-        (user) => {
-            renewing = null;
-            return user ? user.access_token : expire();
-        },
-        () => {
-            renewing = null;
-            return expire();
-        },
-    );
-    return renewing;
+    if (!(await manager.getUser())?.refresh_token) expire();
+    let user: User | null;
+    try {
+        user = await renew();
+    } catch (error) {
+        if (error instanceof ErrorResponse) expire();
+        throw error;
+    }
+    return user ? user.access_token : expire();
 }
 
 export async function signOut(): Promise<void> {
