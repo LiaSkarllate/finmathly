@@ -96,7 +96,10 @@ This document explains what finmathly contains, how it was designed and why it w
     - [3.10.1 What it shares with staging](#3101-what-it-shares-with-staging)
     - [3.10.2 What differs from staging](#3102-what-differs-from-staging)
     - [3.10.3 Test users](#3103-test-users)
-    - [3.10.4 How to run it](#3104-how-to-run-it)
+    - [3.10.4 Docker Compose](#3104-docker-compose)
+    - [3.10.5 Settings](#3105-settings)
+    - [3.10.6 Build tools](#3106-build-tools)
+    - [3.10.7 How to run it](#3107-how-to-run-it)
 - [4. Data model](#4-data-model)
   - [4.1 Class diagram](#41-class-diagram)
   - [4.2 Conventions](#42-conventions)
@@ -639,6 +642,8 @@ finmathly runs in three (3) environments. Production runs on [Amazon Web Service
 
 Each environment is complete: its frontend calls its own API, and its services use their own databases and queue. The frontend of staging never calls the API of production, and the other way round.
 
+The three (3) environments run the same code. What changes from one (1) to another are the [settings](#3105-settings), values such as the address of a database, which each environment hands to its services when it starts them.
+
 In production, each service runs in [containers](#321-containers-on-amazon-ecs) on [Amazon EC2 instances↗](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Instances.html), virtual machines rented from AWS, spread over two (2) [AWS Availability Zones↗](https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-availability-zones.html), separate data centers within the same [AWS Region↗](https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html).
 
 There, the [registry service](#332-write-side-the-registry-service) stores its data in [Amazon RDS for PostgreSQL↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_PostgreSQL.html), a PostgreSQL database managed by [Amazon RDS↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html) (Amazon Relational Database Service), the relational database service of AWS. The [calculation service](#333-read-side-the-calculation-service) stores its data in [Amazon DynamoDB↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html), a key-value database fully managed by AWS. [Amazon SQS↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html) (Amazon Simple Queue Service), the queue service of AWS, which is also fully managed, carries data from one (1) service to the other in a standard SQS queue, as detailed in [3.3.4](#334-synchronization).
@@ -697,7 +702,7 @@ Each service is packaged as a [Docker↗](https://docs.docker.com/get-started/do
 
 [Amazon ECS↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html) (Amazon Elastic Container Service) is the container orchestrator of AWS: it decides on which machine each container runs, starts it and replaces it when it fails. ECS has five (5) concepts:
 
-1. a [task definition↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definitions.html) describes how to run a service: its image, the memory and processor share it reserves, and the port it listens on;
+1. a [task definition↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definitions.html) describes how to run a service: its image, its [settings](#3105-settings), the memory and processor share it reserves, and the port it listens on;
 2. a task is a running copy of a task definition, here one (1) container of one (1) service;
 3. an [ECS service↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs_services.html) keeps a wanted number of tasks of a task definition running, and replaces any task that stops;
 4. a [cluster↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/clusters.html) is a set of machines, here the EC2 instances in either zone, that ECS sees as one (1) and among which it distributes the tasks;
@@ -896,6 +901,8 @@ Everything runs as a pod on that instance, and each pod has a deployment of its 
 4. [DynamoDB local↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.html), the version of DynamoDB that AWS distributes to run locally, in place of DynamoDB;
 5. [ElasticMQ↗](https://github.com/softwaremill/elasticmq), an open-source queue that answers the API of SQS, in place of SQS.
 
+The web server of the frontend is [nginx↗](https://nginx.org/en/), an open-source program that answers the requests of a browser with files. The frontend needs no other program on a server, because its React files run in the browser, which downloads them. The image of the frontend therefore holds only nginx and those files.
+
 PostgreSQL and DynamoDB local keep their data on the disk of the instance. ElasticMQ keeps its messages in memory, so a message not yet consumed is lost if its pod restarts. The copy of the calculation service can then be rebuilt by the republishing routine of [3.2.4](#324-databases).
 
 [Traefik↗](https://docs.k3s.io/networking/networking-services), the ingress controller that comes with k3s, receives the calls at the public IP address. It sends each call, by its URL path, to the frontend, the registry service or the calculation service, as the load balancer does in production.
@@ -999,7 +1006,7 @@ The git tags form one (1) sequence for the whole repository, such as `v0.3.0`, `
 The files of the repository hold no version number, only a placeholder for builds on the machine of a developer, so changing the number needs no commit. The workflow handles the number as follows:
 
 1. the workflow finds the next number from all the git tags of the repository, not from the history of a branch: (i) for a build, it takes the highest version and adds $1$ to its third part; or (ii) for a release, it takes the highest release and applies the comparison of the API, as explained in [3.6.1](#361-version-numbers);
-2. it passes the number to the build step, which writes it into the jars, through the [CI-friendly versions↗](https://maven.apache.org/guides/mini/guide-maven-ci-friendly.html) of Maven, and into the files of the frontend;
+2. it passes the number to the build step, which writes it into the jars, through the [CI-friendly versions↗](https://maven.apache.org/guides/mini/guide-maven-ci-friendly.html) of [Maven](#3106-build-tools), and into the files of the frontend;
 3. the workflows run [one (1) at a time↗](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency), in a concurrency group with `queue: max`, so that two (2) versions never take the same number and no waiting run is dropped. GitHub does not guarantee their order, so a run whose commit is already contained in the latest version of its branch stops without producing a version.
 
 The history of `dev` does not hold the merge commits of `main`, but the builds that follow a release still count from it, because the workflow reads the tags of the whole repository: after the release 1.0.0, the next build of `dev` is 1.0.1, and no branch has to be changed.
@@ -1341,13 +1348,24 @@ The local environment is finmathly on the machine of a developer. It is the firs
 
 It is staging brought to one (1) machine: it runs the pieces of staging, each with the memory that staging gives it, and replaces only what one (1) machine does not have, as detailed in [3.10.2](#3102-what-differs-from-staging). A problem between two (2) pieces, such as a [snapshot](#452-versioning-and-the-snapshots) that the [calculation service](#333-read-side-the-calculation-service) cannot read, therefore shows up on that machine, before the CI/CD builds anything.
 
-[Docker Compose↗](https://docs.docker.com/compose/) starts the pieces. It is the tool of Docker that reads a file with the list of the containers of an application and starts them together on one (1) machine. That file is `compose.yaml`, at the root of the repository, and the settings of each piece are in the folder `local/`.
+[Docker Compose](#3104-docker-compose) starts the pieces, and each piece receives its [settings](#3105-settings) when it starts. Two (2) [build tools](#3106-build-tools), Maven and Yarn, turn the code of the services and of the frontend into what the containers run. The commands that use them are in [3.10.7](#3107-how-to-run-it).
+
+The three (3) environments run the same containers, and each one gives its own names to what runs them:
+
+| | Production | Staging | Local environment |
+| --- | --- | --- | --- |
+| What starts the containers | [ECS](#321-containers-on-amazon-ecs) | [k3s](#35-staging) | [Docker Compose](#3104-docker-compose) |
+| The machines | a cluster of two (2) to four (4) EC2 instances | a cluster of one (1) EC2 instance | one (1) machine, with no cluster |
+| A running container of a service | a task | a pod | a container |
+| What replaces a container that fails | the ECS service | the deployment | nothing |
+
+A cluster is the set of machines among which an orchestrator distributes its containers, as explained in [3.2.1](#321-containers-on-amazon-ecs). Docker Compose has none, as explained in [3.10.2](#3102-what-differs-from-staging).
 
 #### 3.10.1 What it shares with staging
 
 The local environment runs the pieces that staging runs, each as a container in place of a pod, as explained in [3.5](#35-staging):
 
-1. the frontend, in a web server with its React files;
+1. the frontend, in [nginx](#35-staging), with its React files;
 2. the [registry service](#332-write-side-the-registry-service) and the [calculation service](#333-read-side-the-calculation-service), with one (1) container each;
 3. PostgreSQL, in place of RDS;
 4. DynamoDB local, in place of DynamoDB;
@@ -1357,26 +1375,26 @@ PostgreSQL, DynamoDB local and ElasticMQ run from the same images as in staging.
 
 Each container has, as its memory limit, the memory that its pod reserves in staging: 512 MiB for each service, 256 MiB each for PostgreSQL, ElasticMQ and DynamoDB local, and 64 MiB for the frontend. A service therefore runs, on the machine of the developer, within the memory that staging reserves for it.
 
-The frontend reads the address of its API and of the provider from the configuration file explained in [3.5](#35-staging). The repository holds that file with the values of the local environment, and every other environment serves a file of its own in its place.
-
 PostgreSQL and DynamoDB local keep their data on the disk of the machine, in [Docker volumes↗](https://docs.docker.com/engine/storage/volumes/), storage that Docker keeps apart from the containers, so the data stays when a container is replaced. ElasticMQ keeps its messages in memory, as in staging.
 
 #### 3.10.2 What differs from staging
 
 Four (4) things differ from the staging of [3.5](#35-staging):
 
-1. Docker Compose takes the place of k3s. It only starts and stops containers on one (1) machine, with no cluster to control, so the local environment does without the 2 GiB that k3s asks of a machine;
+1. [Docker Compose](#3104-docker-compose) takes the place of k3s. It only starts and stops containers on one (1) machine, with no cluster to control, so the local environment does without the 2 GiB that k3s asks of a machine;
 2. there is no Traefik and no HTTPS. Each piece answers at a port of its own, at `localhost`, the name by which a machine calls itself, and only to that machine: no other machine of the network reaches it;
 3. Docker builds the images of the services and of the frontend on the machine itself, from the code that is there and for the processor of that machine. The images of finmathly do not come from ECR, and neither the [CI/CD](#36-cicd) nor Systems Manager takes part;
 4. a mock OAuth 2.0 server takes the place of the [identity provider](#39-authentication-and-authorization), as detailed in [3.10.3](#3103-test-users). It is the only piece that staging does not have, and its memory limit is 256 MiB.
 
 With the mock server, the memory limits of the seven (7) containers add up to 2112 MiB.
 
-The frontend works without Traefik and without HTTPS for two (2) reasons: (i) its web server sends each call of the API to its service, by the URL path, as Traefik does in staging, so the frontend and the API share one (1) address; and (ii) a browser treats a page at `localhost` as a [secure page↗](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts), where the cryptography that [PKCE](#393-authorization-code-flow) needs exists, so the sign-in needs no HTTPS there.
+The frontend works without Traefik and without HTTPS for two (2) reasons: (i) its web server also works as a [reverse proxy↗](https://en.wikipedia.org/wiki/Reverse_proxy), a server that passes a call on to another server, and sends each call of the API to its service, by the URL path, as Traefik does in staging, so the frontend and the API share one (1) address; and (ii) a browser treats a page at `localhost` as a [secure page↗](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts), where the cryptography that [PKCE](#393-authorization-code-flow) needs exists, so the sign-in needs no HTTPS there.
 
 #### 3.10.3 Test users
 
 [mock-oauth2-server↗](https://github.com/navikt/mock-oauth2-server) is an open-source server that answers as an OAuth 2.0 and OpenID Connect provider does: it has a sign-in page, it issues the tokens of [3.9.2](#392-oauth-20-and-openid-connect), and it publishes the public key that checks their signature. It serves only development and tests, because it checks no credentials: its sign-in page asks for a name and no password, and it signs in whoever types a name.
+
+The sign-in is still the [authorization code flow](#393-authorization-code-flow), with its four (4) steps and [PKCE](#393-authorization-code-flow). Only step 2 differs: the mock server keeps no account, so it has no password to check, and it takes the name typed as the user.
 
 The name typed decides the scopes that the access token carries. The settings of the mock server list three (3) test users, one (1) for each kind of user of [3.9.5](#395-check-of-a-call):
 
@@ -1395,11 +1413,80 @@ The mock server differs from a provider in two (2) ways that show on the screen:
 1. it keeps no [session](#396-renewal-and-the-session-with-the-provider), so it shows its sign-in page every time the authorization code flow starts, even when the frontend opens at its first page and asks for no form. A page that is reloaded therefore asks for the name again;
 2. its answer to the frontend never lists the scopes granted, so the frontend takes the three (3) as granted, as explained in [3.9.5](#395-check-of-a-call), and shows every screen to every test user. The access token still carries only the scopes of the name typed, so the services refuse, with the status 403, what that user cannot do. The local environment therefore tests the check that the services make, but not the choice of the screens that the frontend shows.
 
-#### 3.10.4 How to run it
+#### 3.10.4 Docker Compose
 
-The machine needs Docker, with Docker Compose, Java 21, which builds the services, and Node.js with Yarn, which build the frontend. Every command below starts at the root of the repository.
+With Docker alone, each [container](#321-containers-on-amazon-ecs) starts with a command of its own, which names its image, its port, its memory and its settings. [Docker Compose↗](https://docs.docker.com/compose/) is the tool of Docker that starts the containers of a whole application together, on one (1) machine. It reads `compose.yaml`, a file at the root of the repository that describes every container of the local environment, and creates what that file describes.
 
-Before the first start, the developer copies the file that lists the settings of the local environment, and chooses, in the copy, a password for the local PostgreSQL. The copy is named `.env` and stays out of the repository:
+Compose calls each container that the file describes a service. A service of Compose is not the same as a service of finmathly: PostgreSQL is a service of Compose too. For each service, the file sets five (5) things:
+
+1. its image, by its name and its version, such as `postgres:18-alpine`. For the services and the frontend of finmathly, the file names instead the folder of a [`Dockerfile`↗](https://docs.docker.com/get-started/docker-concepts/building-images/writing-a-dockerfile/), the recipe from which Docker builds an image;
+2. its [settings](#3105-settings);
+3. the port at which it answers on the machine, as explained in [3.10.2](#3102-what-differs-from-staging);
+4. its memory limit, as explained in [3.10.1](#3101-what-it-shares-with-staging);
+5. the containers that must be ready before it starts, such as PostgreSQL before the registry service.
+
+Docker downloads an image that the machine does not have yet from a [registry↗](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-registry/), a store of images, the role that ECR has for the images of finmathly in production and in staging, as explained in [3.2.1](#321-containers-on-amazon-ecs). The images that the local environment does not build come from [Docker Hub↗](https://hub.docker.com/), the public registry of Docker, except that of the mock server, which comes from the registry of GitHub.
+
+Compose groups what it creates into a project, here `finmathly`, and starts every name with the name of the project, such as the container `finmathly-postgres-1` and the volume `finmathly_postgres-data`. It also creates a network for the project, in which a container reaches another by the name of its service. The registry service therefore calls PostgreSQL at the name `postgres`, because `localhost`, inside a container, is that container alone.
+
+A [profile↗](https://docs.docker.com/compose/how-tos/profiles/) is a name that the file gives to the services that start only on request. `compose.yaml` has two (2) profiles: (i) `services`, with the registry service and the calculation service; and (ii) `frontend`, with the frontend. The four (4) other pieces have no profile, so they start whatever profile a command names. A developer who only runs the integration tests, for example, starts those four (4), and the machine spares the memory of the services and of the frontend.
+
+Three (3) commands cover the daily use: (i) `docker compose up -d` creates and starts the containers, and `-d` gives the terminal back while they run; (ii) `docker compose stop` stops the containers and keeps them; and (iii) `docker compose down` stops and removes them, and keeps their [volumes](#3101-what-it-shares-with-staging). With `--profile` and the name of a profile, a command also reaches the services of that profile, and with `--build`, `up` builds the images of finmathly again before it starts them.
+
+#### 3.10.5 Settings
+
+A setting is a value that changes from one (1) environment to another, such as the address of a database, its password or the address of the identity provider. The code of the services holds no address and no password of any environment: each service receives its settings when it starts, so the same image runs in every environment, a practice that [The Twelve-Factor App↗](https://12factor.net/config) describes.
+
+A setting reaches a service as an [environment variable↗](https://en.wikipedia.org/wiki/Environment_variable), a named value that a program receives from whoever starts it. The setting is the value, and the environment variable is the way in which the value arrives.
+
+Whoever starts a container sets its variables, so each environment keeps the settings of its services where it describes their containers:
+
+1. in production, the [task definition](#321-containers-on-amazon-ecs) of each service, in ECS;
+2. in staging, the [deployment](#35-staging) of each service, in k3s;
+3. in the local environment, `compose.yaml`, which [Docker Compose](#3104-docker-compose) reads.
+
+In the local environment, `compose.yaml` sets three (3) groups of variables for the two (2) services: (i) the address and the credentials of PostgreSQL; (ii) the addresses of the queue and of DynamoDB local; and (iii) the three (3) values with which a service checks a token, which are the address of the public key of the provider, the token issuer and the audience, as explained in [3.9.5](#395-check-of-a-call).
+
+One (1) of these settings is a secret: the password of the local PostgreSQL. A secret never enters the repository, so `compose.yaml` holds the name of a variable in its place, and Docker Compose takes the value from `.env`, a file of lines such as `NAME=value` that it [reads by itself↗](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/) next to `compose.yaml`. The file takes its name from the environment variables that it holds, and not from the three (3) environments of finmathly. Git ignores it, so it exists only on the machine of the developer.
+
+The repository holds `.env.example` in its place, a model of that file. It lists the same variables, with a value to replace, so that a developer knows what `.env` must hold. The word example describes the file, and not an environment. Staging and production have no file like `.env`, because only Docker Compose reads it, and their settings are in the deployment and in the task definition.
+
+The frontend runs in the browser, where no environment variable reaches it, so its settings come in the configuration file that its web server serves next to its files, as explained in [3.5](#35-staging). That file holds three (3) values, none of them a secret: the address of the API, the address of the identity provider and the [client ID](#391-user-and-machine-access) of the frontend. The repository holds it, as `frontend/public/config.js`, with the values of the local environment, and every other environment serves a file of its own in its place. In the local environment, the address of the API is the address of the frontend itself, because its web server sends the calls of the API to the services, as explained in [3.10.2](#3102-what-differs-from-staging).
+
+The other pieces take their settings from files of the folder `local/`, which `compose.yaml` hands to their containers: (i) the [test users](#3103-test-users) of the mock server; (ii) the queues that ElasticMQ creates when it starts; (iii) the database of the integration tests, which PostgreSQL creates on its first start; and (iv) the rules by which nginx serves the frontend and sends the calls of the API to the services. One (1) more file of that folder sets, in a terminal, the environment variables that the integration tests read, as shown in [3.10.7](#3107-how-to-run-it).
+
+#### 3.10.6 Build tools
+
+A build tool turns the code of a project into what runs: it downloads the libraries that the code uses, compiles the code, runs its tests and packages the result. The backend and the frontend each have their own.
+
+[Maven↗](https://maven.apache.org/what-is-maven.html) is the build tool of the backend. It reads `pom.xml`, the file that describes a project to it, with the libraries that the code uses, such as Spring Boot, and the version of each. The backend has three (3) of these files: one (1) for each service, and one (1) in the folder `backend/`, which holds what the two (2) services share and lists them as its modules. A command run in `backend/` therefore builds both services.
+
+Maven orders its work in a [lifecycle↗](https://maven.apache.org/guides/introduction/introduction-to-the-lifecycle.html), a fixed sequence of steps called phases. A command names a phase, and Maven runs every phase up to that one. finmathly uses three (3) phases, in this order:
+
+1. `test` compiles the code and runs the unit tests, which need no container;
+2. `package` also builds the jar of each service, from which Docker builds its image;
+3. `verify` also runs the integration tests, which need PostgreSQL, ElasticMQ and DynamoDB local.
+
+Maven tells the two (2) groups of tests apart by the name of the class: a class whose name ends in `Test` is a unit test, and one whose name ends in `IT` is an integration test. One (1) more phase, `clean`, belongs to a lifecycle of its own and only deletes `target/`, the folder where Maven keeps what a build produces. A command may name both, as in `./mvnw clean verify`, which deletes that folder and then builds and tests the backend from nothing.
+
+The commands start with `./mvnw`, and not with `mvn`, the command of a Maven installed on the machine. `mvnw` is the [Maven Wrapper↗](https://maven.apache.org/tools/wrapper/), a script that the repository holds in `backend/`. On its first run, it downloads the version of Maven that the repository names, and it runs that version from then on.
+
+Every developer therefore builds with the same Maven, and the machine needs only Java. The `./` tells the terminal to run the script of the current folder, so these commands run in `backend/`.
+
+The tools of the frontend are written in JavaScript and run on [Node.js↗](https://nodejs.org/en/about), a program that runs JavaScript outside a browser. [Yarn↗](https://classic.yarnpkg.com/en/docs) is the package manager of the frontend. It reads `package.json`, the file that lists the libraries that the frontend uses and the scripts of the project, and it does two (2) things: (i) `yarn install` downloads those libraries into the folder `node_modules/`, each in the version that the file `yarn.lock` records; and (ii) `yarn` followed by the name of a script runs that script.
+
+finmathly uses two (2) scripts, and both call [Vite↗](https://vite.dev/guide/), the build tool of the frontend:
+
+1. `yarn dev` starts the development server of Vite, which serves the frontend from its code and shows each change on the screen as soon as the file is saved;
+2. `yarn build` checks the TypeScript code and writes, in the folder `dist/`, the files that a web server serves: the HTML, the CSS and the JavaScript of the frontend, packed for the browser.
+
+Yarn and Vite therefore share the work that Maven does alone: Yarn downloads the libraries, and Vite builds.
+
+#### 3.10.7 How to run it
+
+The machine needs three (3) things: (i) Docker, with [Docker Compose](#3104-docker-compose); (ii) Java 21, with which the [Maven Wrapper](#3106-build-tools) builds the services; and (iii) [Node.js with Yarn](#3106-build-tools), which build the frontend. Every command below starts at the root of the repository.
+
+Before the first start, the developer copies the file that lists the settings of the local environment, and chooses, in the copy, a password for the local PostgreSQL. The copy is named `.env` and stays out of the repository, as explained in [3.10.5](#3105-settings):
 
 ```sh
 cp .env.example .env
@@ -1412,7 +1499,7 @@ docker compose up -d
 docker compose up -d postgres
 ```
 
-The two (2) services start only on request, through a [profile↗](https://docs.docker.com/compose/how-tos/profiles/) of Docker Compose, a name that marks the containers that a plain start leaves out. The image of a service holds its jar, as explained in [3.6.5](#365-from-a-pull-request-to-production), so Maven builds the jars first:
+The two (2) services start only on request, through the [profile](#3104-docker-compose) `services`. The image of a service holds its jar, as explained in [3.6.5](#365-from-a-pull-request-to-production), so Maven [packages](#3106-build-tools) the jars first:
 
 ```sh
 cd backend
@@ -1423,7 +1510,7 @@ docker compose --profile services up -d --build
 
 When it starts, the calculation service creates its two (2) [tables](#451-keys-and-items) in DynamoDB local, if they are not there yet. It does so only where a setting asks for it, as the local environment does, because nothing else creates them there.
 
-The frontend starts through a second profile. Its image holds the files that Yarn builds, so Yarn builds them first, after it installs, once, the libraries that the frontend uses:
+The frontend starts through the profile `frontend`. Its image holds the files that `yarn build` writes, as explained in [3.10.6](#3106-build-tools), so Yarn builds them first, after it installs, once, the libraries that the frontend uses:
 
 ```sh
 cd frontend
@@ -1435,7 +1522,7 @@ docker compose --profile services --profile frontend up -d --build
 
 The frontend then opens at `http://localhost:3000`, and its sign-in page is that of the mock server, which signs in a [test user](#3103-test-users) by its name.
 
-While its code changes, the frontend runs from the development server of [Vite↗](https://vite.dev/guide/), which shows each change on the screen as soon as the file is saved. That server answers at the same address as the container of the frontend, so the container stops first, and it sends the calls of the API to the two (2) services as the web server of the container does:
+While its code changes, the frontend runs from the [development server of Vite](#3106-build-tools), which shows each change on the screen as soon as the file is saved. That server answers at the same address as the container of the frontend, so the container stops first, and it sends the calls of the API to the two (2) services as the web server of the container does:
 
 ```sh
 docker compose stop frontend
@@ -1452,7 +1539,7 @@ docker compose ps
 docker stats --no-stream
 ```
 
-Maven runs the tests in two (2) groups: (i) the unit tests, which need no container, with `./mvnw test`; and (ii) the integration tests, which also need the local PostgreSQL, the local ElasticMQ and the local DynamoDB, with `./mvnw verify`. The integration tests use a database, queues and tables of their own there, apart from those of the services. They read the addresses of the three (3) pieces and the password of the database from environment variables, which one (1) file sets in the terminal:
+Maven runs the tests in two (2) groups, as explained in [3.10.6](#3106-build-tools): (i) the unit tests, which need no container, with `./mvnw test`; and (ii) the integration tests, which also need the local PostgreSQL, the local ElasticMQ and the local DynamoDB, with `./mvnw verify`. The integration tests use a database, queues and tables of their own there, apart from those of the services. They read the addresses of the three (3) pieces and the password of the database from [environment variables](#3105-settings), which one (1) file sets in the terminal:
 
 ```sh
 . local/test-env.sh
