@@ -78,9 +78,13 @@ services:
       OAUTH_JWK_SET_URI: http://oauth:8080/finmathly/jwks
       OAUTH_ISSUER_URI: http://localhost:8090/finmathly
       OAUTH_AUDIENCE: finmathly-api
+      SQS_ENDPOINT: http://elasticmq:9324
+      SQS_QUEUE_URL: http://elasticmq:9324/000000000000/finmathly-snapshots
     depends_on:
       postgres:
         condition: service_healthy
+      elasticmq:
+        condition: service_started
     ports:
       - 127.0.0.1:8081:8081
     healthcheck:
