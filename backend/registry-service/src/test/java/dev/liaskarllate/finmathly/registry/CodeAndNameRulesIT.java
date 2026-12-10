@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -21,12 +22,20 @@ class CodeAndNameRulesIT {
 
     private static final String EMOJI = "😀";
 
+    private static final Row MODALITY_OF_THE_SECURITIES = Row.modality().with("code", "MODALITY-OF-THE-SECURITIES");
+
     @Autowired
     private JdbcTemplate jdbc;
 
+    @BeforeEach
+    void insertTheModalityOfTheSecurities() {
+        MODALITY_OF_THE_SECURITIES.insertInto(jdbc);
+    }
+
     static Stream<Arguments> tables() {
         return Stream.of(Arguments.of("modality", (Supplier<Row>) Row::modality),
-                Arguments.of("index", (Supplier<Row>) Row::index));
+                Arguments.of("index", (Supplier<Row>) Row::index),
+                Arguments.of("security", (Supplier<Row>) () -> Row.security(MODALITY_OF_THE_SECURITIES.id())));
     }
 
     static Stream<Arguments> tablesWith(String... values) {
