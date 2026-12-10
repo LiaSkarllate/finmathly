@@ -91,6 +91,11 @@ export const RULE_FIELD: ReadonlyMap<string, Pair> = new Map<string, Pair>([
     ['allowsInterestCapitalization', EVENT_TYPE.INTEREST_CAPITALIZATION],
 ]);
 
+export const atMostPlaces = (most: number): Pair => [
+    `Type at most ${most}, the number of digits with which every calculation works.`,
+    `Digite no máximo ${most}, o número de dígitos com que todo cálculo trabalha.`,
+];
+
 export const atLeastPlaces = (least: number): Pair => [
     `Type at least ${least}, so that a whole percentage, such as 13%, which is 0.13 as a decimal, can be typed.`,
     `Digite pelo menos ${least}, para que um percentual inteiro, como 13%, que é 0,13 como decimal, possa ser digitado.`,

@@ -8,6 +8,7 @@ import { ActionButton } from '../../components/ActionButton';
 import { ComboBox } from '../../components/ComboBox';
 import { useDialog } from '../../components/Dialog';
 import { Field } from '../../components/Field';
+import { FormBody } from '../../components/FormBody';
 import { BothWidths } from '../../components/BothWidths';
 import { Layout } from '../../components/Layout';
 import { useMessages } from '../../components/Messages';
@@ -22,7 +23,7 @@ import { AUDIT, chooseText, clearedText, DISCARD, requiredText, type Lost } from
 import { checkCode, checkName, sentCode, sentName } from '../../text/inputs';
 import type { TipKey } from '../../text/tips';
 import { pick, type Pair } from '../../text/language';
-import { atLeastPlaces, chooseDayCount, DAY_COUNT_OF, deleteModalityBody, LABEL, MODALITY, modalityDeleted, modalitySaved, modalityUnchanged, SECTIONS } from '../../text/modalities';
+import { atLeastPlaces, atMostPlaces, chooseDayCount, DAY_COUNT_OF, deleteModalityBody, LABEL, MODALITY, modalityDeleted, modalitySaved, modalityUnchanged, SECTIONS } from '../../text/modalities';
 import { changeFailureText } from '../../text/registry';
 import { cutRuleText, inputLimitText } from '../../text/rules';
 import { isId } from '../ids';
@@ -83,12 +84,15 @@ const hasInterest = (f: Pick<Form, 'category' | 'hasContractualRate' | 'indexFac
     !((f.category === 'FIXED_RATE' && !f.hasContractualRate) || (f.category === 'FLOATING_RATE' && f.indexFactorApplication === 'OUTSTANDING_FACE_VALUE'));
 
 const LEAST_INPUT_PLACES = 2;
+// The working precision of every calculation (README 2.5.3).
+const MOST_CUT_PLACES = 34;
 
-function placesError(text: string, required: boolean, label: Pair, least = 0): Pair | undefined {
+function placesError(text: string, required: boolean, label: Pair, least = 0, most = Infinity): Pair | undefined {
     const trimmed = text.trim();
     if (!trimmed) return required ? requiredText(label) : undefined;
     if (!/^\d+$/.test(trimmed)) return MODALITY.wholePlaces;
     if (Number(trimmed) < least) return atLeastPlaces(least);
+    if (Number(trimmed) > most) return atMostPlaces(most);
     return undefined;
 }
 
@@ -298,10 +302,10 @@ function ModalityForm({ modality: m, afterSave = false, onSaved, onReload }: { m
         const input = placesError(form.inputDecimalPlaces, false, LABEL.input, LEAST_INPUT_PLACES);
         if (input) found.inputDecimalPlaces = input;
         if (!form.intermediateCutRule) found.intermediateCutRule = chooseText(LABEL.intermediate);
-        const intermediate = intermediateCut && placesError(form.intermediateDecimalPlaces, true, LABEL.intermediatePlaces);
+        const intermediate = intermediateCut && placesError(form.intermediateDecimalPlaces, true, LABEL.intermediatePlaces, 0, MOST_CUT_PLACES);
         if (intermediate) found.intermediateDecimalPlaces = intermediate;
         if (!form.outputCutRule) found.outputCutRule = chooseText(LABEL.output);
-        const output = outputCut && placesError(form.outputDecimalPlaces, true, LABEL.outputPlaces);
+        const output = outputCut && placesError(form.outputDecimalPlaces, true, LABEL.outputPlaces, 0, MOST_CUT_PLACES);
         if (output) found.outputDecimalPlaces = output;
         setErrors(found);
         return !Object.values(found).some(Boolean);
@@ -354,6 +358,7 @@ function ModalityForm({ modality: m, afterSave = false, onSaved, onReload }: { m
     };
 
     const reload = async () => {
+        if (busy) return;
         if (dirty) {
             const answer = await ask({
                 title: DISCARD.title,
@@ -369,6 +374,7 @@ function ModalityForm({ modality: m, afterSave = false, onSaved, onReload }: { m
     };
 
     const remove = async () => {
+        if (busy) return;
         if (!m) return;
         const answer = await ask({
             title: MODALITY.deleteTitle,
@@ -412,8 +418,8 @@ function ModalityForm({ modality: m, afterSave = false, onSaved, onReload }: { m
         return wrong && t(wrong);
     };
     const showSentCode = () => setForm((before) => (sentCode(before.code) === before.code ? before : { ...before, code: sentCode(before.code) }));
-    const places = (required: boolean, label: Pair, least?: number) => (text: string) => {
-        const found = placesError(text, required, label, least);
+    const places = (required: boolean, label: Pair, least?: number, most?: number) => (text: string) => {
+        const found = placesError(text, required, label, least, most);
         return found && t(found);
     };
     const chooseFirst = <Note>{t(MODALITY.categoryFirst)}</Note>;
@@ -432,7 +438,7 @@ function ModalityForm({ modality: m, afterSave = false, onSaved, onReload }: { m
                         </button>
                     ) : (
                         reloadable && (
-                            <button type="button" className="btn" onClick={reload}>
+                            <button type="button" className="btn" aria-disabled={busy || undefined} onClick={reload}>
                                 <BothWidths text={MODALITY.reload} />
                             </button>
                         )
@@ -441,7 +447,7 @@ function ModalityForm({ modality: m, afterSave = false, onSaved, onReload }: { m
                 </>
             }
         >
-            <div ref={body}>
+            <FormBody ref={body} saving={busy}>
                 {m && <StatusNote kind="modality" locked={false} id={m.id} />}
                 <Section title={SECTIONS.identification}>
                     <div className="grid">
@@ -550,7 +556,7 @@ function ModalityForm({ modality: m, afterSave = false, onSaved, onReload }: { m
                             emptyNote=""
                         />
                         {intermediateCut ? (
-                            <Field id="m-ip" label={t(LABEL.intermediatePlaces)} text={form.intermediateDecimalPlaces} onText={(value) => set('intermediateDecimalPlaces', value)} error={error('intermediateDecimalPlaces')} check={places(true, LABEL.intermediatePlaces)} />
+                            <Field id="m-ip" label={t(LABEL.intermediatePlaces)} text={form.intermediateDecimalPlaces} onText={(value) => set('intermediateDecimalPlaces', value)} error={error('intermediateDecimalPlaces')} check={places(true, LABEL.intermediatePlaces, 0, MOST_CUT_PLACES)} />
                         ) : form.intermediateCutRule === 'NONE' ? (
                             <Note>{t(MODALITY.uncut)}</Note>
                         ) : (
@@ -567,7 +573,7 @@ function ModalityForm({ modality: m, afterSave = false, onSaved, onReload }: { m
                             emptyNote=""
                         />
                         {outputCut ? (
-                            <Field id="m-op" label={t(LABEL.outputPlaces)} text={form.outputDecimalPlaces} onText={(value) => set('outputDecimalPlaces', value)} error={error('outputDecimalPlaces')} check={places(true, LABEL.outputPlaces)} />
+                            <Field id="m-op" label={t(LABEL.outputPlaces)} text={form.outputDecimalPlaces} onText={(value) => set('outputDecimalPlaces', value)} error={error('outputDecimalPlaces')} check={places(true, LABEL.outputPlaces, 0, MOST_CUT_PLACES)} />
                         ) : form.outputCutRule === 'NONE' ? (
                             <Note>{t(MODALITY.uncut)}</Note>
                         ) : (
@@ -596,12 +602,12 @@ function ModalityForm({ modality: m, afterSave = false, onSaved, onReload }: { m
                 {m && <Audit createdBy={m.createdBy} createdAt={m.createdAt} updatedBy={m.updatedBy} updatedAt={m.updatedAt} />}
                 {m && (
                     <div className="del-zone">
-                        <button type="button" className="btn" onClick={remove}>
+                        <button type="button" className="btn" aria-disabled={busy || undefined} onClick={remove}>
                             <BothWidths text={MODALITY.delete} />
                         </button>
                     </div>
                 )}
-            </div>
+            </FormBody>
         </Layout>
     );
 }

@@ -54,7 +54,10 @@ const LOCKED_FIX: Partial<Record<Change, Pair>> = {
     modalitySaved: ['Please register a new modality with the new rules and move the securities to it.', 'Cadastre uma nova modalidade com as novas regras e mova os títulos para ela.'],
     modalityDeleted: ['Please move its securities to another modality before you delete it.', 'Mova os títulos dela para outra modalidade antes de excluí-la.'],
     indexSaved: ['Please register a new index with the changes.', 'Cadastre um novo indexador com as alterações.'],
-    indexDeleted: ['Please open, from the screen of the index, the securities and the values that refer to it.', 'Abra, pela tela do indexador, os títulos e os valores que se referem a ele.'],
+    indexDeleted: [
+        'Please find its securities with "Search by index", in the list of securities, and its values on the screen of the index.',
+        'Encontre os títulos dele com "Buscar por indexador", na lista de títulos, e os valores dele na tela do indexador.',
+    ],
 };
 
 const GONE: Partial<Record<Change, Pair>> = {
@@ -73,9 +76,13 @@ const noAnswer = (failure: CallFailure, language: Language) =>
         ? pick(language, ['because the server did not answer within 30 seconds.', 'porque o servidor não respondeu em 30 segundos.'])
         : pick(language, ['because the server did not answer.', 'porque o servidor não respondeu.']);
 
+// Another user may delete a record between two reads of a screen, so a read that finds none is no defect of the frontend.
+const NO_LONGER_EXISTS: Pair = ['the record no longer exists. Please reload the page.', 'o registro não existe mais. Recarregue a página.'];
+
 export function readFailureText(what: Pair, failure: CallFailure, retry: Pair, language: Language): string {
     const common = commonReason(failure, language);
     if (common) return `${pick(language, what)}, ${common}`;
+    if (failure.kind === 'problem' && failure.problem.type === '/problems/not-found') return `${pick(language, what)}${pick(language, [', because ', ', porque '])}${pick(language, NO_LONGER_EXISTS)}`;
     if (failure.kind === 'problem') return `${pick(language, what)}, ${pick(language, DEFECT)}`;
     return `${pick(language, what)}, ${noAnswer(failure, language)} ${pick(language, ['It may be busy or out of reach.', 'Ele pode estar ocupado ou fora de alcance.'])} ${pick(language, retry)}`;
 }
@@ -146,15 +153,10 @@ export function changeFailureText(change: Change, failure: CallFailure, language
                 const code = text(context.indexCode);
                 const reference = context.indexMonthly ? formatMonth(text(context.referenceDate), language) : formatDate(text(context.referenceDate), language);
                 const again = context.indexMonthly ? L('Please type the month again to correct it.', 'Digite o mês de novo para corrigi-lo.') : L('Please type the date again to correct it.', 'Digite a data de novo para corrigi-lo.');
-                return p.currentVersion === 1
-                    ? L(
-                          `${not}. The ${code} value for ${reference} already exists, added by ${text(p.updatedBy)} on ${when(p.updatedAt)}. ${again}`,
-                          `${not}. O valor do ${code} de ${reference} já existe, incluído por ${text(p.updatedBy)} em ${when(p.updatedAt)}. ${again}`,
-                      )
-                    : L(
-                          `${not}. The ${code} value for ${reference} already exists, saved as version ${text(p.currentVersion)} by ${text(p.updatedBy)} on ${when(p.updatedAt)}. ${again}`,
-                          `${not}. O valor do ${code} de ${reference} já existe, salvo como versão ${text(p.currentVersion)} por ${text(p.updatedBy)} em ${when(p.updatedAt)}. ${again}`,
-                      );
+                return L(
+                    `${not}. The ${code} value for ${reference} already exists, last saved by ${text(p.updatedBy)} on ${when(p.updatedAt)}. ${again}`,
+                    `${not}. O valor do ${code} de ${reference} já existe, salvo por último por ${text(p.updatedBy)} em ${when(p.updatedAt)}. ${again}`,
+                );
             }
             return change === 'securitySaved'
                 ? L(
@@ -177,7 +179,7 @@ export function changeFailureText(change: Change, failure: CallFailure, language
                       );
         case '/problems/not-found': {
             const gone = GONE[change];
-            return gone ? `${not}, ${pick(language, gone)}` : because + L('the record no longer exists. Please reload the page.', 'o registro não existe mais. Recarregue a página.');
+            return gone ? `${not}, ${pick(language, gone)}` : because + pick(language, NO_LONGER_EXISTS);
         }
         default: {
             const rule = ruleText(p, language, context.indexMonthly === true);
@@ -216,7 +218,7 @@ function ruleText(p: Problem, language: Language, monthly: boolean): string | nu
         case '/problems/contractual-rate-not-allowed':
             return L(`${m} has no contractual rate, and this security has one. Please clear its contractual rate.`, `${m} não tem taxa do contrato, e este título tem. Apague sua taxa do contrato.`);
         case '/problems/contractual-rate-too-low':
-            return L('a contractual rate of −100% or less has no rate factor. Please type a rate greater than −100%.', 'uma taxa do contrato de −100% ou menos não tem fator da taxa. Digite uma taxa maior que −100%.');
+            return L('a contractual rate of -100% or less has no rate factor. Please type a rate greater than -100%.', 'uma taxa do contrato de -100% ou menos não tem fator da taxa. Digite uma taxa maior que -100%.');
         case '/problems/index-required':
             return L(`${m} is not fixed-rate, and this security has no index. Please choose its index.`, `${m} não é prefixada, e este título não tem indexador. Escolha seu indexador.`);
         case '/problems/index-not-allowed':
@@ -333,7 +335,7 @@ function ruleText(p: Problem, language: Language, monthly: boolean): string | nu
         case '/problems/index-value-out-of-range':
             return p.valueType === 'MONTHLY_INDEX_NUMBER'
                 ? L('a monthly index number must be greater than 0. Please type a greater value.', 'um número-índice mensal precisa ser maior que 0. Digite um valor maior.')
-                : L('a daily rate of −100% or less is not a rate. Please type a rate greater than −100%.', 'uma taxa diária de −100% ou menos não é uma taxa. Digite uma taxa maior que −100%.');
+                : L('a daily rate of -100% or less is not a rate. Please type a rate greater than -100%.', 'uma taxa diária de -100% ou menos não é uma taxa. Digite uma taxa maior que -100%.');
         default:
             return null;
     }

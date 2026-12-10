@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 
 import { Layout } from '../../components/Layout';
 import { Note } from '../../components/Note';
@@ -11,6 +11,7 @@ export function NoAccessScreen({ needs }: { needs?: Permission }) {
     const { t } = usePreferences();
     const { session, home } = useSession();
     const nothing = !session?.permissions.length;
+    if (!needs && !nothing) return <Navigate to={home} replace />;
     return (
         <Layout heading={needs ? t(NO_ACCESS.title) : t(TEXT.product)} path={[NO_ACCESS.title]}>
             <Note>{t(NO_ACCESS_REASON[needs && !nothing ? needs : 'none'])}</Note>

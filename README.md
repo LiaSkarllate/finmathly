@@ -6,7 +6,7 @@
 
 finmathly records [securities](#211-loan-and-security), such as government bonds, debentures (bonds issued by companies) and bank deposit certificates, together with their contractual rules, and it calculates their [prices](#22-calculations) for any applicable date.
 
-The system is made of two (2) services. The [registry service](#332-write-side-the-registry-service) receives every change to the data and keeps the source of truth: [securities](#211-loan-and-security), their [modalities](#2112-modalities), their [events](#2110-events), [indexes](#216-index-its-values-and-index-factor) and [index values](#216-index-its-values-and-index-factor). The [calculation service](#333-read-side-the-calculation-service) answers calculation requests from its own copy of the part of that data that it needs. A web frontend lets users work with both.
+The system is made of two (2) services. The [registry service](#322-write-side-the-registry-service) receives every change to the data and keeps the source of truth: [securities](#211-loan-and-security), their [modalities](#2112-modalities), their [events](#2110-events), [indexes](#216-index-its-values-and-index-factor) and [index values](#216-index-its-values-and-index-factor). The [calculation service](#323-read-side-the-calculation-service) answers calculation requests from its own copy of the part of that data that it needs. A web frontend lets users work with both.
 
 For now, the calculation service offers two (2) calculations: (i) the [par unit price](#224-par-unit-price-pu-par) (PU par), the value of one (1) [unit](#211-loan-and-security) under the contract rules, calculated for every security with a contractual remuneration (a [contractual rate](#219-contractual-rate-and-rate-factor), an [index](#216-index-its-values-and-index-factor), or both); and (ii) the [unit price](#225-unit-price-pu) (PU), the value of one (1) unit at a [market rate](#225-unit-price-pu) supplied by the user, calculated for [fixed-rate](#2111-categories) securities.
 
@@ -49,49 +49,59 @@ This document explains what finmathly contains, how it was designed and why it w
     - [3.1.1 Availability](#311-availability)
     - [3.1.2 Scalability](#312-scalability)
     - [3.1.3 Consistency](#313-consistency)
-  - [3.2 Production on AWS](#32-production-on-aws)
-    - [3.2.1 Containers on Amazon ECS](#321-containers-on-amazon-ecs)
-    - [3.2.2 Load balancing](#322-load-balancing)
-    - [3.2.3 Scaling](#323-scaling)
-    - [3.2.4 Databases](#324-databases)
-    - [3.2.5 Network](#325-network)
-    - [3.2.6 Path of a registration](#326-path-of-a-registration)
-    - [3.2.7 Path of a price query](#327-path-of-a-price-query)
-  - [3.3 CQRS](#33-cqrs)
-    - [3.3.1 What it is](#331-what-it-is)
-    - [3.3.2 Write side: the registry service](#332-write-side-the-registry-service)
-    - [3.3.3 Read side: the calculation service](#333-read-side-the-calculation-service)
-    - [3.3.4 Synchronization](#334-synchronization)
-    - [3.3.5 Why](#335-why)
-  - [3.4 Transactional outbox](#34-transactional-outbox)
-    - [3.4.1 Problem](#341-problem)
-    - [3.4.2 Solution](#342-solution)
+  - [3.2 CQRS](#32-cqrs)
+    - [3.2.1 What it is](#321-what-it-is)
+    - [3.2.2 Write side: the registry service](#322-write-side-the-registry-service)
+    - [3.2.3 Read side: the calculation service](#323-read-side-the-calculation-service)
+    - [3.2.4 Synchronization](#324-synchronization)
+    - [3.2.5 Why](#325-why)
+  - [3.3 Transactional outbox](#33-transactional-outbox)
+    - [3.3.1 Problem](#331-problem)
+    - [3.3.2 Solution](#332-solution)
+  - [3.4 Production on AWS](#34-production-on-aws)
+    - [3.4.1 Containers on Amazon ECS](#341-containers-on-amazon-ecs)
+    - [3.4.2 Load balancing](#342-load-balancing)
+    - [3.4.3 Scaling](#343-scaling)
+    - [3.4.4 Databases](#344-databases)
+    - [3.4.5 Network](#345-network)
+    - [3.4.6 Path of a registration](#346-path-of-a-registration)
+    - [3.4.7 Path of a price query](#347-path-of-a-price-query)
   - [3.5 Staging](#35-staging)
-  - [3.6 CI/CD](#36-cicd)
-    - [3.6.1 Version numbers](#361-version-numbers)
-    - [3.6.2 Semantic Versioning](#362-semantic-versioning)
-    - [3.6.3 Tags](#363-tags)
-    - [3.6.4 Releases rebuilt from builds](#364-releases-rebuilt-from-builds)
-    - [3.6.5 From a pull request to production](#365-from-a-pull-request-to-production)
-    - [3.6.6 Updates of production and staging](#366-updates-of-production-and-staging)
-    - [3.6.7 Rollback and build promotion](#367-rollback-and-build-promotion)
-  - [3.7 API](#37-api)
-    - [3.7.1 What an API is](#371-what-an-api-is)
-    - [3.7.2 The contract: OpenAPI and Swagger](#372-the-contract-openapi-and-swagger)
-    - [3.7.3 Consumer first](#373-consumer-first)
-    - [3.7.4 Resources](#374-resources)
-    - [3.7.5 Lists](#375-lists)
-    - [3.7.6 Changes and concurrent edits](#376-changes-and-concurrent-edits)
-    - [3.7.7 Errors](#377-errors)
-  - [3.8 Formats](#38-formats)
-  - [3.9 Authentication and authorization](#39-authentication-and-authorization)
-    - [3.9.1 User and machine access](#391-user-and-machine-access)
-    - [3.9.2 OAuth 2.0 and OpenID Connect](#392-oauth-20-and-openid-connect)
-    - [3.9.3 Authorization code flow](#393-authorization-code-flow)
-    - [3.9.4 Client credentials flow](#394-client-credentials-flow)
-    - [3.9.5 Check of a call](#395-check-of-a-call)
-    - [3.9.6 Renewal and the session with the provider](#396-renewal-and-the-session-with-the-provider)
-    - [3.9.7 CSRF and XSS](#397-csrf-and-xss)
+  - [3.6 Local environment](#36-local-environment)
+    - [3.6.1 What it shares with staging](#361-what-it-shares-with-staging)
+    - [3.6.2 What differs from staging](#362-what-differs-from-staging)
+    - [3.6.3 Test users](#363-test-users)
+    - [3.6.4 Docker Compose](#364-docker-compose)
+    - [3.6.5 Settings](#365-settings)
+    - [3.6.6 Build tools](#366-build-tools)
+    - [3.6.7 How to run it](#367-how-to-run-it)
+  - [3.7 CI/CD](#37-cicd)
+    - [3.7.1 Version numbers](#371-version-numbers)
+    - [3.7.2 Semantic Versioning](#372-semantic-versioning)
+    - [3.7.3 Tags](#373-tags)
+    - [3.7.4 Releases rebuilt from builds](#374-releases-rebuilt-from-builds)
+    - [3.7.5 From a pull request to production](#375-from-a-pull-request-to-production)
+    - [3.7.6 Updates of production and staging](#376-updates-of-production-and-staging)
+    - [3.7.7 Rollback and build promotion](#377-rollback-and-build-promotion)
+  - [3.8 API](#38-api)
+    - [3.8.1 What an API is](#381-what-an-api-is)
+    - [3.8.2 Status codes](#382-status-codes)
+    - [3.8.3 The contract: OpenAPI and Swagger](#383-the-contract-openapi-and-swagger)
+    - [3.8.4 Consumer first](#384-consumer-first)
+    - [3.8.5 Resources](#385-resources)
+    - [3.8.6 Lists](#386-lists)
+    - [3.8.7 Changes and concurrent edits](#387-changes-and-concurrent-edits)
+    - [3.8.8 Errors](#388-errors)
+  - [3.9 Formats](#39-formats)
+  - [3.10 Authentication and authorization](#310-authentication-and-authorization)
+    - [3.10.1 User and machine access](#3101-user-and-machine-access)
+    - [3.10.2 OAuth 2.0 and OpenID Connect](#3102-oauth-20-and-openid-connect)
+    - [3.10.3 Authorization code flow](#3103-authorization-code-flow)
+    - [3.10.4 Client credentials flow](#3104-client-credentials-flow)
+    - [3.10.5 Check of a call](#3105-check-of-a-call)
+    - [3.10.6 Renewal and the session with the provider](#3106-renewal-and-the-session-with-the-provider)
+    - [3.10.7 CSRF and XSS](#3107-csrf-and-xss)
+    - [3.10.8 Keycloak](#3108-keycloak)
 - [4. Data model](#4-data-model)
   - [4.1 Class diagram](#41-class-diagram)
   - [4.2 Conventions](#42-conventions)
@@ -107,6 +117,9 @@ This document explains what finmathly contains, how it was designed and why it w
     - [4.5.1 Keys and items](#451-keys-and-items)
     - [4.5.2 Versioning and the snapshots](#452-versioning-and-the-snapshots)
   - [4.6 Validations](#46-validations)
+  - [4.7 Transactions](#47-transactions)
+    - [4.7.1 The transaction of a call](#471-the-transaction-of-a-call)
+    - [4.7.2 Row locks](#472-row-locks)
 - [5. Software design](#5-software-design)
   - [5.1 Quality requirements](#51-quality-requirements)
     - [5.1.1 Maintainability](#511-maintainability)
@@ -133,6 +146,9 @@ This document explains what finmathly contains, how it was designed and why it w
     - [5.4.1 Strategy](#541-strategy)
     - [5.4.2 Repository](#542-repository)
     - [5.4.3 Adapter](#543-adapter)
+  - [5.5 Tests](#55-tests)
+    - [5.5.1 Unit tests](#551-unit-tests)
+    - [5.5.2 Integration tests](#552-integration-tests)
 
 ## 1. Approach: strategic programming with AI
 
@@ -142,7 +158,7 @@ Tactical programming has one (1) goal: working code now. Whatever design the cod
 
 In this sense, good design is design that keeps complexity low, so that the system remains easy to understand and easy to change. finmathly pursues it at the code level, through its [software design](#5-software-design), which deals with how the code inside each service is organized.
 
-The [quality requirements](#51-quality-requirements) of the software design are [maintainability](#511-maintainability), which combines analysability (readability) and modifiability, together with [testability](#512-testability), [correctness](#513-correctness) and [efficiency](#514-efficiency). The software design is built on [principles](#53-principles) such as [information hiding](#531-deep-modules-and-information-hiding), [cohesion](#532-high-cohesion-low-coupling-and-behavior-with-its-data), [precise names](#533-precise-and-consistent-names), [SOLID](#537-solid) and [simple design](#538-simplicity), and on [design patterns](#54-design-patterns) such as [Strategy](#541-strategy), [Repository](#542-repository) and [Adapter](#543-adapter).
+The [quality requirements](#51-quality-requirements) of the software design are [maintainability](#511-maintainability), [testability](#512-testability), [correctness](#513-correctness) and [efficiency](#514-efficiency). Maintainability combines analysability (readability) and modifiability. The software design is built on [principles](#53-principles) such as [information hiding](#531-deep-modules-and-information-hiding), [cohesion](#532-high-cohesion-low-coupling-and-behavior-with-its-data), [precise names](#533-precise-and-consistent-names), [SOLID](#537-solid) and [simple design](#538-simplicity), and on [design patterns](#54-design-patterns) such as [Strategy](#541-strategy), [Repository](#542-repository) and [Adapter](#543-adapter).
 
 Here, good design is reasoned about in five (5) steps:
 
@@ -160,13 +176,13 @@ Three (3) rules keep this README the source of truth for people and for the AI a
 
 1. when the code and this README differ, the README wins, unless the person behind the AI decides otherwise;
 2. a business rule that this README does not settle is never invented: the person decides it, and the README records it;
-3. a change to the [data model](#4-data-model), to the [architecture](#3-system-design), [CI/CD](#36-cicd) included, to the [API](#37-api) or to the format of a [snapshot](#452-versioning-and-the-snapshots) also updates, in the same change, what describes it: this README, the [contract of the API](#372-the-contract-openapi-and-swagger) in `docs/api/openapi.yaml` and the sources of the diagrams of this README in `docs/`.
+3. a change to the [data model](#4-data-model), to the [architecture](#3-system-design), [CI/CD](#37-cicd) included, to the [API](#38-api) or to the format of a [snapshot](#452-versioning-and-the-snapshots) also updates, in the same change, what describes it: this README, the [contract of the API](#383-the-contract-openapi-and-swagger) in `docs/api/openapi.yaml` and the sources of the diagrams of this README in `docs/`.
 
 ## 2. Business domain: fixed-income mathematics
 
 This section describes the business domain: the fixed-income concepts finmathly works with and the formulas it applies. finmathly aims to follow the conventions of the Brazilian fixed-income market, but it has its own model, which may differ from the market and differs from it significantly in four (4) points:
 
-1. the [index percentage](#216-index-its-values-and-index-factor), which finmathly accepts for any index, the IPCA included, and applies to the variation of each period, as detailed in [2.1.6](#216-index-its-values-and-index-factor);
+1. the [index percentage](#216-index-its-values-and-index-factor), which finmathly accepts for any index, the IPCA included, and applies to the variation of each index period, as detailed in [2.1.6](#216-index-its-values-and-index-factor);
 2. the [categories](#2111-categories), a classification specific to finmathly, as detailed in [2.1.11](#2111-categories);
 3. the [monthly index numbers](#216-index-its-values-and-index-factor), such as the IPCA, which the market prorates over a partial month and finmathly does not, so it accepts only whole months, as detailed in [2.1.6](#216-index-its-values-and-index-factor);
 4. the [input limit and the cut rules](#253-cut-rules), for which finmathly has only three (3) stages of a calculation, with one (1) rule for each, while the market sets a rule for each value, as detailed in [2.5.3](#253-cut-rules).
@@ -197,7 +213,7 @@ The issue date and the two (2) start dates can all differ. The monetary adjustme
 
 The NTN-B is a concrete example. It is a bond of the National Treasury (Tesouro Nacional), which issues the debt of the Brazilian federal government, and it is indexed to the [IPCA](#216-index-its-values-and-index-factor), the official consumer price index. The monetary adjustment of every NTN-B runs from the same date, 15 July 2000, whatever its issue date. The NTN-B maturing on 15 May 2031, issued on 14 January 2026, therefore has 15 July 2000 as its adjustment start date, and 15 November 2025, the last coupon date before issue, as its compounding start date.
 
-Every NTN-B pays its coupons every six (6) months, on one (1) of two (2) calendars set by the year of its maturity: every 15 May and 15 November when it matures in an odd year, as the one of 2031 does, and every 15 February and 15 August when it matures in an even year. Each coupon pays the interest of a whole semester. A buyer on the issue date therefore pays, in the price, the interest accrued from 15 November 2025 to the purchase, and receives it back in the first coupon, so no interest is paid on money not yet lent.
+Every NTN-B pays its coupons every six (6) months, on one (1) of two (2) calendars set by the year of its maturity: (i) every 15 May and 15 November when it matures in an odd year, as the one of 2031 does; and (ii) every 15 February and 15 August when it matures in an even year. Each coupon pays the interest of a whole semester. A buyer on the issue date therefore pays, in the price, the interest accrued from 15 November 2025 to the purchase, and receives it back in the first coupon, so no interest is paid on money not yet lent.
 
 The two (2) start dates may also fall after the issue date, when the money of the [investors](#211-loan-and-security) comes in later than the issue date. Interest and monetary adjustment then usually run from the day that money comes in, for the same reason: no interest is paid on money not yet lent.
 
@@ -205,15 +221,15 @@ A debenture is a concrete example: its contract may start both its interest and 
 
 #### 2.1.3 Face value and face value at issue (VNE)
 
-The face value is the principal of one (1) [unit](#211-loan-and-security). The face value at issue (VNE) is the face value set in the contract, and it never changes. It is stated without monetary adjustment: in a security with monetary adjustment, it is the face value on the [adjustment start date](#212-dates), such as R$ 1,000.00 on 15 July 2000 for every NTN-B, and otherwise on the [issue date](#212-dates).
+The face value is the principal of one (1) [unit](#211-loan-and-security). The face value at issue (VNE) is the face value set in the contract, and it never changes. It is stated without [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment): in a security with monetary adjustment, it is the face value on the [adjustment start date](#212-dates), such as R$ 1,000.00 on 15 July 2000 for every [NTN-B](#212-dates), and otherwise on the [issue date](#212-dates).
 
-The face value itself changes over the life of a security, and finmathly measures it in two (2) ways: the [outstanding face value](#215-outstanding-face-value-vne) (VNe), without monetary adjustment, and the [adjusted face value](#218-adjusted-face-value-vna) (VNA), with it. The abbreviations VNE and VNe differ only in the case of their last letter. The market does not keep the two apart, and either abbreviation can mean the face value at issue or its outstanding balance, so this distinction is a convention of finmathly.
+The face value itself changes over the life of a security, and finmathly measures it in two (2) ways: (i) the [outstanding face value](#215-outstanding-face-value-vne) (VNe), without monetary adjustment; and (ii) the [adjusted face value](#218-adjusted-face-value-vna) (VNA), with it. The abbreviations VNE and VNe differ only in the case of their last letter. The market does not keep the two apart, and either abbreviation can mean the face value at issue or its outstanding balance, so this distinction is a convention of finmathly.
 
 #### 2.1.4 Amortizations
 
 The [face value](#213-face-value-and-face-value-at-issue-vne) is repaid through amortizations: each intermediate amortization repays part of it, and the final amortization repays what remains. The contract defines the amortization fraction, the fraction repaid on each date, and the amortization base that the fraction applies to, which is either the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) or the [outstanding face value](#215-outstanding-face-value-vne) (VNe).
 
-An amortization in the [event schedule](#2110-events), before maturity, is an intermediate amortization. On the [maturity date](#212-dates), a final amortization always repays the whole outstanding face value (VNe) that remains, with its monetary adjustment, that is, the [adjusted face value](#218-adjusted-face-value-vna) (VNA), as explained in [2.1.10](#2110-events).
+An amortization in the [event schedule](#2110-events), before maturity, is an intermediate amortization. On the [maturity date](#212-dates), a final amortization always repays the whole outstanding face value (VNe) that remains, with its [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment), that is, the [adjusted face value](#218-adjusted-face-value-vna) (VNA), as explained in [2.1.10](#2110-events).
 
 #### 2.1.5 Outstanding face value (VNe)
 
@@ -229,19 +245,19 @@ The DI and the Selic are, by nature, daily rates, which the market also uses as 
 
 The index factor is how much an index grew between two (2) dates, written as a multiplier: an index factor of $1.05$ means a growth of $5$ per cent. It is built from the values of the index, as explained below.
 
-Each value of an index, published for a reference date, is an index value. The index value type of an index is one (1) of two (2): (i) a monthly index number, as for the IPCA and the IGP-M, is one (1) index number per month, with the first day of that month as its reference date, and it is a level that accumulates every variation since the index began, so that dividing two (2) of them gives the variation between their months; or (ii) a daily rate, as for the DI and the Selic, is one (1) annual rate per [business day](#252-day-count-conventions), written as a decimal, with that business day as its reference date.
+Each value of an index, published for a reference date, is an index value. The index value type of an index is one (1) of two (2): (i) a monthly index number, as for the IPCA and the IGP-M, which is one (1) index number per month, with the first day of that month as its reference date; or (ii) a daily rate, as for the DI and the Selic, which is one (1) annual rate per [business day](#252-day-count-conventions), written as a decimal, with that business day as its reference date. A monthly index number is a level that accumulates every variation since the index began, so that dividing two (2) of them gives the variation between their months.
 
 [Floating-rate](#2111-categories) and [hybrid](#2111-categories) securities are remunerated by a percentage of their index, often $100$ per cent, and that index percentage is included in the index factor. finmathly accepts an index percentage for any index, the IPCA included. A [fixed-rate](#2111-categories) security is a security without an index, so its index factor is $1$.
 
-The index value type determines how the index factor is calculated from the index values between two (2) dates. In both types, the index factor is calculated period by period, with each period immediately following the previous one: (i) for a monthly index number, each period consists of one (1) month and ends, in the following month, on the same day of the month as the date from which the months are counted, as explained below, or on the last day of that month if that day does not exist, and each date on which a period ends is a monthly anniversary of that date; and (ii) for a daily rate, each period consists of one (1) business day. The start date is included, and the end date is excluded, following the same rule used by the [day count conventions](#252-day-count-conventions), as explained in [2.5.2](#252-day-count-conventions).
+The index value type determines how the index factor is calculated from the index values between two (2) dates. In both types, the index factor is calculated one (1) index period at a time, with each index period immediately following the previous one. An index period belongs to the index, and is not the [interest period](#222-compounding-factor-of-a-security) of a security. Its length depends on the type: (i) for a monthly index number, each index period consists of one (1) month; and (ii) for a daily rate, each index period consists of one (1) business day. A monthly index period ends in the following month, on the same day of the month as the date from which the months are counted, as explained below, or on the last day of that month if that day does not exist. Each date on which a monthly index period ends is a monthly anniversary of the date from which the months are counted. Of the two (2) dates between which the index factor is calculated, the start date is included, and the end date is excluded, following the same rule used by the [day count conventions](#252-day-count-conventions), as explained in [2.5.2](#252-day-count-conventions).
 
-The variation of a period is how much the index grew in it, written as a decimal: (i) for a monthly index number, the index value of the month divided by that of the previous month, minus $1$; and (ii) for a daily rate, the index value, an annual rate, converted into one (1) business day, out of the $252$ in a year:
+The variation of an index period is how much the index grew in it, written as a decimal: (i) for a monthly index number, the index value of a month divided by that of the month before it, minus $1$, where the lag explained below sets which months an index period uses; and (ii) for a daily rate, the index value, an annual rate, converted into one (1) business day, out of the $252$ in a year:
 
 $$\text{monthly variation} = \frac{\text{index value of the month}}{\text{index value of the previous month}} - 1 \qquad \text{daily variation} = (1 + \text{index value})^{1/252} - 1$$
 
-finmathly applies to every monthly index number the lag that the Treasury uses for the NTN-B: each date uses the index value of the month before its own, so the index factor between two (2) dates uses the index values of the months before them. For example, the month from 15 January to 15 February uses the index values of December and January, so its variation is the index value of January divided by that of December, minus $1$.
+finmathly applies to every monthly index number the lag that the [Treasury](#212-dates) uses for the [NTN-B](#212-dates): each date uses the index value of the month before its own, so the index factor between two (2) dates uses the index values of the months before them. For example, the month from 15 January to 15 February uses the index values of December and January, so its variation is the index value of January divided by that of December, minus $1$.
 
-Each period has a period factor: $1$ plus the variation multiplied by the index percentage. The index percentage is therefore applied to each variation, before $1$ is added:
+Each index period has a period factor: $1$ plus the variation multiplied by the index percentage. The index percentage is therefore applied to each variation, before $1$ is added:
 
 $$\text{period factor} = 1 + \text{index percentage} \cdot \text{variation}$$
 
@@ -255,7 +271,7 @@ The index factor is the product of the period factors, not of the variations:
 
 $$\text{index factor} = \prod \text{period factor}$$
 
-Once calculated, the index factor enters the calculation in one (1) of two (2) places. Which one depends not on the index but on the [modality](#2112-modalities), through its index factor application. The index factor either: (i) multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe), which is how inflation indexes such as the IPCA usually work and how the Treasury applies the Selic rate in its LFT bonds; or (ii) multiplies the [rate factor](#219-contractual-rate-and-rate-factor), which is how the DI rate usually works.
+Once calculated, the index factor enters the calculation in one (1) of two (2) places. Which one depends not on the index but on the [modality](#2112-modalities), through its index factor application. The index factor either: (i) multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe), which is how inflation indexes such as the IPCA usually work and how the Treasury applies the Selic rate in the LFT, its bond indexed to that rate, which makes no payment before maturity; or (ii) multiplies the [rate factor](#219-contractual-rate-and-rate-factor), which is how the DI rate usually works.
 
 The monthly periods are counted from the [adjustment start date](#212-dates) when the index factor multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe), and from the [compounding start date](#212-dates) when it multiplies the [rate factor](#219-contractual-rate-and-rate-factor).
 
@@ -263,9 +279,13 @@ For a partial month, the market prorates the index exponentially: it raises $1$ 
 
 #### 2.1.7 Adjustment factor and monetary adjustment
 
-Monetary adjustment corrects the principal by an index, usually an inflation index, so that the principal keeps its value over time.
+Monetary adjustment corrects the [principal](#211-loan-and-security) by an index, usually an inflation index, so that the principal keeps its value over time.
 
-When the [index factor](#216-index-its-values-and-index-factor) multiplies the [rate factor](#219-contractual-rate-and-rate-factor), it keeps its name and becomes part of the [compounding factor of the security](#222-compounding-factor-of-a-security). When it multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe) instead, it is called the adjustment factor, measured from the [adjustment start date](#212-dates) to the date being calculated: the [calculation date](#212-dates) for a [price](#22-calculations), or the date of each [event](#2110-events) in the [payment schedule](#223-payment-schedule). The change that the adjustment factor makes to the outstanding face value (VNe) is the monetary adjustment. Only a security whose index factor multiplies the outstanding face value (VNe) has monetary adjustment, and only such a security has an adjustment start date.
+When the [index factor](#216-index-its-values-and-index-factor) multiplies the [rate factor](#219-contractual-rate-and-rate-factor), it keeps its name and becomes part of the [compounding factor of the security](#222-compounding-factor-of-a-security). When it multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe) instead, it is called the adjustment factor, measured from the [adjustment start date](#212-dates) to the date being calculated.
+
+The date being calculated is the date for which a factor or a value is wanted: (i) the [calculation date](#212-dates), for a [price](#22-calculations); or (ii) in the [payment schedule](#223-payment-schedule), the date of each [event](#2110-events) and the [maturity date](#212-dates).
+
+The change that the adjustment factor makes to the outstanding face value (VNe) is the monetary adjustment. Only a security whose index factor multiplies the outstanding face value (VNe) has monetary adjustment, and only such a security has an adjustment start date.
 
 The adjustment factor is $1$, and there is no monetary adjustment, in two (2) cases: (i) in a [fixed-rate](#2111-categories) security, whose index factor is $1$, as explained in [2.1.6](#216-index-its-values-and-index-factor); and (ii) when the index factor multiplies the rate factor instead of the outstanding face value (VNe).
 
@@ -277,7 +297,7 @@ The adjusted face value (VNA) is the [face value](#213-face-value-and-face-value
 
 The contractual rate is the [interest](#221-compound-interest) rate set in the contract, and it does not change with the market. The rate factor is the part of the [compounding factor of a security](#222-compounding-factor-of-a-security) that comes from the contractual rate. The other part is the [index factor](#216-index-its-values-and-index-factor), when it multiplies the rate factor. Otherwise, the compounding factor is the rate factor alone.
 
-The rate factor uses the [term in years](#221-compound-interest) $n$ from the start of the current [interest period](#222-compounding-factor-of-a-security) to the date being calculated, given by the [day count convention](#252-day-count-conventions) of the contractual rate:
+The rate factor uses the [term in years](#221-compound-interest) $n$ from the start of the current [interest period](#222-compounding-factor-of-a-security) to the [date being calculated](#217-adjustment-factor-and-monetary-adjustment), given by the [day count convention](#252-day-count-conventions) of the contractual rate:
 
 $$\text{rate factor} = (1 + \text{contractual rate})^n$$
 
@@ -288,10 +308,10 @@ A security without a contractual rate has a rate factor of $1$.
 What happens to a [security](#211-loan-and-security) over its life is described by its event schedule. Each event has an event date and one (1) of three (3) event types:
 
 1. an interest payment, also called a coupon payment, in which the accrued [interest](#221-compound-interest) is paid;
-2. an [intermediate amortization](#214-amortizations), called an amortization in the event schedule, where the final amortization never appears, in which part of the [face value](#213-face-value-and-face-value-at-issue-vne) is repaid before maturity;
+2. an [intermediate amortization](#214-amortizations), in which part of the [face value](#213-face-value-and-face-value-at-issue-vne) is repaid before maturity. The event schedule calls it an amortization, and the final amortization never appears in that schedule;
 3. an interest capitalization, in which the accrued interest is not paid but added to the [outstanding face value](#215-outstanding-face-value-vne) (VNe).
 
-finmathly does not list maturity in the schedule, because the same two (2) implicit events always happen on the [maturity date](#212-dates), in this order, as explained in [2.1.2](#212-dates): (i) an interest payment, in which the [issuer](#211-loan-and-security) pays all the interest accrued and not yet paid, the [kept interest](#223-payment-schedule) included; and (ii) a final amortization, which repays the whole outstanding face value (VNe) that remains, with its monetary adjustment, that is, the [adjusted face value](#218-adjusted-face-value-vna) (VNA). In a security whose modality has no [source of interest](#2112-modalities), there is no interest, and the implicit interest payment pays nothing.
+finmathly does not list maturity in the schedule, because the same two (2) implicit events always happen on the [maturity date](#212-dates), in this order, as explained in [2.1.2](#212-dates): (i) an interest payment, in which the [issuer](#211-loan-and-security) pays all the interest accrued and not yet paid, the [kept interest](#223-payment-schedule) included; and (ii) a final amortization, which repays the whole outstanding face value (VNe) that remains, with its [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment), that is, the [adjusted face value](#218-adjusted-face-value-vna) (VNA). In a security whose modality has no [source of interest](#2112-modalities), there is no interest, and the implicit interest payment pays nothing.
 
 A grace period is an initial stretch of the schedule without interest payments, without amortizations, or without both.
 
@@ -311,16 +331,16 @@ This classification is specific to finmathly.
 
 The rules shared by a kind of [security](#211-loan-and-security) are held by a modality. A modality defines: (i) the [category](#2111-categories); (ii) the [index factor application](#216-index-its-values-and-index-factor), that is, where the index factor applies; (iii) whether there is a [contractual rate](#219-contractual-rate-and-rate-factor); (iv) the [day count conventions](#252-day-count-conventions) of the contractual rate and of the [market rate](#225-unit-price-pu); (v) the [input limit and the cut rules](#253-cut-rules); and (vi) which [event types](#2110-events) are allowed.
 
-For example, every NTN-B follows the same modality, and each NTN-B, such as the one maturing in 2031, is a security of that modality.
+For example, every [NTN-B](#212-dates) follows the same modality, and each NTN-B, such as the one maturing in 2031, is a security of that modality.
 
 A source of interest is what makes the [compounding factor](#222-compounding-factor-of-a-security) of a security differ from $1$, so that interest accrues. There are two (2) sources of interest: (i) a [contractual rate](#219-contractual-rate-and-rate-factor); and (ii) an [index factor](#216-index-its-values-and-index-factor) that multiplies the [rate factor](#219-contractual-rate-and-rate-factor).
 
 A modality without a source of interest has a compounding factor of $1$, so no interest accrues, and it allows no [interest payment](#2110-events) and no [interest capitalization](#2110-events), because there is no interest to pay or to add. Two (2) kinds of modality have no source of interest:
 
-1. a [fixed-rate](#2111-categories) modality without a contractual rate, such as the LTN, a Treasury bill that makes no payment before maturity, explained in [2.2.4](#224-par-unit-price-pu-par), which has no index either, so its securities earn only the difference between their price and the [face value](#213-face-value-and-face-value-at-issue-vne) they repay;
-2. a [floating-rate](#2111-categories) modality whose index factor multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe), such as the LFT, whose index factor is therefore the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment), so the growth of its index is monetary adjustment, not interest.
+1. a [fixed-rate](#2111-categories) modality without a contractual rate, which is also without an index, so its securities earn only the difference between their price and the [face value](#213-face-value-and-face-value-at-issue-vne) they repay, such as the LTN, a Treasury bill that makes no payment before maturity, explained in [2.2.4](#224-par-unit-price-pu-par);
+2. a [floating-rate](#2111-categories) modality whose index factor multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe), such as the [LFT](#216-index-its-values-and-index-factor), whose index factor is therefore the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment), so the growth of its index is monetary adjustment, not interest.
 
-Having no contractual rate is therefore not the same as having no source of interest. A floating-rate modality whose index factor multiplies the rate factor, as the DI usually does, has no contractual rate, but its index factor is a source of interest: multiplied by the rate factor of $1$, it makes the variation of the index accrue as interest.
+Being without a contractual rate is therefore not the same as being without a source of interest. A floating-rate modality whose index factor multiplies the rate factor, as the DI usually does, is without a contractual rate, but its index factor is a source of interest: multiplied by the rate factor of $1$, it makes the variation of the index accrue as interest.
 
 ### 2.2 Calculations
 
@@ -354,13 +374,13 @@ When the index factor application is the outstanding face value (VNe), the index
 
 An interest period starts on the [compounding start date](#212-dates) or on an [interest payment](#2110-events) or [interest capitalization](#2110-events), and it ends on the next interest payment or interest capitalization, or on the [maturity date](#212-dates).
 
-The rate factor and the index factor in the compounding factor run from the start of the current interest period to the date being calculated. The adjustment factor runs from the [adjustment start date](#212-dates) to that date, as explained in [2.1.7](#217-adjustment-factor-and-monetary-adjustment).
+The rate factor and the index factor in the compounding factor run from the start of the current interest period to the [date being calculated](#217-adjustment-factor-and-monetary-adjustment). The adjustment factor runs from the [adjustment start date](#212-dates) to that date, as explained in [2.1.7](#217-adjustment-factor-and-monetary-adjustment).
 
 #### 2.2.3 Payment schedule
 
 The payment schedule is the list of the [payments](#2110-events) of a [security](#211-loan-and-security), calculated by processing its [events](#2110-events) in date order. Each event starts from the [outstanding face value](#215-outstanding-face-value-vne) (VNe) left by the previous one.
 
-The interest accrued up to the event is the [future value](#221-compound-interest) ($FV$) minus the [present value](#221-compound-interest) ($PV$), as explained in [2.2.1](#221-compound-interest). Here, both values are measured on the date of the event: the present value is the base on which the interest accrues, the [adjusted face value](#218-adjusted-face-value-vna) (VNA) on the date of the event, that is, the outstanding face value (VNe) left by the previous event multiplied by the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment) on the date of this event, as explained in [2.1.8](#218-adjusted-face-value-vna). The future value is the present value multiplied by the [compounding factor of the security](#222-compounding-factor-of-a-security), as explained in [2.2.2](#222-compounding-factor-of-a-security):
+The interest accrued up to the event is the [future value](#221-compound-interest) ($FV$) minus the [present value](#221-compound-interest) ($PV$), as explained in [2.2.1](#221-compound-interest). Here, both values are measured on the date of the event. The present value is the base on which the interest accrues: the [adjusted face value](#218-adjusted-face-value-vna) (VNA) on the date of the event. That value is the outstanding face value (VNe) left by the previous event multiplied by the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment) on the date of this event, as explained in [2.1.8](#218-adjusted-face-value-vna). The future value is the present value multiplied by the [compounding factor of the security](#222-compounding-factor-of-a-security), as explained in [2.2.2](#222-compounding-factor-of-a-security):
 
 $$\text{interest} = FV - PV$$
 
@@ -372,7 +392,7 @@ $$\text{interest} = \text{adjusted face value} \cdot (\text{compounding factor} 
 
 If the event is an [interest payment](#2110-events), the interest is paid. If it is an [interest capitalization](#2110-events), the interest is added to the outstanding face value (VNe). Otherwise, the interest keeps accruing until the end of its [interest period](#222-compounding-factor-of-a-security).
 
-The amortized face value is the part of the face value that an intermediate or the final amortization subtracts from the outstanding face value (VNe): the [amortization fraction](#214-amortizations) of the [amortization base](#214-amortizations). The adjusted amortized face value is the amortized face value with its [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment):
+The amortized face value is the part of the face value that an intermediate or the [final amortization](#214-amortizations) subtracts from the outstanding face value (VNe). In an intermediate amortization, it is the [amortization fraction](#214-amortizations) of the [amortization base](#214-amortizations). The adjusted amortized face value is the amortized face value with its [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment):
 
 $$\text{amortized face value} = \text{amortization fraction} \cdot \text{amortization base}$$
 
@@ -380,7 +400,7 @@ $$\text{adjusted amortized face value} = \text{amortized face value} \cdot \text
 
 The [final amortization](#214-amortizations) has no amortization fraction, because it repays all that remains: its amortized face value is the whole outstanding face value (VNe), and its adjusted amortized face value is the adjusted face value (VNA).
 
-An [amortization](#214-amortizations) may fall on a date without an interest payment or interest capitalization. finmathly then splits the interest of the period in two (2) parts, a rule of its own:
+An [amortization](#214-amortizations) may fall on a date without an interest payment or interest capitalization. finmathly then splits the interest of the interest period in two (2) parts, a rule of its own:
 
 1. the kept interest, the interest that the amortized face value accrued from the start of the interest period up to the amortization date;
 2. the interest on the adjusted face value (VNA) of the outstanding face value (VNe) that remains, which keeps accruing from the start of the interest period, as before.
@@ -391,7 +411,7 @@ The kept interest belongs to the amortized face value: it is the interest that t
 
 $$\text{kept interest} = \text{adjusted amortized face value} \cdot (\text{compounding factor} - 1)$$
 
-The debt is what the [issuer](#211-loan-and-security) still owes: the adjusted face value (VNA) plus the interest accrued and not yet paid, the kept interest included. Until the next interest payment or interest capitalization, or the maturity date, the kept interest grows like the rest of the debt: it is multiplied by the growth of the compounding factor and of the adjustment factor since the amortization date. The growth of a factor is its value on the date being calculated divided by its value on the amortization date.
+The debt is what the [issuer](#211-loan-and-security) still owes: the adjusted face value (VNA) plus the interest accrued and not yet paid, the kept interest included. Until the next interest payment or interest capitalization, or the maturity date, the kept interest grows like the rest of the debt: it is multiplied by the growth of the compounding factor and of the adjustment factor since the amortization date. The growth of a factor is its value on the [date being calculated](#217-adjustment-factor-and-monetary-adjustment) divided by its value on the amortization date.
 
 When several amortizations fall in the same interest period, each one keeps its own interest, grown from its own date, and the kept interest is their sum. The interest on the next interest payment or interest capitalization date, or on the maturity date, is then:
 
@@ -411,6 +431,8 @@ An interest payment and an interest capitalization never fall on the same date, 
 
 $$p = \sum_k p_k$$
 
+A date that has only an interest capitalization pays nothing, so it is not in the payment schedule, although its event is processed and raises the outstanding face value (VNe) for the events after it.
+
 At maturity, the two (2) implicit events of [2.1.10](#2110-events) settle the whole debt: the interest accrued and not yet paid, the kept interest included, is paid, and the final amortization repays the [adjusted face value](#218-adjusted-face-value-vna) (VNA), so the outstanding face value (VNe) reaches zero.
 
 #### 2.2.4 Par unit price (PU par)
@@ -419,13 +441,19 @@ The par unit price (PU par) is the value of one (1) [unit](#211-loan-and-securit
 
 $$PU_{par} = \text{adjusted face value} \cdot \text{compounding factor} + \text{kept interest}$$
 
-This formula holds for every [security](#211-loan-and-security) with a contractual remuneration (a [contractual rate](#219-contractual-rate-and-rate-factor), an [index](#216-index-its-values-and-index-factor), or both). The adjusted face value (VNA) comes from the outstanding face value (VNe) left by the events up to the calculation date, as explained in [2.2.3](#223-payment-schedule). On an event date, the par unit price (PU par) is the value after the events of that date, just as the [unit price](#225-unit-price-pu) (PU) counts only the payments after the calculation date. On an interest payment date, for example, a new interest period starts, and the interest just paid is no longer in the price.
+This formula holds for every [security](#211-loan-and-security) with a contractual remuneration (a [contractual rate](#219-contractual-rate-and-rate-factor), an [index](#216-index-its-values-and-index-factor), or both). The adjusted face value (VNA) comes from the [outstanding face value](#215-outstanding-face-value-vne) (VNe) left by the events up to the calculation date, as explained in [2.2.3](#223-payment-schedule). On an event date, the par unit price (PU par) is the value after the events of that date, just as the [unit price](#225-unit-price-pu) (PU) counts only the payments after the calculation date. On an [interest payment](#2110-events) date, for example, a new interest period starts, and the interest just paid is no longer in the price.
 
-The formula needs only [index values](#216-index-its-values-and-index-factor) up to the calculation date. If one of them is not registered, because it is not yet published or because it is missing among the values registered, the calculation date is rejected, so that the index factor never leaves a period out. For a security indexed to a [monthly index number](#216-index-its-values-and-index-factor), the calculation date must also fall on a monthly anniversary, because finmathly does not prorate a partial month, as explained in [2.1.6](#216-index-its-values-and-index-factor).
+The formula needs only [index values](#216-index-its-values-and-index-factor) up to the calculation date. If one of them is not registered, because it is not yet published or because it is missing among the values registered, the calculation date is rejected, so that the index factor never leaves an [index period](#216-index-its-values-and-index-factor) out. For a security indexed to a [monthly index number](#216-index-its-values-and-index-factor), the calculation date must also fall on a monthly anniversary, because finmathly does not prorate a partial month, as explained in [2.1.6](#216-index-its-values-and-index-factor).
 
 There is no par unit price (PU par) for a [fixed-rate](#2111-categories) security without a contractual rate, such as the LTN, a Treasury bill that makes no payment before maturity: its contract only sets the [face value](#213-face-value-and-face-value-at-issue-vne) it repays. This is the only kind of security without a contractual remuneration, because every security without an index is fixed-rate.
 
-The [contractual rate](#219-contractual-rate-and-rate-factor) may be negative. The formula is valid for any rate greater than $-1$, so only contractual rates less than or equal to $-1$ are rejected. With a negative rate, an interest payment is negative, which means that the investor pays the issuer. A negative rate or an interest capitalization can make an intermediate amortization leave a zero or negative outstanding face value (VNe), or a negative debt. This case is rejected when the price is calculated, as listed in [4.6](#46-validations).
+The [contractual rate](#219-contractual-rate-and-rate-factor) may be negative. The formula is valid for any rate greater than $-1$, so only contractual rates less than or equal to $-1$ are rejected. With a negative rate, an interest payment is negative, which means that the [investor](#211-loan-and-security) pays the [issuer](#211-loan-and-security). An [index factor](#216-index-its-values-and-index-factor) less than $1$ can do the same when it multiplies the [rate factor](#219-contractual-rate-and-rate-factor), as explained in [2.2.2](#222-compounding-factor-of-a-security): a [daily rate](#216-index-its-values-and-index-factor) may be negative, as long as it is greater than $-1$, and a [monthly index number](#216-index-its-values-and-index-factor) may fall, and either can bring the [compounding factor](#221-compound-interest) below $1$, which makes the interest of the [interest period](#222-compounding-factor-of-a-security) negative.
+
+A compounding factor less than $1$ or an [interest capitalization](#2110-events) can make an [intermediate amortization](#214-amortizations) leave a zero or negative [outstanding face value](#215-outstanding-face-value-vne) (VNe), or a negative [debt](#223-payment-schedule), in two (2) ways: (i) in a schedule with an interest capitalization, an amortization may repay all that remains, or more; and (ii) when the compounding factor is less than $1$, the [kept interest](#223-payment-schedule) of an amortization is negative, and it may exceed the rest of the debt.
+
+The first way comes from what an interest capitalization does: it adds the interest of its interest period to the outstanding face value (VNe), which grows when that interest is positive and shrinks when it is negative. The sum of the [amortization fractions](#214-amortizations) on the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) therefore has no limit in a schedule with an interest capitalization, as listed in [4.6](#46-validations).
+
+Both ways depend on values that only the calculation has, so the calculation service rejects a calculation that processes such an amortization, as listed in [4.6](#46-validations).
 
 #### 2.2.5 Unit price (PU)
 
@@ -441,7 +469,7 @@ A [fixed-rate](#2111-categories) security without a contractual rate and without
 
 $$PU = \frac{\text{face value at issue}}{(1+i_m)^{n}}$$
 
-Only fixed-rate securities have future [payments](#2110-events) known in advance, as explained in [2.1.11](#2111-categories), and they are the only ones whose unit price (PU) finmathly calculates. Leaving out the unit price (PU) of a security with an index is a decision of scope, to keep the system limited. Pricing it would take rules that finmathly does not define, which differ for each index: the Treasury, in its [calculation methodology↗](https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/26310_1658601/Metodologia%20de%20Calculo%20-%20290424.pdf), for example, quotes an NTN-B at a real yield and an LFT at a premium over the Selic rate, and multiplies the quote by the face value updated by the index up to the calculation date.
+Only fixed-rate securities have future [payments](#2110-events) known in advance, as explained in [2.1.11](#2111-categories), and they are the only ones whose unit price (PU) finmathly calculates. Leaving out the unit price (PU) of a security with an index is a decision of scope, to keep the system limited. Pricing it would take rules that finmathly does not define, which differ for each index: the [Treasury](#212-dates), in its [calculation methodology↗](https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/26310_1658601/Metodologia%20de%20Calculo%20-%20290424.pdf), for example, quotes an [NTN-B](#212-dates) at a real yield and an [LFT](#216-index-its-values-and-index-factor) at a spread over or under the Selic rate, and multiplies the quote by the face value updated by the index up to the calculation date.
 
 The market rate may be negative. The formula is valid for any rate greater than $-1$, so only rates less than or equal to $-1$ are rejected.
 
@@ -449,13 +477,13 @@ The market rate may be negative. The formula is valid for any rate greater than 
 
 Only a [fixed-rate](#2111-categories) security with a [contractual rate](#219-contractual-rate-and-rate-factor) has both prices in finmathly. Comparing its [unit price](#225-unit-price-pu) (PU) with its [par unit price](#224-par-unit-price-pu-par) (PU par) tells whether it trades: (i) at par, when the two are equal; (ii) at a premium, when the unit price (PU) is higher; or (iii) at a discount, when it is lower.
 
-A [market rate](#225-unit-price-pu) below the contractual rate usually means a premium, and one above it a discount. Equal rates give exactly par only when both use the same [day count convention](#252-day-count-conventions). In an [NTN-F](#252-day-count-conventions), the coupon always pays the interest of half a year, while the market rate counts business days over $252$, so the two (2) prices differ slightly even at equal rates.
+A [market rate](#225-unit-price-pu) below the contractual rate usually means a premium, and one above it a discount. Equal rates give exactly par only when both use the same [day count convention](#252-day-count-conventions). Even then, because each [present value](#221-compound-interest) is cut before the sum, a [cut rule](#253-cut-rules) that truncates can leave the unit price (PU) one (1) unit of its last decimal place below the par unit price (PU par), which reads as a discount. In an [NTN-F](#252-day-count-conventions), the coupon always pays the interest of half a year, while the market rate counts business days over $252$, so the two (2) prices differ slightly even at equal rates.
 
 A fixed-rate security without a contractual rate has no par unit price (PU par), as explained in [2.2.4](#224-par-unit-price-pu-par), so its unit price (PU) is compared with its [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) instead. Without [intermediate amortizations](#214-amortizations) and at a positive market rate, it always trades at a discount to its face value at issue (VNE) before maturity. The only exception is a [term in years](#221-compound-interest) of zero, which happens under a [convention of business days](#252-day-count-conventions) when no business day is left before maturity. The unit price (PU) then equals the face value at issue (VNE). A calculation date on the maturity date is rejected, as set in [2.1.2](#212-dates), because no payment remains after it and the unit price (PU) would be $0$.
 
 ### 2.4 What finmathly calculates and what it doesn't
 
-The [calculation service](#333-read-side-the-calculation-service) currently offers two (2) calculations: (i) the [par unit price](#224-par-unit-price-pu-par) (PU par) of every security with a contractual remuneration (a contractual rate, an index, or both), using historical [index values](#216-index-its-values-and-index-factor); and (ii) the [unit price](#225-unit-price-pu) (PU) of [fixed-rate](#2111-categories) securities, with or without a contractual rate, at a [market rate](#225-unit-price-pu) supplied by the user. New calculations will be added to the same service, and the two (2) of this version are a decision of scope, not a limit of the service.
+The [calculation service](#323-read-side-the-calculation-service) currently offers two (2) calculations: (i) the [par unit price](#224-par-unit-price-pu-par) (PU par) of every security with a contractual remuneration (a [contractual rate](#219-contractual-rate-and-rate-factor), an index, or both), using historical [index values](#216-index-its-values-and-index-factor); and (ii) the [unit price](#225-unit-price-pu) (PU) of [fixed-rate](#2111-categories) securities, with or without a contractual rate, at a [market rate](#225-unit-price-pu) supplied by the user. New calculations will be added to the same service, and the two of this version are a decision of scope, not a limit of the service.
 
 For now, finmathly does not calculate the unit price (PU) of securities with an [index](#216-index-its-values-and-index-factor). This is a decision of scope, not a limit of the domain, as explained in [2.2.5](#225-unit-price-pu).
 
@@ -478,7 +506,7 @@ Every rate in finmathly is an effective annual rate: it is quoted for one (1) ye
 
 #### 2.5.2 Day count conventions
 
-Rates are quoted per year, but the terms between dates are counted in days, so every calculation needs a rule that turns days into years. That rule is the day count convention. It defines two (2) things together: the type of day that is counted, and the base, the number of those days that make a year. The days can be business days ($bd$), which exclude weekends and holidays, or calendar days ($cd$), which count every day. In both cases the start date is counted and the end date is not. The [term in years](#221-compound-interest) is the number of days divided by the base:
+Rates are quoted per year, but the terms between dates are counted in days, so every calculation needs a rule that turns days into years. That rule is the day count convention. It defines two (2) things together: (i) the type of day that is counted; and (ii) the base, the number of those days that make a year. The days can be business days ($bd$), which exclude weekends and holidays, or calendar days ($cd$), which count every day. In both cases the start date is counted and the end date is not. The [term in years](#221-compound-interest) is the number of days divided by the base:
 
 $$n = \frac{\text{days}}{\text{base}}$$
 
@@ -490,21 +518,25 @@ $$n = \frac{bd}{bd_{\text{period}} \cdot 2}$$
 
 A whole interest period is therefore always exactly half a year, whatever its number of business days. This convention serves securities whose semiannual coupon always pays $(1 + i)^{1/2} - 1$ of the [adjusted face value](#218-adjusted-face-value-vna) (VNA). With business days over $252$, a semester of $124$ business days would pay $(1 + i)^{124/252} - 1$ instead. The [NTN-B](#212-dates) and the NTN-F, a fixed-rate Treasury bond, are concrete examples.
 
-The methodology of the Treasury defines only the coupon of a whole semester. The term inside a semester, which the [par unit price](#224-par-unit-price-pu-par) (PU par) needs on any date, is a choice of finmathly: it grows in proportion to the business days elapsed in the period and reaches exactly half a year on the date of the coupon. For this to hold, every interest period of the security must last exactly six (6) months, a rule validated as listed in [4.6](#46-validations).
+The methodology of the [Treasury](#212-dates) defines only the coupon of a whole semester. The term inside a semester, which the [par unit price](#224-par-unit-price-pu-par) (PU par) needs on any date, is a choice of finmathly: it grows in proportion to the business days elapsed in the interest period and reaches exactly half a year on the date of the coupon. For this to hold, every interest period of the security must last exactly six (6) months, a rule validated as listed in [4.6](#46-validations).
 
-Each [modality](#2112-modalities) sets two (2) conventions, as explained in [2.1.12](#2112-modalities): (i) the convention of the [contractual rate](#219-contractual-rate-and-rate-factor), which can be any of the four (4) and exists only when the modality has a contractual rate; and (ii) the convention of the [market rate](#225-unit-price-pu), which always has a fixed base and exists only for [fixed-rate](#2111-categories) modalities, the only ones with a [unit price](#225-unit-price-pu) (PU), as explained in [2.2.5](#225-unit-price-pu).
+Each [modality](#2112-modalities) sets two (2) conventions, as explained in [2.1.12](#2112-modalities): (i) the convention of the [contractual rate](#219-contractual-rate-and-rate-factor), which can be any of the four and exists only when the modality has a contractual rate; and (ii) the convention of the [market rate](#225-unit-price-pu), which always has a fixed base and exists only for [fixed-rate](#2111-categories) modalities, the only ones with a [unit price](#225-unit-price-pu) (PU), as explained in [2.2.5](#225-unit-price-pu).
 
 The market rate always has a fixed base because it discounts each payment over the days until that payment, as explained in [2.2.5](#225-unit-price-pu), so there is no interest period from which to take a base. A fixed-rate security with this semiannual coupon, such as the NTN-F, uses business days over a semiannual period for its contractual rate and business days over $252$ for its market rate.
 
 Neither convention applies to the [index factor](#216-index-its-values-and-index-factor), which is calculated by the rule of the [index value type](#216-index-its-values-and-index-factor) of the index, as explained in [2.1.6](#216-index-its-values-and-index-factor). A daily rate such as the DI rate, for example, always compounds per business day, out of the $252$ in a year, whatever the modality says.
 
-Every count of business days, by a convention or by the index factor of a daily rate, and every check of whether a date is a business day take the holidays from one (1) list, the holiday calendar. finmathly packages with its code the [list of national holidays of ANBIMA↗](https://www.anbima.com.br/feriados/), the Brazilian Financial and Capital Markets Association, which covers the years from 2001 to 2099. The first and last days of those years, 1 January 2001 and 31 December 2099, therefore bound every count and every check. Outside those years, finmathly cannot tell a business day from a holiday, and a holiday counted as a business day would change a price without any warning, so it refuses every count or check that needs a date outside them, as listed in [4.6](#46-validations). This is the early failure explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure).
+Every count of business days, by a convention or by the index factor of a daily rate, and every check of whether a date is a business day take the holidays from one (1) list, the holiday calendar. finmathly packages with its code the [list of national holidays of ANBIMA↗](https://www.anbima.com.br/feriados/), the Brazilian Financial and Capital Markets Association, which covers the years from 2001 to 2099.
+
+The first and last days of those years, 1 January 2001 and 31 December 2099, therefore bound every count and every check. Outside those years, finmathly cannot tell a business day from a holiday, and a holiday counted as a business day would change a price without any warning, so it refuses every count or check that needs a date outside them, as listed in [4.6](#46-validations). This is the early failure explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure).
+
+A security may still be registered with a date before 2001, because its registration counts no business day, but a calculation that needs a business day before 2001 is refused. The [LFT](#216-index-its-values-and-index-factor) of the Treasury is the example: its monetary adjustment runs from 1 July 2000, so an LFT registered with that [adjustment start date](#212-dates) is stored, and no price of it is calculated.
 
 #### 2.5.3 Cut rules
 
 A calculation produces numbers with more decimal places than a price needs, so a number may be cut to a fixed number of places in one (1) of two (2) ways, called the cut: (i) rounding, which keeps the nearest value and, in a tie, the one farther from zero, so $2.6789$ becomes $2.68$ at two (2) places; or (ii) truncation, which drops the extra places, so $2.6789$ becomes $2.67$ at two (2) places. The official methodologies do not name the rule for a tie, so this one is a choice of finmathly. Cutting at every step and cutting only at the end give different results, so a cut rule says how a value is cut, rounded or truncated, at how many places, and where it applies.
 
-The market sets a cut rule for each value of each kind of security. The [Treasury methodology↗](https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/26310_1658601/Metodologia%20de%20Calculo%20-%20290424.pdf), for example, truncates the term in years of an [LTN](#224-par-unit-price-pu-par), its business days divided by $252$, at fourteen (14) places, and its unit price (PU) at six (6). finmathly has its own model, with three (3) stages, each with one (1) rule, defined by the [modality](#2112-modalities): a limit for the input and a cut rule for each of the other two (2).
+The market sets a cut rule for each value of each kind of security. The [Treasury methodology↗](https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/26310_1658601/Metodologia%20de%20Calculo%20-%20290424.pdf), for example, truncates the term in years of an [LTN](#224-par-unit-price-pu-par), its business days divided by $252$, at fourteen (14) places, and its unit price (PU) at six (6). finmathly has its own model, with three (3) stages, each with one (1) rule, defined by the [modality](#2112-modalities): a limit for the input and a cut rule for each of the other two.
 
 1. the input, every value that the user types, made of the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE), the [contractual rate](#219-contractual-rate-and-rate-factor), the [index percentage](#216-index-its-values-and-index-factor), the [amortization fraction](#214-amortizations) and the [market rate](#225-unit-price-pu), has an input limit, a maximum number of decimal places, and rejects a value with more. The limit refuses a value instead of cutting it, so it is not a cut rule;
 2. the intermediate stage, made of every value calculated on the way to a price, such as the [term in years](#221-compound-interest), the [variations](#216-index-its-values-and-index-factor), the factors, the [outstanding face value](#215-outstanding-face-value-vne) (VNe), the [adjusted face value](#218-adjusted-face-value-vna) (VNA), the interest and the present values, all of which are cut by the same rule, the intermediate cut rule: rounded or truncated at a number of decimal places, or left uncut;
@@ -512,17 +544,23 @@ The market sets a cut rule for each value of each kind of security. The [Treasur
 
 Three (3) stages with one (1) rule each is a decision of scope. The market sets a cut rule for each value, as the Treasury methodology above shows, and modeling that would give every modality a cut rule for each value of its calculation. One (1) cut rule for the whole intermediate stage keeps the model small.
 
-The intermediate cut rule reaches every value on the way to the price, the payments and their present values included. A rule with few places can cut a small value to $0$, such as a factor of $0.98$ truncated at no place, and a calculation that would then divide by that value is rejected, as listed in [4.6](#46-validations), because it never answers with a division by zero. A variation is one (1) value, the ratio of two (2) index values minus $1$ or $(1 + \text{index value})^{1/252}$ minus $1$, so it is cut once, after the $1$ is subtracted, and neither the ratio nor the power is cut on its own. In a security that pays interest every six (6) months, with a contractual rate of $10\%$ a year and an intermediate cut rule that truncates at fourteen (14) places, the rate factor of a coupon is $1.04880884817015$, the coupon itself, which is its interest per $1000$ of face value, is $48.80884817015000$, and the present value of each payment is cut at fourteen (14) places too, while the unit price (PU) is cut by the output cut rule, at six (6).
+The intermediate cut rule reaches every value on the way to the price, the payments and their present values included. A rule with few places can cut a small value to $0$, such as a factor of $0.98$ truncated at zero (0) places. A calculation that would then divide by that value is rejected, as listed in [4.6](#46-validations), because the calculation service never answers with a division by zero.
 
-The places are counted in the decimal form in which every rate, percentage and fraction is written, as explained in [2.5](#25-rate-and-time-conventions), so $0.135678$ has six (6) places. The input limit is at least two (2) places, because a whole percentage, such as $13\%$, has two (2) places in the decimal form, $0.13$, and a smaller limit would refuse it. [Index values](#216-index-its-values-and-index-factor) are accepted as given, with any number of places, because an index serves securities of many modalities, each with its own input limit, and its values come from the source that publishes them.
+A variation is one (1) value, the ratio of two (2) index values minus $1$ or $(1 + \text{index value})^{1/252}$ minus $1$, so it is cut once, after the $1$ is subtracted, and neither the ratio nor the power is cut on its own.
 
-A value of the input keeps the places that the user typed: the input limit only refuses a value with more places, and nothing completes it with zeros, so a market rate typed as $0.105$ under an input limit of six (6) places stays $0.105$. A value of the intermediate stage or of the output is never typed: it is calculated and carries all the places of its cut rule, completed with zeros. A value of the intermediate stage under an intermediate cut rule of fourteen (14) places has fourteen (14) places, and a unit price (PU) under an output cut rule of six (6) places has six (6). The zeros keep the reader from taking $1004.57$ for a price cut at two (2) places when it was cut at six (6): $1004.570000$ says so. A value left uncut and an index value keep the places they have.
+The [index factor](#216-index-its-values-and-index-factor) is a product of [period factors](#216-index-its-values-and-index-factor), and the product is cut each time a period factor enters it, so the next period factor multiplies a value that already has the places of the rule. The [ANBIMA guide for debentures↗](https://www.anbima.com.br/data/files/D2/D4/4C/72/BE46D6100FB0C4D6192BA2A8/Guia_Padronizacao_Debentures.pdf) accumulates the daily factors of the DI in the same way.
+
+Take a security that pays interest every six (6) months, with a contractual rate of $10\%$ a year and an intermediate cut rule that truncates at fourteen (14) places. The [rate factor](#219-contractual-rate-and-rate-factor) of a coupon is $1.04880884817015$, and the coupon itself, which is its interest per $1000$ of face value, is $48.80884817015000$. The present value of each payment is cut at fourteen (14) places too, while the unit price (PU) is cut by the output cut rule, at six (6).
+
+The places are counted in the decimal form in which every rate, percentage and fraction is written, as explained in [2.5](#25-rate-and-time-conventions), so $0.135678$ has six (6) places. The input limit is at least two (2) places, because a whole percentage, such as $13\%$, has two (2) places in the decimal form, $0.13$, and a smaller limit would refuse it. A cut rule cuts at thirty-four (34) places at most, because every calculation works with $34$ significant digits, as explained below, so a rule with more places would promise digits that no calculation has. [Index values](#216-index-its-values-and-index-factor) are accepted as given, with any number of places, because an index serves securities of many modalities, each with its own input limit, and its values come from the source that publishes them.
+
+A value of the input keeps the places that the user typed: the input limit only refuses a value with more places, and nothing completes it with zeros, so a market rate typed as $0.105$ under an input limit of six (6) places stays $0.105$. The zeros that the user types at the end count as places, so $0.1050000$ has seven (7) places and that limit refuses it. A value of the intermediate stage or of the output is never typed: it is calculated and carries all the places of its cut rule, completed with zeros. A value of the intermediate stage under an intermediate cut rule of fourteen (14) places has fourteen (14) places, and a unit price (PU) under an output cut rule of six (6) places has six (6). The zeros keep the reader from taking $1004.57$ for a price cut at two (2) places when it was cut at six (6): $1004.570000$ says so. A value left uncut and an index value keep the places they have.
 
 A price that is a sum, such as the unit price (PU) as the sum of the present values, adds the values already cut at the intermediate stage, and the sum is then cut by the output cut rule. A value left uncut keeps the working precision of every calculation, $34$ significant digits.
 
 Because the market uses a different cut rule for each value, a price calculated by finmathly may differ from the official price in its last decimal places. This is a limit of the model that the decision of scope above accepts: finmathly does not promise the official price down to the last decimal place when the methodology of a security cuts each value with its own rule, and a divergence is an exception of the scope, not a defect of the calculation.
 
-The NTN-F is an example of such a security. In its column of Table 3 of the [Treasury methodology↗](https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/26310_1658601/Metodologia%20de%20Calculo%20-%20290424.pdf), the Treasury rounds the semiannual interest at five (5) places, so the coupon of $10\%$ a year is $48.80885$ per $1000$, rounds the discounted payments at nine (9), truncates the exponent of its discounting factor, the business days divided by $252$, at fourteen (14) places and truncates the unit price (PU) at six (6). finmathly has one (1) cut rule for the whole intermediate stage, so it cannot round the coupon at five (5) places and cut the other values at fourteen (14), and the unit price (PU) of an NTN-F may differ from the official one in its last decimal places. Setting the intermediate cut rule to five (5) places would not close the gap, because it would also cut the factors and the present values at five (5) places, which moves the price far more than the coupon does.
+The [NTN-F](#252-day-count-conventions) is an example of such a security. In its column of Table 3 of the [Treasury methodology↗](https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/26310_1658601/Metodologia%20de%20Calculo%20-%20290424.pdf), the Treasury rounds the semiannual interest at five (5) places, so the coupon of $10\%$ a year is $48.80885$ per $1000$, rounds the discounted payments at nine (9), truncates the exponent of its discounting factor, the business days divided by $252$, at fourteen (14) places and truncates the unit price (PU) at six (6). finmathly has one (1) cut rule for the whole intermediate stage, so it cannot round the coupon at five (5) places and cut the other values at fourteen (14), and the unit price (PU) of an NTN-F may differ from the official one in its last decimal places. Setting the intermediate cut rule to five (5) places would not close the gap, because it would also cut the factors and the present values at five (5) places, which moves the price far more than the coupon does.
 
 ### 2.6 Glossary
 
@@ -543,8 +581,8 @@ A dash means that the value is not applicable.
 | [Amortization base](#214-amortizations) | Base de amortização | `amortizationBase` | `security.amortization_base` |
 | [Amortization fraction](#214-amortizations) | Fração de amortização | `amortizationFraction` | `event.amortization_fraction` |
 | [Amortized face value](#223-payment-schedule) | Valor nominal amortizado | `amortizedFaceValue` | — |
-| [At par](#23-reading-a-price) | Ao par | `atPar` | — |
-| [Borrower](#211-loan-and-security) | Devedor | `borrower` | — |
+| [At par](#23-reading-a-price) | Ao par | `AT_PAR` | — |
+| [Borrower](#211-loan-and-security) | Devedor | — | — |
 | [Business days](#252-day-count-conventions) | Dias úteis | `businessDays` | — |
 | [Business days over 252](#252-day-count-conventions) | Dias úteis sobre 252 | `BUSINESS_252` | `modality.contractual_rate_day_count_convention`, `modality.market_rate_day_count_convention` |
 | [Business days over a semiannual period](#252-day-count-conventions) | Dias úteis sobre período semestral | `BUSINESS_SEMIANNUAL` | `modality.contractual_rate_day_count_convention` |
@@ -557,14 +595,16 @@ A dash means that the value is not applicable.
 | [Compounding factor](#221-compound-interest) | Fator de capitalização | `compoundingFactor` | — |
 | [Compounding start date](#212-dates) | Data de início da rentabilidade | `compoundingStartDate` | `security.compounding_start_date` |
 | [Contractual rate](#219-contractual-rate-and-rate-factor) | Taxa do contrato | `contractualRate` | `security.contractual_rate` |
+| [Contractual remuneration](#224-par-unit-price-pu-par) | Remuneração do contrato | — | — |
 | [Cut rule](#253-cut-rules) | Regra de corte | `CutRule` | `modality.intermediate_cut_rule`, `modality.output_cut_rule` |
 | [Daily rate](#216-index-its-values-and-index-factor) | Taxa diária | `DAILY_RATE` | `index.value_type` |
+| [Date being calculated](#217-adjustment-factor-and-monetary-adjustment) | Data sendo calculada | `date` | — |
 | [Day count convention](#252-day-count-conventions) | Convenção de contagem de dias | `contractualRateDayCountConvention`, `marketRateDayCountConvention` | `modality.contractual_rate_day_count_convention`, `modality.market_rate_day_count_convention` |
-| [Debt](#223-payment-schedule) | Dívida | — | — |
-| [Discount](#23-reading-a-price) | Deságio | `discount` | — |
-| [Discounting](#221-compound-interest) | Descontar | `discounting` | — |
-| [Discounting factor](#221-compound-interest) | Fator de desconto | `discountingFactor` | — |
-| [Effective annual rate](#251-effective-annual-rates) | Taxa efetiva anual | `effectiveAnnualRate` | — |
+| [Debt](#223-payment-schedule) | Dívida | `debt` | — |
+| [Discount](#23-reading-a-price) | Deságio | `DISCOUNT` | — |
+| [Discounting](#221-compound-interest) | Descontar | — | — |
+| [Discounting factor](#221-compound-interest) | Fator de desconto | — | — |
+| [Effective annual rate](#251-effective-annual-rates) | Taxa efetiva anual | — | — |
 | [Event](#2110-events) | Evento | `event` | `event` |
 | [Event date](#2110-events) | Data do evento | `eventDate` | `event.event_date` |
 | [Event schedule](#2110-events) | Agenda de eventos | `eventSchedule`, `events` | — |
@@ -575,32 +615,33 @@ A dash means that the value is not applicable.
 | [Fixed base](#252-day-count-conventions) | Base fixa | `DaysOverFixedBase` | — |
 | [Fixed-rate](#2111-categories) | Prefixado | `FIXED_RATE` | `modality.category` |
 | [Floating-rate](#2111-categories) | Pós-fixado | `FLOATING_RATE` | `modality.category` |
-| [Future value](#221-compound-interest) | Montante | `futureValue` | — |
-| [Grace period](#2110-events) | Carência | `gracePeriod` | — |
+| [Future value](#221-compound-interest) | Montante | — | — |
+| [Grace period](#2110-events) | Carência | — | — |
 | [Holiday calendar](#252-day-count-conventions) | Calendário de feriados | `HolidayCalendar` | — |
 | [Hybrid](#2111-categories) | Híbrido | `HYBRID` | `modality.category` |
 | [Index](#216-index-its-values-and-index-factor) | Indexador | `index` | `index` |
 | [Index factor](#216-index-its-values-and-index-factor) | Fator do indexador | `indexFactor` | — |
 | [Index factor application](#216-index-its-values-and-index-factor) | Incidência do fator do indexador | `indexFactorApplication` | `modality.index_factor_application` |
 | [Index percentage](#216-index-its-values-and-index-factor) | Percentual do indexador | `indexPercentage` | `security.index_percentage` |
+| [Index period](#216-index-its-values-and-index-factor) | Período do indexador | — | — |
 | [Index value](#216-index-its-values-and-index-factor) | Valor do indexador | `indexValue`, `value` | `index_value`, `index_value.value` |
 | [Index value type](#216-index-its-values-and-index-factor) | Tipo de valor do indexador | `valueType`, `indexValueType` | `index.value_type` |
 | [Input limit](#253-cut-rules) | Limite de entrada | `inputDecimalPlaces` | `modality.input_decimal_places` |
 | [Interest](#221-compound-interest) | Juros | `interest` | — |
 | [Interest capitalization](#2110-events) | Incorporação de juros | `INTEREST_CAPITALIZATION` | `event.event_type` |
 | [Interest payment, coupon payment](#2110-events) | Pagamento de juros, pagamento de cupom | `INTEREST_PAYMENT` | `event.event_type` |
-| [Interest period](#222-compounding-factor-of-a-security) | Período de juros | `interestPeriod` | — |
+| [Interest period](#222-compounding-factor-of-a-security) | Período de juros | `InterestPeriod` | — |
 | [Intermediate amortization](#214-amortizations), amortization in the event schedule | Amortização intermediária, amortização na agenda de eventos | `AMORTIZATION` | `event.event_type` |
 | [Intermediate cut rule](#253-cut-rules) | Regra de corte intermediária | `intermediateCutRule` | `modality.intermediate_cut_rule` |
-| [Investor](#211-loan-and-security) | Investidor | `investor` | — |
+| [Investor](#211-loan-and-security) | Investidor | — | — |
 | [Issue date](#212-dates) | Data de emissão | `issueDate` | `security.issue_date` |
-| [Issuer](#211-loan-and-security) | Emissor | `issuer` | — |
+| [Issuer](#211-loan-and-security) | Emissor | — | — |
 | [Kept interest](#223-payment-schedule) | Juros retidos | `keptInterest` | — |
-| [Lender](#211-loan-and-security) | Credor | `lender` | — |
+| [Lender](#211-loan-and-security) | Credor | — | — |
 | [Market rate](#225-unit-price-pu) | Taxa de mercado | `marketRate` | — |
 | [Maturity date](#212-dates) | Data de vencimento | `maturityDate` | `security.maturity_date` |
 | [Modality](#2112-modalities) | Modalidade | `modality` | `modality` |
-| [Monetary adjustment](#217-adjustment-factor-and-monetary-adjustment) | Atualização monetária, correção monetária | `monetaryAdjustment` | — |
+| [Monetary adjustment](#217-adjustment-factor-and-monetary-adjustment) | Atualização monetária, correção monetária | — | — |
 | [Monthly anniversary](#216-index-its-values-and-index-factor) | Aniversário mensal | — | — |
 | [Monthly index number](#216-index-its-values-and-index-factor) | Número-índice mensal | `MONTHLY_INDEX_NUMBER` | `index.value_type` |
 | [Output cut rule](#253-cut-rules) | Regra de corte de saída | `outputCutRule` | `modality.output_cut_rule` |
@@ -610,9 +651,9 @@ A dash means that the value is not applicable.
 | [Payment schedule](#223-payment-schedule) | Fluxo de pagamentos | `paymentSchedule` | — |
 | [Period base](#252-day-count-conventions) | Base do período | `DaysOverPeriodBase` | — |
 | [Period factor](#216-index-its-values-and-index-factor) | Fator do período | `periodFactor` | — |
-| [Premium](#23-reading-a-price) | Ágio | `premium` | — |
+| [Premium](#23-reading-a-price) | Ágio | `PREMIUM` | — |
 | [Present value](#221-compound-interest) | Capital | `presentValue` | — |
-| [Principal](#211-loan-and-security) | Principal | `principal` | — |
+| [Principal](#211-loan-and-security) | Principal | — | — |
 | [Rate factor](#219-contractual-rate-and-rate-factor) | Fator da taxa | `rateFactor`, `RATE_FACTOR` | `modality.index_factor_application` |
 | [Reference date](#216-index-its-values-and-index-factor) | Data de referência | `referenceDate` | `index_value.reference_date` |
 | [Rounding](#253-cut-rules) | Arredondamento | `ROUND` | `modality.intermediate_cut_rule`, `modality.output_cut_rule` |
@@ -626,53 +667,131 @@ A dash means that the value is not applicable.
 
 ## 3. System design
 
-System design deals with how finmathly runs as a whole: on which machines, databases and networks, and how its two (2) services, the [registry service](#332-write-side-the-registry-service) and the [calculation service](#333-read-side-the-calculation-service), communicate. Its [quality requirements](#31-quality-requirements) are [availability](#311-availability), [scalability](#312-scalability) and [consistency](#313-consistency), and it applies two (2) architecture patterns: [CQRS](#33-cqrs) and [transactional outbox](#34-transactional-outbox). The contract of its API is detailed in [3.7](#37-api), the formats in which its parts exchange data, in [3.8](#38-formats), and how each call is authenticated and authorized, in [3.9](#39-authentication-and-authorization).
+System design deals with how finmathly runs as a whole: on which machines, databases and networks, and how its two (2) services, the [registry service](#322-write-side-the-registry-service) and the [calculation service](#323-read-side-the-calculation-service), communicate. Its [quality requirements](#31-quality-requirements) are [availability](#311-availability), [scalability](#312-scalability) and [consistency](#313-consistency), and it applies two (2) architecture patterns: (i) [CQRS](#32-cqrs); and (ii) [transactional outbox](#33-transactional-outbox). The contract of its API is detailed in [3.8](#38-api), the formats in which its parts exchange data, in [3.9](#39-formats), and how each call is authenticated and authorized, in [3.10](#310-authentication-and-authorization).
 
-finmathly runs in two (2) environments. Production runs on [Amazon Web Services (AWS)↗](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html), the cloud of Amazon, as detailed in [3.2](#32-production-on-aws). Staging also runs on AWS and it is where each change is tried before it reaches production, as detailed in [3.5](#35-staging). The [CI/CD](#36-cicd) builds each change for staging and builds each release again for production.
+finmathly runs in three (3) environments. Production runs on [Amazon Web Services (AWS)↗](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html), the cloud of Amazon, as detailed in [3.4](#34-production-on-aws). Staging also runs on AWS and it is where each change is tried before it reaches production, as detailed in [3.5](#35-staging). The local environment is the machine of a developer, where a change runs first, before staging, as detailed in [3.6](#36-local-environment). The [CI/CD](#37-cicd) builds each change for staging and builds each release again for production.
 
-Each environment is complete: its frontend calls its own API, and its services use their own databases and queue. The frontend of staging never calls the API of production, and the other way round.
+Each environment is complete: its frontend calls its own API, and its services use their own databases and queue. The frontend of staging never calls the API of production, and the other way round. Production and staging share two (2) things: (i) the registry of images, [Amazon ECR](#34-production-on-aws), from which both download their images; and (ii) the [realm](#3108-keycloak) of their identity provider, in which each has its own clients.
 
-In production, each service runs in [containers](#321-containers-on-amazon-ecs) on [Amazon EC2 instances↗](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Instances.html), virtual machines rented from AWS, spread over two (2) [AWS Availability Zones↗](https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-availability-zones.html), separate data centers within the same [AWS Region↗](https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html).
+The three (3) environments run the same code. What changes from one to another are the [settings](#365-settings), values such as the address of a database, which each environment hands to its services when it starts them.
 
-There, the [registry service](#332-write-side-the-registry-service) stores its data in [Amazon RDS for PostgreSQL↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_PostgreSQL.html), a PostgreSQL database managed by [Amazon RDS↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html) (Amazon Relational Database Service), the relational database service of AWS. The [calculation service](#333-read-side-the-calculation-service) stores its data in [Amazon DynamoDB↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html), a key-value database fully managed by AWS. [Amazon SQS↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html) (Amazon Simple Queue Service), the queue service of AWS, which is also fully managed, carries data from one (1) service to the other in a standard SQS queue, as detailed in [3.3.4](#334-synchronization).
+In production, each service runs in [containers](#341-containers-on-amazon-ecs) on [Amazon EC2 instances↗](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Instances.html), virtual machines rented from AWS, spread over two (2) [AWS Availability Zones↗](https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-availability-zones.html), separate data centers within the same [AWS Region↗](https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html).
+
+There, the [registry service](#322-write-side-the-registry-service) stores its data in [Amazon RDS for PostgreSQL↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_PostgreSQL.html), a PostgreSQL database managed by [Amazon RDS↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html) (Amazon Relational Database Service), the relational database service of AWS. The [calculation service](#323-read-side-the-calculation-service) stores its data in [Amazon DynamoDB↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html), a key-value database fully managed by AWS. [Amazon SQS↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html) (Amazon Simple Queue Service), the queue service of AWS, which is also fully managed, carries data from one (1) service to the other in a standard SQS queue, as detailed in [3.2.4](#324-synchronization).
 
 ### 3.1 Quality requirements
 
-Each requirement below is described with the five (5) steps of the [approach](#1-approach-strategic-programming-with-ai): (i) the quality attribute that is wanted; (ii) the symptom of its absence; (iii) the cause of that symptom; (iv) the principle that removes the cause, with the place where finmathly applies it; and (v) the architecture pattern, [CQRS](#33-cqrs) or [transactional outbox](#34-transactional-outbox), named only where the principle is applied through one.
+Each requirement below is described with the five (5) steps of the [approach](#1-approach-strategic-programming-with-ai): (i) the quality attribute that is wanted; (ii) the symptom of its absence; (iii) the cause of that symptom; (iv) the principle that removes the cause, with the place where finmathly applies it; and (v) the architecture pattern, [CQRS](#32-cqrs) or [transactional outbox](#33-transactional-outbox), named only where the principle is applied through one.
 
 These requirements apply to production. Staging runs the same code, but it has no redundancy and no elasticity, so it lacks availability and scalability, and a restart of its queue can lose messages, as explained in [3.5](#35-staging).
 
 #### 3.1.1 Availability
 
-Availability means that the system answers when someone needs it. Its absence shows as a system that is down, and the usual cause is a single point of failure: a component without a substitute, such as one (1) database running in a single availability zone on AWS. The principle that removes it is redundancy. The [tasks](#321-containers-on-amazon-ecs) of both services and the [registry database](#324-databases) run in two (2) availability zones of a region of AWS, as detailed in [3.2](#32-production-on-aws). The registry database is specifically a [Multi-AZ deployment↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html) of RDS, with a standby kept synchronized in the second zone, and DynamoDB keeps every table in three (3) availability zones.
+Availability means that the system answers when someone needs it. Its absence shows as a system that is down, and the usual cause is a single point of failure: a component without a substitute, such as one (1) database running in a single availability zone on AWS. The principle that removes it is redundancy. The [tasks](#341-containers-on-amazon-ecs) of both services and the [registry database](#344-databases) run in two (2) availability zones of a region of AWS, as detailed in [3.4](#34-production-on-aws). The registry database is a [Multi-AZ deployment↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html) of RDS, with a standby kept synchronized in the second zone, and DynamoDB keeps every table in three (3) availability zones.
 
-A new version of a task also replaces the running ones without taking the system down, through a zero-downtime deployment, as detailed in [3.6.6](#366-updates-of-production-and-staging).
+A new version of a task also replaces the running ones without taking the system down, through a zero-downtime deployment, as detailed in [3.7.6](#376-updates-of-production-and-staging).
 
 #### 3.1.2 Scalability
 
-Scalability means handling more load without worse answers. Its absence shows as slow answers or errors, for example during a spike of [price queries](#327-path-of-a-price-query), and its cause is fixed capacity: resources that neither grow nor shrink with the load. The principle that removes it is elasticity.
+Scalability means handling more load without worse answers. Its absence shows as slow answers or errors, for example during a spike of [price queries](#347-path-of-a-price-query), and its cause is fixed capacity: resources that neither grow nor shrink with the load. The principle that removes it is elasticity.
 
-Both services run as many [tasks](#321-containers-on-amazon-ecs) as their load needs: the [registry service](#332-write-side-the-registry-service), from two (2) to four (4), and the [calculation service](#333-read-side-the-calculation-service), from four (4) to eight (8). The tasks run on EC2 instances that are added when they no longer fit, as detailed in [3.2.3](#323-scaling), and DynamoDB runs in [on-demand mode↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html) and scales by itself. Reads and writes are also handled by different services ([CQRS](#33-cqrs)), so a spike of price queries never reaches the registry service.
+Both services run as many [tasks](#341-containers-on-amazon-ecs) as their load needs: the [registry service](#322-write-side-the-registry-service), from two (2) to four (4), and the [calculation service](#323-read-side-the-calculation-service), from four (4) to eight (8). The tasks run on EC2 instances that are added when they no longer fit, as detailed in [3.4.3](#343-scaling), and DynamoDB runs in [on-demand mode↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html) and scales by itself. Reads and writes are also handled by different services ([CQRS](#32-cqrs)), so a spike of price queries never reaches the registry service.
 
 #### 3.1.3 Consistency
 
-Since the [calculation service](#333-read-side-the-calculation-service) stores a copy of the data it needs from the [registry service](#332-write-side-the-registry-service), as detailed in [3.3.4](#334-synchronization), consistency means that the [registry service](#332-write-side-the-registry-service) and the [calculation service](#333-read-side-the-calculation-service) agree on that data. Its absence can show in three (3) ways: (i) a change confirmed in the registry service never reaches the calculation service; (ii) a change that was rolled back reaches it anyway; or (iii) the calculation service applies an old or repeated [snapshot](#452-versioning-and-the-snapshots), a complete copy of a security or of an index value at one (1) version.
+Since the [calculation service](#323-read-side-the-calculation-service) stores a copy of the data it needs from the [registry service](#322-write-side-the-registry-service), as detailed in [3.2.4](#324-synchronization), consistency means that the [registry service](#322-write-side-the-registry-service) and the [calculation service](#323-read-side-the-calculation-service) agree on that data. Its absence can show in three (3) ways: (i) a change confirmed in the registry service never reaches the calculation service; (ii) a change that was rolled back reaches it anyway; or (iii) the calculation service applies an old or repeated [snapshot](#452-versioning-and-the-snapshots), a complete copy of a security or of an index value at one (1) version.
 
-There are two (2) causes: (i) a [dual write](#341-problem), which writes to the database and publishes to the queue as two (2) separate steps, so that one can fail without the other; and (ii) a queue that delivers each message at least once and without ordering guarantees.
+There are two (2) causes: (i) a [dual write](#331-problem), which writes to the database and publishes to the queue as two (2) separate steps, so that one can fail without the other; and (ii) a queue that delivers each message at least once and without ordering guarantees.
 
-Two (2) principles answer these causes: (i) atomicity, applied through the [transactional outbox](#34-transactional-outbox), records the change and its message in one (1) transaction, so either both happen or neither does; and (ii) idempotency makes processing the same message twice give the same result: a [snapshot](#452-versioning-and-the-snapshots) is written only if its version is higher than the stored one, as detailed in [3.3.4](#334-synchronization). The consistency obtained is [eventual↗](https://en.wikipedia.org/wiki/Eventual_consistency): after a short interval, the calculation service catches up, as detailed in [3.3.4](#334-synchronization).
+Two (2) principles answer these causes: (i) atomicity, applied through the [transactional outbox](#33-transactional-outbox), records the change and its message in one (1) [transaction](#47-transactions), so either both happen or neither does; and (ii) idempotency makes processing the same message twice give the same result: a [snapshot](#452-versioning-and-the-snapshots) is written only if its version is higher than the stored one, as detailed in [3.2.4](#324-synchronization). The consistency obtained is [eventual↗](https://en.wikipedia.org/wiki/Eventual_consistency): after a short interval, the calculation service catches up, as detailed in [3.2.4](#324-synchronization).
 
-### 3.2 Production on AWS
+### 3.2 CQRS
 
-The diagram below shows the production environment of finmathly on AWS and the two (2) paths that cross it: the [path of a registration](#326-path-of-a-registration) and the [path of a price query](#327-path-of-a-price-query). The numbers mark the steps of each path, and their color tells the two (2) paths apart. How each step crosses the network is explained in [3.2.5](#325-network).
+#### 3.2.1 What it is
+
+[CQRS↗](https://martinfowler.com/bliki/CQRS.html), or Command Query Responsibility Segregation, separates the model that changes data from the model that reads it. A command changes data, and a query reads it. In finmathly, each of these models is a service with its own database.
+
+#### 3.2.2 Write side: the registry service
+
+The registry service is the write side. It receives the commands: creating and changing [securities](#211-loan-and-security), [events](#2110-events), [modalities](#2112-modalities), [indexes](#216-index-its-values-and-index-factor) and [index values](#216-index-its-values-and-index-factor). It validates the data it receives, as listed in [4.6](#46-validations), and stores it in normalized form, in a [relational database](#344-databases). It is the source of truth of the system.
+
+It also answers the reads of the registry screens of the frontend: a record and its version history, the lists of securities, modalities and indexes, and the values of an index.
+
+A list comes in pages of fifty (50) records, in the order of their code, and the frontend asks for the next page when the user scrolls near the end of the list. Each page starts after the code of the last record of the previous one, a method called [keyset pagination↗](https://use-the-index-luke.com/no-offset). It reads only the rows of the page, through the database index of the unique code, as explained in [4.3](#43-database-indexes), and it never repeats or skips a record when another one is added or deleted between two (2) pages. A record whose code changes between two (2) pages may move, in the order of the list, to the other side of the point where the page already read ended, so it may appear twice or not at all, which a new search corrects.
+
+A search finds the records whose code starts with the text typed, without regard to case. A code holds only capital letters, digits and hyphens, as listed in [4.6](#46-validations), so the registry service puts the text typed in capital letters and compares it with the code as stored, through a second database index on the code, apart from the unique one, as explained in [4.3](#43-database-indexes). For the same reason, the uniqueness of the code already ignores case, as the search does: two (2) codes that differ only in case cannot both exist, because one (1) of them would hold a lowercase letter. The text typed is matched as it is: `%` and `_`, which a search by the start of a text in PostgreSQL reads as wildcards, and `\`, which it reads as the escape character, are escaped first.
+
+The registry service applies the search before it splits the list into pages, so that it also finds the records of pages not yet loaded. It searches the code alone: the code is unique and short and follows the way the market writes it, such as NTN-B, while a name is free text that two (2) users may write differently.
+
+The list of securities can also be filtered by modality and by index, alone or together with the search, through the database indexes on the modality and on the index of a security, the same ones that check the locks, as explained in [4.3](#43-database-indexes).
+
+The values of an index also come in pages of fifty (50), from the most recent reference date backwards: each page starts before the reference date of the last value of the previous one, through the database index of the unique combination of index and reference date, as explained in [4.3](#43-database-indexes). A search by reference date finds the value of that date, through the same database index.
+
+#### 3.2.3 Read side: the calculation service
+
+The calculation service is the read side. It answers the queries: (i) the [par unit price](#224-par-unit-price-pu-par) (PU par) and the [unit price](#225-unit-price-pu) (PU) of a [security](#211-loan-and-security) on a given date; and (ii) the list of the securities it can calculate, each with the rules of its [modality](#2112-modalities) and with its [index](#216-index-its-values-and-index-factor), which the price calculation screen of the frontend shows. A newly saved security enters that list only once its snapshot arrives, as explained in [3.2.4](#324-synchronization). It reads only [its own database](#344-databases), where the data is already shaped for these queries, in the form of the latest [snapshot](#452-versioning-and-the-snapshots) of each security and of each [index value](#216-index-its-values-and-index-factor). It never reads the registry database and never calls the registry API.
+
+Prices are not stored. Each price is calculated and returned on request, so no stored price can become outdated.
+
+#### 3.2.4 Synchronization
+
+The [calculation service](#323-read-side-the-calculation-service) keeps a copy of only the part of the data of the [registry service](#322-write-side-the-registry-service) that the calculation needs, as two (2) kinds of [snapshot](#452-versioning-and-the-snapshots). A snapshot is a complete copy of a security or of an index value at one (1) version, with everything the calculation needs from it, as detailed in [4.5.2](#452-versioning-and-the-snapshots). So a snapshot is produced only by the creation or change of a [security](#211-loan-and-security), which includes its [event schedule](#2110-events), and the creation or correction of an [index value](#216-index-its-values-and-index-factor).
+
+The calculation service keeps only the latest snapshot of each security and of each index value: when it receives a newer one, it replaces the stored one. The history of the versions stays in the registry service, in the history tables, as detailed in [3.3.2](#332-solution). The two (2) services share no code. They share only: (i) the [contract of the snapshots](#452-versioning-and-the-snapshots), the format of what one (1) sends to the other; and (ii) the list of national holidays of the [holiday calendar](#252-day-count-conventions), one (1) file that the build copies into both.
+
+Between the write in the registry service and the arrival of the message in the calculation service there is a short interval, usually under a second. It is longer after a failure, such as a task that stops while it holds a message, as explained below. During this interval, the calculation service still uses the previous copy: if the rate of a [security](#211-loan-and-security) has just been corrected, a price requested at that instant still uses the old rate. Both sides agree again shortly after the message is processed. This is eventual consistency, as explained in [3.1.3](#313-consistency), and it is the cost of keeping the two (2) databases separate.
+
+SQS is a message queue: each message exists to be processed once and then deleted, and the consumers compete for the messages, in the [competing consumers↗](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CompetingConsumers.html) pattern. It differs from an event streaming platform, such as [Apache Kafka↗](https://kafka.apache.org/intro), which keeps the events in a log after they are read, so that every group of consumers reads all of them.
+
+The queue consumer, the part of the calculation service that reads the queue, runs in every [task](#341-containers-on-amazon-ecs) of the calculation service. The queue hands each message to one (1) task at a time and hides it from the others until that task deletes it after processing it. If a [timeout↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html) expires first, the message becomes visible again for another task. While a message is hidden, the other messages stay visible, so the tasks process different messages in parallel and the queue never waits for a hidden message. Two (2) tasks may still handle the same security or index value at the same time, with a repeated message or with two (2) of its versions. The version of each snapshot resolves this, as explained below.
+
+An [SQS standard queue↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues.html) may deliver a message more than once, or out of order, one (1) of the causes of inconsistency explained in [3.1.3](#313-consistency). finmathly tolerates both through idempotency, the principle also explained there. It uses a standard queue rather than an [SQS FIFO queue↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-fifo-queues.html), which keeps the order of the messages of each group, such as the versions of one (1) security, but processes each group one (1) message at a time. The version of each snapshot already makes the order unnecessary, so the standard queue lets every task work in parallel.
+
+Every [snapshot](#452-versioning-and-the-snapshots) carries a [version](#452-versioning-and-the-snapshots), which starts at $1$ and increases by $1$ on every change: the version of a security snapshot counts the changes of its [security](#211-loan-and-security), and the version of an index value snapshot counts the corrections of its [index value](#216-index-its-values-and-index-factor). The queue consumer writes a snapshot only if none is stored or its version is higher than the stored one, which is enforced by a [DynamoDB conditional write↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/WorkingWithItems.html#WorkingWithItems.ConditionalUpdate). A repeated message and an older, delayed one both fail the condition, so neither repetition nor delay can corrupt the copy.
+
+The condition is evaluated by DynamoDB, and not by an `if` in the code, because the queue consumer runs in every task of the calculation service: two (2) tasks could read the same old version, both pass the check, and both write. DynamoDB evaluates the condition and the write as one (1) atomic operation, sent by `saveIfNewer`, shown in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients). When the condition fails, the message is an old or a repeated one, so it is discarded and not treated as an error.
+
+A message that keeps failing does not expire unnoticed: the queue has a [dead-letter queue↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html) with a longer retention, and alarms watch its depth and the age of the oldest message. A lost version is republished by clearing the publication date of its row in the history table, after which the [relay](#332-solution) publishes it again, as detailed in [3.3.2](#332-solution).
+
+#### 3.2.5 Why
+
+CQRS lets finmathly [scale](#312-scalability) reads without scaling writes, answer quickly with data that is already in the shape of the query, and give each side the database that fits its own requirements. Above all, it keeps a spike of price queries away from the [registry service](#322-write-side-the-registry-service), as explained in [3.1.2](#312-scalability).
+
+The [registry service](#322-write-side-the-registry-service) needs integrity across tables, [transactions](#47-transactions) and varied queries, which call for a relational database. The [calculation service](#323-read-side-the-calculation-service) makes three (3) fixed reads by key and one (1) scan: the reads fetch the security, the index values between two (2) dates and the latest value of each index, and the scan lists its securities. It must also scale by itself during a spike. These needs call for a non-relational database.
+
+### 3.3 Transactional outbox
+
+#### 3.3.1 Problem
+
+The [registry service](#322-write-side-the-registry-service) must both write to its database and publish a message to the SQS queue that carries the snapshots to the [calculation service](#323-read-side-the-calculation-service), as explained in [3.2.4](#324-synchronization). This is a dual write, and no [transaction](#47-transactions) spans the two. If it publishes before committing and the commit then fails, the [calculation service](#323-read-side-the-calculation-service) receives a [version](#452-versioning-and-the-snapshots) that never existed. If it publishes after committing and the publication then fails, the calculation service never learns about the new version.
+
+#### 3.3.2 Solution
+
+The [transactional outbox↗](https://microservices.io/patterns/data/transactional-outbox) writes the message into the database itself, in an outbox table, in the same [transaction](#47-transactions) as the change. A separate process, the relay, works in rounds. A round is one (1) transaction in which the relay reads the outbox, publishes each pending row and marks it as published. If a publication fails, the row stays pending and is retried in the next round, together with the rows that the same round had already published, because a round is one (1) transaction. The requirement that the transactional outbox meets is that every change the calculation needs, once confirmed in the [registry service](#322-write-side-the-registry-service), reaches the [calculation service](#323-read-side-the-calculation-service), and that no rolled-back change does, as explained in [3.1.3](#313-consistency).
+
+In finmathly, the outboxes are the two (2) history tables, which keep one (1) row per [version](#452-versioning-and-the-snapshots): (i) [`security_history`](#444-security_history), which holds the [security snapshot](#452-versioning-and-the-snapshots) of each version of each [security](#211-loan-and-security); and (ii) [`index_value_history`](#446-index_value_history), which holds the [index value snapshot](#452-versioning-and-the-snapshots) of each version of each [index value](#216-index-its-values-and-index-factor). Each has a column for the publication date, empty when a row is written and filled by the relay once the row is published. The relay runs in every task of the [registry service](#322-write-side-the-registry-service), and the relays split the pending rows among themselves: each one takes a [row lock](#472-row-locks) on the rows it selects, and the others skip them, through [`FOR UPDATE SKIP LOCKED`↗](https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE) of PostgreSQL. This plays the role that hiding a message plays in the queue, as explained in [3.2.4](#324-synchronization).
+
+The flow has three (3) steps:
+
+1. in one (1) transaction, the registry service writes the change and inserts a new row, without a publication date, in the matching history table: a security is created with version $1$ or changed with its version increased by $1$, with a row in `security_history`, and an index value is created or corrected in the same way, with a row in `index_value_history`;
+2. the relay repeats a round, a transaction in which it selects a batch of pending rows, oldest first, skipping the rows another relay has locked, publishes each one to the queue and marks it as published;
+3. the queue delivers each message to the [calculation service](#323-read-side-the-calculation-service) at least once and without ordering, and the calculation service writes it to DynamoDB only if its version is higher than the stored one, as explained in [3.2.4](#324-synchronization).
+
+To find the pending rows quickly, each outbox has a [partial index↗](https://www.postgresql.org/docs/current/indexes-partial.html) that contains only the rows without a publication date, ordered by their creation date. The relay finds the pending rows at once, and the partial index stays tiny, because almost every row has already been published.
+
+The outbox has one (1) side effect: if the relay publishes a message and stops before its round commits the publication date, the row stays pending, and the message is published again in a later round. The calculation service already tolerates repeated messages, through the version of each snapshot, as explained in [3.2.4](#324-synchronization).
+
+### 3.4 Production on AWS
+
+The diagram below shows the production environment of finmathly on AWS and the two (2) paths that cross it: the [path of a registration](#346-path-of-a-registration) and the [path of a price query](#347-path-of-a-price-query). The numbers mark the steps of each path, and their color tells the two (2) paths apart. How each step crosses the network is explained in [3.4.5](#345-network).
 
 ![Architecture of the production environment of finmathly on AWS](docs/architecture-production.svg)
 
 The frontend is a React application stored in [Amazon S3↗](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html) and delivered by [Amazon CloudFront↗](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html), which serves the files from edge locations, data centers of AWS close to the users.
 
-CloudFront is the only component of AWS outside the `us-east-1` region, because its edge locations are spread around the world. All the other components of AWS run in the `us-east-1` region. The [Amazon VPC↗](https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html) (Virtual Private Cloud) is the private network of finmathly in AWS. Outside it run S3, DynamoDB, SQS and [Amazon ECR↗](https://docs.aws.amazon.com/AmazonECR/latest/userguide/what-is-ecr.html). Inside it run the remaining components. ECR stores the images that the [CI/CD](#36-cicd) builds, as explained in [3.2.1](#321-containers-on-amazon-ecs). [GitHub Actions](#36-cicd), drawn outside AWS, puts each release into production, as detailed in [3.6.5](#365-from-a-pull-request-to-production).
+CloudFront is the only component of AWS outside the `us-east-1` region, because its edge locations are spread around the world. All the other components of AWS run in the `us-east-1` region. The [Amazon VPC↗](https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html) (Virtual Private Cloud) is the private network of finmathly in AWS. Outside it run S3, DynamoDB, SQS and [Amazon ECR↗](https://docs.aws.amazon.com/AmazonECR/latest/userguide/what-is-ecr.html). Inside it run the remaining components. ECR stores the images that the [CI/CD](#37-cicd) builds, as explained in [3.4.1](#341-containers-on-amazon-ecs). [GitHub Actions](#37-cicd), drawn outside AWS, puts each release into production, as detailed in [3.7.5](#375-from-a-pull-request-to-production).
 
-The VPC spans two (2) availability zones, and each zone holds a public [subnet↗](https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html) and a private subnet, two (2) ranges of the addresses of the VPC whose difference is explained in [3.2.5](#325-network). The private subnets hold the registry database and the EC2 instances that run both services. Nothing in them has a [public IP address↗](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-ip-addressing.html).
+The VPC spans two (2) availability zones, and each zone holds a public [subnet↗](https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html) and a private subnet, two (2) ranges of the addresses of the VPC whose difference is explained in [3.4.5](#345-network). The private subnets hold the registry database and the EC2 instances that run both services. Nothing in them has a [public IP address↗](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-ip-addressing.html).
 
 For the redundancy explained in [3.1.1](#311-availability), both availability zones hold the same kinds of components: a public subnet with one (1) NAT Gateway, explained below, and a private subnet with an RDS instance and EC2 instances that run tasks of both services. The diagram draws some steps of the paths in one (1) zone only, but the tasks of both zones take these steps in the same way, each zone through its own NAT Gateway.
 
@@ -682,75 +801,77 @@ Three (3) gateways handle the traffic between the VPC and what lies outside it:
 2. the [NAT Gateway↗](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html) in the public subnet of each zone lets the instances of the private subnet of that zone reach the Internet, through the Internet Gateway, but not be reached from it;
 3. the [DynamoDB gateway endpoint↗](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-ddb.html) takes the traffic to DynamoDB straight to it, without the NAT Gateway.
 
-The [Application Load Balancer↗](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html) has a node in each public subnet. It receives the API calls and distributes them among the healthy tasks of both zones, as detailed in [3.2.2](#322-load-balancing).
+The [Application Load Balancer↗](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html) has a node in each public subnet. It receives the API calls and distributes them among the healthy tasks of both zones, as detailed in [3.4.2](#342-load-balancing).
 
-#### 3.2.1 Containers on Amazon ECS
+#### 3.4.1 Containers on Amazon ECS
 
-Each service is packaged as a [Docker↗](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/) image: a package that holds the service, the Java runtime and everything else the service needs, so that it runs the same way on any machine. A container is a running copy of an image. The images are stored in ECR (Amazon Elastic Container Registry), the image registry of AWS, where the [CI/CD](#36-cicd) publishes them.
+Each service is packaged as a [Docker↗](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/) image: a package that holds the service, the Java runtime and everything else the service needs, so that it runs the same way on any machine. A container is a running copy of an image. The images are stored in ECR (Amazon Elastic Container Registry), the image registry of AWS, where the [CI/CD](#37-cicd) publishes them.
 
 [Amazon ECS↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html) (Amazon Elastic Container Service) is the container orchestrator of AWS: it decides on which machine each container runs, starts it and replaces it when it fails. ECS has five (5) concepts:
 
-1. a [task definition↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definitions.html) describes how to run a service: its image, the memory and processor share it reserves, and the port it listens on;
+1. a [task definition↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definitions.html) describes how to run a service: its image, its [settings](#365-settings), the memory and processor share it reserves, and the port it listens on;
 2. a task is a running copy of a task definition, here one (1) container of one (1) service;
 3. an [ECS service↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs_services.html) keeps a wanted number of tasks of a task definition running, and replaces any task that stops;
-4. a [cluster↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/clusters.html) is a set of machines, here the EC2 instances in either zone, that ECS sees as one (1) and among which it distributes the tasks;
-5. an [ECS deployment↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-ecs.html) is an event with a start and an end: the replacement of all the tasks of an ECS service by tasks of a new version, so each update of an ECS service is one (1) ECS deployment, as detailed in [3.6.6](#366-updates-of-production-and-staging).
+4. a [cluster↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/clusters.html) is a set of machines, here the EC2 instances in either zone, that ECS sees as one and among which it distributes the tasks;
+5. an [ECS deployment↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-ecs.html) is an event with a start and an end: the replacement of all the tasks of an ECS service by tasks of a new version, so each update of an ECS service is one (1) ECS deployment, as detailed in [3.7.6](#376-updates-of-production-and-staging).
 
 An ECS service is not the same as a service of finmathly, but each service of finmathly has exactly one (1) ECS service, which keeps its tasks running.
 
 The instances of the cluster belong to a single [Amazon EC2 Auto Scaling group↗](https://docs.aws.amazon.com/autoscaling/ec2/userguide/auto-scaling-groups.html), which covers the private subnets of both zones. An Auto Scaling group keeps the number of EC2 instances within a range, here from two (2) to four (4), and replaces the ones that fail. The instances belong to no service: they are shared capacity, and the same instance can run tasks of both services.
 
-The [capacity provider↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/asg-capacity-providers.html) is the part of ECS that links the cluster to the Auto Scaling group. Through it, ECS asks for more instances when the tasks no longer fit, as detailed in [3.2.3](#323-scaling).
+The [capacity provider↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/asg-capacity-providers.html) is the part of ECS that links the cluster to the Auto Scaling group. Through it, ECS asks for more instances when the tasks no longer fit, as detailed in [3.4.3](#343-scaling).
 
 The memory of each EC2 instance is shared by its operating system, the tasks and the ECS agent, the program on each instance that talks to ECS. The instances are [`t4g.small`↗](https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html), with 2 GiB of memory, divided as follows:
 
 1. the ECS agent reserves 256 MiB for the operating system and itself, through [`ECS_RESERVED_MEMORY`↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/memory-management.html), so that the tasks never take the memory the system needs;
 2. each task reserves 512 MiB, about what a service built with [Spring Boot↗](https://spring.io/projects/spring-boot), the Java framework of both services, needs. Three (3) tasks take 1536 MiB, which with the 256 MiB of the ECS agent makes 1792 MiB, within the 2 GiB of the instance. A fourth task would bring the total to 2304 MiB, beyond the 2 GiB of the instance, so each instance holds up to three (3) tasks.
 
-The six (6) tasks of the smallest case therefore fill two (2) instances, and the twelve (12) tasks of the largest case fill four (4), as detailed in [3.2.3](#323-scaling).
+The six (6) tasks of the smallest case therefore fill two (2) instances, and the twelve (12) tasks of the largest case fill four (4), as detailed in [3.4.3](#343-scaling).
 
-The `t4g` instances use [AWS Graviton↗](https://aws.amazon.com/ec2/graviton/) processors, of the ARM architecture rather than x86, so the images are built for ARM, as explained in [3.6](#36-cicd).
+The `t4g` instances use [AWS Graviton↗](https://aws.amazon.com/ec2/graviton/) processors, of the ARM architecture rather than x86, so the images are built for ARM, as explained in [3.7](#37-cicd).
 
 The tasks run in the [bridge network mode↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/networking-networkmode-bridge.html) with dynamic host ports, in which each task gets a free port of its instance when it starts. Two (2) tasks of the same service can therefore run on the same instance.
 
-Each instance downloads the images from ECR through the NAT Gateway of its zone, and its ECS agent talks to ECS the same way, as explained in [3.2.5](#325-network). The task definition of each ECS service names the images by the tag `production`, as explained in [3.6.3](#363-tags), and each ECS deployment keeps the images that the tag named when it started, as explained in [3.6.6](#366-updates-of-production-and-staging).
+Each instance downloads the images from ECR through the NAT Gateway of its zone, and its ECS agent talks to ECS the same way, as explained in [3.4.5](#345-network). The task definition of each ECS service names the images by the tag `production`, as explained in [3.7.3](#373-tags), and each ECS deployment keeps the images that the tag named when it started, as explained in [3.7.6](#376-updates-of-production-and-staging).
 
-#### 3.2.2 Load balancing
+#### 3.4.2 Load balancing
 
-The Application Load Balancer, introduced in [3.2](#32-production-on-aws), receives every API call and spreads the calls among the healthy tasks. It does this through target groups.
+The Application Load Balancer, introduced in [3.4](#34-production-on-aws), receives every API call and spreads the calls among the healthy tasks. It does this through target groups.
 
-A [target group↗](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-target-groups.html) is a list of targets of the Application Load Balancer: the addresses to which it may send one (1) kind of call, together with the way to test the health of these targets. It belongs to the load balancer, not to ECS, and its targets may be instances, each with a port, IP addresses or functions of [AWS Lambda↗](https://docs.aws.amazon.com/lambda/latest/dg/welcome.html), which runs code on demand. Each task of finmathly is registered as its instance and the port that the instance gave it, as explained in [3.2.1](#321-containers-on-amazon-ecs).
+A [target group↗](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-target-groups.html) is a list of targets of the Application Load Balancer: the addresses to which it may send one (1) kind of call, together with the way to test the health of these targets. It belongs to the load balancer, not to ECS, and its targets may be instances, each with a port, IP addresses or functions of [AWS Lambda↗](https://docs.aws.amazon.com/lambda/latest/dg/welcome.html), which runs code on demand. Each task of finmathly is registered as its instance and the port that the instance gave it, as explained in [3.4.1](#341-containers-on-amazon-ecs).
 
 finmathly has one (1) target group per service, because each service receives a different kind of call. A rule of the load balancer picks the target group by the URL path of the call, and the load balancer spreads the calls among the healthy tasks of that target group, in either zone. The load balancer sees each task only as an instance and a port, and knows nothing of the cluster, the services or the tasks.
 
 ECS registers each task in the target group of its service when the task starts, and removes it when the task stops. Before ECS shuts a task down, the load balancer stops sending new calls to it and lets the calls in progress finish. The [health checks↗](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html) take a task that fails out of use, and ECS replaces it.
 
-#### 3.2.3 Scaling
+A health check is a call that asks a service only whether it is running. It leaves out the state of what the service depends on, such as its database, because a new task would not bring a database back. Each service answers it at the path `/actuator/health`, which [Spring Boot Actuator↗](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html), the part of Spring Boot that reports the state of a running service, adds to it. The answer says only whether the service is up, as `{"status":"UP"}`, and the [local environment](#36-local-environment) calls the same path, so that [Docker Compose](#364-docker-compose) knows when a service has started.
+
+#### 3.4.3 Scaling
 
 finmathly scales at two (2) levels.
 
 The first level is the number of tasks. [Service auto scaling↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-auto-scaling.html) of ECS raises or lowers the number of tasks of an ECS service from a metric:
 
-1. the [registry service](#332-write-side-the-registry-service), whose load tends to spike less, runs from two (2) to four (4) tasks, one (1) or two (2) in each zone;
-2. the [calculation service](#333-read-side-the-calculation-service), which tends to receive the query spikes, as explained in [3.1.2](#312-scalability), runs from four (4) to eight (8) tasks, two (2) to four (4) in each zone.
+1. the [registry service](#322-write-side-the-registry-service), whose load tends to spike less, runs from two (2) to four (4) tasks, one (1) or two (2) in each zone;
+2. the [calculation service](#323-read-side-the-calculation-service), which tends to receive the query spikes, as explained in [3.1.2](#312-scalability), runs from four (4) to eight (8) tasks, two (2) to four (4) in each zone.
 
-For both services, ECS keeps the average processor use of the tasks near $70$ per cent and spreads new tasks over both zones on a best-effort basis. With a [maximum percent](#366-updates-of-production-and-staging) of $100$ per cent, the most tasks that ECS may run during an update, ECS does not rebalance running tasks, so the zones may stay uneven after a zone recovers.
+For both services, ECS keeps the average processor use of the tasks near $70$ per cent and spreads new tasks over both zones on a best-effort basis. The [maximum percent](#376-updates-of-production-and-staging) sets the most tasks that ECS may run during an update. With it at $100$ per cent, ECS does not rebalance running tasks, so the zones may stay uneven after a zone recovers.
 
-The second level is the number of instances. When a new task does not fit in the existing instances, it waits to be placed, and the [capacity provider](#321-containers-on-amazon-ecs) asks the [Auto Scaling group](#321-containers-on-amazon-ecs) for more instances. When a new instance joins the cluster, ECS places the task on it. When the load falls, the tasks leave first, and the empty instances afterwards.
+The second level is the number of instances. When a new task does not fit in the existing instances, it waits to be placed, and the [capacity provider](#341-containers-on-amazon-ecs) asks the [Auto Scaling group](#341-containers-on-amazon-ecs) for more instances. When a new instance joins the cluster, ECS places the task on it. When the load falls, the tasks leave first, and the empty instances afterwards.
 
-In the smallest case, each zone has one (1) instance with one (1) task of the registry service and two (2) of the calculation service, three (3) tasks that fill it. When the load grows, the new tasks no longer fit, and the Auto Scaling group adds instances up to four (4), two (2) per zone, which hold the twelve (12) tasks of the largest case. An update to a new version needs no extra instance, as explained in [3.6.6](#366-updates-of-production-and-staging).
+In the smallest case, each zone has one (1) instance with one (1) task of the registry service and two (2) of the calculation service, three (3) tasks that fill it. When the load grows, the new tasks no longer fit, and the Auto Scaling group adds instances up to four (4), two (2) per zone, which hold the twelve (12) tasks of the largest case. An update to a new version needs no extra instance, as explained in [3.7.6](#376-updates-of-production-and-staging).
 
-#### 3.2.4 Databases
+#### 3.4.4 Databases
 
-The [registry service](#332-write-side-the-registry-service) uses RDS for PostgreSQL on `db.t4g.micro` in a Multi-AZ deployment, with the primary in one (1) zone and the standby in the other, as explained in [3.1.1](#311-availability). It needs this durability and availability because it holds the source of truth, as explained in [3.3.2](#332-write-side-the-registry-service). The database belongs to a [DB subnet group↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_VPC.WorkingWithRDSInstanceinaVPC.html) made of the two (2) private subnets and has no public IP address. [Backups are automatic↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.html) and kept for seven (7) days.
+The [registry service](#322-write-side-the-registry-service) uses RDS for PostgreSQL on `db.t4g.micro` in a Multi-AZ deployment, with the primary in one (1) zone and the standby in the other, as explained in [3.1.1](#311-availability). It needs this durability and availability because it holds the source of truth, as explained in [3.2.2](#322-write-side-the-registry-service). The database belongs to a [DB subnet group↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_VPC.WorkingWithRDSInstanceinaVPC.html) made of the two (2) private subnets and has no public IP address. [Backups are automatic↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.html) and kept for seven (7) days.
 
-The [calculation service](#333-read-side-the-calculation-service) uses DynamoDB in on-demand mode, which has no instance to manage. It holds two (2) tables, `security_snapshot` and `index_value_snapshot`, described in [4.5](#45-calculation-tables). The tasks of the calculation service reach it through the gateway endpoint, as explained in [3.2.5](#325-network).
+The [calculation service](#323-read-side-the-calculation-service) uses DynamoDB in on-demand mode, which has no instance to manage. It holds two (2) tables, `security_snapshot` and `index_value_snapshot`, described in [4.5](#45-calculation-tables). The tasks of the calculation service reach it through the gateway endpoint, as explained in [3.4.5](#345-network).
 
-Because DynamoDB holds only a copy, it does not need backups of its own. If the copy were lost, the [registry service](#332-write-side-the-registry-service) could republish it: a routine clears the publication date of the latest version of each security and index value in the two (2) [outbox](#34-transactional-outbox) tables, and the [relay](#342-solution) then sends these [snapshots](#452-versioning-and-the-snapshots) again. After a restore of the registry database, DynamoDB may hold versions newer than the restored ones, so both services are stopped, the queue and its [dead-letter queue](#334-synchronization) are purged, and both DynamoDB tables are emptied. At least 60 seconds after the purge, which may take that long, the services start again and that routine runs.
+Because DynamoDB holds only a copy, it does not need backups of its own. If the copy were lost, the [registry service](#322-write-side-the-registry-service) could republish it: a routine clears the publication date of the latest version of each security and index value in the two (2) [outbox](#33-transactional-outbox) tables, and the [relay](#332-solution) then sends these [snapshots](#452-versioning-and-the-snapshots) again. The routine is a SQL script that a person runs against the registry database, kept beside the migrations of the registry service, in `backend/registry-service/src/main/resources/db/routine`, and an integration test runs it in every build, so a change to the outbox tables that breaks it fails the build. After a restore of the registry database, DynamoDB may hold versions newer than the restored ones, so both services are stopped, the queue and its [dead-letter queue](#324-synchronization) are purged, and both DynamoDB tables are emptied. At least sixty (60) seconds after the purge, which may take that long, the services start again and that routine runs.
 
-#### 3.2.5 Network
+#### 3.4.5 Network
 
-This section explains the network of production, drawn in [3.2](#32-production-on-aws). The network of staging is explained in [3.5](#35-staging). A subnet is a range of the addresses of the VPC inside one (1) availability zone.
+This section explains the network of production, drawn in [3.4](#34-production-on-aws). The network of staging is explained in [3.5](#35-staging). A subnet is a range of the addresses of the VPC inside one (1) availability zone.
 
 A [route table↗](https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Route_Tables.html) is a list of routes, and each route pairs a destination, written as a range of IP addresses, with a target, such as a gateway. A range is written in CIDR notation: 10.0.0.0/16 covers every address that starts with 10.0, and 10.0.1.0/24 every address that starts with 10.0.1. The VPC has a router, which does not appear in the diagram because it is implicit.
 
@@ -762,7 +883,7 @@ The two (2) public subnets, 10.0.1.0/24 in zone a and 10.0.3.0/24 in zone b, sha
 
 The private route tables also have a route whose target is the gateway endpoint and whose destination is the DynamoDB [prefix list↗](https://docs.aws.amazon.com/vpc/latest/userguide/managed-prefix-lists.html), a set of IP ranges that AWS keeps with the addresses of DynamoDB in the region. This route is more specific than the route to 0.0.0.0/0, so traffic to DynamoDB goes straight to the gateway endpoint instead of the NAT Gateway, and the endpoint delivers it to DynamoDB without leaving the network of AWS.
 
-In both paths of the diagram, detailed in [3.2.6](#326-path-of-a-registration) and [3.2.7](#327-path-of-a-price-query), the call arrives from the Internet through the Internet Gateway at a node of the load balancer, in a public subnet (1, 2). The load balancer reaches the tasks, on the instances of the private subnets, through the route `local` (3, 8), and the registry service reaches RDS in the same way (4). The traffic to SQS (5, 6), to ECR, to ECS and to the [identity provider](#39-authentication-and-authorization), from which the services fetch its public key, as explained in [3.9.5](#395-check-of-a-call), matches only the route to 0.0.0.0/0 of the private route table, so it goes to the NAT Gateway of the zone, and from there to the Internet Gateway. The traffic to DynamoDB (7, 9) matches the route to the prefix list and goes through the gateway endpoint. The diagram shortens the path to SQS and ECR, drawing it from the NAT Gateway straight to them. The table below lists all the routes.
+In both paths of the diagram, detailed in [3.4.6](#346-path-of-a-registration) and [3.4.7](#347-path-of-a-price-query), the call arrives from the Internet through the Internet Gateway at a node of the load balancer, in a public subnet (1, 2). The load balancer reaches the tasks, on the instances of the private subnets, through the route `local` (3, 8), and the registry service reaches RDS in the same way (4). The traffic to SQS (5, 6), to ECR, to ECS and to the [identity provider](#310-authentication-and-authorization), from which the services fetch its public key, as explained in [3.10.5](#3105-check-of-a-call), matches only the route to 0.0.0.0/0 of the private route table, so it goes to the NAT Gateway of the zone, and from there to the Internet Gateway. The traffic to DynamoDB (7, 9) matches the route to the prefix list and goes through the gateway endpoint. The diagram shortens the path to SQS and ECR, drawing it from the NAT Gateway straight to them. The table below lists all the routes.
 
 <details>
 <summary>Route tables</summary>
@@ -780,93 +901,21 @@ In both paths of the diagram, detailed in [3.2.6](#326-path-of-a-registration) a
 
 </details>
 
-#### 3.2.6 Path of a registration
+#### 3.4.6 Path of a registration
 
-The numbers in parentheses are the steps drawn in the diagram of [3.2](#32-production-on-aws). A registration starts when the browser calls the API of the [registry service](#332-write-side-the-registry-service), for example, to register a [security](#211-loan-and-security) (1). The call enters the VPC through the Internet Gateway, which hands it to the load balancer (2). The load balancer then picks, in the [target group](#322-load-balancing) of the registry service, a healthy task in either zone and forwards the call to it (3), and the registry service reads and writes RDS. The response returns along the same path.
+The numbers in parentheses are the steps drawn in the diagram of [3.4](#34-production-on-aws). A registration starts when the browser calls the API of the [registry service](#322-write-side-the-registry-service), for example, to register a [security](#211-loan-and-security) (1). The call enters the VPC through the Internet Gateway, which hands it to the load balancer (2). The load balancer then picks, in the [target group](#342-load-balancing) of the registry service, a healthy task in either zone and forwards the call to it (3), and the registry service reads and writes RDS. The response returns along the same path.
 
-When a [security](#211-loan-and-security) is created or changed, the [registry service](#332-write-side-the-registry-service) writes the new [version](#452-versioning-and-the-snapshots) and its [snapshot](#452-versioning-and-the-snapshots) in a single transaction (4), and a [relay](#342-solution), as detailed in [3.4.2](#342-solution), then publishes the snapshot to the queue through the [NAT Gateway](#325-network) of its zone (5). The same process applies when an [index value](#216-index-its-values-and-index-factor) is created or corrected. The [calculation service](#333-read-side-the-calculation-service) consumes the queue, also through the NAT Gateway (6), and updates its copy in DynamoDB through the gateway endpoint (7), discarding any snapshot that is not newer than the one it already holds, as detailed in [3.3.4](#334-synchronization).
+When a [security](#211-loan-and-security) is created or changed, the [registry service](#322-write-side-the-registry-service) writes the new [version](#452-versioning-and-the-snapshots) and its [snapshot](#452-versioning-and-the-snapshots) in a single [transaction](#47-transactions) (4), and a [relay](#332-solution), as detailed in [3.3.2](#332-solution), then publishes the snapshot to the queue through the [NAT Gateway](#345-network) of its zone (5). The same process applies when an [index value](#216-index-its-values-and-index-factor) is created or corrected. The [calculation service](#323-read-side-the-calculation-service) consumes the queue, also through the NAT Gateway (6), and updates its copy in DynamoDB through the gateway endpoint (7), discarding any snapshot that is not newer than the one it already holds, as detailed in [3.2.4](#324-synchronization).
 
-#### 3.2.7 Path of a price query
+#### 3.4.7 Path of a price query
 
-A price query calls the API of the [calculation service](#333-read-side-the-calculation-service) and enters the VPC in the same two (2) steps as a [registration](#326-path-of-a-registration): through the Internet Gateway to the load balancer (1, 2). The load balancer then picks, in the [target group](#322-load-balancing) of the calculation service, a healthy task in either zone and forwards the request to it (8). To answer, the [calculation service](#333-read-side-the-calculation-service) reads the [security snapshot](#452-versioning-and-the-snapshots) and the [index value snapshots](#452-versioning-and-the-snapshots) it needs from DynamoDB through the gateway endpoint (9). The response returns along the same path.
-
-### 3.3 CQRS
-
-#### 3.3.1 What it is
-
-[CQRS↗](https://martinfowler.com/bliki/CQRS.html), or Command Query Responsibility Segregation, separates the model that changes data from the model that reads it. A command changes data, and a query reads it. In finmathly, each of these models is a service with its own database.
-
-#### 3.3.2 Write side: the registry service
-
-The registry service is the write side. It receives the commands: creating and changing [securities](#211-loan-and-security), [events](#2110-events), [modalities](#2112-modalities), [indexes](#216-index-its-values-and-index-factor) and [index values](#216-index-its-values-and-index-factor). It validates the data it receives, as listed in [4.6](#46-validations), and stores it in normalized form, in a [relational database](#324-databases). It is the source of truth of the system.
-
-It also answers the reads of the registry screens of the frontend: a record and its version history, the lists of securities, modalities and indexes, and the values of an index.
-
-A list comes in pages of 50 records, in the order of their code, and the frontend asks for the next page when the user scrolls near the end of the list. Each page starts after the code of the last record of the previous one, a method called [keyset pagination↗](https://use-the-index-luke.com/no-offset). It reads only the rows of the page, through the database index of the unique `code`, as explained in [4.3](#43-database-indexes), and it never repeats or skips a record when another one is added or deleted between two (2) pages. A record whose code changes between two (2) pages may move across the page already read, so it may appear twice or not at all, which a new search corrects.
-
-A search finds the records whose code starts with the text typed, without regard to case. A code holds only capital letters, digits and hyphens, as listed in [4.6](#46-validations), so the registry service puts the text typed in capital letters and compares it with the code as stored, through a second database index on the code, apart from the unique one, as explained in [4.3](#43-database-indexes). For the same reason, the uniqueness of the code already ignores case, as the search does: two (2) codes that differ only in case cannot both exist, because one (1) of them would hold a lowercase letter. The text typed is matched as it is: `%` and `_`, which a search by the start of a text in PostgreSQL reads as wildcards, and `\`, which it reads as the escape character, are escaped first. The registry service applies the search before it splits the list into pages, so that it also finds the records of pages not yet loaded. It searches the code alone: the code is unique and short and follows the way the market writes it, such as NTN-B, while a name is free text that two (2) users may write differently. The list of securities can also be filtered by modality and by index, alone or together with the search, through the database indexes on `modality_id` and `index_id`, the same ones that check the locks, as explained in [4.3](#43-database-indexes).
-
-The values of an index also come in pages of 50, from the most recent reference date backwards: each page starts before the reference date of the last value of the previous one, through the database index of the unique combination of index and reference date, as explained in [4.3](#43-database-indexes). A search by reference date finds the value of that date, through the same database index.
-
-#### 3.3.3 Read side: the calculation service
-
-The calculation service is the read side. It answers the queries: (i) the [par unit price](#224-par-unit-price-pu-par) (PU par) and the [unit price](#225-unit-price-pu) (PU) of a [security](#211-loan-and-security) on a given date; and (ii) the list of the securities it can calculate, each with the rules of its [modality](#2112-modalities) and with its [index](#216-index-its-values-and-index-factor), which the price calculation screen of the frontend shows. A newly saved security enters that list only once its snapshot arrives, as explained in [3.3.4](#334-synchronization). It reads only [its own database](#324-databases), where the data is already shaped for these queries, in the form of the latest [snapshot](#452-versioning-and-the-snapshots) of each security and of each [index value](#216-index-its-values-and-index-factor). It never reads the registry database and never calls the registry API.
-
-Prices are not stored. Each price is calculated and returned on request, so no stored price can become outdated.
-
-#### 3.3.4 Synchronization
-
-The [calculation service](#333-read-side-the-calculation-service) keeps a copy of only the part of the data of the [registry service](#332-write-side-the-registry-service) that the calculation needs, as two (2) kinds of [snapshot](#452-versioning-and-the-snapshots). A snapshot is a complete copy of a security or of an index value at one (1) version, with everything the calculation needs from it, as detailed in [4.5.2](#452-versioning-and-the-snapshots). So a snapshot is produced only by the creation or change of a [security](#211-loan-and-security), which includes its [event schedule](#2110-events), and the creation or correction of an [index value](#216-index-its-values-and-index-factor).
-
-The calculation service keeps only the latest snapshot of each security and of each index value: when it receives a newer one, it replaces the stored one. The history of the versions stays in the registry service, in the history tables, as detailed in [3.4.2](#342-solution). The two (2) services share no code. What they share is only the [contract of the snapshots](#452-versioning-and-the-snapshots).
-
-Between the write in the registry service and the arrival of the message in the calculation service there is a short interval, usually under a second. It is longer after a failure, such as a task that stops while it holds a message, as explained below. During this interval, the calculation service still uses the previous copy: if the rate of a [security](#211-loan-and-security) has just been corrected, a price requested at that instant still uses the old rate. Both sides agree again shortly after the message is processed. This is eventual consistency, as explained in [3.1.3](#313-consistency), and it is the cost of keeping the two (2) databases separate.
-
-SQS is a message queue: each message exists to be processed once and then deleted, and the consumers compete for the messages, in the [competing consumers↗](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CompetingConsumers.html) pattern. It differs from an event streaming platform, such as [Apache Kafka↗](https://kafka.apache.org/intro), which keeps the events in a log after they are read, so that every group of consumers reads all of them.
-
-The queue consumer, the part of the calculation service that reads the queue, runs in every [task](#321-containers-on-amazon-ecs) of the calculation service. The queue hands each message to one (1) task at a time and hides it from the others until that task deletes it after processing it. If a [timeout↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html) expires first, the message becomes visible again for another task. While a message is hidden, the other messages stay visible, so the tasks process different messages in parallel and the queue never waits for a hidden message. Two (2) tasks may still handle the same security or index value at the same time, with a repeated message or with two (2) of its versions. The version of each snapshot resolves this, as explained below.
-
-An [SQS standard queue↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues.html) may deliver a message more than once, or out of order, one (1) of the causes of inconsistency explained in [3.1.3](#313-consistency). finmathly tolerates both through idempotency, the principle also explained there. It uses a standard queue rather than an [SQS FIFO queue↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-fifo-queues.html), which keeps the order of the messages of each group, such as the versions of one (1) security, but processes each group one (1) message at a time. The version of each snapshot already makes the order unnecessary, so the standard queue lets every task work in parallel.
-
-Every [snapshot](#452-versioning-and-the-snapshots) carries a [version](#452-versioning-and-the-snapshots), which starts at $1$ and increases by $1$ on every change: the version of a security snapshot counts the changes of its [security](#211-loan-and-security), and the version of an index value snapshot counts the corrections of its [index value](#216-index-its-values-and-index-factor). The queue consumer writes a snapshot only if none is stored or its version is higher than the stored one, which is enforced by a [DynamoDB conditional write↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/WorkingWithItems.html#WorkingWithItems.ConditionalUpdate). A repeated message and an older, delayed one both fail the condition, so neither repetition nor delay can corrupt the copy.
-
-The condition is evaluated by DynamoDB, and not by an `if` in the code, because the queue consumer runs in every task of the calculation service: two (2) tasks could read the same old version, both pass the check, and both write. DynamoDB evaluates the condition and the write as one (1) atomic operation, sent by `saveIfNewer`, shown in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients). When the condition fails, the message is an old or a repeated one, so it is discarded and not treated as an error.
-
-A message that keeps failing does not expire unnoticed: the queue has a [dead-letter queue↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html) with a longer retention, and alarms watch its depth and the age of the oldest message. A lost version is republished by clearing the publication date of its row.
-
-#### 3.3.5 Why
-
-CQRS lets finmathly [scale](#312-scalability) reads without scaling writes, answer quickly with data that is already in the shape of the query, and give each side the database that fits its own requirements. Above all, it keeps a spike of price queries away from the [registry service](#332-write-side-the-registry-service), as explained in [3.1.2](#312-scalability).
-
-The [registry service](#332-write-side-the-registry-service) needs integrity across tables, transactions and varied queries, which call for a relational database. The [calculation service](#333-read-side-the-calculation-service) makes three (3) fixed reads by key, the security, the index values between two (2) dates and the latest value of each index, and one (1) scan, which lists its securities, and must scale by itself during a spike, which calls for a non-relational database. 
-
-### 3.4 Transactional outbox
-
-#### 3.4.1 Problem
-
-The [registry service](#332-write-side-the-registry-service) must both write to its database and publish a message to the SQS queue that carries the snapshots to the [calculation service](#333-read-side-the-calculation-service), as explained in [3.3.4](#334-synchronization). This is a dual write, and no transaction spans the two. If it publishes before committing and the commit then fails, the [calculation service](#333-read-side-the-calculation-service) receives a [version](#452-versioning-and-the-snapshots) that never existed. If it publishes after committing and the publication then fails, the calculation service never learns about the new version.
-
-#### 3.4.2 Solution
-
-The [transactional outbox↗](https://microservices.io/patterns/data/transactional-outbox) writes the message into the database itself, in an outbox table, in the same transaction as the change. A separate process, the relay, reads the outbox, publishes each pending row and marks it as published. If a publication fails, the row stays pending and is retried in the next round. The requirement it meets is that every change the calculation needs, once confirmed in the [registry service](#332-write-side-the-registry-service), reaches the [calculation service](#333-read-side-the-calculation-service), and that no rolled-back change does, as explained in [3.1.3](#313-consistency).
-
-In finmathly, the outboxes are the two (2) history tables, which keep one (1) row per [version](#452-versioning-and-the-snapshots): (i) [`security_history`](#444-security_history), which holds the [security snapshot](#452-versioning-and-the-snapshots) of each version of each [security](#211-loan-and-security); and (ii) [`index_value_history`](#446-index_value_history), which holds the [index value snapshot](#452-versioning-and-the-snapshots) of each version of each [index value](#216-index-its-values-and-index-factor). Each has a column for the publication date, empty when a row is written and filled by the relay once the row is published. The relay runs in every task of the [registry service](#332-write-side-the-registry-service), and the relays split the pending rows among themselves: each one locks the rows it selects, and the others skip them, through [`FOR UPDATE SKIP LOCKED`↗](https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE) of PostgreSQL. This plays the role that hiding a message plays in the queue, as explained in [3.3.4](#334-synchronization).
-
-The flow has three (3) steps:
-
-1. in one (1) transaction, the registry service writes the change and inserts a new row, without a publication date, in the matching history table: a security is created with version $1$ or changed with its version increased by $1$, with a row in `security_history`, and an index value is created or corrected in the same way, with a row in `index_value_history`;
-2. the relay repeats a round, a transaction in which it selects a batch of pending rows, oldest first, skipping the rows another relay has locked, publishes each one to the queue and marks it as published;
-3. the queue delivers each message to the [calculation service](#333-read-side-the-calculation-service) at least once and without ordering, and the calculation service writes it to DynamoDB only if its version is higher than the stored one, as explained in [3.3.4](#334-synchronization).
-
-To find the pending rows quickly, each outbox has a [partial index↗](https://www.postgresql.org/docs/current/indexes-partial.html) that contains only the rows without a publication date, ordered by their creation date. The relay finds the pending rows at once, and the partial index stays tiny, because almost every row has already been published.
-
-The outbox has one (1) side effect: if the relay publishes a message and stops before its round commits the publication date, the row stays pending, and the message is published again in a later round. The calculation service already tolerates repeated messages, through the version of each snapshot, as explained in [3.3.4](#334-synchronization).
+A price query calls the API of the [calculation service](#323-read-side-the-calculation-service) and enters the VPC in the same two (2) steps as a [registration](#346-path-of-a-registration): through the Internet Gateway to the load balancer (1, 2). The load balancer then picks, in the [target group](#342-load-balancing) of the calculation service, a healthy task in either zone and forwards the request to it (8). To answer, the [calculation service](#323-read-side-the-calculation-service) reads the [security snapshot](#452-versioning-and-the-snapshots) and the [index value snapshots](#452-versioning-and-the-snapshots) it needs from DynamoDB through the gateway endpoint (9). The response returns along the same path.
 
 ### 3.5 Staging
 
-Staging is the environment where each change is tried before it reaches production. Its images are built from the same code as those of production, as explained in [3.6.4](#364-releases-rebuilt-from-builds), but it does not have the [quality requirements](#31-quality-requirements) of production: it has no redundancy and no elasticity.
+Staging is the environment where each change is tried before it reaches production. Its images are built from the same code as those of production, as explained in [3.7.4](#374-releases-rebuilt-from-builds), but it does not have the [quality requirements](#31-quality-requirements) of production: it has no redundancy and no elasticity.
 
-It runs on a single EC2 instance, a `t4g.medium` with 4 GiB of memory, in a VPC of its own, apart from the VPC of production, so that nothing in staging can reach the registry database of production. DynamoDB and SQS are outside any VPC, so what keeps staging away from them is the [IAM role↗](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html) of the staging instance, the set of permissions that AWS gives it, which grants no access to the tables or the queue of production. The VPC of staging, 10.1.0.0/16, has one (1) public subnet, 10.1.1.0/24, and an Internet Gateway, and the instance has a public IP address. There is no NAT Gateway and no load balancer. The route table of the subnet has only the route `local` and a route to 0.0.0.0/0 whose target is the Internet Gateway, as explained in [3.2.5](#325-network).
+It runs on a single EC2 instance, a `t4g.medium` with 4 GiB of memory, in a VPC of its own, apart from the VPC of production, so that nothing in staging can reach the registry database of production. DynamoDB and SQS are outside any VPC, so what keeps staging away from them is the [IAM role↗](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html) of the staging instance, the set of permissions that AWS gives it, which grants no access to the tables or the queue of production. The VPC of staging, 10.1.0.0/16, has one (1) public subnet, 10.1.1.0/24, and an Internet Gateway, and the instance has a public IP address. There is no NAT Gateway and no load balancer. The route table of the subnet has only the route `local` and a route to 0.0.0.0/0 whose target is the Internet Gateway, as explained in [3.4.5](#345-network).
 
 ![Architecture of the staging environment of finmathly on AWS](docs/architecture-staging.svg)
 
@@ -877,19 +926,21 @@ The instance runs [k3s↗](https://docs.k3s.io/), a light distribution of [Kuber
 3. a node is a machine of the cluster: here, the only node is at once the machine that controls the cluster and the one that runs the pods;
 4. a [rollout↗](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#updating-a-deployment) is the equivalent of an ECS deployment: the replacement of all the pods of a deployment by new ones, so each update of a deployment is one (1) rollout.
 
-The word deployment therefore names different things in the two (2) orchestrators. In Kubernetes, a deployment is a permanent object, the equivalent of an ECS service. An ECS deployment is an event with a start and an end, the replacement of the tasks of an ECS service, as explained in [3.2.1](#321-containers-on-amazon-ecs). The CI/CD does the same in both environments: in production it starts an ECS deployment of each ECS service, and in staging it starts a rollout of the deployments of the services and of the frontend. Either way, the new copies download the new image.
+The word deployment therefore names different things in the two (2) orchestrators. In Kubernetes, a deployment is a permanent object, the equivalent of an ECS service. An ECS deployment is an event with a start and an end, the replacement of the tasks of an ECS service, as explained in [3.4.1](#341-containers-on-amazon-ecs). The CI/CD does the same in both environments: in production it starts an ECS deployment of each ECS service, and in staging it starts a rollout of the deployments of the services and of the frontend. Either way, the new copies download the new image.
 
-k3s runs the same Docker images as ECS, because they follow the [OCI↗](https://opencontainers.org/) standard, which both orchestrators read.
+k3s runs Docker images as ECS does, because the images follow the [OCI↗](https://opencontainers.org/) standard, which both orchestrators read.
 
-Everything runs as a pod on that instance, and each pod has a deployment of its own, as each service of finmathly has its own ECS service in production:
+Everything runs as a pod on that instance, except the identity provider, which a third party hosts, as explained in [3.10.8](#3108-keycloak), and each pod has a deployment of its own, as each service of finmathly has its own ECS service in production:
 
-1. the frontend, in a web server with React files built from the same code as those that production serves from S3, as explained in [3.6.4](#364-releases-rebuilt-from-builds);
-2. the [registry service](#332-write-side-the-registry-service) and the [calculation service](#333-read-side-the-calculation-service), with one (1) replica each;
+1. the frontend, in a web server with React files built from the same code as those that production serves from S3, as explained in [3.7.4](#374-releases-rebuilt-from-builds);
+2. the [registry service](#322-write-side-the-registry-service) and the [calculation service](#323-read-side-the-calculation-service), with one (1) replica each;
 3. PostgreSQL, in place of RDS;
 4. [DynamoDB local↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.html), the version of DynamoDB that AWS distributes to run locally, in place of DynamoDB;
 5. [ElasticMQ↗](https://github.com/softwaremill/elasticmq), an open-source queue that answers the API of SQS, in place of SQS.
 
-PostgreSQL and DynamoDB local keep their data on the disk of the instance. ElasticMQ keeps its messages in memory, so a message not yet consumed is lost if its pod restarts. The copy of the calculation service can then be rebuilt by the republishing routine of [3.2.4](#324-databases).
+The web server of the frontend is [nginx↗](https://nginx.org/en/), an open-source program that answers the requests of a browser with files. The frontend needs no other program on a server, because its React files run in the browser, which downloads them. The image of the frontend therefore holds only nginx and those files.
+
+PostgreSQL and DynamoDB local keep their data on the disk of the instance. ElasticMQ keeps its messages in memory, so a message not yet consumed is lost if its pod restarts. The copy of the calculation service can then be rebuilt by the republishing routine of [3.4.4](#344-databases).
 
 [Traefik↗](https://docs.k3s.io/networking/networking-services), the ingress controller that comes with k3s, receives the calls at the public IP address. It sends each call, by its URL path, to the frontend, the registry service or the calculation service, as the load balancer does in production.
 
@@ -900,40 +951,260 @@ k3s has no Auto Scaling group and no capacity provider, and staging needs neithe
 
 A `t4g.small`, with 2 GiB, would hold only the minimum of k3s, with no room for the pods.
 
-Through the Internet Gateway, the instance downloads the images from ECR and receives the commands of [AWS Systems Manager↗](https://docs.aws.amazon.com/systems-manager/latest/userguide/run-command.html), which the CI/CD uses to start rollouts of its deployments, as explained in [3.6.5](#365-from-a-pull-request-to-production). Systems Manager runs a command on the instance through an agent installed there, which fetches the commands over the Internet, so the instance needs no open port for the CI/CD. Production needs no such service, because there the CI/CD asks ECS, itself a service of AWS, to start an ECS deployment, while k3s runs inside the instance. The instance always downloads the images of finmathly with the tag `staging`, as explained in [3.6.3](#363-tags).
+Through the Internet Gateway, the instance downloads the images from ECR and receives the commands of [AWS Systems Manager↗](https://docs.aws.amazon.com/systems-manager/latest/userguide/run-command.html), which the CI/CD uses to start rollouts of its deployments, as explained in [3.7.5](#375-from-a-pull-request-to-production). Systems Manager runs a command on the instance through an agent installed there, which fetches the commands over the Internet, so the instance needs no open port for the CI/CD. Production needs no such service, because there the CI/CD asks ECS, itself a service of AWS, to start an ECS deployment, while k3s runs inside the instance. The instance always downloads the images of finmathly with the tag `staging`, as explained in [3.7.3](#373-tags).
 
 The pods of the services and of the frontend are set to check ECR for their image every time they start, so a new pod always brings the latest version. The credentials of ECR last twelve (12) hours, so k3s gets them through the [ECR credential provider↗](https://docs.k3s.io/cli/agent), a plugin installed on the instance, which asks for new ones, with the role of the instance, whenever they are needed.
 
-Both environments serve files of the frontend built from the same code, so each serves, next to them, a small configuration file with the address of its API, which the frontend reads when it opens. That file belongs to its environment: it is not copied with the files of a [release](#361-version-numbers), and it is served without cache, so a change takes effect at once. In production, where the frontend and the API have different addresses, the API allows the calls of the frontend ([CORS↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)): it accepts the `Authorization`, `Content-Type`, `If-Match` and `If-None-Match` headers from the address of the frontend, and it exposes the `ETag` and `Location` headers of its responses, which a browser hides from the code of another address unless the API exposes them. Without the `ETag` header, the frontend could not read the version of a record, as explained in [3.7.6](#376-changes-and-concurrent-edits).
+Production and staging serve files of the frontend built from the same code. Each therefore serves, next to those files, a small configuration file, which the frontend reads when it opens. It holds the settings of the frontend, listed in [3.6.5](#365-settings), such as the address of its API. That file belongs to its environment: it is not copied with the files of a [release](#371-version-numbers), and it is served without cache, so a change takes effect at once.
 
-Both environments are served over HTTPS, each at a domain of its own, because a browser does not let a secure page call an insecure API, and the cryptography that [PKCE](#393-authorization-code-flow) needs exists only on a secure page. In production, CloudFront and the load balancer end the HTTPS connection, and in staging, Traefik does.
+In production, where the frontend and the API have different addresses, the API allows the calls of the frontend ([CORS↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)): from the address of the frontend, the registry service accepts the `Authorization`, `Content-Type`, `If-Match` and `If-None-Match` headers, and the calculation service, which answers only `GET` calls, accepts `Authorization` alone. The registry service also exposes the `ETag` and `Location` headers of its responses, which a browser hides from the code of another address unless the API exposes them. Without the `ETag` header, the frontend could not read the version of a record, as explained in [3.8.7](#387-changes-and-concurrent-edits).
 
-### 3.6 CI/CD
+Production and staging are served over HTTPS, each at a domain of its own, because a browser does not let a secure page call an insecure API, and the cryptography that [PKCE](#3103-authorization-code-flow) needs exists only on a secure page. In production, CloudFront and the load balancer end the HTTPS connection, and in staging, Traefik does.
 
-CI/CD, continuous integration and continuous delivery, is the automation that tests every change, builds each change to the code for staging, and builds each release again for production. finmathly runs it on [GitHub Actions↗](https://docs.github.com/en/actions/get-started/understand-github-actions), the automation service of GitHub. A release is a version that goes to production, and a build is a version made for staging, as detailed in [3.6.1](#361-version-numbers).
+### 3.6 Local environment
+
+The local environment is finmathly on the machine of a developer. It is the first place where a change runs, before it reaches [staging](#35-staging), and it uses neither AWS nor the [CI/CD](#37-cicd): the developer starts it and stops it with one (1) command each.
+
+It is staging brought to one (1) machine: it runs the pieces of staging, each with the memory that staging gives it, and replaces only what one (1) machine does not have, as detailed in [3.6.2](#362-what-differs-from-staging). A problem between two (2) pieces, such as a [snapshot](#452-versioning-and-the-snapshots) that the [calculation service](#323-read-side-the-calculation-service) cannot read, therefore shows up on that machine, before the CI/CD builds anything.
+
+[Docker Compose](#364-docker-compose) starts the pieces, and each piece receives its [settings](#365-settings) when it starts. Two (2) [build tools](#366-build-tools), Maven and Yarn, turn the code of the services and of the frontend into what the containers run. The commands that use them are in [3.6.7](#367-how-to-run-it).
+
+The three (3) environments run the same containers, and each one gives its own names to what runs them:
+
+| | Production | Staging | Local environment |
+| --- | --- | --- | --- |
+| What starts the containers | [ECS](#341-containers-on-amazon-ecs) | [k3s](#35-staging) | [Docker Compose](#364-docker-compose) |
+| The machines | a cluster of two (2) to four (4) EC2 instances | a cluster of one (1) EC2 instance | one (1) machine, with no cluster |
+| A running container of a service | a task | a pod | a container |
+| What replaces a container that fails | the ECS service | the deployment | nothing |
+
+A cluster is the set of machines among which an orchestrator distributes its containers, as explained in [3.4.1](#341-containers-on-amazon-ecs). Docker Compose has none, as explained in [3.6.2](#362-what-differs-from-staging).
+
+#### 3.6.1 What it shares with staging
+
+The local environment runs the pieces that staging runs, each as a container in place of a pod, as explained in [3.5](#35-staging):
+
+1. the frontend, in [nginx](#35-staging), with its React files;
+2. the [registry service](#322-write-side-the-registry-service) and the [calculation service](#323-read-side-the-calculation-service), with one (1) container each;
+3. PostgreSQL, in place of RDS;
+4. DynamoDB local, in place of DynamoDB;
+5. ElasticMQ, in place of SQS.
+
+PostgreSQL, DynamoDB local and ElasticMQ run from the same images as in staging. The images of the services and of the frontend are built from the same code, as detailed in [3.6.2](#362-what-differs-from-staging).
+
+Each container has, as its memory limit, the memory that its pod reserves in staging: 512 MiB for each service, 256 MiB each for PostgreSQL, ElasticMQ and DynamoDB local, and 64 MiB for the frontend. A service therefore runs, on the machine of the developer, within the memory that staging reserves for it.
+
+PostgreSQL and DynamoDB local keep their data on the disk of the machine, in [Docker volumes↗](https://docs.docker.com/engine/storage/volumes/), storage that Docker keeps apart from the containers, so the data stays when a container is replaced. ElasticMQ keeps its messages in memory, as in staging.
+
+#### 3.6.2 What differs from staging
+
+Four (4) things differ from the staging of [3.5](#35-staging):
+
+1. [Docker Compose](#364-docker-compose) takes the place of k3s. It only starts and stops containers on one (1) machine, with no cluster to control, so the local environment does without the 2 GiB that k3s asks of a machine;
+2. there is no Traefik and no HTTPS. Each piece answers at a port of its own, at `localhost`, the name by which a machine calls itself, and only to that machine: no other machine of the network reaches it;
+3. Docker builds the images of the services and of the frontend on the machine itself, from the code that is there and for the processor of that machine. The images of finmathly do not come from ECR, and neither the [CI/CD](#37-cicd) nor Systems Manager takes part;
+4. [Keycloak](#3108-keycloak), the identity provider, runs on the machine too, in a container, with three (3) test users, as detailed in [3.6.3](#363-test-users). In staging, a third party hosts it, so it is the only piece that staging does not run. Its memory limit is 1 GiB, which fits the two (2) parts that its [sizing guide↗](https://www.keycloak.org/high-availability/multi-cluster/concepts-memory-and-cpu-sizing) gives: Keycloak gives $70$ per cent of that limit to the memory of its objects and uses about 300 MiB more.
+
+With Keycloak, the memory limits of the seven (7) containers add up to 2880 MiB.
+
+The frontend works without Traefik and without HTTPS for two (2) reasons: (i) its web server also works as a [reverse proxy↗](https://en.wikipedia.org/wiki/Reverse_proxy), a server that passes a call on to another server, and sends each call of the API to its service, by the URL path, as Traefik does in staging, so the frontend and the API share one (1) address; and (ii) a browser treats a page at `localhost` as a [secure page↗](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts), where the cryptography that [PKCE](#3103-authorization-code-flow) needs exists, so the sign-in needs no HTTPS there.
+
+#### 3.6.3 Test users
+
+In the local environment, [Keycloak](#3108-keycloak) keeps the accounts of three (3) test users, which a file of the repository describes. When Keycloak starts with no data, it reads that file, `local/keycloak/finmathly-realm.json`, and creates the [realm](#3108-keycloak) that it describes, named `finmathly`.
+
+That realm holds what the realm of production and staging holds, as listed in [3.10.8](#3108-keycloak), with two (2) differences: (i) its only [client](#3101-user-and-machine-access) is the frontend, because no [bank system](#3101-user-and-machine-access) calls the local environment; and (ii) its users are three (3) test users, one (1) for each [role](#3108-keycloak), each with the name of its role and the [scopes](#3105-check-of-a-call) of that role:
+
+1. `calculator` receives `calculation:read`;
+2. `reader` receives `calculation:read` and `registry:read`;
+3. `registrar` receives the three (3) scopes.
+
+The three (3) users share one (1) password. The file does not hold it: it names a variable in its place, and the developer chooses the value in `.env`, as explained in [3.6.5](#365-settings).
+
+The sign-in is the authorization code flow of [3.10.3](#3103-authorization-code-flow), with nothing left out. Keycloak shows its form, checks the name and the password, and keeps a [session](#3106-renewal-and-the-session-with-the-provider), so a page that is reloaded does not ask for the password again. Its answer lists the scopes granted, so the frontend shows each test user only the screens of that user.
+
+The name of the test user is also the name of the user in the token, so the registry service records it in the audit attributes of the rows that this user creates or changes, as explained in [4.2](#42-conventions).
+
+The services check a token of this Keycloak as they check a token of any provider, as explained in [3.10.5](#3105-check-of-a-call). Only their settings name it: the address of its public key, the token issuer and the audience.
+
+Keycloak also has an administration console, at `http://localhost:8090`, where the user `admin` signs in with another password of `.env`. The console shows the realm: its users, roles, clients, scopes and open sessions.
+
+Keycloak keeps its data inside its container. A change made in the console therefore lasts while that container exists, and a change to the file of the realm takes effect only in a new container, as shown in [3.6.7](#367-how-to-run-it).
+
+#### 3.6.4 Docker Compose
+
+With Docker alone, each [container](#341-containers-on-amazon-ecs) starts with a command of its own, which names its image, its port, its memory and its settings. [Docker Compose↗](https://docs.docker.com/compose/) is the tool of Docker that starts the containers of a whole application together, on one (1) machine. It reads `compose.yaml`, a file at the root of the repository that describes every container of the local environment, and creates what that file describes.
+
+Compose calls each container that the file describes a service. A service of Compose is not the same as a service of finmathly: PostgreSQL is a service of Compose too. For each service, the file sets up to five (5) things:
+
+1. its image, by its name and its version, such as `postgres:18-alpine`. For the services and the frontend of finmathly, the file names instead the folder of a [`Dockerfile`↗](https://docs.docker.com/get-started/docker-concepts/building-images/writing-a-dockerfile/), the recipe from which Docker builds an image;
+2. its [settings](#365-settings);
+3. the port at which it answers on the machine, as explained in [3.6.2](#362-what-differs-from-staging);
+4. its memory limit, as explained in [3.6.1](#361-what-it-shares-with-staging);
+5. the containers that must be ready before it starts, such as PostgreSQL before the registry service.
+
+Docker downloads an image that the machine does not have yet from a [registry↗](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-registry/), a store of images, the role that ECR has for the images of finmathly in production and in staging, as explained in [3.4.1](#341-containers-on-amazon-ecs). The images that the local environment does not build come from [Docker Hub↗](https://hub.docker.com/), the public registry of Docker, except that of Keycloak, which comes from [Quay↗](https://quay.io/repository/keycloak/keycloak), the registry in which the Keycloak project publishes it.
+
+Compose groups what it creates into a project, here `finmathly`, and starts every name with the name of the project, such as the container `finmathly-postgres-1` and the volume `finmathly_postgres-data`. It also creates a network for the project, in which a container reaches another by the name of its service. The registry service therefore calls PostgreSQL at the name `postgres`, because `localhost`, inside a container, is that container alone.
+
+A [profile↗](https://docs.docker.com/compose/how-tos/profiles/) is a name that the file gives to the services that start only on request. `compose.yaml` has two (2) profiles: (i) `services`, with the registry service and the calculation service; and (ii) `frontend`, with the frontend. The four (4) other pieces have no profile, so they start whatever profile a command names. A developer who only runs the integration tests, for example, starts those four, and the machine spares the memory of the services and of the frontend.
+
+Three (3) commands cover the daily use: (i) `docker compose up -d` creates and starts the containers, and `-d` gives the terminal back while they run; (ii) `docker compose stop` stops the containers and keeps them; and (iii) `docker compose down` stops and removes them, and keeps their [volumes](#361-what-it-shares-with-staging). With `--profile` and the name of a profile, a command also reaches the services of that profile, and with `--build`, `up` builds the images of finmathly again before it starts them.
+
+#### 3.6.5 Settings
+
+A setting is a value that changes from one (1) environment to another, such as the address of a database, its password or the address of the [identity provider](#3103-authorization-code-flow). The code of the services holds no address and no password of any environment: each service receives its settings when it starts, so an image holds nothing of one (1) environment and can run in any of them, a practice that [The Twelve-Factor App↗](https://12factor.net/config) describes.
+
+A setting reaches a service as an [environment variable↗](https://en.wikipedia.org/wiki/Environment_variable), a named value that a program receives from whoever starts it. The setting is the value, and the environment variable is the way in which the value arrives.
+
+Whoever starts a container sets its variables, so each environment keeps the settings of its services where it describes their containers:
+
+1. in production, the [task definition](#341-containers-on-amazon-ecs) of each service, in ECS;
+2. in staging, the [deployment](#35-staging) of each service, in k3s;
+3. in the local environment, `compose.yaml`, which [Docker Compose](#364-docker-compose) reads.
+
+In the local environment, `compose.yaml` sets three (3) groups of variables for the two (2) services: (i) the address and the credentials of PostgreSQL; (ii) the addresses of the queue and of DynamoDB local; and (iii) the three (3) values with which a service checks a token, which are the address of the public key of the provider, the token issuer and the audience, as explained in [3.10.5](#3105-check-of-a-call). For the calculation service, it sets two (2) more: (i) `DYNAMODB_CREATE_TABLES`, which makes the service create its tables, as explained in [3.6.7](#367-how-to-run-it); and (ii) `SQS_WAIT_TIME`, the time that a call waits for a message of the queue, kept shorter than the ten (10) seconds that Docker gives a container to stop.
+
+The local environment has three (3) secrets: the password of the local PostgreSQL, the password of the administrator of the local Keycloak and the password that the [test users](#363-test-users) share. A secret never enters the repository, so `compose.yaml` holds the name of a variable in the place of each one, and Docker Compose takes the values from `.env`, a file of lines such as `NAME=value` that it [reads by itself↗](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/) next to `compose.yaml`. The file takes its name from the environment variables that it holds, and not from the three (3) environments of finmathly. Git ignores it, so it exists only on the machine of the developer.
+
+The repository holds `.env.example` in its place, a model of that file. It lists the same variables, with a value to replace, so that a developer knows what `.env` must hold. The word example describes the file, and not an environment. Staging and production have no file like `.env`, because only Docker Compose reads it, and their settings are in the deployment and in the task definition.
+
+The frontend runs in the browser, where no environment variable reaches it, so its settings come in the configuration file that its web server serves next to its files, as explained in [3.5](#35-staging). That file holds three (3) values, none of them a secret: the address of the API, the address of the identity provider and the [client ID](#3101-user-and-machine-access) of the frontend. The repository holds it, as `frontend/public/config.js`, with the values of the local environment, and every other environment serves a file of its own in its place. In the local environment, the address of the API is the address of the frontend itself, because its web server sends the calls of the API to the services, as explained in [3.6.2](#362-what-differs-from-staging).
+
+The other pieces take their settings from files of the folder `local/`, which `compose.yaml` hands to their containers: (i) the realm of Keycloak, with its [test users](#363-test-users); (ii) the queues that ElasticMQ creates when it starts; (iii) the database of the integration tests, which PostgreSQL creates on its first start; and (iv) the rules by which nginx serves the frontend and sends the calls of the API to the services. One (1) more file of that folder sets, in a terminal, the environment variables that the integration tests read, as shown in [3.6.7](#367-how-to-run-it).
+
+#### 3.6.6 Build tools
+
+A build tool turns the code of a project into what runs: it downloads the libraries that the code uses, compiles the code, runs its tests and packages the result. The backend and the frontend each have their own.
+
+[Maven↗](https://maven.apache.org/what-is-maven.html) is the build tool of the backend. It reads `pom.xml`, the file that describes a project to it, with the libraries that the code uses, such as Spring Boot, and the version of each. The backend has three (3) of these files: one (1) for each service, and one (1) in the folder `backend/`, which holds what the two (2) services share and lists them as its modules. A command run in `backend/` therefore builds both services.
+
+Maven orders its work in a [lifecycle↗](https://maven.apache.org/guides/introduction/introduction-to-the-lifecycle.html), a fixed sequence of steps called phases. A command names a phase, and Maven runs every phase up to that one. finmathly uses three (3) phases, in this order:
+
+1. `test` compiles the code and runs the [unit tests](#551-unit-tests), which need no container;
+2. `package` also builds the jar of each service, the file that packages its compiled Java code, from which Docker builds its image;
+3. `verify` also runs the [integration tests](#552-integration-tests), which need PostgreSQL, ElasticMQ and DynamoDB local.
+
+Maven tells the two (2) groups of tests apart by the name of the class: (i) a class whose name ends in `Test` is a unit test; and (ii) one whose name ends in `IT` is an integration test. One (1) more phase, `clean`, belongs to a lifecycle of its own and only deletes `target/`, the folder where Maven keeps what a build produces. A command may name both, as in `./mvnw clean verify`, which deletes that folder and then builds and tests the backend from nothing.
+
+The commands start with `./mvnw`, and not with `mvn`, the command of a Maven installed on the machine. `mvnw` is the [Maven Wrapper↗](https://maven.apache.org/tools/wrapper/), a script that the repository holds in `backend/`. On its first run, it downloads the version of Maven that the repository names, and it runs that version from then on.
+
+Every developer therefore builds with the same Maven, and the machine needs only Java. The `./` tells the terminal to run the script of the current folder, so these commands run in `backend/`.
+
+The tools of the frontend are written in JavaScript and run on [Node.js↗](https://nodejs.org/en/about), a program that runs JavaScript outside a browser. [Yarn↗](https://classic.yarnpkg.com/en/docs) is the package manager of the frontend. It reads `package.json`, the file that lists the libraries that the frontend uses and the scripts of the project, and it does two (2) things: (i) `yarn install` downloads those libraries into the folder `node_modules/`, each in the version that the file `yarn.lock` records; and (ii) `yarn` followed by the name of a script runs that script.
+
+A person runs two (2) scripts, and both call [Vite↗](https://vite.dev/guide/), the build tool of the frontend:
+
+1. `yarn dev` starts the development server of Vite, which serves the frontend from its code and shows each change on the screen as soon as the file is saved;
+2. `yarn build` checks the TypeScript code and writes, in the folder `dist/`, the files that a web server serves: the HTML, the CSS and the JavaScript of the frontend, packed for the browser.
+
+Before either of them, Yarn runs a third script, `yarn generate`, which writes the TypeScript types of the API from its [contract](#383-the-contract-openapi-and-swagger), so the frontend always follows the contract of its own commit.
+
+Yarn and Vite therefore share the work that Maven does alone: Yarn downloads the libraries, and Vite builds.
+
+#### 3.6.7 How to run it
+
+The machine needs three (3) things: (i) Docker, with [Docker Compose](#364-docker-compose); (ii) Java 21, with which the [Maven Wrapper](#366-build-tools) builds the services; and (iii) [Node.js with Yarn](#366-build-tools), which build the frontend. Every command below starts at the root of the repository.
+
+Before the first start, the developer copies the file that lists the settings of the local environment, and chooses, in the copy, the three (3) passwords of the local environment. The copy is named `.env` and stays out of the repository, as explained in [3.6.5](#365-settings):
+
+```sh
+cp .env.example .env
+```
+
+One (1) command starts the four (4) pieces around the services: PostgreSQL, DynamoDB local, ElasticMQ and Keycloak. One (1) piece also starts alone, by its name:
+
+```sh
+docker compose up -d
+docker compose up -d postgres
+```
+
+The two (2) services start only on request, through the [profile](#364-docker-compose) `services`. The image of a service holds its jar, as explained in [3.7.5](#375-from-a-pull-request-to-production), so Maven [packages](#366-build-tools) the jars first:
+
+```sh
+cd backend
+./mvnw package
+cd ..
+docker compose --profile services up -d --build
+```
+
+When it starts, the calculation service creates its two (2) [tables](#451-keys-and-items) in DynamoDB local, if they are not there yet. It does so only where a setting asks for it, as the local environment does, because nothing else creates them there.
+
+The frontend starts through the profile `frontend`. Its image holds the files that `yarn build` writes, as explained in [3.6.6](#366-build-tools), so Yarn builds them first, after it installs, once, the libraries that the frontend uses:
+
+```sh
+cd frontend
+yarn install
+yarn build
+cd ..
+docker compose --profile services --profile frontend up -d --build
+```
+
+The frontend then opens at `http://localhost:3000`, and its sign-in page is that of Keycloak, where a [test user](#363-test-users) signs in with its name and the password chosen in `.env`.
+
+Keycloak reads the file of its realm, and the password of the test users, only when it starts with no data. After a change to either, one (1) command creates its container again:
+
+```sh
+docker compose up -d --force-recreate keycloak
+```
+
+While its code changes, the frontend runs from the [development server of Vite](#366-build-tools), which shows each change on the screen as soon as the file is saved. That server answers at the same address as the container of the frontend, so the container stops first. The development server sends the calls of the API to the two (2) services, as the web server of the container does:
+
+```sh
+docker compose stop frontend
+cd frontend
+yarn dev
+```
+
+Each piece answers at an address of its own: (i) the frontend, at `http://localhost:3000`; (ii) the registry service, at `http://localhost:8081`; (iii) the calculation service, at `http://localhost:8082`; (iv) Keycloak, at `http://localhost:8090`; and (v) PostgreSQL, DynamoDB local and ElasticMQ, at the ports 5432, 8000 and 9324.
+
+Two (2) commands show the state of each container and the memory that it uses:
+
+```sh
+docker compose ps
+docker stats --no-stream
+```
+
+Maven runs the tests in two (2) groups, as explained in [3.6.6](#366-build-tools): (i) the unit tests, which need no container, with `./mvnw test`; and (ii) the integration tests, which also need the local PostgreSQL, the local ElasticMQ and DynamoDB local, with `./mvnw verify`. The integration tests use a database, queues and tables of their own there, apart from those of the services. They read the addresses of the three (3) pieces and the password of the database from [environment variables](#365-settings), which one (1) file sets in the terminal:
+
+```sh
+. local/test-env.sh
+cd backend
+./mvnw verify
+```
+
+The command below removes the containers and keeps the data of PostgreSQL and of DynamoDB local, which live in volumes, while Keycloak goes back to the realm of its file, as explained in [3.6.3](#363-test-users). With `--volumes` at its end, it also deletes that data:
+
+```sh
+docker compose --profile services --profile frontend down
+```
+
+### 3.7 CI/CD
+
+CI/CD, continuous integration and continuous delivery, is the automation that tests every change, builds each change to the code for staging, and builds each release again for production. finmathly runs it on [GitHub Actions↗](https://docs.github.com/en/actions/get-started/understand-github-actions), the automation service of GitHub. A release is a version that goes to production, and a build is a version made for staging, as detailed in [3.7.1](#371-version-numbers).
 
 The flow follows the branches of the repository. Each change is made in a short branch created from `dev`, such as `feat/...` or `fix/...`, and goes back to `dev` through a [pull request↗](https://docs.github.com/en/pull-requests/reference/pull-requests), a request to merge one (1) branch into another, called a merge request in GitLab. The pull request shows the changes and runs the continuous integration, and the merge, done when the pull request is accepted, adds its commits to `dev` through a [merge commit↗](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github). `dev` feeds staging, and goes to `main` only in releases, through a pull request from `dev` to `main`, merged the same way.
 
-A short branch is created from another short branch in one (1) case only: a stack of pull requests, which splits a change too large for one (1) review into parts that build on each other. The branch of each part is created from the branch of the part below it, and each part reaches `dev` through its own pull request, as the skill [`finmathly-committer`](.claude/skills/finmathly-committer/SKILL.md) explains.
+A short branch is created from another short branch in one (1) case only: a stack of pull requests, which the skill [`finmathly-committer`](.claude/skills/finmathly-committer/SKILL.md) uses to split a change too large for one (1) review into parts and to place a change on top of another that it needs and that is not yet merged.
 
 `dev` and `main` are [protected branches↗](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches): they change only through pull requests, and a pull request is merged only after the continuous integration passes.
 
-The settings of the repository on GitHub hold this flow in place. A [ruleset↗](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets), a named set of rules for branches, protects `dev` and `main` in four (4) ways: a change reaches them only through a pull request, a merge commit is the only method of merge, and nobody can force push to them or delete them. The repository also allows no squash and no rebase merge, so every merge keeps the commits of its pull request, and it deletes the branch of a pull request once the pull request is merged. Every open pull request whose base was that branch, such as the next part of a stack, then takes the base of the merged pull request, which GitHub calls [retargeting↗](https://github.blog/changelog/2020-05-19-pull-request-retargeting). The rule against deletion keeps `dev` when its pull request to `main` is merged, since `dev` is then the branch of that pull request.
+The settings of the repository on GitHub hold this flow in place. A [ruleset↗](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets), a named set of rules for branches, protects `dev` and `main` in five (5) ways: (i) a change reaches them only through a pull request; (ii) the pull request is merged only after the checks of the continuous integration pass; (iii) a merge commit is the only method of merge; (iv) nobody can force push to them; and (v) nobody can delete them. The repository also allows no squash and no rebase merge, so every merge keeps the commits of its pull request, and it deletes the branch of a pull request once the pull request is merged. Every open pull request whose base was that branch, such as the next part of a stack, then takes the base of the merged pull request, which GitHub calls [retargeting↗](https://github.blog/changelog/2020-05-19-pull-request-retargeting). The rule against deletion keeps `dev` when its pull request to `main` is merged, since `dev` is then the branch of that pull request.
 
 The branches follow a simplified [Git Flow↗](https://nvie.com/posts/a-successful-git-branching-model/), a common model of branches. finmathly keeps the two (2) long-lived branches of Git Flow, one (1) for development, called `develop` in Git Flow, and one (1) for releases, as well as its short branches of features. It leaves out the two (2) other kinds of short branches:
 
-1. a release branch, created from development to prepare each release, with its version number and its last fixes, because `dev` goes to `main` directly and the number of each release comes from the tags, as detailed in [3.6.3](#363-tags);
-2. a hotfix branch, created from `main` to fix a release, because a fix goes through `dev` like any change, and may reach production through a build promotion, an alternative flow detailed in [3.6.7](#367-rollback-and-build-promotion).
+1. a release branch, created from development to prepare each release, with its version number and its last fixes, because `dev` goes to `main` directly and the number of each release comes from the tags, as detailed in [3.7.3](#373-tags);
+2. a hotfix branch, created from `main` to fix a release, because a fix goes through `dev` like any change, and may reach production through a build promotion, an alternative flow detailed in [3.7.7](#377-rollback-and-build-promotion).
 
 `main` therefore receives only `dev`, so nothing has to be merged back into `dev`, unlike in Git Flow, which does so after each release and hotfix.
 
-A workflow is a file of the repository that says which jobs run on which event, such as a pull request or a merge. Each job runs on a runner, a machine that GitHub provides for the run. The jobs that build the images run on [ARM runners↗](https://docs.github.com/en/actions/concepts/runners/github-hosted-runners), so that the images match the Graviton processors of the instances, as explained in [3.2.1](#321-containers-on-amazon-ecs).
+A workflow is a file of the repository that says which jobs run on which event, such as a pull request or a merge. Each job runs on a runner, a machine that GitHub provides for the run. The jobs that build the images run on [ARM runners↗](https://docs.github.com/en/actions/concepts/runners/github-hosted-runners), so that the images match the Graviton processors of the instances, as explained in [3.4.1](#341-containers-on-amazon-ecs).
 
 The workflows reach AWS through [OpenID Connect↗](https://docs.github.com/en/actions/concepts/security/openid-connect). On each run, GitHub proves to AWS which repository and branch the run comes from, and AWS gives back credentials that expire, by default, after one (1) hour, so no AWS key is stored in GitHub.
 
-#### 3.6.1 Version numbers
+#### 3.7.1 Version numbers
 
-One (1) version covers the whole system: the jar of each service (the file that packages its compiled Java code), the images of the registry service and of the calculation service, the image of the frontend that a build makes for staging, and the files of the frontend, all built from the same commit. The API has no version of its own: its version is the version of the system.
+One (1) version covers the whole system: the [jar](#366-build-tools) of each service, the images of the registry service and of the calculation service, the image of the frontend that a build makes for staging, and the files of the frontend, all built from the same commit. The API has no version of its own: its version is the version of the system.
 
 The frontend and the backend do not have separate versions because two (2) numbers are useful only when the two (2) parts can be released and changed independently, and here they cannot. Both live in the same repository, are built from the same commit and are released together, so each version has exactly one (1) frontend and one (1) backend that work with each other. Separate numbers would add a table of which frontend works with which backend, to be kept and checked, with nothing to gain while the system is released as a whole. What can break a client is the API, and the API is already tracked: the major version goes up when the comparison of its contract finds a break, as explained below. The decision would be reviewed if the frontend started to be released on its own, at a different pace from the backend, or if clients other than the frontend, such as the bank systems, had to keep working across releases. In both cases, the API would need a version of its own before the frontend would.
 
@@ -945,9 +1216,9 @@ Each version has a number of three (3) parts, such as 0.2.3:
 
 A release therefore always ends in 0, such as 0.2.0, and a build ends in 1 or more.
 
-A merge into `dev` that changes `backend/` or `frontend/` produces the next build, adding $1$ to the third part. A merge that changes nothing there, such as a change to the documentation, produces no build, because the jars and the images would be the same.
+A merge into `dev` that changes `backend/`, `frontend/` or the [contract of the API](#383-the-contract-openapi-and-swagger), `docs/api/openapi.yaml`, produces the next build, adding $1$ to the third part. The contract counts because the build generates code of both services and of the frontend from it. A merge that changes nothing there, such as a change to the rest of the documentation, produces no build, because the jars and the images would be the same.
 
-A merge of `dev` into `main` that brings at least one (1) build since the latest release produces a release, built again from the code of `main`, as detailed in [3.6.4](#364-releases-rebuilt-from-builds). To number it, the workflow compares the contract of the API, the OpenAPI document explained in [3.7.2](#372-the-contract-openapi-and-swagger), with the contract of the latest release, read from its [git tag](#363-tags). The comparison uses a tool such as [oasdiff↗](https://github.com/oasdiff/oasdiff), set to count as breaking every change it reports as an error or a warning:
+A merge of `dev` into `main` that brings at least one (1) build since the latest release produces a release, built again from the code of `main`, as detailed in [3.7.4](#374-releases-rebuilt-from-builds). To number it, the workflow compares the contract of the API, the OpenAPI document explained in [3.8.3](#383-the-contract-openapi-and-swagger), with the contract of the latest release, read from its [git tag](#373-tags). The comparison uses a tool such as [oasdiff↗](https://github.com/oasdiff/oasdiff), set to count as breaking every change it reports as an error or a warning:
 
 1. if the comparison shows a change that breaks the API, such as a removed field or endpoint, the release adds $1$ to the major version and sets the other two (2) parts to 0: after the build 0.2.3, the release is 1.0.0;
 2. otherwise, it adds $1$ to the minor version and sets the third part to 0: after the build 0.2.3, the release is 0.3.0.
@@ -963,7 +1234,7 @@ The number of a build never changes once the build is made, and the number of a 
 3. two (2) more merges into `dev` produce 0.1.1 and 0.1.2, and the next merge into `main` produces 0.2.0;
 4. three (3) more merges into `dev` produce 0.2.1, 0.2.2 and 0.2.3, of which 0.2.2 breaks the API, and the next merge into `main` produces 1.0.0, so the new major version is carried by the release, not by the build 0.2.2.
 
-#### 3.6.2 Semantic Versioning
+#### 3.7.2 Semantic Versioning
 
 finmathly follows an adapted form of [Semantic Versioning↗](https://semver.org/), the convention of the market for version numbers. It keeps the three (3) parts and their order, and differs in what makes each part go up:
 
@@ -971,92 +1242,117 @@ finmathly follows an adapted form of [Semantic Versioning↗](https://semver.org
 2. the minor version goes up, in Semantic Versioning, in a release that adds a feature without breaking the API, and in finmathly in every release that does not break it, even one that only fixes errors;
 3. the third part, the patch version of Semantic Versioning, goes up there in a release that only fixes errors, while in finmathly it counts the builds since the latest release, whether they bring a feature or a fix: 0.2.3 is the third build after 0.2.0.
 
-The third part resembles the way [`git describe`↗](https://git-scm.com/docs/git-describe) names a commit by the nearest earlier [tag](#363-tags) and the number of commits after it, except that finmathly counts builds, not commits.
+The third part resembles the way [`git describe`↗](https://git-scm.com/docs/git-describe) names a commit by the nearest earlier [tag](#373-tags) and the number of commits after it, except that finmathly counts builds, not commits.
 
-A fix to a release therefore reaches production in the next release: a fix to 0.3.0, tried in staging as 0.3.1, goes to production as 0.4.0. In an alternative flow, the build itself may be promoted to production, as detailed in [3.6.7](#367-rollback-and-build-promotion). A promoted build then matches a patch of Semantic Versioning: a fix on top of a release, running in production.
+A fix to a release therefore reaches production in the next release: a fix to 0.3.0, tried in staging as 0.3.1, goes to production as 0.4.0. In an alternative flow, the build itself may be promoted to production, as detailed in [3.7.7](#377-rollback-and-build-promotion). A promoted build then matches a patch of Semantic Versioning: a fix on top of a release, running in production.
 
-#### 3.6.3 Tags
+#### 3.7.3 Tags
 
 A tag is a name attached to something. Here it holds a version number in two (2) places:
 
 1. a [git tag↗](https://git-scm.com/book/en/v2/Git-Basics-Tagging), such as `v0.2.3`, marks the commit each version was built from;
-2. an image tag, such as `0.2.3`, names the images of that version in ECR, the image registry explained in [3.2.1](#321-containers-on-amazon-ecs), not to be confused with the [registry service](#332-write-side-the-registry-service).
+2. an image tag, such as `0.2.3`, names the images of that version in ECR, the image registry explained in [3.4.1](#341-containers-on-amazon-ecs), not to be confused with the [registry service](#322-write-side-the-registry-service).
 
 Two (2) image tags are not versions, and both move:
 
 1. `staging` moves to the images of each new build, and the instance of [staging](#35-staging) always downloads the images with this tag;
-2. `production` moves to the images of each release, or of a promoted build, and the task definition of each ECS service of production always names the images with this tag.
+2. `production` moves to the images of each release, or of a promoted build, and the [task definition](#341-containers-on-amazon-ecs) of each [ECS service](#341-containers-on-amazon-ecs) of production always names the images with this tag.
 
 The git tags form one (1) sequence for the whole repository, such as `v0.3.0`, `v0.3.1`, `v0.3.2` and `v0.4.0`. The tags of the releases mark commits of `main`, and those of the builds mark commits of `dev`.
 
 The files of the repository hold no version number, only a placeholder for builds on the machine of a developer, so changing the number needs no commit. The workflow handles the number as follows:
 
-1. the workflow finds the next number from all the git tags of the repository, not from the history of a branch: (i) for a build, it takes the highest version and adds $1$ to its third part; or (ii) for a release, it takes the highest release and applies the comparison of the API, as explained in [3.6.1](#361-version-numbers);
-2. it passes the number to the build step, which writes it into the jars, through the [CI-friendly versions↗](https://maven.apache.org/guides/mini/guide-maven-ci-friendly.html) of Maven, and into the files of the frontend;
+1. the workflow finds the next number from all the git tags of the repository, not from the history of a branch: (i) for a build, it takes the highest version and adds $1$ to its third part; or (ii) for a release, it takes the highest release and applies the comparison of the API, as explained in [3.7.1](#371-version-numbers);
+2. it passes the number to the build step, which writes it into the jars, through the [CI-friendly versions↗](https://maven.apache.org/guides/mini/guide-maven-ci-friendly.html) of [Maven](#366-build-tools), and into the files of the frontend;
 3. the workflows run [one (1) at a time↗](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency), in a concurrency group with `queue: max`, so that two (2) versions never take the same number and no waiting run is dropped. GitHub does not guarantee their order, so a run whose commit is already contained in the latest version of its branch stops without producing a version.
 
 The history of `dev` does not hold the merge commits of `main`, but the builds that follow a release still count from it, because the workflow reads the tags of the whole repository: after the release 1.0.0, the next build of `dev` is 1.0.1, and no branch has to be changed.
 
-#### 3.6.4 Releases rebuilt from builds
+#### 3.7.4 Releases rebuilt from builds
 
 A release is built again from the code of the latest build, so the same code carries two (2) versions: the release 0.3.0, for example, may have the code of the build 0.2.7, which was tried in staging. The release 0.3.0 on GitHub names that build, so either number leads to the other.
 
-Production therefore runs images built from the same code as those of staging, by the same steps, and tested again before they are published, not the very images that ran in staging. Only a build promotion, an alternative flow detailed in [3.6.7](#367-rollback-and-build-promotion), takes images of staging to production. Each image has a [digest↗](https://docs.docker.com/reference/cli/docker/image/pull/#pull-an-image-by-digest-immutable-identifier), a fingerprint calculated from its content, so the images of a release have digests of their own, different from those of the builds tried in staging.
+Production therefore runs images built from the same code as those of staging, by the same steps, and tested again before they are published, not the very images that ran in staging. Only a build promotion, an alternative flow detailed in [3.7.7](#377-rollback-and-build-promotion), takes images of staging to production. Each image has a [digest↗](https://docs.docker.com/reference/cli/docker/image/pull/#pull-an-image-by-digest-immutable-identifier), a fingerprint calculated from its content, so the images of a release have digests of their own, different from those of the builds tried in staging.
 
-#### 3.6.5 From a pull request to production
+#### 3.7.5 From a pull request to production
 
 Each step of the flow starts with an event in the repository:
 
 1. a pull request to `dev` or to `main` runs the continuous integration: it builds both services and the frontend, and runs their tests;
-2. a merge into `dev` that changes code produces the next build, as explained in [3.6.1](#361-version-numbers). It builds the jar of each service and the files of the frontend, and from them one (1) image per service and one (1) image of the frontend for staging. It publishes the images to ECR with the tag of the version and the tag `staging`, adds the git tag to the commit, and attaches the jars and the files of the frontend to a [pre-release of GitHub↗](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) with that version;
+2. a merge into `dev` that changes code produces the next build, as explained in [3.7.1](#371-version-numbers). It builds the jar of each service and the files of the frontend, and from them one (1) image per service and one (1) image of the frontend for staging. It publishes the images to ECR with the tag of the version and the tag `staging`, adds the git tag to the commit, and attaches the jars and the files of the frontend to a [pre-release of GitHub↗](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) with that version;
 3. the same workflow updates staging: it asks AWS Systems Manager to start a rollout of the deployments of the services and of the frontend, as explained in [3.5](#35-staging). Each rollout stops the old pod before it starts the new one, which downloads the new image, because the instance has no memory for both;
-4. a merge of `dev` into `main` produces a release, as explained in [3.6.1](#361-version-numbers). It runs the tests again and builds, from the code of `main`, the jar of each service, the files of the frontend and one (1) image per service. It publishes the images to ECR with the tag of the version and the tag `production`, adds the git tag to the commit, and attaches the jars and the files of the frontend to a [release of GitHub↗](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) with that version;
-5. the same workflow updates production. It asks ECS to start a new ECS deployment of each ECS service, a rolling update detailed in [3.6.6](#366-updates-of-production-and-staging), whose new tasks download the new images. Once every ECS service runs the new version, the workflow copies the files of the frontend to S3, leaving in place the configuration file of production, explained in [3.5](#35-staging), and tells CloudFront to drop the files it keeps from the previous version, through an [invalidation↗](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html).
+4. a merge of `dev` into `main` produces a release, as explained in [3.7.1](#371-version-numbers). It runs the tests again and builds, from the code of `main`, the jar of each service, the files of the frontend and one (1) image per service. It publishes the images to ECR with the tag of the version and the tag `production`, adds the git tag to the commit, and attaches the jars and the files of the frontend to a [release of GitHub↗](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) with that version;
+5. the same workflow updates production. It asks ECS to start a new ECS deployment of each ECS service, a rolling update detailed in [3.7.6](#376-updates-of-production-and-staging), whose new tasks download the new images. Once every ECS service runs the new version, the workflow copies the files of the frontend to S3, leaving in place the configuration file of production, explained in [3.5](#35-staging), and tells CloudFront to drop the files it keeps from the previous version, through an [invalidation↗](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html).
 
-#### 3.6.6 Updates of production and staging
+#### 3.7.6 Updates of production and staging
 
-An update replaces the running version of a service with a new one. Kubernetes names two (2) opposite [strategies↗](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#strategy) for it: (i) a [rolling update↗](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment), which replaces the old copies of a service a few at a time, so that some of them always keep answering; and (ii) a [recreate↗](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#recreate-deployment), which stops all the old copies before it starts the new ones, so that the service is down in between. Production follows the first, through ECS, and staging the second, through k3s.
+An update replaces the running version of a service with a new one. Kubernetes names two (2) opposite [strategies↗](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#strategy) for it: (i) a [rolling update↗](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment), which replaces the old copies of a service a few at a time, so that some of them always keep answering; and (ii) a [recreate↗](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#recreate-deployment), which stops all the old copies before it starts the new ones, so that the service is down in between. Production follows the first, through ECS, and staging the second, through [k3s](#35-staging).
 
-When an ECS service of production is updated, ECS replaces its tasks in a [rolling update↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-ecs.html), a zero-downtime deployment: the new version replaces the old one without taking the service down.
+When an [ECS service](#341-containers-on-amazon-ecs) of production is updated, ECS replaces its tasks in a [rolling update↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-ecs.html), a zero-downtime deployment: the new version replaces the old one without taking the service down.
 
-ECS starts tasks of the new version and stops old ones within two (2) limits of the ECS service: (i) its minimum healthy percent of $50$ per cent, so at least half of its tasks stay running and healthy; and (ii) its maximum percent of $100$ per cent, so it never runs more tasks than the ECS service asks for. A new task counts as healthy only after it passes the health checks of [3.2.2](#322-load-balancing).
+ECS starts tasks of the new version and stops old ones within two (2) limits of the ECS service: (i) its minimum healthy percent of $50$ per cent, so at least half of its tasks stay running and healthy; and (ii) its maximum percent of $100$ per cent, so it never runs more tasks than the ECS service asks for. A new task counts as healthy only after it passes the health checks of [3.4.2](#342-load-balancing).
 
 The update therefore needs no extra instance. ECS stops up to half of the old tasks before it starts new ones in their place, so the tasks never outgrow the instances, even when they are full, as during a spike. The service keeps answering throughout, with less capacity for a few minutes.
 
-When an ECS deployment starts, ECS [resolves↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-ecs.html#deployment-container-image-stability) the tag `production` to the digest of the images it names, and every task of that ECS deployment, including those added later by scaling, runs those images. Moving the tag therefore changes nothing in production until the next ECS deployment, so every update, rollback and promotion starts one. The task definition of each ECS service sets `versionConsistency` to `enabled`, so that ECS does not continue without the digest when the instances are full at the start of the deployment.
+When an ECS deployment starts, ECS [resolves↗](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-ecs.html#deployment-container-image-stability) the tag `production` to the [digest](#374-releases-rebuilt-from-builds) of the images it names, and every task of that ECS deployment, including those added later by scaling, runs those images. Moving the tag therefore changes nothing in production until the next ECS deployment, so every update, rollback and promotion starts one. The [task definition](#341-containers-on-amazon-ecs) of each ECS service sets `versionConsistency` to `enabled`, so that ECS does not continue without the digest when the instances are full at the start of the deployment.
 
-During a rolling update, tasks of the old and of the new version use the same PostgreSQL database, and a rollback, detailed in [3.6.7](#367-rollback-and-build-promotion), brings the old version back to the schema that the new one left behind. Every change to the schema of the [registry tables](#44-registry-tables) must therefore also work with the previous version, the same rule that the snapshots follow, as explained in [4.5.2](#452-versioning-and-the-snapshots). Such a change follows the [expand and contract↗](https://martinfowler.com/bliki/ParallelChange.html) pattern: a release adds what the new code needs, such as a new column, without removing what the old code uses, and a later release removes what the old code used, once no running version uses it.
+During a rolling update, tasks of the old and of the new version use the same PostgreSQL database, and a rollback, detailed in [3.7.7](#377-rollback-and-build-promotion), brings the old version back to the schema that the new one left behind. Every change to the schema of the [registry tables](#44-registry-tables) must therefore also work with the previous version, the same rule that the snapshots follow, as explained in [4.5.2](#452-versioning-and-the-snapshots). Such a change follows the [expand and contract↗](https://martinfowler.com/bliki/ParallelChange.html) pattern: a release adds what the new code needs, such as a new column, without removing what the old code uses, and a later release removes what the old code used, once no running version uses it.
 
-Staging follows the recreate strategy. Each of its deployments has one (1) pod, and each rollout stops the old pod before it starts the new one, as explained in [3.6.5](#365-from-a-pull-request-to-production). Each service of staging is therefore down while its new pod starts, which staging accepts, because it does not have the quality requirements of production, as explained in [3.5](#35-staging).
+Staging follows the recreate strategy. Each of its deployments has one (1) pod, and each rollout stops the old pod before it starts the new one, as explained in [3.7.5](#375-from-a-pull-request-to-production). Each service of staging is therefore down while its new pod starts, which staging accepts, because it does not have the quality requirements of production, as explained in [3.5](#35-staging).
 
-#### 3.6.7 Rollback and build promotion
+#### 3.7.7 Rollback and build promotion
 
-A rollback goes back to the version that ran before, and it needs no build. It takes three (3) steps: (i) the files of the frontend of that version go back to S3, and CloudFront drops the files of the newer one, so that a newer frontend does not call an endpoint that the older API lacks; (ii) the tag `production` moves back to the images of that version, usually the previous release, which ECR keeps; and (iii) ECS starts a new ECS deployment of each ECS service.
+A rollback goes back to the version that ran before, and it needs no build. It takes three (3) steps: (i) the files of the frontend of that version go back to S3, and CloudFront drops the files of the newer one, so that a newer frontend does not call an endpoint that the older API lacks; (ii) the tag `production` moves back to the images of that version, usually the previous release, which ECR keeps; and (iii) ECS starts a new [ECS deployment](#341-containers-on-amazon-ecs) of each [ECS service](#341-containers-on-amazon-ecs).
 
 A build promotion, an alternative flow, takes a build, such as one that fixes a release, to production with the same steps. A [manual run↗](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow) of a workflow, given the version of the build, moves the tag `production` to the images of that build, ECS starts a new ECS deployment of each ECS service, and the files of the frontend of that build go to S3, with the same invalidation of CloudFront. The build must hold only the fix on top of the latest release, such as the build 0.3.1 on top of the release 0.3.0.
 
-Production then runs images that were not built again, unlike those of a release, as explained in [3.6.4](#364-releases-rebuilt-from-builds). `main` stays at 0.3.0 until the next release, 0.4.0, which includes the fix and still compares its API with 0.3.0, the latest release.
+Production then runs images that were not built again, unlike those of a release, as explained in [3.7.4](#374-releases-rebuilt-from-builds). `main` stays at 0.3.0 until the next release, 0.4.0, which includes the fix and still compares its API with 0.3.0, the latest release.
 
-### 3.7 API
+### 3.8 API
 
-This section explains what an API is, how the API of finmathly is described in a contract, how that contract was written, and the conventions that every operation follows. The contract itself is the document [`docs/api/openapi.yaml`](docs/api/openapi.yaml), and this section explains its decisions. Who may call the API, and how a call proves it, is explained in [3.9](#39-authentication-and-authorization).
+This section explains what an API is, how the API of finmathly is described in a contract, how that contract was written, and the conventions that every operation follows. The contract itself is the document [`docs/api/openapi.yaml`](docs/api/openapi.yaml), and this section explains its decisions. Who may call the API, and how a call proves it, is explained in [3.10](#310-authentication-and-authorization).
 
-#### 3.7.1 What an API is
+#### 3.8.1 What an API is
 
-An API (application programming interface) is the set of operations that a program offers to other programs, with the rules for calling each of them. A screen is made for a person, and an API is made for a program. The API of finmathly is the set of operations of its two (2) services: the frontend calls them on behalf of a user, and a bank system calls them on its own behalf, as explained in [3.9.1](#391-user-and-machine-access).
+An API (application programming interface) is the set of operations that a program offers to other programs, with the rules for calling each of them. A screen is made for a person, and an API is made for a program. The API of finmathly is the set of operations of its two (2) services: the frontend calls them on behalf of a user, and a bank system calls them on its own behalf, as explained in [3.10.1](#3101-user-and-machine-access).
 
 The API works over [HTTP↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview), the protocol of the web. Each call is a request, which the client sends, followed by a response, which the service returns. A request has:
 
 1. a method, the verb that says what the call does, such as `GET`, which reads, or `PUT`, which replaces;
 2. a path, which names what the call acts on, such as `/registry/securities/{securityId}`, in which `{securityId}` stands for the id of one (1) security;
-3. headers, named values that travel with the request, such as `Authorization`, which carries the access token, as explained in [3.9.5](#395-check-of-a-call);
+3. headers, named values that travel with the request, such as `Authorization`, which carries the [access token](#3102-oauth-20-and-openid-connect), as explained in [3.10.5](#3105-check-of-a-call);
 4. a body, when the call sends data, such as the security that it saves.
 
-A response has a [status↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status), a number of three (3) digits that says how the call ended, such as 200 when it succeeded and 404 when nothing exists at that path; it also has headers and, most of the time, a body. Every body of the API is written in [JSON↗](https://www.rfc-editor.org/rfc/rfc8259), a text format for data, following the formats of [3.8](#38-formats).
+A response has a [status↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status), a number of three (3) digits that says how the call ended, such as 200 when it succeeded and 404 when nothing exists at that path, as listed in [3.8.2](#382-status-codes). It also has headers and, most of the time, a body. Every body of the API is written in [JSON↗](https://www.rfc-editor.org/rfc/rfc8259), a text format for data, following the formats of [3.9](#39-formats).
 
 A method on a path, such as `GET /registry/securities`, which lists the securities, is an operation, also called an endpoint.
 
-#### 3.7.2 The contract: OpenAPI and Swagger
+#### 3.8.2 Status codes
+
+The status of a response is a number that HTTP defines, together with a name, and its first digit gives its class. The API of finmathly uses three (3) classes: (i) 2xx, the call succeeded; (ii) 4xx, the call failed because of the request, so the client has to change it before sending it again; and (iii) 5xx, the call failed on the side of the server.
+
+The two (2) services answer with twelve (12) statuses:
+
+1. [200 OK↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/200), the call succeeded, and the body holds its result. It answers every read, every calculation and every change of a record;
+2. [201 Created↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/201), the call created a record. It answers the `POST` that registers a security, a modality or an index, and the `PUT` that adds an index value;
+3. [204 No Content↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/204), the call succeeded, and the response has no body. It answers the `DELETE` of a modality or of an index;
+4. [400 Bad Request↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/400), the request is malformed, such as a date in another format;
+5. [401 Unauthorized↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401), the call did not prove who makes it. Despite its name, it is about authentication: the access token is missing or invalid;
+6. [403 Forbidden↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403), the service knows who calls, and that caller may not do this: the access token lacks the scope of the operation;
+7. [404 Not Found↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/404), nothing exists at that path, such as a security with an id that no record has;
+8. [409 Conflict↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/409), the change conflicts with the data that the service holds, such as a code that another record already has;
+9. [412 Precondition Failed↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/412), the request carried a condition, and the condition did not hold. In finmathly the condition is the version that the user read, and it fails when someone else changed the record in the meantime;
+10. [422 Unprocessable Content↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422), the request is well formed, and the service understood it, but it breaks a rule of the domain, such as an event after the maturity date;
+11. [428 Precondition Required↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/428), the service demands a condition, and the request carried none. It answers a change that does not say which version the user read;
+12. [500 Internal Server Error↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/500), the service failed for a reason that the request did not cause, such as a defect.
+
+A client may also receive [502 Bad Gateway↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/502), [503 Service Unavailable↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/503) or [504 Gateway Timeout↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/504). These three come from the [load balancer](#342-load-balancing), which stands between the client and the services, when a service does not answer it.
+
+A call that the contract does not describe may receive three (3) more statuses, which [Spring Boot](#341-containers-on-amazon-ecs), the framework of the services, answers on its own: (i) [405 Method Not Allowed↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/405), the path exists and does not take that method; (ii) [406 Not Acceptable↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/406), the client accepts only a media type other than JSON; and (iii) [415 Unsupported Media Type↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/415), the body of the request is not JSON. The body of each is a [Problem Details](#388-errors) object without a `type`, so the status alone names the error. The contract leaves these three out, because a client that follows it never receives them.
+
+The statuses of a change, with its condition, are detailed in [3.8.7](#387-changes-and-concurrent-edits), and the statuses of an error, with the body that comes with each, in [3.8.8](#388-errors).
+
+#### 3.8.3 The contract: OpenAPI and Swagger
 
 The contract of an API is the document that describes each operation exactly: its method and its path, its parameters, its bodies, its responses, its errors and the permission that it needs. It is the agreement between the services, which answer the calls, and the clients, which make them: while both follow it, each side can change its own code without breaking the other.
 
@@ -1064,22 +1360,22 @@ The contract of an API is the document that describes each operation exactly: it
 
 The code follows the contract through generators: the backend generates the Java interfaces of its controllers and the classes of their bodies with [OpenAPI Generator↗](https://openapi-generator.tech/docs/generators/spring/), and the frontend generates its TypeScript types with [openapi-typescript↗](https://openapi-ts.dev/). A controller that does not match the contract therefore does not compile. The generated code is not committed, because the build produces it again from the contract.
 
-One (1) document covers the two (2) services, and its paths carry no version number, because the API has one (1) version, the version of the system, as explained in [3.6.1](#361-version-numbers): a release that breaks the API raises the major version of the system. Each path starts with the name of the service that answers it: `/registry` or `/calculation`. The rule of the load balancer that picks the target group of each service reads that first part of the path, as explained in [3.2.2](#322-load-balancing).
+One (1) document covers the two (2) services, and its paths carry no version number, because the API has one (1) version, the version of the system, as explained in [3.7.1](#371-version-numbers): a release that breaks the API raises the major version of the system. Each path starts with the name of the service that answers it: `/registry` or `/calculation`. The rule of the load balancer that picks the target group of each service reads that first part of the path, as explained in [3.4.2](#342-load-balancing).
 
-#### 3.7.3 Consumer first
+#### 3.8.4 Consumer first
 
 An API can be designed in one (1) of three (3) ways. In code first, the services are written first, and a tool generates the contract from their code. In contract first, also called design first, the contract is written before any code, and the code of the services and of the clients then follows it. In consumer first, a client of the API comes first, and the contract is designed from what that client needs, before the code of the services.
 
-finmathly designed its API consumer first. Its frontend came first, and each of its screens set the data that the contract delivers: an item of a list holds only the fields that the list shows, as explained in [3.7.5](#375-lists), and a price carries the index factor application and the day count convention of the market rate that its calculation used, so that the first page of the frontend can show a price saved from an earlier response without its modality, as explained in [3.7.4](#374-resources).
+finmathly designed its API consumer first. Its frontend came first, and each of its screens set the data that the contract delivers: an item of a list holds only the fields that the list shows, as explained in [3.8.6](#386-lists), and a price carries the index factor application and the day count convention of the market rate that its calculation used, so that the first page of the frontend can show a price saved from an earlier response without its modality, as explained in [3.8.5](#385-resources).
 
 The contract is written before the code of the services for two (2) reasons:
 
 1. once the contract exists, the two (2) services can be built at the same time, each against it, while the frontend, which already follows it, keeps changing, so that none waits for another;
 2. a change to the API is reviewed as a change to the contract, in a small diff that shows what the clients will see, before the code of the services is written.
 
-The contract must also always describe the API exactly, because the release compares it with the contract of the latest release to decide the major version, as explained in [3.6.1](#361-version-numbers).
+The contract must also always describe the API exactly, because the release compares it with the contract of the latest release to decide the major version, as explained in [3.7.1](#371-version-numbers).
 
-#### 3.7.4 Resources
+#### 3.8.5 Resources
 
 The API follows [REST↗](https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm), a style of API in which the paths name things and the methods of HTTP say what to do with them: each kind of record is a resource with its own path, read with `GET`, created with `POST`, replaced as a whole with `PUT` and deleted with `DELETE`. A path names the resource with a plural noun and its id, never with a verb, and a JSON field takes the names of the [glossary](#26-glossary) and of the attributes of [4.4](#44-registry-tables). A field that no attribute of [4.4](#44-registry-tables) holds also takes its name from the glossary and those attributes, in one (1) of four (4) ways:
 
@@ -1088,7 +1384,7 @@ The API follows [REST↗](https://ics.uci.edu/~fielding/pubs/dissertation/rest_a
 3. several fields of another record that a response carries together form an object named after that record, whose fields keep their own names, such as the `modality` and the `index` of each security that the calculation service lists;
 4. a field that the service computes is named after what it computes, in the words of the README, such as `latestReferenceDate`, the most recent `referenceDate` among the values of an index, and `locked`, explained below.
 
-Whatever its origin, a name in the API never takes the `snake_case` of a column: a field and a query parameter are written in `camelCase`, a value of an enumeration keeps its name in code in `UPPER_SNAKE_CASE`, such as `FIXED_RATE`, and the `type` of an error joins lowercase words with hyphens, such as `/problems/version-conflict`. The scopes of [3.9.5](#395-check-of-a-call) are the one (1) exception, since they keep the names that the provider grants, such as `registry:read`.
+Whatever its origin, a name in the API never takes the `snake_case` of a column: a field and a query parameter are written in `camelCase`, a value of an enumeration keeps its name in code in `UPPER_SNAKE_CASE`, such as `FIXED_RATE`, and the `type` of an error joins lowercase words with hyphens, such as `/problems/version-conflict`. The scopes of [3.10.5](#3105-check-of-a-call) are the one (1) exception, since they keep the names that the provider grants, such as `registry:read`.
 
 The registry service answers these paths:
 
@@ -1097,27 +1393,27 @@ The registry service answers these paths:
 3. `/registry/indexes/{indexId}/values` and `/registry/indexes/{indexId}/values/{referenceDate}`, the [index values](#216-index-its-values-and-index-factor), and `/registry/indexes/{indexId}/values/{referenceDate}/versions`, the history of each value;
 4. `/registry/securities` and `/registry/securities/{securityId}`, the [securities](#211-loan-and-security) with their [event schedule](#2110-events), and `/registry/securities/{securityId}/versions` and `/registry/securities/{securityId}/versions/{version}`, the history of each security.
 
-The calculation service answers two (2) paths: `/calculation/securities`, the securities it can calculate, as explained in [3.3.3](#333-read-side-the-calculation-service); and `/calculation/securities/{securityId}/prices`, the [par unit price](#224-par-unit-price-pu-par) (PU par) and the [unit price](#225-unit-price-pu) (PU) of a security on a date. A price carries the [index factor application](#216-index-its-values-and-index-factor) and the [day count convention](#252-day-count-conventions) of the market rate that the calculation used, so that a price can be read without its modality, as the first page of the frontend reads a price saved from an earlier response. A price is a query, which changes nothing and stores nothing, so it is a `GET` with the calculation date and the market rate in its query string. A `GET` is [safe↗](https://www.rfc-editor.org/rfc/rfc9110#name-safe-methods), because it changes nothing on the service, so it can be repeated at will, and the address of a price names that price, so it can be shared. The market rate is optional, and it is accepted only for a [fixed-rate](#2111-categories) security: without it, the request asks only for the par unit price (PU par), and with it, also for the unit price (PU). So a fixed-rate security without a [contractual rate](#219-contractual-rate-and-rate-factor), which has no par unit price (PU par), needs the market rate, as listed in [4.6](#46-validations).
+The calculation service answers two (2) paths: (i) `/calculation/securities`, the securities it can calculate, as explained in [3.2.3](#323-read-side-the-calculation-service); and (ii) `/calculation/securities/{securityId}/prices`, the [par unit price](#224-par-unit-price-pu-par) (PU par) and the [unit price](#225-unit-price-pu) (PU) of a security on a date. A price carries the [index factor application](#216-index-its-values-and-index-factor) and the [day count convention](#252-day-count-conventions) of the market rate that the calculation used, so that a price can be read without its modality, as the first page of the frontend reads a price saved from an earlier response. A price is a query, which changes nothing and stores nothing, so it is a `GET` with the calculation date and the market rate in its query string. A `GET` is [safe↗](https://www.rfc-editor.org/rfc/rfc9110#name-safe-methods), because it changes nothing on the service, so it can be repeated at will, and the address of a price names that price, so it can be shared. The market rate is optional, and it is accepted only for a [fixed-rate](#2111-categories) security: without it, the request asks only for the par unit price (PU par), and with it, also for the unit price (PU). So a fixed-rate security without a [contractual rate](#219-contractual-rate-and-rate-factor), which has no par unit price (PU par), needs the market rate, as listed in [4.6](#46-validations).
 
-An index value has no id of its own in the API: the pair of index and reference date identifies it, as it does in PostgreSQL and in DynamoDB, as explained in [4.5.1](#451-keys-and-items), so that pair forms its path. The same `PUT` both adds a value and corrects it, as explained in [3.7.6](#376-changes-and-concurrent-edits).
+An index value has no id of its own in the API: the pair of index and reference date identifies it, as it does in PostgreSQL and in DynamoDB, as explained in [4.5.1](#451-keys-and-items), so that pair forms its path. The same `PUT` both adds a value and corrects it, as explained in [3.8.7](#387-changes-and-concurrent-edits).
 
 The event schedule belongs to its security: it is versioned with the security, as explained in [4.5.2](#452-versioning-and-the-snapshots), so it travels inside the body of the security and has no path of its own. A change to an event is a `PUT` of the whole security.
 
-A resource of the registry service returns its four (4) audit attributes, as explained in [4.2](#42-conventions). A modality and an index also return `locked`, which tells the frontend whether the record can still be changed or deleted, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value). A version in a version history returns only two (2) of the four (4), `createdAt` and `createdBy`, when and by whom the version was saved, since its `updatedAt` and `updatedBy` record the change that fills its `publishedAt`, as explained in [4.4.4](#444-security_history) and [4.4.6](#446-index_value_history). Every version also returns its `publishedAt`, the time at which it was sent to the queue, and a version of a security also returns its [security snapshot](#452-versioning-and-the-snapshots).
+A resource of the registry service returns its four (4) audit attributes, as explained in [4.2](#42-conventions). A modality and an index also return `locked`, which tells the frontend whether the record can still be changed or deleted, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value). A version in a version history returns only two (2) of the four, `createdAt` and `createdBy`, when and by whom the version was saved, since its `updatedAt` and `updatedBy` record the change that fills its `publishedAt`, as explained in [4.4.4](#444-security_history) and [4.4.6](#446-index_value_history). Every version also returns its `publishedAt`, the time at which it was sent to the queue, and a version of a security also returns its [security snapshot](#452-versioning-and-the-snapshots).
 
-Every operation needs one (1) of the three (3) scopes of [3.9.5](#395-check-of-a-call), which the contract lists in the security requirement of the operation: `registry:read` for every `GET` of the registry service, `registry:write` for every `POST`, `PUT` and `DELETE`, and `calculation:read` for both paths of the calculation service. The contract describes the access token as a bearer token, and not as an OAuth 2.0 security scheme, because an OAuth 2.0 scheme names the addresses of the provider, which differ in each environment; OpenAPI 3.1 still lets each operation list, under the bearer token, the scopes that it needs.
+Every operation needs one (1) of the three (3) scopes of [3.10.5](#3105-check-of-a-call), which the contract lists in the security requirement of the operation: `registry:read` for every `GET` of the registry service, `registry:write` for every `POST`, `PUT` and `DELETE`, and `calculation:read` for both paths of the calculation service. The contract describes the access token as a bearer token, and not as an OAuth 2.0 security scheme, because an OAuth 2.0 scheme names the addresses of the provider, which are not the same in every environment. OpenAPI 3.1 still lets each operation list, under the bearer token, the scopes that it needs.
 
-#### 3.7.5 Lists
+#### 3.8.6 Lists
 
-A list of the registry service comes in pages, as explained in [3.3.2](#332-write-side-the-registry-service). Each page holds `items` and the cursor of the next page: `nextAfter`, the code of the last record of a list of securities, modalities or indexes; and `nextBefore`, the reference date of the last value of a list of index values. The client passes that cursor back as `after` or `before` to read the next page, and the cursor is `null` on the last page. A page holds at most 50 records, and `limit` can ask for fewer.
+A list of the registry service comes in pages, as explained in [3.2.2](#322-write-side-the-registry-service). Each page holds `items` and the cursor of the next page, which is: (i) `nextAfter`, the code of the last record, in a list of securities, modalities or indexes; or (ii) `nextBefore`, the reference date of the last value, in a list of index values. The client passes that cursor back as `after` or `before` to read the next page, and the cursor is `null` on the last page. A page holds at most fifty (50) records, and `limit` can ask for fewer.
 
 The search by code is the parameter `search`, and the filters of the securities are `modalityId` and `indexId`. The search of an index value by its reference date is `referenceDate`. A search or a filter that finds nothing returns an empty page with the status 200, not an error.
 
 An item of a list holds only the fields that the list shows, such as the code, the name and the last change of the record, so that a page stays small. The whole record comes from its own path.
 
-The list of the calculation service comes whole, without pages, because the calculation service reads it with a scan of a table of a few thousand items, as explained in [4.5.1](#451-keys-and-items).
+The list of the calculation service comes whole, without pages, because the calculation service reads it with a scan of a table of a few thousand items, as explained in [4.5.1](#451-keys-and-items). The two (2) version histories of [3.8.5](#385-resources), of a security and of an index value, come whole too, with the latest version first, because a history gains one (1) version only when a user saves a change, so it stays short, and each of its items holds only the fields that the history shows.
 
-#### 3.7.6 Changes and concurrent edits
+#### 3.8.7 Changes and concurrent edits
 
 A `POST` creates a record and answers with the status 201, the record created and its path in the `Location` header. A `PUT` replaces the whole record with the body it carries, and a field that does not apply is sent as `null`, never omitted, as in the tables of [4.2](#42-conventions). A `DELETE` answers with the status 204 and no body.
 
@@ -1128,36 +1424,38 @@ Two (2) users can open the same record at the same time, change it on their own 
 The check uses the conditional requests of HTTP, requests that carry in a header a condition that the service checks before it applies the change, as set in [RFC 9110↗](https://www.rfc-editor.org/rfc/rfc9110#name-conditional-requests):
 
 1. every response that carries a record sends its version, written between quotes, such as `"3"`, in the `ETag` header, the entity tag, which is the name that HTTP gives to the version of what it sends;
-2. the `PUT` that changes the record sends that version back in the `If-Match` header, which means "apply this change only if the record is still at version 3". The header carries exactly one (1) version: HTTP also allows `*`, which matches any version, and a list of versions, but either would let a change skip the check, so the service refuses both as a malformed request, with the status 400 of [3.7.7](#377-errors);
+2. the `PUT` that changes the record sends that version back in the `If-Match` header, which means "apply this change only if the record is still at version 3". The header carries exactly one (1) version: HTTP also allows `*`, which matches any version, and a list of versions, but either would let a change skip the check, so the service refuses both as a malformed request, with the status 400 of [3.8.8](#388-errors);
 3. when the stored version is different, because someone saved the record after the user read it, the service refuses the change with the status 412, Precondition Failed, and the body of the error names the version that the user read, the current version, and who saved it and when, in the `updatedBy` and `updatedAt` of the record, so that the frontend can tell the user what happened.
 
-An index value is added with the same `PUT` that corrects it, as explained in [3.7.4](#374-resources), so adding one carries another condition, the header `If-None-Match: *`, which means "apply this change only if no value exists yet for this date". When one already exists, because someone added it after the user looked, the service refuses the change with the status 412 as well, and the body names no version read, because the user read none. As RFC 9110 defines, an `If-Match` for a value that does not exist fails with 412 too, with no current version. Only a defect of the client can cause it, since a value is never deleted, as explained in [4.2](#42-conventions).
+The service checks the condition after it has seen that a [modality](#2112-modalities) or an index is not locked, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value), and before it checks the rules of [4.6](#46-validations) that the contract does not carry, in the order of the steps of [4.7.1](#471-the-transaction-of-a-call). A change to a locked modality therefore answers with the status 409 even when it carries an old version, and a change that carries an old version answers with the status 412 even when its body breaks one (1) of those rules. RFC 9110 puts a failure that does not depend on the content of the request [before the condition↗](https://www.rfc-editor.org/rfc/rfc9110#name-when-to-evaluate). A malformed body is refused before all of these checks, with the status 400, as explained in [3.8.8](#388-errors), because the service checks a body against the contract as it reads it.
+
+An index value is added with the same `PUT` that corrects it, as explained in [3.8.5](#385-resources), so adding one carries another condition, the header `If-None-Match: *`, which means "apply this change only if no value exists yet for this date". When one already exists, because someone added it after the user looked, the service refuses the change with the status 412 as well, and the body names no version read, because the user read none. As RFC 9110 defines, an `If-Match` for a value that does not exist fails with 412 too, with no current version. Only a defect of the client can cause it, since a value is never deleted, as explained in [4.2](#42-conventions).
 
 A `PUT` without its condition is refused with the status 428, Precondition Required, so that no change can skip the check by accident.
 
-A modality and an index have a version only for this check. A locked one cannot be changed at all, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value), but while one is not locked, two (2) users can change it at the same time. Their version keeps no history and produces no snapshot, because the calculation service never reads a modality or an index on its own, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value). The frontend therefore never shows their version, and it tells the user of a conflict on one of them by who saved the record and when.
+A modality and an index have a version only for this check. A locked one cannot be changed at all, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value), but while one is not locked, two (2) users can change it at the same time. Their version keeps no history and produces no snapshot, because the calculation service never reads a modality or an index on its own, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value). The frontend therefore never shows their version, and it tells the user of a conflict on one (1) of them by who saved the record and when.
 
-A change sent again, such as after its response was lost on the way, is never applied twice, so every change of the API is idempotent, the principle that [3.1.3](#313-consistency) applies to the messages of the queue: doing it twice leaves the records as doing it once. [RFC 9110↗](https://www.rfc-editor.org/rfc/rfc9110#name-idempotent-methods) defines `PUT` and `DELETE` as idempotent, but not `POST`, and finmathly refuses each repeat, instead of answering it as the first try, so that the client learns that the first try went through. A `PUT` sent again carries the same condition: if the first one was saved, the version has grown, so the second one is refused with 412, and its error names the user as the one who saved, so that the user recognizes the first try; if the first one changed nothing, the second one changes nothing either; and an index value added again finds the value that the first try added, so it is refused with 412 as well. A `POST` sent again is refused because the code is already taken, and a `DELETE` sent again finds no record and is refused with 404, as explained in [3.7.7](#377-errors).
+A change sent again, such as after its response was lost on the way, is never applied twice, so every change of the API is idempotent, the principle that [3.1.3](#313-consistency) applies to the messages of the queue: doing it twice leaves the records as doing it once. [RFC 9110↗](https://www.rfc-editor.org/rfc/rfc9110#name-idempotent-methods) defines `PUT` and `DELETE` as idempotent, but not `POST`, and finmathly refuses the repeat of a change that was applied, instead of answering it as the first try, so that the client learns that the first try went through. A `PUT` sent again carries the same condition, and one (1) of three (3) things happens: (i) if the first one was saved, the version has grown, so the second one is refused with 412, and its error names the user as the one who saved, so that the user recognizes the first try; (ii) if the first one changed nothing, the second one changes nothing either; or (iii) an index value added again finds the value that the first try added, so it is refused with 412 as well. A `POST` sent again is refused because the code is already taken, and a `DELETE` sent again finds no record and is refused with 404, as explained in [3.8.8](#388-errors).
 
 The discarded alternative was the `Idempotency-Key` header of an [IETF draft↗](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/): the client sends a new key with each change, and the service stores the key with its answer, so that a repeat gets the first answer again. finmathly does not need it, because the unique code of a record and the version of a `PUT` already tell a repeat apart, while the key would add a table, and a time to discard its rows, to the registry service.
 
-#### 3.7.7 Errors
+#### 3.8.8 Errors
 
-Every error that a service returns is a [Problem Details↗](https://www.rfc-editor.org/rfc/rfc9457) object, as set in [3.8](#38-formats), with the media type `application/problem+json`. Its `type` names the error, such as `/problems/calculation-date-not-before-maturity`, and decides which other fields come with it, each holding one (1) value of the message, such as `maturityDate`. The frontend writes the message from these fields, in the language of the user and in three (3) parts, as explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure). The `title` and the `detail` of the object are in English and serve the logs and the bank systems, never the screen. The contract lists every `type` and its fields.
+Every error that a service returns is a [Problem Details↗](https://www.rfc-editor.org/rfc/rfc9457) object, as set in [3.9](#39-formats), with the media type `application/problem+json`. Its `type` names the error, such as `/problems/calculation-date-not-before-maturity`, and decides which other fields come with it, each holding one (1) value of the message, such as `maturityDate`. The frontend writes the message from these fields, in the language of the user and in three (3) parts, as explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure). The `title` and the `detail` of the object are in English and serve the logs and the bank systems, never the screen. The contract lists every `type` and its fields.
 
 The status of the response tells which kind of error it is:
 
-1. 400, `/problems/invalid-request`, the request is malformed, such as a missing field, a date in another format, a decimal written as a JSON number, or a value that breaks a rule of [4.6](#46-validations) that the contract also carries, such as a code in lowercase or an input limit below two (2) places. The body lists each wrong field and why;
-2. 401, `/problems/unauthenticated`, and 403, `/problems/forbidden`, the access token is missing or invalid, or it lacks the scope of the operation, as explained in [3.9.5](#395-check-of-a-call);
+1. 400, `/problems/invalid-request`, the request is malformed, such as a missing field, a date in another format, a decimal written as a JSON number, or a value that breaks a rule of [4.6](#46-validations) that the contract also carries, such as a code in lowercase or an [input limit](#253-cut-rules) below two (2) places. The body lists each wrong field and why. A missing field, a date in another format or a decimal written as a JSON number stops the reading of the request, so the body then lists that field alone;
+2. 401, `/problems/unauthenticated`, and 403, `/problems/forbidden`, the access token is missing or invalid, or it lacks the scope of the operation, as explained in [3.10.5](#3105-check-of-a-call);
 3. 404, `/problems/not-found`, no record has that id, or no index value has that reference date;
 4. 409, the change conflicts with another record: `/problems/code-taken`, the code is already taken, and the body names the record that holds it, and who saved that record last and when, in its `updatedBy` and `updatedAt`, or `/problems/locked`, the modality or the index is locked;
-5. 412, `/problems/version-conflict`, and 428, `/problems/precondition-required`, the condition of the change failed, such as when the version that the user read is not the current one, or the change carries no condition, as explained in [3.7.6](#376-changes-and-concurrent-edits);
-6. 422, the request is well formed but breaks a rule of [4.6](#46-validations) other than the two (2) conflicts of item 4, and its `type` names that rule: a rule of the registry service, such as `/problems/event-out-of-term` for an event after the maturity date, or a reason for which the calculation service rejects a calculation, such as `/problems/calculation-date-not-monthly-anniversary`. Both services apply the rule of the [holiday calendar](#252-day-count-conventions), so its `type`, `/problems/date-outside-holiday-calendar`, can come from either;
-7. 5xx, the server failed for a reason that the request did not cause. A 500, `/problems/internal-error`, comes from the service, such as from a defect, and says nothing of the cause, which goes only to the logs, so that the response never shows the inside of the service. A 502, 503 or 504 comes from the [load balancer](#322-load-balancing) when a service does not answer, and its body is not Problem Details, so a client reads only the status. A client may send a `GET` again, because it changes nothing, and a change sent again is never applied twice, as explained in [3.7.6](#376-changes-and-concurrent-edits).
+5. 412, `/problems/version-conflict`, and 428, `/problems/precondition-required`, the condition of the change failed, such as when the version that the user read is not the current one, or the change carries no condition, as explained in [3.8.7](#387-changes-and-concurrent-edits);
+6. 422, the request is well formed but breaks a rule of [4.6](#46-validations) that the contract does not carry, other than the two (2) conflicts of item 4, and its `type` names that rule: a rule of the registry service, such as `/problems/event-out-of-term` for an event after the maturity date, or a reason for which the calculation service rejects a calculation, such as `/problems/calculation-date-not-monthly-anniversary`. Both services apply the rule of the [holiday calendar](#252-day-count-conventions), so its `type`, `/problems/date-outside-holiday-calendar`, can come from either;
+7. 5xx, the server failed for a reason that the request did not cause. A 500, `/problems/internal-error`, comes from the service, such as from a defect, and says nothing of the cause, which goes only to the logs, so that the response never shows the inside of the service. A 502, 503 or 504 comes from the [load balancer](#342-load-balancing) when a service does not answer, and its body is not Problem Details, so a client reads only the status. A client may send a `GET` again, because it changes nothing, and a change sent again is never applied twice, as explained in [3.8.7](#387-changes-and-concurrent-edits).
 
-The difference between 400 and 422 follows who can fix the error: a 400 is a mistake of the client, which a correct frontend never makes, while a 422 breaks a rule of the domain, which the user fixes by changing the data.
+The difference between 400 and 422 follows who can fix the error: a 400 is a mistake of the client, which a correct frontend never makes, because the contract tells it every rule that a 400 checks, while a 422 breaks a rule of the domain that only the service can check, which the user fixes by changing the data.
 
-### 3.8 Formats
+### 3.9 Formats
 
 This section sets the formats in which the parts of finmathly exchange data, through the API, the snapshots and the messages, and in which the frontend shows that data.
 
@@ -1165,13 +1463,13 @@ Every rate and percentage is a decimal in the code, the databases, the messages 
 
 Every JSON of finmathly, in the API and in the [snapshots](#452-versioning-and-the-snapshots), carries every decimal as a JSON string holding a plain decimal number, with a point as the decimal separator and no thousands separator, such as `"1004.567891"`. A JSON number would be read by JavaScript as a binary floating-point number, which can lose digits. The snapshots never reach JavaScript, but they follow the same rule, so that every JSON of the system has one (1) format.
 
-Dates follow [ISO 8601↗](https://www.iso.org/iso-8601-date-and-time-format.html) as `YYYY-MM-DD`, the `full-date` of [RFC 3339↗](https://www.rfc-editor.org/rfc/rfc3339), such as `"2026-10-21"`. A date with a time, such as the audit attributes of [4.2](#42-conventions), follows the `date-time` of RFC 3339 in UTC, ending in `Z`, such as `"2026-10-21T14:30:15.123456Z"`.
+Dates follow [ISO 8601↗](https://www.iso.org/iso-8601-date-and-time-format.html) as `YYYY-MM-DD`, the `full-date` of [RFC 3339↗](https://www.rfc-editor.org/rfc/rfc3339), such as `"2026-10-21"`. A date with a time, such as the audit attributes of [4.2](#42-conventions), follows the `date-time` of RFC 3339 in UTC, ending in `Z`, such as `"2026-10-21T14:30:15.123456Z"`. A time has at most six (6) decimal places of a second, which are microseconds, because the clock of each service ticks in microseconds, the precision that PostgreSQL keeps, as explained in [4.2](#42-conventions).
 
 Errors follow [Problem Details↗](https://www.rfc-editor.org/rfc/rfc9457), the format of RFC 9457, with each value of the message in its own field, so that the frontend can build the message in the language of the user, as explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure).
 
 The frontend has two (2) languages, identified by [BCP 47↗](https://www.rfc-editor.org/info/bcp47) tags: Portuguese (`pt-BR`) and English (`en-US`). It shows each value in the format of the language of the user: `pt-BR` shows `1004,567891` and `21/10/2026`, and `en-US` shows `1004.567891` and `10/21/2026`. Numbers have no thousands separator in either language, because the thousands separator of one (1) language is the decimal separator of the other: `1,040` is one thousand and forty in `en-US`, but reads as one point zero four in `pt-BR`. Without it, the only mark in a number is the decimal separator of the language.
 
-The frontend shows a date with a time in the time zone of the browser, such as `America/Sao_Paulo`, which the language tag does not determine. For example, the time `"2026-10-21T14:30:15.123456Z"` shows as 11:30 (GMT-3) to a user in São Paulo and as 10:30 (GMT-4) to a user in Manaus, both in `pt-BR`, in hours and minutes followed by the offset of the time zone from UTC, so that a time read by users in two (2) zones is never taken for the same moment.
+The frontend shows a date with a time in the time zone of the browser, such as `America/Sao_Paulo`, which the language tag does not determine. It shows the time in hours and minutes, followed by the offset of the time zone from UTC. For example, the time `"2026-10-21T14:30:15.123456Z"` shows as 11:30 (GMT-3) to a user in São Paulo and as 10:30 (GMT-4) to a user in Manaus, both in `pt-BR`. With the offset, the same clock time read by users in two (2) zones is never taken for the same moment.
 
 In each language, the frontend uses the term of each concept in that language in the [glossary](#26-glossary).
 
@@ -1179,19 +1477,21 @@ The API stores and returns each value of the input as the user typed it, after c
 
 The frontend calculates nothing. Every value it shows, totals included, such as the total of the [payment schedule](#223-payment-schedule), comes ready from the API, already [cut by the output cut rule](#253-cut-rules), when it has one.
 
-### 3.9 Authentication and authorization
+### 3.10 Authentication and authorization
 
 Every call to an operation of the API of finmathly passes two (2) checks, in this order: (i) authentication, which establishes which user or bank system the call represents; and (ii) authorization, which decides whether that user or bank system may perform the operation that the call requests.
 
-finmathly does not check credentials itself. It delegates that check to an identity provider, a separate system that checks credentials and issues tokens. The provider keeps an account for each user and a registration for each application allowed to call the API. A token is a string that the provider issues after it checks the credentials. The application that calls the API, called the client, as explained in [3.9.1](#391-user-and-machine-access), then presents an access token instead of the credentials, and the services check that token, as detailed in [3.9.5](#395-check-of-a-call). Each environment has its own identity provider.
+finmathly does not check credentials itself. It delegates that check to an identity provider, a separate system that checks credentials and issues tokens. The provider keeps an account for each user and a registration for each application allowed to call the API. A token is a string that the provider issues after it checks the credentials. The application that calls the API, called the client, as explained in [3.10.1](#3101-user-and-machine-access), then presents an access token instead of the credentials, and the services check that token, as detailed in [3.10.5](#3105-check-of-a-call).
 
-#### 3.9.1 User and machine access
+The identity provider of finmathly is [Keycloak](#3108-keycloak). Production and staging use one (1) Keycloak, which a third party hosts, and the local environment has its own.
+
+#### 3.10.1 User and machine access
 
 finmathly supports two (2) kinds of access: (i) user access, in which a person uses finmathly through the browser, and the frontend calls the API on behalf of that person; and (ii) machine access, also called machine-to-machine access, in which a bank system calls the API directly, with no person involved.
 
-The provider supports OAuth 2.0, an open standard that defines how an application obtains tokens to call an API, as detailed in [3.9.2](#392-oauth-20-and-openid-connect). OAuth 2.0 calls that application a client. In finmathly, the frontend is the client in user access, and the bank system is the client in machine access. The frontend acts on behalf of a user, while the bank system acts on its own behalf.
+The provider supports OAuth 2.0, an open standard that defines how an application obtains tokens to call an API, as detailed in [3.10.2](#3102-oauth-20-and-openid-connect). OAuth 2.0 calls that application a client. In finmathly, the frontend is the client in user access, and the bank system is the client in machine access. The frontend acts on behalf of a user, while the bank system acts on its own behalf.
 
-Each client has a registration with the provider, as explained in [3.9](#39-authentication-and-authorization). That registration gives the client a client ID, which identifies the application, and not a user: the frontend has one (1) client ID, the same for every user who signs in through it, and what differs from one (1) user to another are the tokens that the provider issues to each, as explained in [3.9.2](#392-oauth-20-and-openid-connect). The client ID is not a secret: it travels in the address that opens the sign-in page, as explained in [3.9.3](#393-authorization-code-flow), and anyone who reads the code of the frontend can see it. It therefore identifies the client but does not authenticate it, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-2.2).
+Each client has a registration with the provider, as explained in [3.10](#310-authentication-and-authorization). That registration gives the client a client ID, which identifies the application, and not a user: the frontend has one (1) client ID, the same for every user who signs in through it, and what differs from one (1) user to another are the tokens that the provider issues to each, as explained in [3.10.2](#3102-oauth-20-and-openid-connect). The client ID is not a secret: it travels in the address that opens the sign-in page, as explained in [3.10.3](#3103-authorization-code-flow), and anyone who reads the code of the frontend can see it. It therefore identifies the client but does not authenticate it, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-2.2).
 
 OAuth 2.0 then distinguishes two (2) kinds of client, by whether the client can keep a secret, which depends on where the application runs, and not on the flow that it uses: (i) a confidential client, which runs on a server, so it can keep a secret and also has a client secret, which serves as its password and authenticates it; and (ii) a public client, which runs where anyone can read its code, such as a browser, so it cannot keep a secret and has none. The bank system is a confidential client, and the frontend is a public client.
 
@@ -1199,34 +1499,34 @@ Each kind of access therefore has its own credentials. In user access, the user 
 
 In both kinds of access, the credentials go only to the provider, which returns tokens in exchange. Neither the frontend nor the two (2) services ever receive a password or a client secret.
 
-#### 3.9.2 OAuth 2.0 and OpenID Connect
+#### 3.10.2 OAuth 2.0 and OpenID Connect
 
 The identity provider supports two (2) open standards, so the frontend and the services can use libraries that already implement them.
 
-[OAuth 2.0↗](https://oauth.net/2/) defines how a client obtains an access token to call an API, on behalf of a user or on its own behalf. OAuth 2.0 calls each way of obtaining a token a grant, and the steps of a grant are known as its flow. A flow is not a kind of access of [3.9.1](#391-user-and-machine-access): the kind of access says who calls the API, a person through the frontend or a bank system, while the flow says how the client obtains the token. Which flow a client uses depends on whose behalf it acts on, so finmathly uses one (1) flow for each kind of access: the authorization code flow, for user access, detailed in [3.9.3](#393-authorization-code-flow), and the client credentials flow, for machine access, detailed in [3.9.4](#394-client-credentials-flow).
+[OAuth 2.0↗](https://oauth.net/2/) defines how a client obtains an access token to call an API, on behalf of a user or on its own behalf. OAuth 2.0 calls each way of obtaining a token a grant, and the steps of a grant are known as its flow. A flow is not a kind of access of [3.10.1](#3101-user-and-machine-access): the kind of access says who calls the API, a person through the frontend or a bank system, while the flow says how the client obtains the token. Which flow a client uses depends on whose behalf it acts on, so finmathly uses one (1) flow for each kind of access: the authorization code flow, for user access, detailed in [3.10.3](#3103-authorization-code-flow), and the client credentials flow, for machine access, detailed in [3.10.4](#3104-client-credentials-flow).
 
-An access token represents the access granted to a client, on behalf of a user or on its own behalf. It carries the permissions that the provider grants to that user or bank system, which OAuth 2.0 calls scopes, and the API uses it in every call, both to authenticate and to authorize, as detailed in [3.9.5](#395-check-of-a-call).
+An access token represents the access granted to a client, on behalf of a user or on its own behalf. It carries the permissions that the provider grants to that user or bank system, which OAuth 2.0 calls scopes, and the API uses it in every call, both to authenticate and to authorize, as detailed in [3.10.5](#3105-check-of-a-call).
 
-[OpenID Connect↗](https://openid.net/developers/how-connect-works/) is a layer on top of OAuth 2.0. OAuth 2.0 gives the client an access token, which is meant for the API, but does not define how the client learns who signed in. OpenID Connect adds the ID token, which is meant for the client and tells it who signed in. Of the two (2) flows, only the authorization code flow uses OpenID Connect, because the client credentials flow involves no person, as explained in [3.9.1](#391-user-and-machine-access).
+[OpenID Connect↗](https://openid.net/developers/how-connect-works/) is a layer on top of OAuth 2.0. OAuth 2.0 gives the client an access token, which is meant for the API, but does not define how the client learns who signed in. OpenID Connect adds the ID token, which is meant for the client and tells it who signed in. Of the two (2) flows, only the authorization code flow uses OpenID Connect, because the client credentials flow involves no person, as explained in [3.10.1](#3101-user-and-machine-access).
 
 The two (2) flows involve three (3) types of tokens:
 
 1. the access token, which the client sends to the API in every call. It is valid for a few minutes, and both the frontend and the bank systems use it;
-2. the refresh token, which the frontend sends only to the provider, to obtain a new access token when the current one expires. It is valid for hours and exists only in the authorization code flow. In the client credentials flow, the bank system obtains a new access token with its machine credentials instead;
+2. the refresh token, which the frontend sends only to the provider, to obtain a new access token before the current one expires. It is valid for hours and exists only in the authorization code flow. In the client credentials flow, the bank system obtains a new access token with its machine credentials instead;
 3. the ID token, which comes from OpenID Connect and tells the frontend who signed in, so that the page can, for example, show the name of the user. It exists only in the authorization code flow and is never sent to the API.
 
-The access token is short-lived because the services cannot cancel an access token once it is issued, as explained in [3.9.5](#395-check-of-a-call). The refresh token exists so that the short life of the access token does not send the user back to the sign-in page every few minutes.
+The access token is short-lived because the services cannot cancel an access token once it is issued, as explained in [3.10.5](#3105-check-of-a-call). The refresh token exists so that the short life of the access token does not send the user back to the sign-in page every few minutes.
 
-#### 3.9.3 Authorization code flow
+#### 3.10.3 Authorization code flow
 
 The [authorization code flow↗](https://oauth.net/2/grant-types/authorization-code/) is the flow of OAuth 2.0 in which a client obtains tokens on behalf of a user, who signs in on the page of the provider. finmathly uses it for user access, in which the frontend is the client. It takes four (4) steps:
 
-1. the frontend sends the browser to the sign-in page of the provider, which has its own address and is not a page of the frontend;
+1. the frontend sends the browser to the sign-in page of the provider, which has its own address and is not a page of the frontend. The address that opens that page carries the client ID of the frontend and the scopes that the frontend asks for;
 2. the user types the user credentials on that page, and the provider checks them;
 3. the provider sends the browser back to the frontend, with an authorization code in the address. The authorization code gives the flow its name, is short-lived and works only once;
-4. the frontend exchanges the authorization code for the three (3) tokens listed in [3.9.2](#392-oauth-20-and-openid-connect), in a direct call to the provider.
+4. the frontend exchanges the authorization code for the three (3) tokens listed in [3.10.2](#3102-oauth-20-and-openid-connect), in a direct call to the provider.
 
-In step 1, the page itself goes to the provider, and in step 3 it comes back, in the same tab, and not in a new tab or a pop-up window, for two (2) reasons: (i) browsers block a pop-up window that a click did not open, and the frontend also starts this flow when it opens, with no click, as explained in [3.9.6](#396-renewal-and-the-session-with-the-provider); and (ii) the address bar of the tab shows the address of the provider, where the user can check it before typing the password. Since the page leaves, its memory is lost in step 1. What the frontend needs back in step 4, the code verifier explained below and the address that the user opened, it keeps in the [`sessionStorage`↗](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage) of the tab, which survives the trip to the provider and back but belongs to that tab alone, so that no other tab reads it. The frontend removes it once step 4 is done.
+In step 1, the page itself goes to the provider, and in step 3 it comes back, in the same tab, and not in a new tab or a pop-up window, for two (2) reasons: (i) browsers block a pop-up window that a click did not open, and the frontend also starts this flow when it opens, with no click, as explained in [3.10.6](#3106-renewal-and-the-session-with-the-provider); and (ii) the address bar of the tab shows the address of the provider, where the user can check it before typing the password. Since the page leaves, its memory is lost in step 1. What the frontend needs back in step 4, the code verifier explained below and the address that the user opened, it keeps in the [`sessionStorage`↗](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage) of the tab, which survives the trip to the provider and back but belongs to that tab alone, so that no other tab reads it. The frontend removes it once step 4 is done.
 
 In step 1, the frontend also tells the provider the language that the user chose in finmathly, with the [`ui_locales`↗](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest) parameter of OpenID Connect, so that the sign-in page opens in that language, as far as the provider offers it.
 
@@ -1236,34 +1536,34 @@ In step 4, the frontend hands the authorization code to the provider and receive
 
 1. at each sign-in, the frontend draws a code verifier, `code_verifier`, a random string of 43 to 128 characters, which it keeps in the tab until step 4, as explained above, and shows to no one before then;
 2. in step 1, it sends the code challenge, `code_challenge`: the SHA-256 hash of the code verifier, written in [Base64url↗](https://www.rfc-editor.org/rfc/rfc4648#section-5), with the parameter `code_challenge_method=S256`, which names that calculation;
-3. in step 4, it sends the code verifier itself, and the provider calculates the hash of that code verifier again, compares it with the code challenge of step 1, and returns the tokens only when the two (2) match.
+3. in step 4, it sends the code verifier itself, and the provider calculates the hash of that code verifier again, compares it with the code challenge of step 1, and returns the tokens only when the two match.
 
 Whoever intercepts the authorization code in step 3 lacks the code verifier, and cannot work it out from the code challenge, because a hash cannot be reversed. That is also why step 1 carries the hash and not the code verifier: the address of step 1 passes through the browser and can be read on its way, such as in the history of the browser, and the code verifier must stay unknown until step 4.
 
-PKCE belongs to the authorization code flow, and not to a kind of client: [RFC 9700↗](https://www.rfc-editor.org/rfc/rfc9700#section-2.1.1) makes it mandatory for a public client and recommends it for a confidential one. The client credentials flow does not use it, because it has no authorization code to protect, as explained in [3.9.4](#394-client-credentials-flow).
+PKCE belongs to the authorization code flow, and not to a kind of client: [RFC 9700↗](https://www.rfc-editor.org/rfc/rfc9700#section-2.1.1) makes it mandatory for a public client and recommends it for a confidential one. The client credentials flow does not use it, because it has no authorization code to protect, as explained in [3.10.4](#3104-client-credentials-flow).
 
-PKCE does not replace the client secret, because the two (2) prove different things: the client secret authenticates the client, showing which application asks for the tokens; PKCE shows that whoever exchanges the authorization code is whoever started that sign-in. The frontend presents only PKCE, because as a public client it has no secret, as explained in [3.9.1](#391-user-and-machine-access). A confidential client that uses this flow, such as the BFF of [3.9.7](#397-csrf-and-xss), presents its client secret in step 4 and, as recommended, PKCE as well.
+PKCE does not replace the client secret, because the two prove different things: (i) the client secret authenticates the client, showing which application asks for the tokens; and (ii) PKCE shows that whoever exchanges the authorization code is whoever started that sign-in. The frontend presents only PKCE, because as a public client it has no secret, as explained in [3.10.1](#3101-user-and-machine-access). A confidential client that uses this flow, such as the BFF of [3.10.7](#3107-csrf-and-xss), presents its client secret in step 4 and, as recommended, PKCE as well.
 
-#### 3.9.4 Client credentials flow
+#### 3.10.4 Client credentials flow
 
-The [client credentials flow↗](https://oauth.net/2/grant-types/client-credentials/) is the flow of OAuth 2.0 in which a client obtains an access token on its own behalf, with its own credentials, its client ID and its client secret, and not with the credentials of a user, which gives the flow its name. finmathly uses it for machine access, in which the bank system is the client. It takes one (1) step: the bank system presents its machine credentials to the provider, in a direct call, and receives an access token. It has none of the four (4) steps of the authorization code flow, because no person signs in: there is no browser, no sign-in page, no authorization code and therefore no PKCE. The bank system receives no refresh token and no ID token, as explained in [3.9.2](#392-oauth-20-and-openid-connect).
+The [client credentials flow↗](https://oauth.net/2/grant-types/client-credentials/) is the flow of OAuth 2.0 in which a client obtains an access token on its own behalf, with its own credentials, its client ID and its client secret, and not with the credentials of a user, which gives the flow its name. finmathly uses it for machine access, in which the bank system is the client. It takes one (1) step: the bank system presents its machine credentials to the provider, in a direct call, and receives an access token. It has none of the four (4) steps of the authorization code flow, because no person signs in: there is no browser, no sign-in page, no authorization code and therefore no PKCE. The bank system receives no refresh token and no ID token, as explained in [3.10.2](#3102-oauth-20-and-openid-connect).
 
-Only a confidential client may use this flow, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-4.4), because the client proves who it is with credentials that only a confidential client can keep. A confidential client that acts on behalf of a user does not use it either: the token would represent the client itself, and not the user, so the API could not tell which user made the call. Such a client uses the authorization code flow, as a BFF would, as explained in [3.9.7](#397-csrf-and-xss).
+Only a confidential client may use this flow, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-4.4), because the client proves who it is with credentials that only a confidential client can keep. A confidential client that acts on behalf of a user does not use it either: the token would represent the client itself, and not the user, so the API could not tell which user made the call. Such a client uses the authorization code flow, as a BFF would, as explained in [3.10.7](#3107-csrf-and-xss).
 
-Two (2) independent questions therefore place every client: on whose behalf it acts, which decides the flow; and whether it can keep a secret, which decides the kind of client and, with it, what the client presents to the provider. The table crosses them:
+Two (2) independent questions therefore place every client: (i) on whose behalf it acts, which decides the flow; and (ii) whether it can keep a secret, which decides the kind of client and, with it, what the client presents to the provider. The table crosses them:
 
 | Flow | Public client | Confidential client |
 | --- | --- | --- |
-| Authorization code flow, on behalf of a user | the frontend of finmathly: client ID and PKCE | a [BFF](#397-csrf-and-xss): client ID, client secret and, as recommended, PKCE; finmathly has none |
+| Authorization code flow, on behalf of a user | the frontend of finmathly: client ID and PKCE | a [BFF](#3107-csrf-and-xss): client ID, client secret and, as recommended, PKCE; finmathly has none |
 | Client credentials flow, on its own behalf | not allowed | the bank system: client ID and client secret |
 
-#### 3.9.5 Check of a call
+#### 3.10.5 Check of a call
 
 In both flows, the client sends the access token in the `Authorization` header of every call, as the word `Bearer` followed by the token, so the services check user access and machine access in the same way.
 
 The access token is a [JSON Web Token (JWT)↗](https://jwt.io/introduction), a string that holds data about the user or the bank system, and a signature. The provider signs it with its private key, and publishes the matching public key. Anyone can read the data, but only the provider can produce the signature.
 
-For authentication, each service checks four (4) things in the token: (i) the signature, checked with that public key and only with the algorithm that the service expects, which shows that the provider issued the token and that nobody changed it; (ii) the expiry, and the not-before time when the token has one; (iii) the token issuer, which must be the provider of that environment; and (iv) the audience, which must be the API of finmathly. A call without a valid token receives the status [401↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401).
+For authentication, each service checks four (4) things in the token: (i) the signature, checked with that public key and only with the algorithm that the service expects, which shows that the provider issued the token and that nobody changed it; (ii) the expiry, and the not-before time when the token has one; (iii) the token issuer, which must be the [realm](#3108-keycloak) that the environment uses; and (iv) the audience, which must be the API of that environment. A call without a valid token receives the status [401↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401).
 
 For authorization, the service reads the scopes that the token also carries, in its `scope` claim, the field of its data that [RFC 9068↗](https://www.rfc-editor.org/rfc/rfc9068#section-2.2.3) sets for them, and compares them with the scope that the operation needs. A call without that scope receives the status [403↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403).
 
@@ -1273,19 +1573,23 @@ A [scope↗](https://oauth.net/2/scope/) is the name that OAuth 2.0 gives to a p
 2. `registry:write`, to create, change and delete them;
 3. `calculation:read`, to use the calculation service: to calculate prices and to list the securities that it can calculate.
 
-Each one (1) is granted on its own, so that every user and every bank system receives only what it uses: a user who only calculates prices receives `calculation:read`; a user who also checks the registry receives `registry:read` as well; a user who registers receives the three (3); and a bank system receives only `calculation:read`.
+Each one is granted on its own, so that every user and every bank system receives only what it uses: (i) a user who only calculates prices receives `calculation:read`; (ii) a user who also checks the registry receives `registry:read` as well; (iii) a user who registers receives the three; and (iv) a bank system receives only `calculation:read`.
 
-None of them receives `registry:write` without `registry:read`, because every change starts from the record that was read, whose version the `If-Match` header carries, as explained in [3.7.6](#376-changes-and-concurrent-edits). The frontend therefore treats an account that has `registry:write` alone as an account without access to the registry.
+None of them receives `registry:write` without `registry:read`, because every change starts from the record that was read, whose version the `If-Match` header carries, as explained in [3.8.7](#387-changes-and-concurrent-edits). The frontend therefore treats an account that has `registry:write` alone as an account without access to the registry.
 
-A client names the scopes that it asks for when it obtains a token, and the provider grants only those of the user or the bank system. The frontend asks for the three (3) in step 1 of [3.9.3](#393-authorization-code-flow) and reads the ones granted in the answer of step 4, so that it shows only what the user can do. That answer lists the scopes granted whenever they differ from the ones asked for, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-5.1), so an answer without them grants the three (3). The services still check every call, because the frontend only shows and never grants.
+A client names the scopes that it asks for when it obtains a token, and the provider grants only those of the user or the bank system. The frontend asks for the three in step 1 of [3.10.3](#3103-authorization-code-flow), together with `openid` and `profile`, the two (2) scopes of OpenID Connect that bring the ID token and the name of the user, and reads the ones granted in the answer of step 4, so that it shows only what the user can do. That answer lists the scopes granted whenever they differ from the ones asked for, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-5.1), so an answer without them grants the three. The services still check every call, because the frontend only shows and never grants.
 
-The service does not call the provider for each check: the token holds the data that the check needs, and the service keeps the public key of the provider in a cache, fetching it again when a token names a key it does not know. The services therefore keep no session, that is, no record of who has signed in, so any [task](#321-containers-on-amazon-ecs) can answer any call. Since the check does not ask the provider about the token, a service also cannot cancel an access token that was already issued, which is why that token is valid for only a few minutes.
+One (1) path of each service asks for no token: its health check, `/actuator/health`, explained in [3.4.2](#342-load-balancing), for three (3) reasons: (i) it is not an operation of the API; (ii) it answers only whether the service is up; and (iii) what calls it, the [load balancer](#342-load-balancing) or [Docker Compose](#364-docker-compose), has no token to present.
 
-#### 3.9.6 Renewal and the session with the provider
+The registry service reads one (1) more value from the token: the name of the user, which it records in the audit attributes of every row that the call creates or changes, as explained in [4.2](#42-conventions). The standards do not require an access token to carry that name, and providers differ in the claim that holds it, so the claim is a setting of each environment. By default it is [`preferred_username`↗](https://openid.net/specs/openid-connect-core-1_0.html#StandardClaims), the claim that OpenID Connect, explained in [3.10.2](#3102-oauth-20-and-openid-connect), sets for the name by which the user is known. A token without the configured claim records its [`sub`↗](https://www.rfc-editor.org/rfc/rfc9068#section-2.2) claim instead, the identifier of the user, which RFC 9068 requires in every access token.
 
-The frontend keeps the tokens only in the memory of the page. When the access token expires, the frontend sends the refresh token to the provider and receives a new access token and a new refresh token, which replaces the previous one, and the user notices nothing. The frontend does this again every time the access token expires, while the refresh token is valid.
+The service does not call the provider for each check: the token holds the data that the check needs, and the service keeps the public key of the provider in a cache, fetching it again when a token names a key it does not know. The services therefore keep no session, that is, no record of who has signed in, so any [task](#341-containers-on-amazon-ecs) can answer any call. Since the check does not ask the provider about the token, a service also cannot cancel an access token that was already issued, which is why that token is valid for only a few minutes.
 
-The frontend loses the tokens in two (2) cases: (i) the user closes, reloads or leaves the page, which erases the memory of the page; and (ii) the refresh token expires or is cancelled. In case (i), the frontend starts the authorization code flow again when the page opens, as explained below. In case (ii), the screen stays open, and the call that failed tells the user that the session ended; the user starts the authorization code flow again, from step 1 of [3.9.3](#393-authorization-code-flow), with the button that signs in. The browser keeps nothing that the user typed, so the changes not yet saved on that screen are lost when the browser goes to the provider.
+#### 3.10.6 Renewal and the session with the provider
+
+The frontend keeps the tokens only in the memory of the page. One (1) minute before the access token expires, the frontend sends the refresh token to the provider and receives a new access token and a new refresh token, which replaces the previous one, and the user notices nothing. The frontend does this again for each new access token, while the refresh token is valid. It runs one (1) renewal at a time, because the provider takes each refresh token only once, as set in [3.10.8](#3108-keycloak).
+
+The frontend loses the tokens in two (2) cases: (i) the user closes, reloads or leaves the page, which erases the memory of the page; and (ii) the refresh token expires or is cancelled. In case (i), the frontend starts the authorization code flow again when the page opens, as explained below. In case (ii), the screen stays open, and the call that failed tells the user that the session ended. The user starts the authorization code flow again, from step 1 of [3.10.3](#3103-authorization-code-flow), with the button that signs in. The browser keeps nothing that the user typed, so the changes not yet saved on that screen are lost when the browser goes to the provider.
 
 Starting the authorization code flow again does not always make the user type the user credentials again, because of the session with the provider. A session is the record that the provider keeps of a browser in which a user has signed in. The provider opens it on the first sign-in, and keeps it for a limited time.
 
@@ -1293,46 +1597,75 @@ The browser keeps a cookie that identifies that session. The cookie belongs to t
 
 When the authorization code flow starts again, the session decides whether the user types the user credentials:
 
-1. while the session is valid, the provider skips step 2 of [3.9.3](#393-authorization-code-flow). It does not show the form, and sends the browser back at once with a new authorization code, which the frontend exchanges for new tokens. The browser goes to the sign-in page and comes back, and the user types nothing;
+1. while the session is valid, the provider skips step 2 of [3.10.3](#3103-authorization-code-flow). It does not show the form, and sends the browser back at once with a new authorization code, which the frontend exchanges for new tokens. The browser goes to the sign-in page and comes back, and the user types nothing;
 2. when the session has expired, the provider shows the form, and the user types the user credentials again, as on the first sign-in.
 
-The same session lets the frontend find out, when it opens with no tokens at the root address, its first page, whether the user is still signed in, without showing the sign-in page to someone who is not. It starts the authorization code flow with the [`prompt=none`↗](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest) parameter of OpenID Connect, which asks the provider never to show its form: (i) while the session is valid, the provider sends the browser back with an authorization code, as in item 1 above, and the user goes straight to finmathly; and (ii) when there is no valid session, the provider sends the browser back at once with the error `login_required` instead of a code, and the frontend shows its first page, from which the user starts the sign-in.
+The same session serves when the frontend opens with no tokens at the root address, which is its first page. It lets the frontend find out whether the user is still signed in, without showing the sign-in page to someone who is not. The frontend starts the authorization code flow with the [`prompt=none`↗](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest) parameter of OpenID Connect, which asks the provider never to show its form: (i) while the session is valid, the provider sends the browser back with an authorization code, as in item 1 above, and the user goes straight to finmathly; and (ii) when there is no valid session, the provider sends the browser back at once with the error `login_required` instead of a code, and the frontend shows its first page, from which the user starts the sign-in.
 
-When the frontend opens with no tokens at the address of any other screen, such as a link to a security that someone shared, it starts the authorization code flow at once, without `prompt=none`, because the user who opens that address wants that screen and not the first page. The provider shows its form only when the session has expired, as in item 2 above, and after step 4 of [3.9.3](#393-authorization-code-flow) the frontend opens the address that the user opened. An address that names no screen of the frontend checks the session with `prompt=none`, as the root address does, and shows that the page does not exist, whether or not the user is signed in.
+When the frontend opens with no tokens at the address of any other screen, such as a link to a security that someone shared, it starts the authorization code flow at once, without `prompt=none`, because the user who opens that address wants that screen and not the first page. The provider shows its form only when the session has expired, as in item 2 above, and after step 4 of [3.10.3](#3103-authorization-code-flow) the frontend opens the address that the user opened. An address that names no screen of the frontend checks the session with `prompt=none`, as the root address does, and shows that the page does not exist, whether or not the user is signed in.
 
 Signing out ends the session with the provider too, and not only the tokens in the frontend. Otherwise, the next person to open finmathly in the same browser would enter without typing any credentials, through item 1 above. When the user signs out, the frontend: (i) erases its tokens, and tells every other tab of finmathly in the same browser to erase theirs, through a [`BroadcastChannel`↗](https://developer.mozilla.org/en-US/docs/Web/API/BroadcastChannel); (ii) asks the provider to cancel the refresh token, through the [revocation endpoint↗](https://www.rfc-editor.org/rfc/rfc7009) of OAuth 2.0; and (iii) sends the browser to the provider to end the session, as set in [RP-initiated logout↗](https://openid.net/specs/openid-connect-rpinitiated-1_0.html), with the ID token, which shows the provider which session to end, and the address of finmathly to which the provider sends the browser back. How long a session lasts is set in the configuration of the provider.
 
-No other session exists in the authentication of finmathly: this one belongs to the provider, and the services keep none, as explained in [3.9.5](#395-check-of-a-call).
+No other session exists in the authentication of finmathly: this one belongs to the provider, and the services keep none, as explained in [3.10.5](#3105-check-of-a-call).
 
-All of this applies only to the authorization code flow. In the client credentials flow, the bank system has no refresh token and no session: when its access token expires, it repeats the one (1) step of [3.9.4](#394-client-credentials-flow) and receives a new access token.
+All of this applies only to the authorization code flow. In the client credentials flow, the bank system has no refresh token and no session: when its access token expires, it repeats the one (1) step of [3.10.4](#3104-client-credentials-flow) and receives a new access token.
 
-#### 3.9.7 CSRF and XSS
+#### 3.10.7 CSRF and XSS
 
-This subsection covers two (2) attacks on applications that run in a browser: CSRF, which the design of finmathly prevents, and XSS, which the frontend prevents and the design limits.
+This subsection covers two (2) attacks on applications that run in a browser: (i) CSRF, which the design of finmathly prevents; and (ii) XSS, which the frontend prevents and the design limits.
 
 In [cross-site request forgery (CSRF)↗](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/CSRF), a page of another site makes the browser of a signed-in user call the API. The attacker never sees the credentials of the user, so the attack works only when the browser attaches a credential to the call by itself.
 
 A browser attaches three (3) kinds of credentials by itself: (i) cookies, the most common; (ii) [HTTP authentication↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Authentication), a username and a password that the user typed in a window of the browser itself, and that the browser repeats on every call to the same site; and (iii) a [client certificate↗](https://en.wikipedia.org/wiki/Client_certificate) installed in the browser.
 
-The API of finmathly accepts none of these credentials. It accepts only the access token, which the browser never attaches by itself: only the frontend puts it in the call, as explained in [3.9.5](#395-check-of-a-call). A call that another site makes through the browser therefore carries no token and, if it reaches the API, receives the status 401.
+The API of finmathly accepts none of these credentials. It accepts only the access token, which the browser never attaches by itself: only the frontend puts it in the call, as explained in [3.10.5](#3105-check-of-a-call). A call that another site makes through the browser therefore carries no token and, if it reaches the API, receives the status 401.
 
-The cookie of the session with the provider, described in [3.9.6](#396-renewal-and-the-session-with-the-provider), does not change this, because the browser sends it only to the provider, never to the API.
+The cookie of the session with the provider, described in [3.10.6](#3106-renewal-and-the-session-with-the-provider), does not change this, because the browser sends it only to the provider, never to the API.
 
 In [cross-site scripting (XSS)↗](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS), an attacker exploits a flaw in a page to run a script inside it, for example a text that contains a script, which the page later shows as code. The frontend prevents it: it shows every text through React, which treats it as text and never as code, so such a script does not run. The frontend never uses `dangerouslySetInnerHTML` and never puts a text received from outside in an address such as `href`, the main cases in which React does not give this protection.
 
-If a flaw still let a script run, that script would act as the frontend, so it could read the tokens that the frontend keeps in the memory of the page, as explained in [3.9.6](#396-renewal-and-the-session-with-the-provider). Two (2) facts limit the damage of a stolen token: (i) a stolen access token expires in a few minutes; and (ii) the provider can cancel a stolen refresh token once it detects its reuse. Neither fact stops a script from starting a new authorization code flow: while the session with the provider is valid, the script obtains new tokens of its own.
+If a flaw still let a script run, that script would act as the frontend, so it could read the tokens that the frontend keeps in the memory of the page, as explained in [3.10.6](#3106-renewal-and-the-session-with-the-provider). Two (2) facts limit the damage of a stolen token: (i) a stolen access token expires in a few minutes; and (ii) the provider can cancel a stolen refresh token once it detects its reuse. Neither fact stops a script from starting a new authorization code flow: while the session with the provider is valid, the script obtains new tokens of its own.
 
-Stopping a script from obtaining tokens would take a server between the frontend and the API. That server is called a [backend for frontend (BFF)↗](https://www.rfc-editor.org/rfc/rfc10017.html#section-6.1). It signs the user in with the same authorization code flow of [3.9.3](#393-authorization-code-flow), but as a confidential client, with a client secret, as summarized in [3.9.4](#394-client-credentials-flow). It keeps the tokens to itself, and gives the browser only a session cookie that scripts cannot read. The browser then sends every call to the BFF with that cookie, and the BFF calls the API with the access token.
+Stopping a script from obtaining tokens would take a server between the frontend and the API. That server is called a [backend for frontend (BFF)↗](https://www.rfc-editor.org/rfc/rfc10017.html#section-6.1). It signs the user in with the same authorization code flow of [3.10.3](#3103-authorization-code-flow), but as a confidential client, with a client secret, as summarized in [3.10.4](#3104-client-credentials-flow). It keeps the tokens to itself, and gives the browser only a session cookie that scripts cannot read. The browser then sends every call to the BFF with that cookie, and the BFF calls the API with the access token.
 
-A BFF does not solve everything: (i) a script injected by XSS can still make calls through the page while the page is open, although it cannot take the tokens away; and (ii) the session cookie brings back the risk of CSRF, so the BFF needs its own protection against it. finmathly has no BFF: its frontend is a set of static files that calls the API directly, as explained in [3.2](#32-production-on-aws). That is a decision of scope: a BFF would add a server between the frontend and the API, with its own session and its own protection against CSRF, and finmathly leaves it out to keep the system limited.
+A BFF does not solve everything: (i) a script injected by XSS can still make calls through the page while the page is open, although it cannot take the tokens away; and (ii) the session cookie brings back the risk of CSRF, so the BFF needs its own protection against it. finmathly has no BFF: its frontend is a set of static files that calls the API directly, as explained in [3.4](#34-production-on-aws). That is a decision of scope: a BFF would add a server between the frontend and the API, with its own session and its own protection against CSRF, and finmathly leaves it out to keep the system limited.
+
+#### 3.10.8 Keycloak
+
+The identity provider of finmathly is [Keycloak↗](https://www.keycloak.org/), an open-source program that does the work of an identity provider: it keeps the accounts, shows the sign-in page and issues the tokens. Keycloak is a program, so someone has to run it, as someone runs the services of finmathly.
+
+For production and staging, [Cloud-IAM↗](https://www.cloud-iam.com/) runs it. Cloud-IAM is not an identity provider: it is a company that hosts Keycloak for its customers, which means that it provides the machines, runs Keycloak on them and keeps it up to date. finmathly therefore runs no identity provider on AWS. In the local environment, the developer hosts Keycloak, in a container, as detailed in [3.6.3](#363-test-users), and Cloud-IAM takes no part.
+
+Neither the frontend nor the services depend on Keycloak itself. They use only the two (2) standards of [3.10.2](#3102-oauth-20-and-openid-connect), and their [settings](#365-settings) hold the addresses of the provider, so another provider that follows those standards could take its place.
+
+Keycloak keeps what belongs to finmathly in a [realm↗](https://www.keycloak.org/docs/latest/server_admin/#core-concepts-and-terms). A realm is a space inside a Keycloak, with its own users, clients, roles and scopes, apart from the other realms that the same Keycloak holds. One (1) Keycloak can therefore serve several systems, each in its own realm, and a user of one (1) realm does not exist in another.
+
+A realm also has its own sign-in page, its own key to sign tokens and its own address, which ends in its name, as in `/realms/finmathly`. That address is the token issuer that the services check, as explained in [3.10.5](#3105-check-of-a-call).
+
+Production and staging share one (1) realm, named `finmathly`, because the plan of Cloud-IAM that finmathly uses holds one (1) realm. Inside it, each environment has its own clients, and a token names the API of the environment of its client as its audience. A service of production therefore refuses a token of staging, and the other way round, by the check of [3.10.5](#3105-check-of-a-call).
+
+The accounts, the roles and the scopes belong to the realm, so the two (2) environments share them: a user signs in to both with the same account, and receives the same scopes in both. The [session](#3106-renewal-and-the-session-with-the-provider) with the provider belongs to the realm too, so a user who signs in to staging is signed in to production in the same browser, and a sign-out in either one ends the session of both. The realm of the local environment is apart, so an account or a token of the local environment has no use in the other two.
+
+Keycloak and Cloud-IAM each have a console, and the two manage different things: (i) the console of Cloud-IAM manages the hosting, that is, the Keycloak that it runs for finmathly, its plan and its use; and (ii) the administration console of Keycloak manages the realm, that is, its users, roles, clients and scopes. Production and staging have both. The local environment has only the console of Keycloak, as shown in [3.6.3](#363-test-users), because no company hosts its Keycloak.
+
+The realm of production and staging holds four (4) things:
+
+1. the clients of [3.10.1](#3101-user-and-machine-access): for each environment, its frontend, a public client that signs in with the [authorization code flow](#3103-authorization-code-flow) and [PKCE](#3103-authorization-code-flow), and each bank system that calls it, a confidential client that uses the [client credentials flow](#3104-client-credentials-flow);
+2. the three (3) scopes of [3.10.5](#3105-check-of-a-call);
+3. three (3) roles, one (1) for each kind of user of [3.10.5](#3105-check-of-a-call): `calculator`, for a user who only calculates prices, `reader`, for a user who also checks the registry, and `registrar`, for a user who registers;
+4. the accounts of the users, each with one (1) role.
+
+A role is a label that Keycloak gives to a user. The realm lists, for each scope, the roles that may receive it, and Keycloak grants a scope [only to a user with one (1) of those roles↗](https://www.keycloak.org/docs/latest/server_admin/#client-scopes-permissions). The frontend asks for the three (3) scopes, and Keycloak leaves out those that the role of the user does not allow, so the role decides the scopes that the token carries.
+
+The realm also sets that [a refresh token works once↗](https://www.keycloak.org/docs/latest/server_admin/#_timeouts). At each renewal of [3.10.6](#3106-renewal-and-the-session-with-the-provider), Keycloak cancels the refresh token that it receives and issues another. When a refresh token that was already used arrives again, Keycloak refuses it and cancels every refresh token of that session, which is the detection of reuse of [3.10.7](#3107-csrf-and-xss).
 
 ## 4. Data model
 
-The data model describes how finmathly organizes and stores its data: the classes of the [registry service](#332-write-side-the-registry-service) and the tables they become in PostgreSQL, with their database indexes, the tables of the [calculation service](#333-read-side-the-calculation-service) in DynamoDB, how each change produces a new [version](#452-versioning-and-the-snapshots) and its [snapshot](#452-versioning-and-the-snapshots), and the rules validated before the data is stored.
+The data model describes how finmathly organizes and stores its data: the classes of the [registry service](#322-write-side-the-registry-service) and the tables they become in PostgreSQL, with their database indexes, the tables of the [calculation service](#323-read-side-the-calculation-service) in DynamoDB, how each change produces a new [version](#452-versioning-and-the-snapshots) and its [snapshot](#452-versioning-and-the-snapshots), the rules validated before the data is stored, and the [transaction](#47-transactions) in which each change is saved.
 
 ### 4.1 Class diagram
 
-The class diagram below shows the classes of the [registry service](#332-write-side-the-registry-service), with their attributes, drawn with [PlantUML↗](https://pdf.plantuml.net/PlantUML_Language_Reference_Guide_en.pdf), and the relationships between them.
+The class diagram below shows the classes of the [registry service](#322-write-side-the-registry-service), with their attributes, drawn with [PlantUML↗](https://pdf.plantuml.net/PlantUML_Language_Reference_Guide_en.pdf), and the relationships between them.
 
 ![Class diagram of the registry service](docs/data-model.svg)
 
@@ -1340,9 +1673,11 @@ The diagram uses two (2) kinds of UML relationship: (i) an association links a [
 
 ### 4.2 Conventions
 
+PostgreSQL stores the data of the [registry service](#322-write-side-the-registry-service) in tables. A table holds rows, one (1) for each record, such as one (1) security, and every row of a table has the same columns, each of which holds one (1) value of that record, such as its code. A [constraint↗](https://www.postgresql.org/docs/current/ddl-constraints.html) is a rule that PostgreSQL checks on every row written, and it refuses a write that breaks the rule. This part uses four (4) kinds of constraint: (i) a primary key is the column whose value identifies each row, so no two (2) rows of a table share that value; (ii) a foreign key is a column whose value, when present, is the primary key of a row of another table, and that row must exist; (iii) a unique constraint keeps a value, or a combination of values, from appearing in more than one (1) row; and (iv) a `CHECK` constraint states a condition that the values of every row must meet.
+
 Each class of the registry service becomes a table named in `snake_case`, and each attribute becomes a column in `snake_case` too, so `publishedAt` becomes `published_at`. In the prose of this part, a name in `camelCase` is the class or attribute, and a name in `snake_case` is the table or column it becomes, the form that constraints and database indexes use.
 
-Every table has a primary key called `id`, a [UUID version 7↗](https://www.postgresql.org/docs/current/datatype-uuid.html) stored in a PostgreSQL `uuid` column. The backend generates it with the `@UuidGenerator` of Hibernate in the `VERSION_7` style, available from Hibernate 7, which Spring Boot 4.0 brings. Hibernate is the library that implements JPA (Jakarta Persistence), the standard Java API that maps classes to tables.
+Every table has a primary key called `id`, a [UUID version 7↗](https://www.postgresql.org/docs/current/datatype-uuid.html) stored in a PostgreSQL `uuid` column. The backend generates it with the `@UuidGenerator` of Hibernate in the `VERSION_7` style, available from Hibernate 7, which Spring Boot 4 brings. Hibernate is the library that implements JPA (Jakarta Persistence), the standard Java API that maps classes to tables.
 
 Version 7 starts with the creation time, so new ids come out in order and the database index does not fragment. The API also does not expose a sequence that anyone could guess, although each id reveals when its row was created.
 
@@ -1350,13 +1685,13 @@ Enumerations are stored as text (`EnumType.STRING`), protected by a `CHECK` cons
 
 A field that does not apply to a row is left `null`, never zero, so that "not applicable" can never be mistaken for a real value. Rates and percentages are stored as decimals, as explained in [2.5](#25-rate-and-time-conventions). Every decimal is stored in a `numeric` column without precision or scale, which keeps every digit.
 
-Every table also has four (4) audit attributes: `createdAt` and `createdBy` record when and by whom a row was created, and `updatedAt` and `updatedBy` record when and by whom it was last changed. They are stored in the columns `created_at`, `created_by`, `updated_at` and `updated_by`, and the [auditing of Spring Data JPA↗](https://docs.spring.io/spring-data/jpa/reference/auditing.html) fills them through `@CreatedDate`, `@CreatedBy`, `@LastModifiedDate` and `@LastModifiedBy`. The user comes from the access token of the call, as explained in [3.9](#39-authentication-and-authorization), and changes made by the system itself, such as those of the outbox [relay](#342-solution), record the user `system`.
+Every table also has four (4) audit attributes: `createdAt` and `createdBy` record when and by whom a row was created, and `updatedAt` and `updatedBy` record when and by whom it was last changed. They are stored in the columns `created_at`, `created_by`, `updated_at` and `updated_by`, and the [auditing of Spring Data JPA↗](https://docs.spring.io/spring-data/jpa/reference/auditing.html) fills them through `@CreatedDate`, `@CreatedBy`, `@LastModifiedDate` and `@LastModifiedBy`. The user comes from the access token of the call, from the claim that each environment configures for the name of the user, as explained in [3.10.5](#3105-check-of-a-call), and changes made by the system itself, such as those of the outbox [relay](#332-solution), record the user `system`.
 
-The attributes that hold a time, `createdAt`, `updatedAt` and the `publishedAt` of [`security_history`](#444-security_history) and [`index_value_history`](#446-index_value_history), are of the Java type `Instant`, a point in time with no time zone. They are stored in `timestamptz` columns, which PostgreSQL keeps in UTC with microsecond precision. Every `Instant` is truncated to microseconds before it is stored, so that the value in memory and the value read back are the same.
+The attributes that hold a time, `createdAt`, `updatedAt` and the `publishedAt` of [`security_history`](#444-security_history) and [`index_value_history`](#446-index_value_history), are of the Java type `Instant`, a point in time with no time zone. They are stored in `timestamptz` columns, which PostgreSQL keeps in UTC with microsecond precision. The clock of the registry service ticks in microseconds, so every `Instant` that the service produces already has the precision that PostgreSQL keeps, and the value in memory and the value read back are the same.
 
-The audit columns stay in the [registry service](#332-write-side-the-registry-service) and are not sent in messages. The API of the registry service returns them with each resource, and it also returns the history of each security and each index value, with each version and its `publishedAt`.
+The audit columns stay in the [registry service](#322-write-side-the-registry-service) and are not sent in messages. The API of the registry service returns them with each resource, and it also returns the history of each security and each index value, with each version and its `publishedAt`.
 
-Securities and [index values](#216-index-its-values-and-index-factor) are never deleted. Only their creation or change produces a [snapshot](#452-versioning-and-the-snapshots), as explained in [3.3.4](#334-synchronization), so the [calculation service](#333-read-side-the-calculation-service) would never learn of a deletion and would keep calculating with the deleted data. A wrong security or index value is corrected instead, and the correction, like any change, produces a new snapshot, as detailed in [4.5.2](#452-versioning-and-the-snapshots).
+Securities and [index values](#216-index-its-values-and-index-factor) are never deleted. Only their creation or change produces a [snapshot](#452-versioning-and-the-snapshots), as explained in [3.2.4](#324-synchronization), so the [calculation service](#323-read-side-the-calculation-service) would never learn of a deletion and would keep calculating with the deleted data. A wrong security or index value is corrected instead, and the correction, like any change, produces a new snapshot, as detailed in [4.5.2](#452-versioning-and-the-snapshots).
 
 A [modality](#2112-modalities) or an [index](#216-index-its-values-and-index-factor) can be deleted only while it is not locked, as detailed in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value). While it is unlocked, no current security or index value refers to it, so its deletion affects no current data, although an older version in a history table may still hold a copy of its data. The backend refuses to delete a locked modality or index and the database adds a second guard: the foreign keys use `ON DELETE RESTRICT`, so PostgreSQL refuses to delete a row that another row still references, such as a modality with a security or an index with a value.
 
@@ -1364,7 +1699,7 @@ A [modality](#2112-modalities) or an [index](#216-index-its-values-and-index-fac
 
 PostgreSQL automatically creates one (1) database index for each primary key and for each unique constraint, on its columns, and these database indexes cover most of the searches. In this section, an index of the domain, such as the IPCA, is always called an [index](#216-index-its-values-and-index-factor) of finmathly, to keep the two (2) meanings apart. The unique constraints of [`event`](#443-event), [`index_value`](#445-index-and-index_value), [`security_history`](#444-security_history) and [`index_value_history`](#446-index_value_history) combine more than one (1) column, and their first column is the [foreign key↗](https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-FK) that references the security, the index of finmathly or the index value. A database index on several columns [also serves a search on its first column alone↗](https://www.postgresql.org/docs/current/indexes-multicolumn.html), so these database indexes also find the rows of a [security](#211-loan-and-security), an index of finmathly or an [index value](#216-index-its-values-and-index-factor).
 
-Seven (7) more database indexes are created explicitly, because PostgreSQL does not create them automatically. Two (2) of them are on the two (2) foreign keys of `security`, `modality_id` and `index_id`. They find the securities of a [modality](#2112-modalities) or of an index of finmathly, which are the searches that check the [modality lock](#441-modality) and the [index lock](#445-index-and-index_value) and that filter the list of securities, as explained in [3.3.2](#332-write-side-the-registry-service):
+Seven (7) more database indexes are created explicitly, because PostgreSQL does not create them automatically. Two (2) of them are on the two (2) foreign keys of `security`, `modality_id` and `index_id`. They find the securities of a [modality](#2112-modalities) or of an index of finmathly, which are the searches that check the [modality lock](#441-modality) and the [index lock](#445-index-and-index_value) and that filter the list of securities, as explained in [3.2.2](#322-write-side-the-registry-service):
 
 ```sql
 CREATE INDEX security_modality_id_idx ON security (modality_id);
@@ -1372,7 +1707,7 @@ CREATE INDEX security_modality_id_idx ON security (modality_id);
 CREATE INDEX security_index_id_idx ON security (index_id);
 ```
 
-The other two (2) are [partial indexes↗](https://www.postgresql.org/docs/current/indexes-partial.html), one (1) per history table. A partial index contains only the rows that meet a condition: here, the rows without a publication date. These are the rows that the [relay](#342-solution) looks for in each round in the [outboxes](#34-transactional-outbox), oldest first. These database indexes are on `created_at`, so they already hold these rows in the order the relay reads them. Almost every row has already been published, so the partial indexes stay small while the history grows, as explained in [3.4.2](#342-solution):
+Two (2) more are [partial indexes↗](https://www.postgresql.org/docs/current/indexes-partial.html), one (1) per history table. A partial index contains only the rows that meet a condition: here, the rows without a publication date. These are the rows that the [relay](#332-solution) looks for in each round in the [outboxes](#33-transactional-outbox), oldest first. These database indexes are on `created_at`, so they already hold these rows in the order the relay reads them. Almost every row has already been published, so the partial indexes stay small while the history grows, as explained in [3.3.2](#332-solution):
 
 ```sql
 CREATE INDEX security_history_pending_publication_idx
@@ -1382,9 +1717,9 @@ CREATE INDEX index_value_history_pending_publication_idx
     ON index_value_history (created_at) WHERE published_at IS NULL;
 ```
 
-The last three (3) serve the search of a list, which finds the codes that start with the text typed, without regard to case, as explained in [3.3.2](#332-write-side-the-registry-service). A code holds only capital letters, digits and hyphens, as listed in [4.6](#46-validations), so the search puts the text typed in capital letters and compares it with the code as stored.
+The last three serve the search of a list, which finds the codes that start with the text typed, without regard to case, as explained in [3.2.2](#322-write-side-the-registry-service). A code holds only capital letters, digits and hyphens, as listed in [4.6](#46-validations), so the search puts the text typed in capital letters and compares it with the code as stored.
 
-The operator class of a database index tells it how to compare the values it holds. The unique database index of `code` has the default operator class, which compares texts by the collation of the database, the rules of its language for ordering them, and PostgreSQL uses such a database index for a search by the start of a text only when the database has the `C` collation, which compares texts character by character. Each table with a code therefore has a database index on `code` with the [operator class `text_pattern_ops`↗](https://www.postgresql.org/docs/current/indexes-opclass.html), which always compares character by character, so that it serves the search whatever the collation of the database:
+The operator class of a database index tells it how to compare the values it holds. The unique database index of `code` has the default operator class, which compares texts by the collation of the database, that is, the rules of its language for ordering texts. PostgreSQL uses such a database index for a search by the start of a text only when the database has the `C` collation, which compares texts character by character. Each table with a code therefore has a database index on `code` with the [operator class `text_pattern_ops`↗](https://www.postgresql.org/docs/current/indexes-opclass.html), which always compares character by character, so that it serves the search whatever the collation of the database:
 
 ```sql
 CREATE INDEX security_code_pattern_idx ON security (code text_pattern_ops);
@@ -1396,23 +1731,23 @@ CREATE INDEX index_code_pattern_idx ON index (code text_pattern_ops);
 
 ### 4.4 Registry tables
 
-This section describes each table of the [registry service](#332-write-side-the-registry-service) in PostgreSQL: its primary key, its unique constraints, its columns and the rules that apply to it. The `index` and `index_value` tables are described together, in [4.4.5](#445-index-and-index_value).
+This section describes each table of the [registry service](#322-write-side-the-registry-service) in PostgreSQL: its primary key, its unique constraints, its columns and the rules that apply to it. The `index` and `index_value` tables are described together, in [4.4.5](#445-index-and-index_value).
 
 #### 4.4.1 modality
 
-The `modality` table holds the [modalities](#2112-modalities), the rules of each kind of [security](#211-loan-and-security). Its primary key is `id`, and its `code` is unique. Every modality has a `code`, a `name`, a [`category`](#2111-categories) and a `version`. The category is `FIXED_RATE`, `FLOATING_RATE` or `HYBRID`, and the version serves only the [optimistic locking](#376-changes-and-concurrent-edits) of its changes. The [`indexFactorApplication`](#216-index-its-values-and-index-factor), either `OUTSTANDING_FACE_VALUE` or `RATE_FACTOR`, is filled only for [floating-rate](#2111-categories) and [hybrid](#2111-categories) modalities and is `null` for [fixed-rate](#2111-categories) ones.
+The `modality` table holds the [modalities](#2112-modalities), the rules of each kind of [security](#211-loan-and-security). Its primary key is `id`, and its `code` is unique. Every modality has a `code`, a `name`, a [`category`](#2111-categories) and a `version`. The category is `FIXED_RATE`, `FLOATING_RATE` or `HYBRID`, and the version serves only the [optimistic locking](#387-changes-and-concurrent-edits) of its changes. The [`indexFactorApplication`](#216-index-its-values-and-index-factor), either `OUTSTANDING_FACE_VALUE` or `RATE_FACTOR`, is filled only for [floating-rate](#2111-categories) and [hybrid](#2111-categories) modalities and is `null` for [fixed-rate](#2111-categories) ones.
 
 The flag `hasContractualRate` is always present, and its value depends on the category: (i) for fixed-rate modalities, it is set when the modality is registered, since a fixed-rate security may be with or without a [contractual rate](#219-contractual-rate-and-rate-factor), as explained in [2.1.11](#2111-categories); (ii) for floating-rate modalities, it is always false; and (iii) for hybrid modalities, it is always true.
 
 The [day count conventions](#252-day-count-conventions) take two (2) attributes, as explained in [2.5.2](#252-day-count-conventions): (i) `contractualRateDayCountConvention`, which is `BUSINESS_252`, `ACTUAL_365`, `ACTUAL_360` or `BUSINESS_SEMIANNUAL`, and is filled if, and only if, `hasContractualRate` is true; and (ii) `marketRateDayCountConvention`, which is `BUSINESS_252`, `ACTUAL_365` or `ACTUAL_360`, and is filled if, and only if, the modality is fixed-rate.
 
-The [input limit and the cut rules](#253-cut-rules) take five (5) attributes: (i) `inputDecimalPlaces`, the input limit, the maximum number of decimal places of the face value at issue (VNE), the contractual rate, the index percentage, the amortization fraction and the market rate, at least $2$, or `null` for any number; (ii) `intermediateCutRule` and `outputCutRule`, each `ROUND`, `TRUNCATE` or `NONE`; and (iii) `intermediateDecimalPlaces` and `outputDecimalPlaces`, filled only when the matching rule is not `NONE`.
+The [input limit and the cut rules](#253-cut-rules) take five (5) attributes: (i) `inputDecimalPlaces`, the input limit, the maximum number of decimal places of the face value at issue (VNE), the contractual rate, the index percentage, the amortization fraction and the market rate, at least $2$, or `null` for any number; (ii) `intermediateCutRule` and `outputCutRule`, each `ROUND`, `TRUNCATE` or `NONE`; and (iii) `intermediateDecimalPlaces` and `outputDecimalPlaces`, from $0$ to $34$, filled only when the matching rule is not `NONE`.
 
 The [event types](#2110-events) a modality allows are recorded in three (3) boolean attributes, all false by default: (i) `allowsInterestPayment`, for `INTEREST_PAYMENT` events; (ii) `allowsAmortization`, for `AMORTIZATION` events; and (iii) `allowsInterestCapitalization`, for `INTEREST_CAPITALIZATION` events. A [modality without a source of interest](#2112-modalities) allows no interest payment and no interest capitalization: a fixed-rate modality without a contractual rate, or a floating-rate modality whose index factor multiplies the outstanding face value (VNe). These attributes become columns rather than a separate table because the event types are few, defined by the market and stable, as explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code), so a join table would add a table, joins and code without adding any rule.
 
-A modality is locked while at least one (1) security references it: during that time, it can be neither changed nor deleted. So that a security is never created or moved while its modality is being changed, creating or moving a security first reads its modality with `SELECT ... FOR SHARE`, and changing a modality first takes `SELECT ... FOR NO KEY UPDATE` and only then checks whether the modality is locked. A modality has no snapshot of its own. Its attributes reach the [calculation service](#333-read-side-the-calculation-service) only as a copy inside the snapshot of each security, as detailed in [4.5.2](#452-versioning-and-the-snapshots), and that copy is replaced only when the security gets a new version, as explained in [3.3.4](#334-synchronization).
+A modality is locked while at least one (1) security references it: during that time, it can be neither changed nor deleted. So that a security is never created or moved while its modality is being changed, creating or moving a security first reads its modality with `SELECT ... FOR SHARE`, and changing a modality first takes `SELECT ... FOR NO KEY UPDATE` and only then checks whether the modality is locked. These are two (2) [row locks](#472-row-locks) of PostgreSQL, which make the two (2) calls take turns. A modality has no snapshot of its own. Its attributes reach the [calculation service](#323-read-side-the-calculation-service) only as a copy inside the snapshot of each security, as detailed in [4.5.2](#452-versioning-and-the-snapshots), and that copy is replaced only when the security gets a new version, as explained in [3.2.4](#324-synchronization).
 
-A change to a modality that already has securities would therefore cause two (2) problems: (i) in the calculation service, the new rule would reach each security only at its next version, made for another reason; and (ii) in the [registry service](#332-write-side-the-registry-service), a security could stay registered under a rule it breaks, because it is validated against its modality only when it is created or changed, as detailed in [4.6](#46-validations).
+A change to a modality that already has securities would therefore cause two (2) problems: (i) in the calculation service, the new rule would reach each security only at its next version, made for another reason; and (ii) in the [registry service](#322-write-side-the-registry-service), a security could stay registered under a rule it breaks, because it is validated against its modality only when it is created or changed, as detailed in [4.6](#46-validations).
 
 A deletion would leave the securities without their rules, and PostgreSQL refuses it, as explained in [4.2](#42-conventions). To change a locked modality, a new one is registered, and the securities are then moved to it. Moving a security is an ordinary change of that security, validated in full against the rules of the new modality. A modality keeps no history of its own, because the rules that the calculation used for each [version](#452-versioning-and-the-snapshots) of a security are stored inside the security snapshot of that version.
 
@@ -1438,47 +1773,47 @@ Maturity is not a row in this table. On the [maturity date](#212-dates), the imp
 
 #### 4.4.4 security_history
 
-The `security_history` table holds one (1) row per [version](#452-versioning-and-the-snapshots) of each [security](#211-loan-and-security), and it also serves as the [outbox](#34-transactional-outbox) for [security snapshots](#452-versioning-and-the-snapshots). Its primary key is `id`, the combination of `security_id` and `version` is unique, and it has the partial index on pending rows, as explained in [4.3](#43-database-indexes). Each row stores the `security`, the `version` and the `snapshot`, kept as JSON in a `jsonb` column. Its `publishedAt` is empty when the row is written and is filled once the snapshot is sent to the queue. A row never changes after it is written, except for `publishedAt` and the audit columns that record that change, `updated_at` and `updated_by`. The [relay](#342-solution) reads the pending rows by `created_at`, oldest first, as explained in [4.3](#43-database-indexes).
+The `security_history` table holds one (1) row per [version](#452-versioning-and-the-snapshots) of each [security](#211-loan-and-security), and it also serves as the [outbox](#33-transactional-outbox) for [security snapshots](#452-versioning-and-the-snapshots). Its primary key is `id`, the combination of `security_id` and `version` is unique, and it has the partial index on pending rows, as explained in [4.3](#43-database-indexes). Each row stores the `security`, the `version` and the `snapshot`, kept as JSON in a `jsonb` column. Its `publishedAt` is empty when the row is written and is filled once the snapshot is sent to the queue. A row never changes after it is written, except for `publishedAt` and the audit columns that record that change, `updated_at` and `updated_by`. The [relay](#332-solution) reads the pending rows by `created_at`, oldest first, as explained in [4.3](#43-database-indexes).
 
 #### 4.4.5 index and index_value
 
-The `index` table lists the [indexes](#216-index-its-values-and-index-factor), with primary key `id` and a unique `code`, and the `index_value` table holds the current version of their [index values](#216-index-its-values-and-index-factor), with primary key `id` and the combination of `index_id` and `reference_date` unique. Every index has a `code`, a `name`, a `valueType` and a `version`, which serves only the [optimistic locking](#376-changes-and-concurrent-edits) of its changes, and every value has its `index`, a [`referenceDate`](#216-index-its-values-and-index-factor), a `value` and a `version`. The `version` of a value starts at $1$ and increases by $1$ on every correction, through the same JPA mechanism as the version of a security, as explained in [4.5.2](#452-versioning-and-the-snapshots), and every new or corrected value inserts a row in [`index_value_history`](#446-index_value_history). A correction with the value already stored changes nothing, so the registry service saves nothing and produces no version, as for a security.
+The `index` table lists the [indexes](#216-index-its-values-and-index-factor), with primary key `id` and a unique `code`, and the `index_value` table holds the current version of their [index values](#216-index-its-values-and-index-factor), with primary key `id` and the combination of `index_id` and `reference_date` unique. Every index has a `code`, a `name`, a `valueType` and a `version`, which serves only the [optimistic locking](#387-changes-and-concurrent-edits) of its changes, and every value has its `index`, a [`referenceDate`](#216-index-its-values-and-index-factor), a `value` and a `version`. The `version` of a value starts at $1$ and increases by $1$ on every correction that changes the value, including a correction that changes only its decimal places. It uses the same [JPA](#42-conventions) mechanism as the version of a security, as explained in [4.5.2](#452-versioning-and-the-snapshots). Every new or corrected value inserts a row in [`index_value_history`](#446-index_value_history). A correction with the value already stored changes nothing, so the registry service saves nothing and produces no version, as for a security.
 
 The `valueType` stores the [index value type](#216-index-its-values-and-index-factor) of the index, either `MONTHLY_INDEX_NUMBER` or `DAILY_RATE`, which determines how the [index factor](#216-index-its-values-and-index-factor) is calculated, as explained in [2.1.6](#216-index-its-values-and-index-factor).
 
 Indexes are data, not code. A new index is registered, receives its values and can be used without a new deployment, as long as its value type already exists.
 
-An index is locked while at least one (1) value or [security](#211-loan-and-security) references it: during that time, it can be neither changed nor deleted, and the same row locks apply, with a new index value also reading its index with `FOR SHARE`, as explained in [4.4.1](#441-modality). An index has no snapshot of its own either. Its attributes reach the [calculation service](#333-read-side-the-calculation-service) only as copies inside the snapshot of each security and of each index value, as detailed in [4.5.2](#452-versioning-and-the-snapshots). A change to an index that already has values or securities would therefore cause the same two (2) problems as a change to a modality, explained in [4.4.1](#441-modality): (i) in the calculation service, the new attributes would reach each security and each value only with its next snapshot; and (ii) in the [registry service](#332-write-side-the-registry-service), the values already stored could break the new attributes, since a change of `valueType` would make every stored value be read under another rule, a monthly index number as a daily rate or the other way around.
+An index is locked while at least one (1) value or [security](#211-loan-and-security) references it: during that time, it can be neither changed nor deleted, and the same [row locks](#472-row-locks) apply, with a new index value also reading its index with `FOR SHARE`, as explained in [4.4.1](#441-modality). An index has no snapshot of its own either. Its attributes reach the [calculation service](#323-read-side-the-calculation-service) only as copies inside the snapshot of each security and of each index value, as detailed in [4.5.2](#452-versioning-and-the-snapshots). A change to an index that already has values or securities would therefore cause the same two (2) problems as a change to a modality, explained in [4.4.1](#441-modality): (i) in the calculation service, the new attributes would reach each security and each value only with its next snapshot; and (ii) in the [registry service](#322-write-side-the-registry-service), the values already stored could break the new attributes, since a change of `valueType` would make every stored value be read under another rule, a monthly index number as a daily rate or the other way around.
 
 A deletion would leave the securities and the values without their index, and PostgreSQL refuses it, as explained in [4.2](#42-conventions).
 
 To change a locked index, a new one is registered with its values, and the securities are then moved to it. Moving a security is an ordinary change of that security, validated in full, as explained in [4.4.1](#441-modality).
 
-The values themselves are not locked: a corrected value produces a new index value snapshot with the same key, the index and the date, and with a higher `version`. The [calculation service](#333-read-side-the-calculation-service) replaces its copy only if that version is higher than the stored one, as explained in [3.3.4](#334-synchronization).
+The values themselves are not locked: a corrected value produces a new index value snapshot with the same key, the index and the date, and with a higher `version`. The [calculation service](#323-read-side-the-calculation-service) replaces its copy only if that version is higher than the stored one, as explained in [3.2.4](#324-synchronization).
 
 #### 4.4.6 index_value_history
 
-The `index_value_history` table holds one (1) row per version of each [index value](#216-index-its-values-and-index-factor), and it serves as the [outbox](#34-transactional-outbox) for [index value snapshots](#452-versioning-and-the-snapshots), as `security_history` does for security snapshots, as explained in [4.4.4](#444-security_history). Its primary key is `id`, the combination of `index_value_id` and `version` is unique, and it has the partial index on pending rows, as explained in [4.3](#43-database-indexes).
+The `index_value_history` table holds one (1) row per version of each [index value](#216-index-its-values-and-index-factor), and it serves as the [outbox](#33-transactional-outbox) for [index value snapshots](#452-versioning-and-the-snapshots), as `security_history` does for security snapshots, as explained in [4.4.4](#444-security_history). Its primary key is `id`, the combination of `index_value_id` and `version` is unique, and it has the partial index on pending rows, as explained in [4.3](#43-database-indexes).
 
 Each row stores the `indexValue`, the `version` and the `snapshot`, kept as JSON in a `jsonb` column. Its `publishedAt` is empty when the row is written and is filled once the snapshot is sent to the queue. A row never changes after it is written, except for `publishedAt` and its audit columns, so a correction never overwrites the value it corrects.
 
 ### 4.5 Calculation tables
 
-The [calculation service](#333-read-side-the-calculation-service) stores in DynamoDB only the latest snapshot of each [security](#211-loan-and-security) and of each [index value](#216-index-its-values-and-index-factor), as explained in [3.3.4](#334-synchronization). Its two (2) tables, their keys and their items are described in [4.5.1](#451-keys-and-items), and how each change produces a new version and the snapshot that carries it, in [4.5.2](#452-versioning-and-the-snapshots).
+The [calculation service](#323-read-side-the-calculation-service) stores in DynamoDB only the latest snapshot of each [security](#211-loan-and-security) and of each [index value](#216-index-its-values-and-index-factor), as explained in [3.2.4](#324-synchronization). Its two (2) tables, their keys and their items are described in [4.5.1](#451-keys-and-items), and how each change produces a new version and the snapshot that carries it, in [4.5.2](#452-versioning-and-the-snapshots).
 
 #### 4.5.1 Keys and items
 
 In DynamoDB, each record is called an item, and each field of an item an attribute. Only the keys are declared when a table is created. The other attributes need no schema. A key has a partition key, by which DynamoDB finds the item, and it may also have a sort key, which orders the items that share a partition key.
 
-The `security_snapshot` table holds one (1) item per [security](#211-loan-and-security), containing its latest [security snapshot](#452-versioning-and-the-snapshots). Its key is the partition key `securityId`, the registry UUID of the security written as text, which identifies one (1) security, as its primary key does in PostgreSQL. Besides the `version` that the [conditional write](#334-synchronization) compares, each item carries every field of the security snapshot, and the [event schedule](#2110-events) is stored as a list attribute with one (1) map per event. The registry service rejects a security whose serialized snapshot exceeds 350 KB, below the 400 KB limit of a DynamoDB item and the 1 MiB limit of an SQS message.
+The `security_snapshot` table holds one (1) item per [security](#211-loan-and-security), containing its latest [security snapshot](#452-versioning-and-the-snapshots). Its key is the partition key `securityId`, the registry UUID of the security written as text, which identifies one (1) security, as its primary key does in PostgreSQL. Besides the `version` that the [conditional write](#324-synchronization) compares, each item carries every field of the security snapshot, and the [event schedule](#2110-events) is stored as a list attribute with one (1) map per event. The registry service rejects a security whose serialized snapshot exceeds 350 KB, below the 400 KB limit of a DynamoDB item and the 1 MiB limit of an SQS message.
 
 The `index_value_snapshot` table holds one (1) item per [index value](#216-index-its-values-and-index-factor), containing its latest [index value snapshot](#452-versioning-and-the-snapshots). Its key combines the partition key `indexId`, the registry UUID of the index written as text, which groups the values of one (1) index, and the sort key `referenceDate`, written as `YYYY-MM-DD`, which keeps the values in date order and makes it possible to read all values between two (2) dates.
 
-Each item also carries the `indexCode`, the `valueType`, the `value` and the `version` that the [conditional write](#334-synchronization) compares. The pair of index and date identifies one (1) index value, as the unique constraint of [`index_value`](#445-index-and-index_value) does in PostgreSQL.
+Each item also carries the `indexCode`, the `valueType`, the `value` and the `version` that the [conditional write](#324-synchronization) compares. The pair of index and date identifies one (1) index value, as the unique constraint of [`index_value`](#445-index-and-index_value) does in PostgreSQL.
 
 Each key follows the way the calculation service reads the data. A price is requested for one (1) security, so `security_snapshot` is read by the id of the security. To list the securities it can calculate, the calculation service reads the whole table with a [scan↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Scan.html), page by page when the table holds more than 1 MB, which suits a table of a few thousand items, one (1) per security. The calculation reads the values of one (1) index between two (2) dates, so `index_value_snapshot` is read by the id of the index and a range of dates, in a single [query↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.Pagination.html), read page by page when the range holds more than 1 MB of values. The list of the securities shows the reference date of the latest value of each index, so `index_value_snapshot` is also read by the id of the index alone, in a query that returns its items from the latest date and stops at the first one.
 
-DynamoDB has no foreign keys, so both snapshots store the id of the index as a plain value, and it is the [registry service](#332-write-side-the-registry-service) that guarantees the index exists. The code of the index travels next to its id only as information, so that items and messages stay readable.
+DynamoDB has no foreign keys, so both snapshots store the id of the index as a plain value, and it is the [registry service](#322-write-side-the-registry-service) that guarantees the index exists. The code of the index travels next to its id only as information, so that items and messages stay readable.
 
 The items of both tables are denormalized: (i) every item of `security_snapshot` repeats the attributes of its [modality](#2112-modalities) and of its index; and (ii) every item of `index_value_snapshot` repeats the id, the code and the value type of its index.
 
@@ -1486,7 +1821,7 @@ The items of both tables are denormalized: (i) every item of `security_snapshot`
 
 This section first explains how the versions are produced, then the snapshots.
 
-A [security](#211-loan-and-security) and its [event schedule](#2110-events) are versioned together, because the calculation uses both: a change to either one produces a new version. The version is the `@Version` attribute of JPA. JPA increases it when the security itself changes, but not when only its event schedule changes. In that case, the service updates the audit attributes of the security, `updatedAt` and `updatedBy`, so that JPA sees a change to the security itself. The service then saves and flushes the change, and only then reads the version and builds the snapshot, so the version increases by exactly $1$ and the snapshot carries the new one. An update that changes nothing produces no version. The version is a primitive `int`, initialized to $1$, because JPA would start it at $0$.
+A [security](#211-loan-and-security) and its [event schedule](#2110-events) are versioned together, because the calculation uses both: a change to either one produces a new version. The version is the `@Version` attribute of [JPA](#42-conventions). JPA increases it when the security itself changes, but not when only its event schedule changes. In that case, the service updates the audit attributes of the security, `updatedAt` and `updatedBy`, so that JPA sees a change to the security itself. The service then saves and flushes the change, and only then reads the version and builds the snapshot, so the version increases by exactly $1$ and the snapshot carries the new one. An update that changes nothing produces no version. The decimal places of a value are part of what the user registers, because the [registry service](#322-write-side-the-registry-service) stores each value of the input as the user typed it, as explained in [3.9](#39-formats), so the same number saved with other decimal places, such as `1000.0` over `1000.00`, is a change and produces a new version. The version is a primitive `int`, initialized to $1$, because JPA would start it at $0$.
 
 An [index value](#216-index-its-values-and-index-factor), by contrast, has a version of its own, apart from its [index](#216-index-its-values-and-index-factor). The two (2) models follow how each kind of data changes:
 
@@ -1495,13 +1830,15 @@ An [index value](#216-index-its-values-and-index-factor), by contrast, has a ver
 
 Versioning each value on its own keeps every correction apart, with its own history, and lets the calculation service replace one (1) value without receiving the whole index again. If the values were versioned with their index, every new daily rate would create a new version of the whole index, thousands over its life, and two (2) users who added values on the same day would conflict.
 
-The version also provides [optimistic locking↗](https://jakarta.ee/specifications/persistence/3.2/jakarta-persistence-spec-3.2.html#a2056), so two (2) concurrent edits cannot silently overwrite each other. Every update request carries the version that the user read, and the service rejects the update with a version conflict, the status 412 of [3.7.6](#376-changes-and-concurrent-edits), when the stored version is different. An [index value](#216-index-its-values-and-index-factor) uses the same mechanism: it is created with version $1$, and each correction, which always changes the index value itself, increases its version by $1$. A [modality](#441-modality) and an [index](#445-index-and-index_value) use it too, with the same `@Version` attribute, but only for this check: they have no history and no snapshot, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value).
+The version also provides [optimistic locking](#387-changes-and-concurrent-edits), so two (2) concurrent edits cannot silently overwrite each other. Every update request carries the version that the user read, and the service rejects the update with a version conflict, the status 412 of [3.8.7](#387-changes-and-concurrent-edits), when the stored version is different. An [index value](#216-index-its-values-and-index-factor) uses the same mechanism: it is created with version $1$, and each correction that changes it increases its version by $1$, as explained in [4.4.5](#445-index-and-index_value). A [modality](#441-modality) and an [index](#445-index-and-index_value) use it too, with the same `@Version` attribute, but only for this check: they have no history and no snapshot, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value).
 
-Every time a security is created or changed, or an index value is created or corrected, its version is set to $1$ or increased by $1$, and in the same transaction a new row is added to its history table, [`security_history`](#444-security_history) or [`index_value_history`](#446-index_value_history). This history records who changed what and when. It does not model contract changes over time.
+Every time the version of a security or of an index value is set to $1$ or increased by $1$, a new row is added to its history table in the same [transaction](#47-transactions), [`security_history`](#444-security_history) or [`index_value_history`](#446-index_value_history). This history records who changed what and when. It does not model contract changes over time.
 
 A snapshot is a complete copy of the state of something at one (1) version, with everything the calculation needs from it. finmathly has two (2) kinds: (i) the security snapshot carries the data of the security, the id and the code of its [modality](#2112-modalities) with the rules of that modality that the calculation needs, the id, the code and the [value type](#216-index-its-values-and-index-factor) of its [index](#216-index-its-values-and-index-factor), and its event schedule; and (ii) the index value snapshot carries the id and the code of the index, the [reference date](#216-index-its-values-and-index-factor), the value type, the value and the version of an index value.
 
-Each snapshot is stored as JSON in a history table, sent to the queue and copied into a table of the [calculation service](#333-read-side-the-calculation-service): the security snapshot through [`security_history`](#444-security_history) and `security_snapshot`, and the index value snapshot through [`index_value_history`](#446-index_value_history) and `index_value_snapshot`.
+Each snapshot is stored as JSON in a history table, sent to the queue and copied into a table of the [calculation service](#323-read-side-the-calculation-service): the security snapshot through [`security_history`](#444-security_history) and `security_snapshot`, and the index value snapshot through [`index_value_history`](#446-index_value_history) and `index_value_snapshot`.
+
+Both kinds travel in the same queue, each snapshot as the body of one (1) message. The [queue consumer](#324-synchronization) tells them apart by the id of the security, `securityId`, a field that only the security snapshot carries. An index value snapshot must therefore never gain a field with that name.
 
 The two (2) examples below use real contract and index data, with illustrative ids, and refer to the same index. The security snapshot describes a [hybrid](#2111-categories) security indexed to the IPCA, with a contractual rate of $6$ per cent a year paid in semiannual coupons, and whose issue, adjustment start and compounding start dates all differ, as explained in [2.1.2](#212-dates). The concrete example is the [NTN-B](#212-dates) maturing on 15 May 2031, issued on 14 January 2026, whose coupons fall on every 15 May and 15 November, so its contractual rate uses business days over a semiannual period, as explained in [2.5.2](#252-day-count-conventions).
 
@@ -1566,30 +1903,46 @@ The index value snapshot carries the IPCA index number of April 2026, published 
 }
 ```
 
-The formats of the snapshots are the only knowledge that both services must share, as explained in [3.3.4](#334-synchronization), so they are treated as explicit contracts. Every change to a format must be backward compatible, such as a new field that an older reader ignores, because during a [rolling update](#366-updates-of-production-and-staging) old and new tasks run at the same time, and each one may read a snapshot published by the other.
+A field that does not apply to a security is `null`, as `marketRateDayCountConvention` and `amortizationBase` show in the security snapshot above. Fifteen (15) of the twenty-eight (28) fields of a security snapshot hold what every security has, so each of them comes with a value: `securityId`, `version`, `code`, `name`, `modalityId`, `modalityCode`, `category`, `hasContractualRate`, `intermediateCutRule`, `outputCutRule`, `faceValueAtIssue`, `issueDate`, `compoundingStartDate`, `maturityDate` and `events`, a list that may be empty and in which each event has its `eventDate` and its `eventType`. The six (6) fields of an index value snapshot come with a value too. The [calculation service](#323-read-side-the-calculation-service) rejects a snapshot that lacks one (1) of these fields, or carries it as `null`, and stores nothing of it, because that snapshot would replace the last good version of the security or of the index value in its copy. The message of a rejected snapshot stays in the queue, fails again on each delivery and ends in the [dead-letter queue](#324-synchronization), whose alarm shows it.
 
-An older reader would still lose a new field when it stores the snapshot, and it would reject a new value of an enumeration, so such a change ships in two (2) releases: (i) the first makes the calculation service read and store the new field or value; and (ii) the second makes the registry service publish it. After the second release, a routine gives each affected security or index value a new version, the only exception to the rule that an update that changes nothing produces no version.
+The formats of the snapshots are the only knowledge of each other that both services must share, as explained in [3.2.4](#324-synchronization), so they are treated as explicit contracts. Every change to a format must be backward compatible, such as a new field that an older reader ignores, because during a [rolling update](#376-updates-of-production-and-staging) old and new tasks run at the same time, and each one may read a snapshot published by the other.
 
-A format therefore never breaks, so the snapshots carry no version of their format, and they never raise the major version of finmathly, as explained in [3.6.1](#361-version-numbers). Every decimal travels as a JSON string, as detailed in [3.8](#38-formats).
+An older reader would still lose a new field when it stores the snapshot, and it would reject a new value of an enumeration, so such a change ships in two (2) releases: (i) the first makes the calculation service read and store the new field or value; and (ii) the second makes the registry service publish it. After the second release, a routine gives each affected security or index value a new version, whose snapshot carries the new field or value. The data of the record stays as it is, and only its snapshot changes. The new version is needed because a snapshot changes only with a new version: the calculation service replaces its copy only with a higher version, as explained in [3.2.4](#324-synchronization).
+
+A format therefore never breaks, so the snapshots carry no version of their format, and they never raise the major version of finmathly, as explained in [3.7.1](#371-version-numbers). Every decimal travels as a JSON string, as detailed in [3.9](#39-formats).
 
 ### 4.6 Validations
 
-Every rule is checked before the data is stored. A rule that can be checked from the values of a single row is enforced by PostgreSQL itself, so that no path through the code can skip it, and is also checked by the backend before it writes, as explained below. A rule that involves more than one (1) row or table, or that compares a row with its previous state, is validated in the backend of the [registry service](#332-write-side-the-registry-service), every time the data it involves is created, changed or deleted. The requests of the calculation service are checked too, as listed at the end of this section.
+Every rule is checked before the data is stored. A rule that can be checked from the values of a single row is enforced by PostgreSQL itself, so that no path through the code can skip it, and is also checked by the backend before it writes, as explained below. A rule that involves more than one (1) row or table, or that compares a row with its previous state, is validated in the backend of the [registry service](#322-write-side-the-registry-service), every time the data it involves is created, changed or deleted. The requests of the calculation service are checked too, as listed at the end of this section.
 
 PostgreSQL enforces the rules of a single row:
 
 - `NOT NULL` on the columns that are always required;
 - the primary keys and the unique constraints, as explained in [4.3](#43-database-indexes);
 - `CHECK` constraints on the values of every enumeration, which for the [day count conventions](#252-day-count-conventions) accept all four (4) values in `contractual_rate_day_count_convention` and only the three (3) with a fixed base in `market_rate_day_count_convention`, as explained in [2.5.2](#252-day-count-conventions);
-- `CHECK` constraints on the `code` and the `name` of each [security](#211-loan-and-security), [modality](#2112-modalities) and [index](#216-index-its-values-and-index-factor): a code has from one (1) to 30 characters, each a capital letter from A to Z, a digit or a hyphen, neither starts nor ends with a hyphen and never has two (2) hyphens in a row, such as `NTN-B-150531`, and a name has from one (1) to 200 characters, neither starts nor ends with a space or any other blank, such as a tab, a blank being any character that Unicode classes as white space, and has no line break, which is a line feed, a carriage return, a next line (U+0085), a line separator (U+2028) or a paragraph separator (U+2029). Both lengths count Unicode characters, so a character written with two (2) units in UTF-16, such as the emoji 😀, counts once. A code therefore holds no lowercase letter, so its unique constraint already ignores case, as the search of a list does, as explained in [3.3.2](#332-write-side-the-registry-service);
-- `CHECK` constraints on each [modality](#2112-modalities): the [index factor application](#216-index-its-values-and-index-factor) is filled if, and only if, the modality is [floating-rate](#2111-categories) or [hybrid](#2111-categories), `has_contractual_rate` is false for floating-rate modalities and true for hybrid ones, a modality without a [contractual rate](#219-contractual-rate-and-rate-factor) whose index factor application is not `RATE_FACTOR`, that is, a modality without a [source of interest](#2112-modalities), allows no interest payment and no interest capitalization, `contractual_rate_day_count_convention` is filled if, and only if, `has_contractual_rate` is true, `market_rate_day_count_convention` is filled if, and only if, the modality is fixed-rate, and `intermediate_decimal_places` and `output_decimal_places` are filled if, and only if, the matching rule is not `NONE`, every column of decimal places is not negative, and `input_decimal_places`, when filled, is at least $2$, as explained in [2.5.3](#253-cut-rules);
-- `CHECK` constraints on each [security](#211-loan-and-security): the [issue date](#212-dates) and the [compounding start date](#212-dates) are before the [maturity date](#212-dates), the [adjustment start date](#212-dates), when present, is not after the compounding start date, the contractual rate, when present, is greater than $-1$, as explained in [2.2.4](#224-par-unit-price-pu-par), the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) is greater than $0$, the index percentage, when present, is greater than $0$, the index and the index percentage are both present or both absent, and the adjustment start date requires an index;
+- `CHECK` constraints on the `code` and the `name` of each [security](#211-loan-and-security), [modality](#2112-modalities) and [index](#216-index-its-values-and-index-factor). A code, such as `NTN-B-150531`, has from one (1) to 30 characters, each a capital letter from A to Z, a digit or a hyphen, neither starts nor ends with a hyphen and never has two (2) hyphens in a row. A name has from one (1) to 200 characters, neither starts nor ends with a blank, and has no line break. A blank is any character that Unicode classes as white space, such as a space or a tab, and a line break is a line feed, a carriage return, a next line (U+0085), a line separator (U+2028) or a paragraph separator (U+2029). Both lengths count Unicode characters, so a character written with two (2) units in UTF-16, such as the emoji 😀, counts once. A code therefore holds no lowercase letter, so its unique constraint already ignores case, as the search of a list does, as explained in [3.2.2](#322-write-side-the-registry-service);
+- `CHECK` constraints on each [modality](#2112-modalities):
+  1. the [index factor application](#216-index-its-values-and-index-factor) is filled if, and only if, the modality is [floating-rate](#2111-categories) or [hybrid](#2111-categories);
+  2. `has_contractual_rate` is false for floating-rate modalities and true for hybrid ones;
+  3. a modality without a [source of interest](#2112-modalities), that is, a modality without a [contractual rate](#219-contractual-rate-and-rate-factor) whose index factor application is not `RATE_FACTOR`, allows no interest payment and no interest capitalization;
+  4. `contractual_rate_day_count_convention` is filled if, and only if, `has_contractual_rate` is true;
+  5. `market_rate_day_count_convention` is filled if, and only if, the modality is fixed-rate;
+  6. `intermediate_decimal_places` and `output_decimal_places` are filled if, and only if, the matching rule is not `NONE`;
+  7. every column of decimal places is not negative, those of the two (2) cut rules are at most $34$, and `input_decimal_places`, when filled, is at least $2$, as explained in [2.5.3](#253-cut-rules);
+- `CHECK` constraints on each [security](#211-loan-and-security):
+  1. the [issue date](#212-dates) and the [compounding start date](#212-dates) are before the [maturity date](#212-dates);
+  2. the [adjustment start date](#212-dates), when present, is not after the compounding start date;
+  3. the contractual rate, when present, is greater than $-1$, as explained in [2.2.4](#224-par-unit-price-pu-par);
+  4. the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) is greater than $0$;
+  5. the index percentage, when present, is greater than $0$;
+  6. the index and the index percentage are both present or both absent;
+  7. the adjustment start date requires an index;
 - `CHECK` constraints on each [event](#2110-events): the [amortization fraction](#214-amortizations) is present if, and only if, the event is an `AMORTIZATION`, and it is greater than $0$ and less than $1$, since an intermediate amortization repays only part of the face value, as explained in [2.1.4](#214-amortizations);
 - foreign keys, which refuse a security whose modality or index does not exist, with `ON DELETE RESTRICT`, as explained in [4.2](#42-conventions).
 
-The backend checks these rules too, before it writes, so that a request that breaks one gets the error of that rule, as listed in [3.7.7](#377-errors), and not a failure of the database. The constraints of PostgreSQL remain as a second guard, for any path that skips that check.
+The backend checks these rules too, before it writes, so that a request that breaks one gets the error of that rule, as listed in [3.8.8](#388-errors), and not a failure of the database. The constraints of PostgreSQL remain as a second guard, for any path that skips that check.
 
-The rules of the code and the name, the values of each enumeration, such as the three (3) conventions of the market rate, and the least number of decimal places of the input limit and of each cut rule, are also written in the schemas of the contract of the API, explained in [3.7.2](#372-the-contract-openapi-and-swagger), as a pattern, a minimum and a maximum length of each text, the list of the values allowed and a minimum of each number. A request that breaks one is therefore malformed, and the backend refuses it with the status 400, `/problems/invalid-request`, as explained in [3.7.7](#377-errors), so these rules need no `type` of their own. The frontend checks them at the field, or offers only the values allowed, before it sends anything, so it never sends such a request.
+The schemas of the contract of the API, explained in [3.8.3](#383-the-contract-openapi-and-swagger), also carry three (3) groups of these rules: (i) the rules of the code and the name, as a pattern and a minimum and a maximum length of each text; (ii) the values of each enumeration, such as the three (3) conventions of the market rate, as the list of the values allowed; and (iii) the least number of decimal places of the input limit and of each cut rule, and the greatest of each cut rule, as a minimum or a maximum of each number. A request that breaks one is therefore malformed, and the backend refuses it with the status 400, `/problems/invalid-request`, as explained in [3.8.8](#388-errors), so these rules need no `type` of their own. The frontend checks them at the field, or offers only the values allowed, before it sends anything, so it never sends such a request.
 
 The backend validates the whole security every time it is created or changed, against the rules of its modality, and against those of the new modality when the modality has changed:
 
@@ -1603,28 +1956,64 @@ The backend validates the whole security every time it is created or changed, ag
 - every event falls after the issue date and the compounding start date, and before the maturity date;
 - the intermediate amortizations never repay the whole face value, which only the final amortization does: in a schedule without interest capitalization, the [amortization fractions](#214-amortizations) on the face value at issue (VNE) add up to less than $1$, while a fraction on the outstanding face value (VNe) is already less than $1$;
 - the [amortization base](#214-amortizations) is present if, and only if, the event schedule contains an amortization;
-- for an index of [monthly index numbers](#216-index-its-values-and-index-factor), every event date and the maturity date fall on a monthly anniversary of the date from which the months are counted, the adjustment start date when the index factor multiplies the outstanding face value (VNe), or the compounding start date when it multiplies the rate factor, since finmathly accepts only whole months, as explained in [2.1.6](#216-index-its-values-and-index-factor);
+- for an index of [monthly index numbers](#216-index-its-values-and-index-factor), every event date and the maturity date fall on a monthly anniversary of the date from which the months are counted, which is the adjustment start date when the index factor multiplies the outstanding face value (VNe) and the compounding start date when it multiplies the rate factor, since finmathly accepts only whole months, as explained in [2.1.6](#216-index-its-values-and-index-factor);
 - when the convention of the contractual rate is business days over a semiannual period, every [interest period](#222-compounding-factor-of-a-security) lasts exactly six (6) months, from a monthly anniversary to the sixth one after it, with the anniversaries taken from the date from which the months are counted, for an index of monthly index numbers, or from the compounding start date otherwise, as explained in [2.5.2](#252-day-count-conventions).
 
 The backend also validates five (5) rules of the other data: (i) a modality or an index is changed only while it is not locked, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value), and its deletion while locked is refused by the backend, with the foreign keys as a second guard; (ii) the reference date of an index value is the first day of a month for a monthly index number and a business day for a daily rate, and its value is greater than $0$ for a monthly index number and greater than $-1$ for a daily rate, as explained in [2.1.6](#216-index-its-values-and-index-factor); (iii) the reference date of a daily rate falls inside the years that the [holiday calendar](#252-day-count-conventions) covers, because outside them the registry service cannot tell whether that date is a business day, as explained in [2.5.2](#252-day-count-conventions); (iv) the reference date of an index value is not in the future, in the time of Brasília: a daily rate is for a day up to today, and a monthly index number for a month before the current one, because a value is known only once it is published, as explained in [2.1.6](#216-index-its-values-and-index-factor), and finmathly does not project values; and (v) a correction of an index value changes its value, and only its value, never its index or its reference date, because the pair of index and date is its key in DynamoDB, as explained in [4.5.1](#451-keys-and-items).
 
-The [calculation service](#333-read-side-the-calculation-service) rejects a request when:
+The [calculation service](#323-read-side-the-calculation-service) rejects a request when:
 
 - the calculation date is before the issue date or the compounding start date, or not before the maturity date, as explained in [2.1.2](#212-dates);
 - the security is indexed to a monthly index number and the calculation date is not a monthly anniversary, as explained in [2.1.6](#216-index-its-values-and-index-factor);
-- the calculation needs an index value that is not registered, whether it is not yet published or missing among the values registered, as explained in [2.2.4](#224-par-unit-price-pu-par), or that has not yet reached the calculation service, as explained in [3.3.4](#334-synchronization);
+- the calculation needs an index value that is not registered, whether it is not yet published or missing among the values registered, as explained in [2.2.4](#224-par-unit-price-pu-par), or that has not yet reached the calculation service, as explained in [3.2.4](#324-synchronization);
 - a count of [business days](#252-day-count-conventions), by a day count convention or by the [index factor](#216-index-its-values-and-index-factor) of a daily rate, needs a date outside the years that the [holiday calendar](#252-day-count-conventions) covers, as explained in [2.5.2](#252-day-count-conventions);
 - the market rate is less than or equal to $-1$, as explained in [2.2.5](#225-unit-price-pu);
 - the market rate has more decimal places than the input limit of the modality allows, as explained in [2.5.3](#253-cut-rules);
-- an intermediate amortization would leave the outstanding face value (VNe) zero or negative, or the debt negative, which a negative rate or an interest capitalization can cause, as explained in [2.2.4](#224-par-unit-price-pu-par);
+- an intermediate amortization that the calculation processes would leave the outstanding face value (VNe) zero or negative, or the debt negative, which a [compounding factor](#221-compound-interest) less than $1$ or an interest capitalization can cause, as explained in [2.2.4](#224-par-unit-price-pu-par);
 - a period factor of the index is less than or equal to $0$, as explained in [2.1.6](#216-index-its-values-and-index-factor);
 - a value by which the calculation divides, such as a factor, becomes $0$ after the intermediate cut rule, as explained in [2.5.3](#253-cut-rules);
 - a market rate, which asks for a unit price (PU), comes for a security that is not fixed-rate, as explained in [2.2.5](#225-unit-price-pu);
-- a request without a market rate, which asks only for the par unit price (PU par), names a fixed-rate security without a contractual rate, which has no par unit price (PU par), as explained in [2.2.4](#224-par-unit-price-pu-par) and [3.7.4](#374-resources).
+- a request without a market rate, which asks only for the par unit price (PU par), names a fixed-rate security without a contractual rate, which has no par unit price (PU par), as explained in [2.2.4](#224-par-unit-price-pu-par) and [3.8.5](#385-resources).
+
+### 4.7 Transactions
+
+A [transaction↗](https://www.postgresql.org/docs/current/tutorial-transactions.html) is a group of operations that a database applies as a whole or not at all. While it runs, nobody else sees what it has written. It ends in one (1) of two (2) ways: (i) a commit, which makes all its operations permanent and visible at once; or (ii) a rollback, which undoes them all, as if the transaction had never started.
+
+#### 4.7.1 The transaction of a call
+
+The [registry service](#322-write-side-the-registry-service) handles each call of the API in one (1) transaction, which starts when the service begins to handle the call and ends before the response is written. A call that changes a record does, inside that transaction, all that the change needs:
+
+1. it reads the record with a [row lock](#472-row-locks), and the index of an index value too, so that neither changes before the transaction ends;
+2. for a [modality](#2112-modalities) or an index, it checks that the record is not locked, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value);
+3. it checks the version that the user read, as explained in [3.8.7](#387-changes-and-concurrent-edits);
+4. it checks the rules of [4.6](#46-validations) that the [contract of the API](#383-the-contract-openapi-and-swagger) does not carry, and, for a security, it first reads its modality and its index, with a row lock on each, so that neither changes before the transaction ends;
+5. it saves the record and, for a security or an index value, the new row of its history table, which is also its message in the [outbox](#33-transactional-outbox).
+
+If a step fails, such as a rule that the change breaks, the transaction rolls back, and the call answers with the [error](#388-errors) of that step. A change is therefore never half saved: a security never gets a new version without the [snapshot](#452-versioning-and-the-snapshots) that carries it to the [calculation service](#323-read-side-the-calculation-service), which is the atomicity of [3.1.3](#313-consistency).
+
+The response is written after the transaction has ended, when the service no longer reads from the database. The transaction therefore reads everything that the response shows, so a security is read whole, with its modality, its index and its event schedule.
+
+The [relay](#332-solution) works in transactions too, one (1) for each round. The calculation service needs none: it writes each snapshot in a single operation, which DynamoDB applies only if the version of the snapshot is higher than the stored one, as explained in [3.2.4](#324-synchronization).
+
+#### 4.7.2 Row locks
+
+Two (2) calls can arrive at the same time, each in a transaction of its own, and a rule that each one checks alone can then be broken by the two together. One (1) call changes a [modality](#2112-modalities), after it checks that no security references that modality. The other creates a security under the same modality, after it checks the security against the rules of that modality. Both checks pass, and the registry would keep a security that was never checked against the rules that its modality now has.
+
+A [row lock↗](https://www.postgresql.org/docs/current/explicit-locking.html#LOCKING-ROWS) prevents it. It is a hold that a transaction takes on a row when it reads it, and keeps until it ends. A transaction that asks for a lock that conflicts with one already held waits for the other transaction to end, and then sees what that transaction saved. It sees it because the [registry service](#322-write-side-the-registry-service) keeps the isolation level that PostgreSQL uses by default, [read committed↗](https://www.postgresql.org/docs/current/transaction-iso.html#XACT-READ-COMMITTED), in which: (i) a `SELECT` that waited for a row lock returns the row as the other transaction left it, and not as it was when the `SELECT` started; and (ii) each statement that comes after it sees what the other transactions had saved when that statement starts, which then includes what the other transaction saved. The registry service asks for a row lock by adding a clause to the `SELECT` that reads the row, and uses three (3) of them:
+
+1. `FOR NO KEY UPDATE` is the lock of a transaction that will change the row. Only one (1) transaction holds it on a row at a time. The words `NO KEY` say that the change leaves the key of the row as it is, and this is the lock that PostgreSQL itself takes for such a change. A call that changes or deletes a record takes it on the row of that record;
+2. `FOR SHARE` is the lock of a transaction that only needs the row to stay as it is. Many transactions hold it on a row at the same time, but none takes `FOR NO KEY UPDATE` on that row while another holds `FOR SHARE`, and the other way round. A call that creates or changes a security takes it on the rows of its modality and of its index, and a call that adds or corrects an [index value](#216-index-its-values-and-index-factor) takes it on the row of its index;
+3. `FOR UPDATE SKIP LOCKED` is the lock that the [relay](#332-solution) takes on the rows that it is about to publish. `SKIP LOCKED` makes a transaction skip the rows that another holds, in place of waiting for them, so two (2) relays never publish the same row at the same time.
+
+In the example above, the two (2) calls ask for locks that conflict on the row of the modality, so one (1) of them waits for the other. If the change to the modality comes first, the security is checked against the new rules. If the security comes first, the change finds a security that references the modality, and is refused, as explained in [4.4.1](#441-modality).
+
+A row lock is not the lock of a modality or of an index, explained in [4.4.1](#441-modality) and in [4.4.5](#445-index-and-index_value). That lock is a business rule, which refuses a change to a record that others reference, for as long as they reference it. A row lock lasts only until its transaction ends, and only makes two (2) transactions take turns.
+
+A row lock does not replace the [optimistic locking](#387-changes-and-concurrent-edits) either, and the two work together. When two (2) users change the same record at the same time, the row lock makes their calls take turns, and the version check then refuses the second call, because the version that its user read is no longer the current version.
 
 ## 5. Software design
 
-Software design deals with how the code inside each service is organized: its classes, methods, names and tests. It follows the steps of the [approach](#1-approach-strategic-programming-with-ai): the [quality requirements](#51-quality-requirements) of the code, the [complexity](#52-complexity) that works against them, the [principles](#53-principles) that remove its causes and the [design patterns](#54-design-patterns) that apply these principles.
+Software design deals with how the code inside each service is organized: its classes, methods, names and tests. It follows the steps of the [approach](#1-approach-strategic-programming-with-ai): the [quality requirements](#51-quality-requirements) of the code, the [complexity](#52-complexity) that works against them, the [principles](#53-principles) that remove its causes and the [design patterns](#54-design-patterns) that apply these principles. Its last part describes the [tests](#55-tests) that protect the code.
 
 ### 5.1 Quality requirements
 
@@ -1636,11 +2025,11 @@ Maintainability is the central requirement. It combines analysability, meaning t
 
 #### 5.1.2 Testability
 
-Testability means that each part of the code can be tested on its own. In finmathly the price calculation is pure logic, with no database access and no JSON parsing inside it, and it reaches the snapshots only through interfaces. Its tests can therefore run with in-memory implementations of those interfaces, without AWS.
+Testability means that each part of the code can be tested on its own. In finmathly the price calculation is pure logic, with no database access and no JSON parsing inside it, and it reaches the [snapshots](#452-versioning-and-the-snapshots) only through interfaces. Its tests can therefore run with in-memory implementations of those interfaces, without AWS.
 
 #### 5.1.3 Correctness
 
-Correctness means that the prices are right. Several choices serve it directly: (i) [precise names](#533-precise-and-consistent-names), so that [business days](#252-day-count-conventions) are never confused with [calendar days](#252-day-count-conventions); (ii) [errors](#536-errors-defined-out-of-existence-and-early-failure) that are either made impossible or reported at once; (iii) [tests](#539-refactoring-protected-by-tests) built on reference values published by the [Treasury](#212-dates); and (iv) `BigDecimal`, the Java type for exact decimal numbers, for every amount and rate.
+Correctness means that the prices are right. Several choices serve it directly: (i) [precise names](#533-precise-and-consistent-names), so that [business days](#252-day-count-conventions) are never confused with [calendar days](#252-day-count-conventions); (ii) [errors](#536-errors-defined-out-of-existence-and-early-failure) that are either made impossible or reported at once; (iii) [tests](#55-tests) built on reference values published by the [Treasury](#212-dates); and (iv) `BigDecimal`, the Java type for exact decimal numbers, for every amount and rate.
 
 A [cut rule](#253-cut-rules) that rounds breaks a tie with `RoundingMode.HALF_UP`. Each division uses [`MathContext.DECIMAL128`↗](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/MathContext.html#DECIMAL128), as shown in [5.3.7.3](#5373-liskov-substitution-implementations-that-keep-the-contract), because a division such as 1/365 never ends. That context breaks a tie at its last digit with `HALF_EVEN`, and `HALF_UP` applies only to a cut by rounding. Each fractional power, such as $(1 + i)^n$ with $n = 124/252$, comes from the [big-math↗](https://github.com/eobermuhlner/big-math) library, with the same precision, because `BigDecimal` cannot calculate it.
 
@@ -1670,11 +2059,11 @@ A module is any unit of code with an interface and an implementation: a method, 
 
 [Information hiding↗](https://en.wikipedia.org/wiki/Information_hiding), a principle introduced by David Parnas, means that each module hides its internal decisions from the others. Its opposite is information leakage, which happens when the same decision is reflected in several modules, so that changing it requires changing all of them. Between the two (2) services of finmathly, one (1) leakage cannot be avoided: both must know the formats of the [snapshots](#452-versioning-and-the-snapshots), the security snapshot and the index value snapshot. These formats are therefore made explicit, as contracts, as explained in [4.5.2](#452-versioning-and-the-snapshots).
 
-These ideas hold at every scale. The calculation API hides all of the mathematics behind a few operations, which makes the [calculation service](#333-read-side-the-calculation-service) a deep module at system scale. Inside it, `calculateParUnitPrice` hides the [adjusted face value](#218-adjusted-face-value-vna) (VNA) and the factors behind a single call.
+These ideas hold at every scale. The calculation API hides all of the mathematics behind a few operations, which makes the [calculation service](#323-read-side-the-calculation-service) a deep module at system scale. Inside it, the method `calculate` of the class `PriceCalculator` hides the [payment schedule](#223-payment-schedule), the factors and the [cut rules](#253-cut-rules) behind a single call.
 
 #### 5.3.2 High cohesion, low coupling and behavior with its data
 
-[Cohesion↗](https://en.wikipedia.org/wiki/Cohesion_(computer_science)) means that what changes together stays together. [Coupling↗](https://en.wikipedia.org/wiki/Coupling_(computer_programming)) measures how much one (1) module depends on another, and it is kept low. The fact that the calculation service never calls the registry API is an example of low coupling between the two (2) services, as explained in [3.3.3](#333-read-side-the-calculation-service).
+[Cohesion↗](https://en.wikipedia.org/wiki/Cohesion_(computer_science)) means that what changes together stays together. [Coupling↗](https://en.wikipedia.org/wiki/Coupling_(computer_programming)) measures how much one (1) module depends on another, and it is kept low. The fact that the calculation service never calls the registry API is an example of low coupling between the two (2) services, as explained in [3.2.3](#323-read-side-the-calculation-service).
 
 A related rule decides where each behavior goes: behavior lives with the data it uses. A method that works more with the data of another class than with its own shows [feature envy↗](https://www.informit.com/articles/article.aspx?p=2952392&seqNum=9), and it usually belongs in that other class.
 
@@ -1692,20 +2081,26 @@ Rules that apply everywhere are stated once, as project rules, instead of being 
 
 #### 5.3.4 Functions that do one thing
 
-A function does one (1) thing, at one (1) level of abstraction. The calculation of the [par unit price](#224-par-unit-price-pu-par) (PU par) reads like its formula:
+A function does one (1) thing, at one (1) level of abstraction. The calculation of the [par unit price](#224-par-unit-price-pu-par) (PU par) reads like its formula. It is a method of the record that holds the values of that formula:
 
 ```java
-BigDecimal calculateParUnitPrice(SecuritySnapshot snapshot, LocalDate calculationDate) {
-    BigDecimal adjustedFaceValue = adjustedFaceValue(snapshot, calculationDate);
-    BigDecimal compoundingFactor = compoundingFactor(snapshot, calculationDate);
-    BigDecimal keptInterest = keptInterest(snapshot, calculationDate);
+public record ParUnitPriceComponents(
+        // ...
+        BigDecimal adjustedFaceValue,
+        // ...
+        BigDecimal compoundingFactor,
+        BigDecimal keptInterest) {
 
-    BigDecimal accruedValue = cutByIntermediateRule(snapshot, adjustedFaceValue.multiply(compoundingFactor, MathContext.DECIMAL128));
-    return cutByOutputRule(snapshot, accruedValue.add(keptInterest, MathContext.DECIMAL128));
+    // ...
+
+    public BigDecimal parUnitPrice(SecuritySnapshot snapshot) {
+        BigDecimal accruedValue = snapshot.intermediateCut().apply(adjustedFaceValue.multiply(compoundingFactor, MathContext.DECIMAL128));
+        return snapshot.cutByOutputRule(accruedValue.add(keptInterest, MathContext.DECIMAL128));
+    }
 }
 ```
 
-Details such as counting [business days](#252-day-count-conventions) or applying the index percentage to each daily variation of the DI rate live in the functions it calls, so a reader understands the whole calculation in five (5) lines and goes down into the details only when needed.
+Details such as counting [business days](#252-day-count-conventions) or applying the index percentage to each daily variation of the DI rate live in the classes that calculate each value, so a reader understands the whole formula in two (2) lines and goes down into the details only when needed.
 
 On the size of functions, two (2) authors disagree. [Robert C. Martin↗](https://en.wikipedia.org/wiki/Robert_C._Martin) argues for very small functions, while Ousterhout warns that splitting too much produces shallow functions, which force the reader to jump between them to follow a single idea. finmathly reconciles the two by splitting a function only when the extracted part has its own domain concept, with a domain name. `adjustedFaceValue` has one: the [adjusted face value](#218-adjusted-face-value-vna) (VNA). A helper called `multiplyValues` would not, so that multiplication stays inline.
 
@@ -1717,35 +2112,41 @@ Two (2) reasons set that default. First, a comment is a second copy of something
 
 On comments, as on the size of functions, two (2) authors disagree. [Robert C. Martin↗](https://en.wikipedia.org/wiki/Robert_C._Martin) treats a comment as a failure to express oneself in code, and writes in [*Clean Code*↗](https://www.oreilly.com/library/view/clean-code-a/9780136083238/chapter04.xhtml), chapter 4, that the truth can only be found in one place: the code. Ousterhout, in chapters 12 and 13 of his book, argues that good code is not enough by itself, and that comments should describe what is not obvious from the code. finmathly takes the default of Martin and the exceptions of Ousterhout, which are the cases in which the code cannot be made clear enough.
 
-Before writing a comment, the author tries four (4) things, in this order, and writes the comment only if none of them says what is needed: (i) a name that says it, as explained in [5.3.3](#533-precise-and-consistent-names); (ii) a function or a constant named after the concept, as explained in [5.3.4](#534-functions-that-do-one-thing); (iii) a type that carries it, such as an enumeration or a class for the value, in place of a text or a number; and (iv) a test named after the business rule, as explained in [5.3.9](#539-refactoring-protected-by-tests).
+Before writing a comment, the author tries four (4) things, in this order, and writes the comment only if none of them says what is needed: (i) a name that says it, as explained in [5.3.3](#533-precise-and-consistent-names); (ii) a function or a constant named after the concept, as explained in [5.3.4](#534-functions-that-do-one-thing); (iii) a type that carries it, such as an enumeration or a class for the value, in place of a text or a number; and (iv) a test named after the business rule, as explained in [5.5](#55-tests).
 
-What passes that test is the exception, and it has two (2) forms, each with one (1) job: (i) a contract, the facts of a public method that its signature and its types cannot carry, such as the cases in which it fails, the unit of a value or whether the end of an interval is included; and (ii) a reason, why some lines are written the way they are, when the reason lies outside the code, such as a business rule or the behavior of a system that the code talks to. A comment never repeats the code. When the code beside a comment changes, the same commit changes or removes the comment, and a review treats a stale comment as a defect.
+What none of the four says is the exception, and it has two (2) forms, each with one (1) job: (i) a contract, the facts of a type, or of a method that other classes call, that its name, its signature and its types cannot carry, such as the cases in which a method fails, the unit of a value, whether the end of an interval is included or what a `null` means in a field; and (ii) a reason, why some lines are written the way they are, when the reason lies outside the code, such as a business rule or the behavior of a system that the code talks to. A comment never repeats the code. When the code beside a comment changes, the same commit changes or removes the comment, and a review treats a stale comment as a defect.
 
-Java has two (2) kinds of comment, and finmathly gives each one (1) job: (i) the block comment, between `/*` and `*/`, which finmathly writes in its [Javadoc↗](https://en.wikipedia.org/wiki/Javadoc) form, between `/**` and `*/`, to state the contract of a public method; and (ii) the line comment, which starts with `//` and says why the lines below it are written the way they are.
+Java has two (2) kinds of comment, and finmathly gives each one (1) job: (i) the block comment, between `/*` and `*/`, which finmathly writes in its [Javadoc↗](https://en.wikipedia.org/wiki/Javadoc) form, between `/**` and `*/`, to state the contract of a type or of a method; and (ii) the line comment, which starts with `//` and says why the lines below it are written the way they are.
 
-The contract of the calculation of the [par unit price](#224-par-unit-price-pu-par) (PU par), shown in [5.3.4](#534-functions-that-do-one-thing), is an example of a block comment:
+The contract of the method that calculates the prices of a [security](#211-loan-and-security) is an example of a block comment:
 
 ```java
 /**
- * Calculates the par unit price (PU par) of one unit of the security on the calculation date.
- * Fails, with a message that names the problem, when the calculation date is outside the life
- * of the security or, for a monthly index number, is not a monthly anniversary, when a needed
- * index value is not registered, when a count of business days needs a date outside the holiday
- * calendar, when a value it divides by is cut to zero, when the security has no PU par, or when
- * the schedule leaves an invalid outstanding face value, debt or period factor.
+ * Calculates the prices of one unit of the security on the calculation
+ * date: its par unit price (PU par), when it has one, and, at a market
+ * rate, its unit price (PU) with the payments it discounts.
+ * Rejects, with the code of the security and the calculation date, a
+ * calculation date outside the term of the security or, for a monthly
+ * index number, not on a monthly anniversary, a market rate that the
+ * security does not take, of -1 or less or with more decimal places than
+ * the input limit, a request without a market rate for a security
+ * without a par unit price, a needed index value that is not held, a
+ * count of business days that needs a date outside the holiday calendar,
+ * a value it divides by that is cut to zero, and a schedule that leaves
+ * an invalid outstanding face value, debt or period factor.
  *
  * @param snapshot        the security, with its contractual rules and its events
- * @param calculationDate the date of the price
- * @return the PU par of one unit, cut by the output cut rule of the security
+ * @param calculationDate the date of the prices
+ * @param marketRate      an effective annual rate as a decimal, or null to ask for the par unit price alone
  */
-BigDecimal calculateParUnitPrice(SecuritySnapshot snapshot, LocalDate calculationDate) {
+public Price calculate(SecuritySnapshot snapshot, LocalDate calculationDate, @Nullable BigDecimal marketRate) {
     // ...
 }
 ```
 
-The signature alone does not say that the price is for one (1) unit, that it is cut by the output cut rule explained in [2.5.3](#253-cut-rules), or when the method fails. The comment says it.
+The signature alone does not say that the prices are for one (1) unit, that the market rate is a decimal, or when the method rejects a calculation. The comment says it.
 
-A comment describes the contract, not the product. It says that "the queue delivers each message at least once and without ordering" rather than naming SQS, so that it stays true if the queue product changes. The line comment that explains the [conditional write](#334-synchronization) is an example:
+A comment describes the behavior of a system that the code talks to, not the product behind it. It says that "the queue delivers each message at least once and without ordering" rather than naming SQS, so that it stays true if the queue product changes. The line comment that explains the [conditional write](#324-synchronization) is an example:
 
 ```java
 // The queue delivers each message at least once and without ordering.
@@ -1769,7 +2170,7 @@ The message of the error has three (3) parts: (i) what happened; (ii) why it hap
 
 > No IPCA value for September 2026, needed for 10/15/2026. The last published value is for August 2026. Please register the September value once it is published, or use a calculation date on a monthly anniversary up to 09/15/2026.
 
-The API returns the error as [Problem Details↗](https://www.rfc-editor.org/rfc/rfc9457), with each value of the message in its own field. The frontend then shows the message in the language of the user, with each date in the format of that language, as explained in [3.8](#38-formats).
+The API returns the error as [Problem Details↗](https://www.rfc-editor.org/rfc/rfc9457), with each value of the message in its own field. The frontend then shows the message in the language of the user, with each date in the format of that language, as explained in [3.9](#39-formats).
 
 #### 5.3.7 SOLID
 
@@ -1787,29 +2188,39 @@ A variant is one (1) of the kinds of something that the code handles differently
 
 There are two (2) approaches to writing the operations of a set of variants: (i) inside each variant, which follows the principle; or (ii) in a `switch` that lists the variants, which does not follow it, but is sometimes the better choice. finmathly uses both.
 
-Counting days follows the first approach. Each way of counting is a class that implements the interface `DayCounter`, whose only operation, `daysBetween`, counts the days between two (2) dates:
+Counting days follows the first approach. Each way of counting is a class that implements the interface `DayCounter`, whose main operation, `daysBetween`, counts the days between two (2) dates:
 
 ```java
 public interface DayCounter {
-    // Counts the days from start to end: start is counted, end is not.
-    // Rejects an end before the start, and a day it cannot classify, such as one outside the years of a holiday calendar.
+
+    /**
+     * Counts the days from start to end: start is counted, end is not.
+     * Rejects an end before the start, and a day it cannot classify, such as
+     * one outside the years of a holiday calendar.
+     */
     long daysBetween(LocalDate start, LocalDate end);
+
+    // ...
+
+    static void requireNotBefore(LocalDate start, LocalDate end) {
+        // Rejects an end before the start.
+    }
 }
 
 public final class CalendarDayCounter implements DayCounter {
 
     public static final CalendarDayCounter INSTANCE = new CalendarDayCounter();
 
-    private CalendarDayCounter() {}
+    private CalendarDayCounter() {
+    }
 
     @Override
     public long daysBetween(LocalDate start, LocalDate end) {
-        if (end.isBefore(start)) {
-            // Rejects an end before the start.
-        }
-
+        DayCounter.requireNotBefore(start, end);
         return ChronoUnit.DAYS.between(start, end);
     }
+
+    // ...
 }
 
 public final class BusinessDayCounter implements DayCounter {
@@ -1824,19 +2235,20 @@ public final class BusinessDayCounter implements DayCounter {
 
     @Override
     public long daysBetween(LocalDate start, LocalDate end) {
-        if (end.isBefore(start)) {
-            // Rejects an end before the start.
-        }
-
+        DayCounter.requireNotBefore(start, end);
         return start.datesUntil(end).filter(this::isBusinessDay).count();
     }
 
-    private boolean isBusinessDay(LocalDate date) {
+    // ...
+
+    public boolean isBusinessDay(LocalDate date) {
         DayOfWeek day = date.getDayOfWeek();
         return day != DayOfWeek.SATURDAY && day != DayOfWeek.SUNDAY && !calendar.isHoliday(date);
     }
 }
 ```
+
+The example leaves out the second operation of a counter, `count`, which returns the same count under the name of its type of day, business or calendar, so that the response of a price can say how many days of each type it counted.
 
 `BusinessDayCounter` knows what a business day is, and `HolidayCalendar` knows which dates are holidays. `HolidayCalendar.NATIONAL` holds the national holidays, read once from a file packaged with the code, with one (1) date per line: the dates of the list of ANBIMA for the years from 2001 to 2099, as explained in [2.5.2](#252-day-count-conventions). The calendar takes the first and last years it covers from the file itself, and `isHoliday` rejects a date outside them, since it cannot tell whether that date is a holiday, so `daysBetween` rejects a count that reaches such a date. Each counter needs a single instance, so each one offers it as a constant. The constructor of `CalendarDayCounter` is private, so `INSTANCE` is its only instance. The constructor of `BusinessDayCounter` is visible only inside its package, so the rest of the system uses `NATIONAL`, while a test in the same package can build a counter with a small calendar of its own.
 
@@ -1845,76 +2257,104 @@ The code that needs a count of days holds a `DayCounter` and calls `daysBetween`
 ```java
 public enum DaysOverFixedBase implements DayCountConvention {
     BUSINESS_252(BusinessDayCounter.NATIONAL, 252),
-    ACTUAL_365  (CalendarDayCounter.INSTANCE, 365),
-    ACTUAL_360  (CalendarDayCounter.INSTANCE, 360);
+    ACTUAL_365(CalendarDayCounter.INSTANCE, 365),
+    ACTUAL_360(CalendarDayCounter.INSTANCE, 360);
 
     private final DayCounter counter;
     private final int base;
 
     // ...
 
-    public BigDecimal termInYears(LocalDate start, LocalDate end) {
-        return DayCountConvention.divide(counter.daysBetween(start, end), base);
+    public long daysBetween(LocalDate start, LocalDate end) {
+        return counter.daysBetween(start, end);
     }
+
+    public BigDecimal termInYears(LocalDate start, LocalDate end) {
+        return DayCountConvention.divide(daysBetween(start, end), base);
+    }
+
+    // ...
 }
 ```
 
-A new way of counting would be one (1) more class, one (1) more constant in each service and a wider `CHECK`, and no existing method would be edited. An example is the 30/360 convention, which counts every month as 30 days and may still enter, as explained in [5.3.8](#538-simplicity). The calculation of the index factor follows the same approach, with one (1) class for each [index value type](#216-index-its-values-and-index-factor), chosen in a single `switch`, as shown in [5.4.1](#541-strategy).
+A new way of counting would be one (1) more class, one (1) more constant in each service and a wider `CHECK`, and no method of the calculation would be edited. An example is the 30/360 convention, which counts every month as 30 days and may still enter, as explained in [5.3.8](#538-simplicity). Its days are neither business days nor calendar days, the two (2) names that the response of a price gives to the days it counted, so how the response would name them is a decision still to take. The calculation of the index factor follows the same approach, with one (1) class for each [index value type](#216-index-its-values-and-index-factor), chosen in a single `switch`, as shown in [5.4.1](#541-strategy).
 
 The event types follow the second approach. Applying an event to the payments is the method `apply` of `PaymentScheduleState`, which holds the state of the payments and returns the state after each event. `apply` is a single `switch` over the `EventType` of the event, which lists the three (3) event types and says what each one does:
 
 ```java
-record EventContext(BigDecimal compoundingFactor, BigDecimal adjustmentFactor, BigDecimal keptInterestGrowth, BigDecimal amortizationBaseValue) {}
+public record EventContext(BigDecimal compoundingFactor, BigDecimal adjustmentFactor, BigDecimal keptInterestGrowth,
+        BigDecimal amortizationBaseValue, IntermediateCut cut) {
+}
 
-record PaymentScheduleState(BigDecimal outstandingFaceValue, BigDecimal accruedInterest, LocalDate interestPeriodStart, LocalDate keptInterestDate, BigDecimal payment) {
+public record PaymentScheduleState(BigDecimal outstandingFaceValue, BigDecimal keptInterestOnItsDate, LocalDate interestPeriodStart,
+        LocalDate keptInterestDate, BigDecimal payment) {
+
+    // ...
 
     PaymentScheduleState apply(Event event, EventContext context) {
         return switch (event.eventType()) {
-            case INTEREST_PAYMENT        -> payAccruedInterest(context);
-            case AMORTIZATION            -> amortize(event.amortizationFraction(), context);
-            case INTEREST_CAPITALIZATION -> capitalizeAccruedInterest(context);
+            case INTEREST_PAYMENT -> payAccruedInterest(event.eventDate(), context);
+            case AMORTIZATION -> amortize(event, context);
+            case INTEREST_CAPITALIZATION -> capitalizeAccruedInterest(event.eventDate(), context);
         };
     }
 
-    private PaymentScheduleState payAccruedInterest(EventContext context) {
+    // ...
+
+    private PaymentScheduleState payAccruedInterest(LocalDate eventDate, EventContext context) {
         // ...
     }
 
-    private PaymentScheduleState amortize(BigDecimal amortizationFraction, EventContext context) {
+    private PaymentScheduleState capitalizeAccruedInterest(LocalDate eventDate, EventContext context) {
         // ...
     }
 
-    private PaymentScheduleState capitalizeAccruedInterest(EventContext context) {
+    private PaymentScheduleState amortize(Event amortization, EventContext context) {
         // ...
     }
+
+    // ...
 }
 ```
 
-The calculation processes the events of a security in date order, as explained in [2.2.3](#223-payment-schedule), and applies each one to the state. The state does not hold everything an event needs. The calculation works out the compounding factor, the adjustment factor, the growth of the kept interest and the value of the amortization base from the event and the state before it, and hands them to `apply` in an `EventContext`, a small record created for each event. An interest event starts a new interest period in the state, so an amortization on the same date keeps no interest. The events of the same date add up to a single payment:
+The calculation processes the events of a security in date order, as explained in [2.2.3](#223-payment-schedule), and applies each one to the state. The state does not hold everything an event needs. The calculation works out the [compounding factor](#221-compound-interest), the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment), the growth of the kept interest and the value of the [amortization base](#214-amortizations) from the date of the event and the state before it, and hands them to `apply` in an `EventContext`, a small record created for each event, together with the [intermediate cut rule](#253-cut-rules) of the security, which cuts each value that the event calculates.
+
+An interest event starts a new [interest period](#222-compounding-factor-of-a-security) in the state, so an amortization on the same date keeps no interest.
+
+The events of the same date add up to a single payment, and the calculation keeps the payments after the calculation date, called `date` below. An interest capitalization pays nothing, so `pays` leaves out of the payments a date that has only that event, as explained in [2.2.3](#223-payment-schedule):
 
 ```java
 for (Event event : events) {
-    state = state.apply(event, contextOn(event, state));
-    payments.merge(event.eventDate(), state.payment(), (total, payment) -> total.add(payment, MathContext.DECIMAL128));
+    state = state.apply(event, contextOn(event.eventDate(), state));
+    if (event.eventDate().isAfter(date) && event.pays()) {
+        payments.merge(event.eventDate(), state.payment(), (total, payment) -> total.add(payment, MathContext.DECIMAL128));
+    }
 }
 ```
 
-A new event type would mean editing the `switch` of `apply`, which the principle avoids. The `switch` is still the better choice here, for two (2) reasons: (i) the event types are few, defined by the market and rarely change, so that edit almost never happens; and (ii) only the state knows how to pay, amortize and capitalize, because it holds the values that these operations change. A method in each event type would only call the state back, and the state would have to expose those operations outside the record. With the `switch` inside the state, they stay private, and `apply` is its only operation besides the accessors of its values.
+A new event type would mean editing the `switch` of `apply`, and the two (2) other `switch` statements over the event types, which say whether an event ends an interest period and whether it pays, all of which the principle avoids. The `switch` is still the better choice here, for two (2) reasons: (i) the event types are few, defined by the market and rarely change, so those edits almost never happen; and (ii) only the state knows how to pay, amortize and capitalize, because it holds the values that these operations change. A method in each event type would only call the state back, and the state would have to expose those operations outside the record. With the `switch` inside the state, they stay private. Apart from `apply`, from the method that creates the state on the compounding start date and from the accessors of its values, the state offers only two (2) readings of itself on a date, the [adjusted face value](#218-adjusted-face-value-vna) (VNA) and the [kept interest](#223-payment-schedule), which the [par unit price](#224-par-unit-price-pu-par) (PU par) uses.
 
 The compiler also guards the edit: since the `switch` returns a value and has no `default` branch, the code does not compile until it handles the new type.
 
-The registry service does the same in the method `allows` of the class `Modality`, which says whether a [modality](#2112-modalities) allows an event type by reading its three (3) boolean columns, as explained in [4.4.1](#441-modality):
+The [registry service](#322-write-side-the-registry-service) does the same in the method `allows` of the class `Modality`, which says whether a [modality](#2112-modalities) allows an event type by reading its three (3) boolean columns, as explained in [4.4.1](#441-modality):
 
 ```java
-public class Modality {
+@Entity
+@Table(name = "modality")
+public class Modality extends VersionedEntity {
+
+    // ...
+
     private boolean allowsInterestPayment;
     private boolean allowsAmortization;
     private boolean allowsInterestCapitalization;
 
+    // ...
+
     public boolean allows(EventType type) {
         return switch (type) {
-            case INTEREST_PAYMENT        -> allowsInterestPayment;
-            case AMORTIZATION            -> allowsAmortization;
+            case INTEREST_PAYMENT -> allowsInterestPayment;
+            case AMORTIZATION -> allowsAmortization;
             case INTEREST_CAPITALIZATION -> allowsInterestCapitalization;
         };
     }
@@ -1926,7 +2366,7 @@ public class Modality {
 When an event is registered, the registry service rejects it if the modality of its security does not allow its type, as explained in [4.6](#46-validations):
 
 ```java
-if (!modality.allows(eventType)) {
+if (!modality.allows(event.getEventType())) {
     // Rejects an event not allowed.
 }
 ```
@@ -1955,13 +2395,22 @@ The [day count conventions](#252-day-count-conventions) show what to do when one
 
 The [market rate](#225-unit-price-pu) needs the [term in years](#221-compound-interest) between any two (2) dates, such as the calculation date and a payment date, and it has no interest period. A convention with a period base cannot give that term. If `BUSINESS_SEMIANNUAL` were one (1) more value of `DaysOverFixedBase`, it would have to throw an exception whenever it was asked for that term, a hidden rule that every caller would have to know.
 
-finmathly therefore gives the two (2) kinds two (2) types. Both implement `DayCountConvention`, whose operation also receives the end of the interest period, and the calculation of interest at the contractual rate uses that interface. Only `DaysOverFixedBase` adds an operation without the end of the period, the term between any two (2) dates:
+finmathly therefore gives the two (2) kinds two (2) types. Both implement `DayCountConvention`, whose operation also receives the end of the interest period, and the calculation of interest at the contractual rate uses that interface. Only `DaysOverFixedBase` adds the operations without the end of the period, the days and the term between any two (2) dates:
 
 ```java
 public interface DayCountConvention {
+
+    /**
+     * Returns the term in years from the start of an interest period to a
+     * date inside it: the start is counted, the date is not.
+     *
+     * @param periodEnd the end of that interest period, from which a convention with a period base takes its base
+     */
     BigDecimal termInYears(LocalDate periodStart, LocalDate end, LocalDate periodEnd);
 
-    // Divides at the working precision of every calculation: 34 significant digits.
+    // ...
+
+    /** Divides at the working precision of every calculation: 34 significant digits. */
     static BigDecimal divide(long days, long base) {
         return BigDecimal.valueOf(days).divide(BigDecimal.valueOf(base), MathContext.DECIMAL128);
     }
@@ -1969,8 +2418,8 @@ public interface DayCountConvention {
 
 public enum DaysOverFixedBase implements DayCountConvention {
     BUSINESS_252(BusinessDayCounter.NATIONAL, 252),
-    ACTUAL_365  (CalendarDayCounter.INSTANCE, 365),
-    ACTUAL_360  (CalendarDayCounter.INSTANCE, 360);
+    ACTUAL_365(CalendarDayCounter.INSTANCE, 365),
+    ACTUAL_360(CalendarDayCounter.INSTANCE, 360);
 
     private final DayCounter counter;
     private final int base;
@@ -1980,14 +2429,22 @@ public enum DaysOverFixedBase implements DayCountConvention {
         this.base = base;
     }
 
+    /** Counts the days of the convention from start to end: start is counted, end is not. */
+    public long daysBetween(LocalDate start, LocalDate end) {
+        return counter.daysBetween(start, end);
+    }
+
+    /** Returns the term in years between any two dates: start is counted, end is not. */
     public BigDecimal termInYears(LocalDate start, LocalDate end) {
-        return DayCountConvention.divide(counter.daysBetween(start, end), base);
+        return DayCountConvention.divide(daysBetween(start, end), base);
     }
 
     @Override
     public BigDecimal termInYears(LocalDate periodStart, LocalDate end, LocalDate periodEnd) {
         return termInYears(periodStart, end);
     }
+
+    // ...
 }
 
 public enum DaysOverPeriodBase implements DayCountConvention {
@@ -2010,12 +2467,14 @@ public enum DaysOverPeriodBase implements DayCountConvention {
         long base = counter.daysBetween(periodStart, periodEnd) * periodsPerYear;
         return DayCountConvention.divide(days, base);
     }
+
+    // ...
 }
 ```
 
-`DaysOverFixedBase` answers the operation of the interface by calling its own operation of two (2) dates, which leaves out the end of the period, since its base does not depend on it. It still gives the right term, so it keeps the contract.
+`DaysOverFixedBase` answers the operation of the interface by calling its own operation of two (2) dates, which leaves out the end of the interest period, since its base does not depend on it. It still gives the right term, so it keeps the contract. The example leaves out what the rest of the service asks of a convention besides the term: its name, as a [snapshot](#452-versioning-and-the-snapshots) carries it, and the days that it counted.
 
-Each constant declares its counter and its base, or its number of periods in a year, so a new convention is one (1) more constant in each service and a wider `CHECK`, with a new counter when it counts days in a new way, as explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code). `divide` keeps the working precision of every calculation, as explained in [2.5.3](#253-cut-rules).
+Each constant declares its counter and its base, or its number of interest periods in a year, so a new convention is one (1) more constant in each service and a wider `CHECK`, with a new counter when it counts days in a new way, as explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code). `divide` keeps the working precision of every calculation, as explained in [2.5.3](#253-cut-rules).
 
 A [modality](#2112-modalities) declares the convention of each rate with the type that the rate needs:
 
@@ -2032,29 +2491,34 @@ This principle overlaps with open/closed, explained in [5.3.7.2](#5372-openclose
 
 The [interface segregation principle↗](https://en.wikipedia.org/wiki/Interface_segregation_principle) (I) says that a client should not depend on methods it does not use. A client is the code that calls an interface. Each interface therefore offers only what its client uses, and a class with two (2) kinds of client implements two (2) interfaces, one (1) for each.
 
-The storage of the [security snapshots](#452-versioning-and-the-snapshots) in the calculation service shows it. The storage offers two (2) operations, reading a snapshot and writing one, and each has its own client: (i) the calculation API only reads; and (ii) the [queue consumer](#334-synchronization) only writes. Each client depends on an interface with only its operation, and a single DynamoDB class implements both:
+The storage of the [security snapshots](#452-versioning-and-the-snapshots) in the calculation service shows it. The storage offers three (3) operations, and each has its own client: (i) the price calculation reads the snapshot of one (1) security; (ii) the list of the securities that the service can calculate, explained in [3.2.3](#323-read-side-the-calculation-service), reads the snapshots of all of them; and (iii) the [queue consumer](#324-synchronization) writes a snapshot. Each client depends on an interface with only its operation, and a single DynamoDB class implements the three:
 
 ```java
 public interface SecuritySnapshotReader {
     Optional<SecuritySnapshot> find(UUID securityId);
 }
 
+public interface SecuritySnapshotLister {
+    List<SecuritySnapshot> findAll();
+}
+
 public interface SecuritySnapshotWriter {
     void saveIfNewer(SecuritySnapshot snapshot);
 }
 
-class DynamoDbSecuritySnapshotRepository implements SecuritySnapshotReader, SecuritySnapshotWriter {
+@Repository
+class DynamoDbSecuritySnapshotRepository implements SecuritySnapshotReader, SecuritySnapshotLister, SecuritySnapshotWriter {
     // ...
 }
 ```
 
-`saveIfNewer` writes a snapshot only if none is stored or its version is higher than the stored one, as explained in [3.3.4](#334-synchronization).
+`saveIfNewer` writes a snapshot only if none is stored or its version is higher than the stored one, as explained in [3.2.4](#324-synchronization).
 
-With a single interface holding both operations, the calculation API would depend on `saveIfNewer` without ever calling it. It could write a snapshot by mistake, and every in-memory implementation used in its tests would have to implement a write it never needs. With two (2) interfaces, the API sees only `find`, which is [least privilege↗](https://en.wikipedia.org/wiki/Principle_of_least_privilege) applied inside the code, and a test of the calculation needs an in-memory reader with a single method, as explained in [5.3.9](#539-refactoring-protected-by-tests). The [index value](#216-index-its-values-and-index-factor) snapshots are split in the same way, into `IndexValueReader`, shown in [5.4.2](#542-repository), and `IndexValueWriter`.
+With a single interface holding the three (3) operations, the price calculation would depend on `saveIfNewer` without ever calling it. It could write a snapshot by mistake, and every in-memory implementation used in its tests would have to implement a write and a list that it never needs. With three (3) interfaces, the price calculation sees only `find`, which is [least privilege↗](https://en.wikipedia.org/wiki/Principle_of_least_privilege) applied inside the code, and a test of the calculation needs an in-memory reader with a single method, as explained in [5.5.1](#551-unit-tests). The [index value](#216-index-its-values-and-index-factor) snapshots are split by their clients too, into `IndexValueReader`, shown in [5.4.2](#542-repository), and `IndexValueWriter`.
 
 Interfaces are not split when there are no different clients, because that would only produce [shallow modules](#531-deep-modules-and-information-hiding).
 
-This principle overlaps with two (2) others. Single responsibility, explained in [5.3.7.1](#5371-single-responsibility-one-reason-to-change), cuts a class by its reasons to change, while interface segregation cuts an interface by its clients: the storage of the snapshots is one (1) class with one (1) responsibility, but it has two (2) interfaces, because it has two (2) clients. Liskov substitution, explained in [5.3.7.3](#5373-liskov-substitution-implementations-that-keep-the-contract), looks at the implementations of an interface, each of which must keep the contract, while interface segregation looks at its client, and asks that the contract hold only what the client uses.
+This principle overlaps with two (2) others. Single responsibility, explained in [5.3.7.1](#5371-single-responsibility-one-reason-to-change), cuts a class by its reasons to change, while interface segregation cuts an interface by its clients: the storage of the snapshots is one (1) class with one (1) responsibility, but it has three (3) interfaces, because it has three (3) clients. Liskov substitution, explained in [5.3.7.3](#5373-liskov-substitution-implementations-that-keep-the-contract), looks at the implementations of an interface, each of which must keep the contract, while interface segregation looks at its client, and asks that the contract hold only what the client uses.
 
 The day count conventions show Liskov substitution and interface segregation side by side. `DaysOverPeriodBase` cannot offer the term between any two (2) dates, so that term is not in the contract of every convention, which is Liskov. The calculation of interest at the contractual rate never needs that term, so it does not see it in `DayCountConvention`, which is interface segregation.
 
@@ -2062,7 +2526,7 @@ The day count conventions show Liskov substitution and interface segregation sid
 
 The [dependency inversion principle↗](https://en.wikipedia.org/wiki/Dependency_inversion_principle) (D) says that the business rules define the interfaces they need, and technology implements them. Without it, the business code would call the technology directly, such as the AWS SDK, and a change of technology would reach the business rules. With it, the dependency is inverted: the technology depends on an interface that the business side owns.
 
-The outbox [relay](#342-solution) of the registry service shows it. The relay needs to publish messages, so the business side defines the interface `MessagePublisher`, and `SqsMessagePublisher`, the only class that knows SQS, implements it. The example leaves out details that [5.4.3](#543-adapter) shows:
+The outbox [relay](#332-solution) of the [registry service](#322-write-side-the-registry-service) shows it. The relay needs to publish messages, so the business side defines the interface `MessagePublisher`, and `SqsMessagePublisher`, the only class that sends anything to SQS, implements it. The example leaves out details that [5.4.3](#543-adapter) shows:
 
 ```java
 public interface MessagePublisher {
@@ -2090,17 +2554,17 @@ Kent Beck gives four (4) [rules of simple design↗](https://martinfowler.com/bl
 3. has no duplication;
 4. has the fewest elements.
 
-When the second and third rules conflict, clarity wins: a little obvious repetition is better than an obscure abstraction. When duplication can be removed without loss of clarity, it is removed. The [unit price](#225-unit-price-pu) (PU), for instance, is calculated by a single `presentValue(payments, marketRate, convention, calculationDate)` function, whether the security has one (1) payment or many, because the [present value](#221-compound-interest) of discounted payments is a concept of the domain, so one (1) function for both cases is also the clearer one.
+When the second and third rules conflict, clarity wins: a little obvious repetition is better than an obscure abstraction. When duplication can be removed without loss of clarity, it is removed. The [unit price](#225-unit-price-pu) (PU), for instance, comes from a single `presentValue(paymentSchedule)` function, which adds the present values of the payments, whether the security has one (1) payment or many, because the [present value](#221-compound-interest) of discounted payments is a concept of the domain, so one (1) function for both cases is also the clearer one.
 
 [KISS↗](https://en.wikipedia.org/wiki/KISS_principle) asks for the simplest solution that works. [YAGNI↗](https://martinfowler.com/bliki/Yagni.html) asks that nothing be built before it is needed. Code built for the future costs maintenance from the start, is usually built for a future that turns out differently, and adds [cognitive load](#52-complexity).
 
 finmathly therefore:
 
 1. has no 30/360 convention, as explained in [2.4](#24-what-finmathly-calculates-and-what-it-doesnt);
-2. stores no prices, as explained in [3.3.3](#333-read-side-the-calculation-service);
+2. stores no prices, as explained in [3.2.3](#323-read-side-the-calculation-service);
 3. has no table of event types, as explained in [4.4.3](#443-event);
 4. does not model contract changes, as explained in [2.4](#24-what-finmathly-calculates-and-what-it-doesnt);
-5. keeps no copy of old [snapshot](#452-versioning-and-the-snapshots) versions in the [calculation service](#333-read-side-the-calculation-service), since that history already exists in the [registry service](#332-write-side-the-registry-service), as explained in [3.3.4](#334-synchronization);
+5. keeps no copy of old [snapshot](#452-versioning-and-the-snapshots) versions in the [calculation service](#323-read-side-the-calculation-service), since that history already exists in the [registry service](#322-write-side-the-registry-service), as explained in [3.2.4](#324-synchronization);
 6. has a single [day count convention](#252-day-count-conventions) with a period base, the semiannual one, because no security that finmathly models so far needs another one.
 
 YAGNI forbids building future features, but not keeping the code easy to change. Implementing 30/360 now would violate YAGNI, while keeping the code ready for it is simply good design: 30/360 can later enter as one (1) more counter of days and one (1) more convention, without touching the calculation, as explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code).
@@ -2111,26 +2575,7 @@ These rules overlap with [SOLID](#537-solid), and they keep it in check. The thi
 
 [Refactoring↗](https://martinfowler.com/books/refactoring.html) changes the structure of code without changing its behavior, and it is how every principle above is applied in practice, a little at a time. Tests check that a refactoring changed nothing, which is why passing the tests comes first among the rules of simple design, in [5.3.8](#538-simplicity). Without tests, code that is risky to touch is never improved, and it only gets worse.
 
-The calculation is tested without AWS. Its tests use in-memory readers, which implement the same interfaces as the DynamoDB classes, as explained in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients):
-
-```java
-class InMemorySecuritySnapshotReader implements SecuritySnapshotReader {
-    private final Map<UUID, SecuritySnapshot> snapshots;
-
-    InMemorySecuritySnapshotReader(Map<UUID, SecuritySnapshot> snapshots) {
-        this.snapshots = new HashMap<>(snapshots);
-    }
-
-    @Override
-    public Optional<SecuritySnapshot> find(UUID securityId) {
-        return Optional.ofNullable(snapshots.get(securityId));
-    }
-}
-```
-
-The tests include reference cases built from rates and prices published by the Treasury, which check correctness against the market rather than against the opinion of the code itself. They also include edge cases, such as a [calculation date](#212-dates) on the maturity date, which the calculation rejects, an event on the calculation date, a negative rate, and a date after the last [index value](#216-index-its-values-and-index-factor).
-
-Each business rule has one (1) test, named after the rule, such as `rejectsCalculationDateThatIsNotAMonthlyAnniversary`, so that the tests also document the rules.
+The tests that protect the code of finmathly are described in [5.5](#55-tests).
 
 ### 5.4 Design patterns
 
@@ -2146,7 +2591,20 @@ The [Strategy↗](https://en.wikipedia.org/wiki/Strategy_pattern) pattern solves
 
 ```java
 public interface IndexFactorCalculator {
-    BigDecimal indexFactor(UUID indexId, LocalDate monthCountStart, LocalDate start, LocalDate end, BigDecimal indexPercentage);
+
+    /**
+     * Returns the index factor from start to end, the product of the period
+     * factors between them: start is included, end is not. The factor of no
+     * period is 1. Rejects the dates when the index value type cannot handle
+     * them, a value that is needed and not held, and a period factor that
+     * is zero or negative.
+     *
+     * @param monthCountStart the date from which the months of a monthly index number are counted
+     * @param indexPercentage the percentage of each variation that enters its period factor, as a decimal
+     * @param cut             cuts each variation, each period factor and the index factor
+     */
+    BigDecimal indexFactor(UUID indexId, LocalDate monthCountStart, LocalDate start, LocalDate end, BigDecimal indexPercentage,
+            IntermediateCut cut);
 }
 
 @Component
@@ -2156,7 +2614,8 @@ class MonthlyIndexNumberCalculator implements IndexFactorCalculator {
     // ...
 
     @Override
-    public BigDecimal indexFactor(UUID indexId, LocalDate monthCountStart, LocalDate start, LocalDate end, BigDecimal indexPercentage) {
+    public BigDecimal indexFactor(UUID indexId, LocalDate monthCountStart, LocalDate start, LocalDate end, BigDecimal indexPercentage,
+            IntermediateCut cut) {
         // Product of the monthly period factors: IPCA, IGP-M.
     }
 }
@@ -2168,28 +2627,29 @@ class DailyRateCalculator implements IndexFactorCalculator {
     // ...
 
     @Override
-    public BigDecimal indexFactor(UUID indexId, LocalDate monthCountStart, LocalDate start, LocalDate end, BigDecimal indexPercentage) {
+    public BigDecimal indexFactor(UUID indexId, LocalDate monthCountStart, LocalDate start, LocalDate end, BigDecimal indexPercentage,
+            IntermediateCut cut) {
         // Product of the daily period factors: DI, Selic.
     }
 }
 ```
 
-Both calculators read the index values through the repository of [5.4.2](#542-repository), which Spring hands to each of them when it creates them, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules). `monthCountStart` is the date from which the months are counted, as explained in [2.1.6](#216-index-its-values-and-index-factor). The monthly calculator needs it to know which days are monthly anniversaries, because `start` may be the start of a later period. The daily calculator does not use it.
+Both calculators read the index values through the repository of [5.4.2](#542-repository), which Spring hands to each of them when it creates them, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules). `monthCountStart` is the date from which the months are counted, as explained in [2.1.6](#216-index-its-values-and-index-factor). The monthly calculator needs it to know which days are monthly anniversaries, because `start` may be the start of a later [interest period](#222-compounding-factor-of-a-security). The daily calculator does not use it. `cut` is the [intermediate cut rule](#253-cut-rules) of the security.
 
 Choosing the implementation for an index value type is a separate operation. It follows the second approach of [5.3.7.2](#5372-openclosed-new-variants-as-new-code): a single `switch` over the index value type, in the class `IndexFactorCalculators`:
 
 ```java
 @Component
-class IndexFactorCalculators {
+public class IndexFactorCalculators {
     private final MonthlyIndexNumberCalculator monthlyIndexNumberCalculator;
     private final DailyRateCalculator dailyRateCalculator;
 
     // ...
 
-    IndexFactorCalculator forType(IndexValueType indexValueType) {
+    public IndexFactorCalculator forType(IndexValueType indexValueType) {
         return switch (indexValueType) {
             case MONTHLY_INDEX_NUMBER -> monthlyIndexNumberCalculator;
-            case DAILY_RATE           -> dailyRateCalculator;
+            case DAILY_RATE -> dailyRateCalculator;
         };
     }
 }
@@ -2198,11 +2658,11 @@ class IndexFactorCalculators {
 The rest of the calculation asks for the calculator of an index value type and calls `indexFactor`, without knowing which implementation it received:
 
 ```java
-BigDecimal indexFactor = calculators.forType(indexValueType)
-        .indexFactor(indexId, monthCountStart, start, end, indexPercentage);
+return calculators.forType(snapshot.indexValueType())
+        .indexFactor(snapshot.indexId(), snapshot.monthCountStartDate(), start, end, snapshot.indexPercentage(), cut);
 ```
 
-The two (2) operations follow different approaches on purpose. The calculation of each type is a complete algorithm, so it lives in its own class, as the first approach asks. The choice takes one (1) line for each type, and the index value types are few, defined by the market and rarely change, so a `switch` is simpler, as the second approach allows. In the calculation service, a new index value type is one (1) more class, one (1) more `IndexValueType` constant, and one (1) more field, constructor parameter and branch in `IndexFactorCalculators`. In the registry service, it is one (1) more constant, a wider `CHECK` and the rules of its reference date and value. Since the `switch` returns a value and has no `default` branch, the compiler points to the missing branch, as explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code).
+The two (2) operations follow different approaches on purpose. The calculation of each type is a complete algorithm, so it lives in its own class, as the first approach asks. The choice takes one (1) line for each type, and the index value types are few, defined by the market and rarely change, so a `switch` is simpler, as the second approach allows. In the [calculation service](#323-read-side-the-calculation-service), a new index value type is one (1) more class, one (1) more `IndexValueType` constant, and one (1) more field, constructor parameter and branch in `IndexFactorCalculators`. The method of that class that builds the calculators for the tests also creates one (1) more calculator. In the [registry service](#322-write-side-the-registry-service), it is one (1) more constant, a wider `CHECK` and the rules of its reference date and value. Since the `switch` returns a value and has no `default` branch, the compiler points to the missing branch, as explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code).
 
 The day count conventions choose their counter without a `switch`, as shown in [5.3.7.2](#5372-openclosed-new-variants-as-new-code): each constant of the enumeration holds its counter, instead of receiving it in every call, where the wrong counter could be passed. Java creates these constants by itself, the first time the enumeration is used, so Spring does not create them and does not inject anything into them. That works for the counters, which need nothing from Spring, since the holidays come from a file packaged with the code. The calculators need the repository, which only Spring provides, so they cannot be passed to an enumeration constant when it is created, and the choice is the `switch` above.
 
@@ -2216,28 +2676,37 @@ The [Repository↗](https://martinfowler.com/eaaCatalog/repository.html) pattern
 
 ```java
 public interface IndexValueReader {
-    // Returns the values from start to end: start is included, end is not.
+
+    /** Returns the values from start to end, in the order of their reference date: start is included, end is not. */
     List<IndexValue> findBetween(UUID indexId, LocalDate start, LocalDate end);
+
+    Optional<LocalDate> findLatestReferenceDate(UUID indexId);
 }
 ```
 
-The calculator of a daily rate, shown in [5.4.1](#541-strategy), asks it for the index values between two (2) dates, without knowing that DynamoDB exists:
+The two (2) calculators of [5.4.1](#541-strategy) ask it for the index values between two (2) dates, without knowing that DynamoDB exists. Both do it through `IndexValuesNeeded`, a class that reads once the values that one (1) index factor needs:
 
 ```java
-class DailyRateCalculator implements IndexFactorCalculator {
+final class IndexValuesNeeded {
+
     // ...
 
-    @Override
-    public BigDecimal indexFactor(UUID indexId, LocalDate monthCountStart, LocalDate start, LocalDate end, BigDecimal indexPercentage) {
-        List<IndexValue> indexValues = indexValueReader.findBetween(indexId, start, end);
+    IndexValuesNeeded(IndexValueReader reader, UUID indexId, LocalDate firstReferenceDate, LocalDate afterLast,
+            LocalDate neededFor) {
         // ...
+        this.valueByReferenceDate = reader.findBetween(indexId, firstReferenceDate, afterLast).stream()
+                .collect(Collectors.toMap(IndexValue::referenceDate, IndexValue::value));
     }
+
+    // ...
 }
 ```
+
+When a value is missing, the same class asks the repository for the latest reference date that it holds, so that the rejection can name it.
 
 The class that implements the interface with DynamoDB is an adapter, as explained in [5.4.3](#543-adapter).
 
-The pattern applies two (2) principles: (i) dependency inversion, since the interface belongs to the business side, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules); and (ii) interface segregation, since reading and writing are separate interfaces, `IndexValueReader` and `IndexValueWriter`, one (1) for each client, as explained in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients). It also lets the tests replace the storage with an in-memory reader, as [5.3.9](#539-refactoring-protected-by-tests) shows for the security snapshots.
+The pattern applies two (2) principles: (i) dependency inversion, since the interface belongs to the business side, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules); and (ii) interface segregation, since reading and writing are separate interfaces, `IndexValueReader` and `IndexValueWriter`, one (1) for each client, as explained in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients). It also lets the tests replace the storage with an in-memory reader, as [5.5.1](#551-unit-tests) shows for the security snapshots.
 
 #### 5.4.3 Adapter
 
@@ -2264,10 +2733,91 @@ class SqsMessagePublisher implements MessagePublisher {
 }
 ```
 
-`publish` speaks the language of the code, which only has a message to send. `sendMessage` speaks the language of the SDK, which also needs the address of the queue. The adapter turns one (1) call into the other, and it keeps the address of the queue, so the code never sees it. The outbox [relay](#342-solution) only calls `publish`, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules).
+`publish` speaks the language of the code, which only has a message to send. `sendMessage` speaks the language of the SDK, which also needs the address of the queue. The adapter turns one (1) call into the other, and it keeps the address of the queue, so the code never sees it. The outbox [relay](#332-solution) only calls `publish`, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules).
 
 The DynamoDB implementations of the repositories are adapters as well, such as `DynamoDbSecuritySnapshotRepository`, shown in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients). The implementation of `IndexValueReader`, for example, translates `findBetween`, from [5.4.2](#542-repository), into a query on the partition key and a range of the sort key that stops the day before `end`, as explained in [4.5.1](#451-keys-and-items).
 
-The pattern applies two (2) principles: (i) dependency inversion, since the business side owns `MessagePublisher` and the adapter implements it, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules); and (ii) information hiding, since the adapter is the only class that knows the ready-made part, as explained in [5.3.1](#531-deep-modules-and-information-hiding).
+The pattern applies two (2) principles: (i) dependency inversion, since the business side owns `MessagePublisher` and the adapter implements it, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules); and (ii) information hiding, since the adapter, with the configuration that creates its client, is the only code that knows the ready-made part, as explained in [5.3.1](#531-deep-modules-and-information-hiding).
 
 Like a strategy, an adapter implements an interface, but it does not offer another way of doing a step. It translates the calls to a part that the code does not own.
+
+### 5.5 Tests
+
+Tests check that the code does what this README describes, and they protect every [refactoring](#539-refactoring-protected-by-tests). finmathly has two (2) kinds of test, which [Maven](#366-build-tools) runs in different phases.
+
+Each business rule has a test named after the rule, such as `rejectsADateThatIsNotAMonthlyAnniversaryAndNamesTheAnniversariesNextToIt`, so that the tests also document the rules.
+
+#### 5.5.1 Unit tests
+
+A unit test checks one (1) class, or a few classes that work together, and nothing outside its own process: no database, no queue and no network. It creates the objects, calls a method and compares the result with the expected one, in milliseconds. The rules of the domain and the calculations are tested this way, as in this test of the [compounding factor](#221-compound-interest) of a rate of 10% a year:
+
+```java
+class CompoundInterestTest {
+
+    @Test
+    void theCompoundingFactorIsOnePlusTheRateRaisedToTheTerm() {
+        assertThat(compoundingFactor(new BigDecimal("0.10"), new BigDecimal("2"))).isEqualByComparingTo("1.21");
+        assertThat(compoundingFactor(new BigDecimal("0.10"), new BigDecimal("1.00000000000000"))).isEqualByComparingTo("1.1");
+    }
+
+    // ...
+}
+```
+
+The calculation is tested without AWS. Its tests use in-memory readers, which implement the same interfaces as the DynamoDB classes, as explained in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients):
+
+```java
+public class InMemorySecuritySnapshotReader implements SecuritySnapshotReader {
+    private final Map<UUID, SecuritySnapshot> snapshots;
+
+    public InMemorySecuritySnapshotReader(Map<UUID, SecuritySnapshot> snapshots) {
+        this.snapshots = new HashMap<>(snapshots);
+    }
+
+    // ...
+
+    @Override
+    public Optional<SecuritySnapshot> find(UUID securityId) {
+        return Optional.ofNullable(snapshots.get(securityId));
+    }
+}
+```
+
+A unit test may start a part of Spring when the class that it checks works only inside it. The test of the error handler of each service starts the web layer alone, with `@WebMvcTest`, and sends it calls in memory, with no network and no other part of the service.
+
+The tests include reference cases built from rates and prices published by the Treasury, which check correctness against the market rather than against the opinion of the code itself. They also include edge cases, such as a [calculation date](#212-dates) on the maturity date, which the calculation rejects, an event on the calculation date, a negative rate, and a date after the last [index value](#216-index-its-values-and-index-factor).
+
+#### 5.5.2 Integration tests
+
+An integration test checks that the parts work together. It starts a whole service and uses a real PostgreSQL, ElasticMQ or DynamoDB local, so it finds what a unit test cannot see, such as a query that the database refuses, a column that does not match its class, or a response that differs from the [contract of the API](#383-the-contract-openapi-and-swagger). A test of the API sends a request as a client does and checks the response. This test registers a modality and then tries to register another with the same code:
+
+```java
+@SpringBootTest
+@AutoConfigureMockMvc
+@ExtendWith(EmptyTables.class)
+class ModalitiesApiIT {
+
+    // ...
+
+    @Test
+    void refusesACodeThatAnotherModalityHoldsAndNamesThatModality() throws Exception {
+        String holder = pathOfTheRegistered(NTN_B);
+
+        register(withName("Another NTN-B"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value("/problems/code-taken"))
+                .andExpect(jsonPath("$.code").value("NTN-B"))
+                .andExpect(jsonPath("$.modalityId").value(holder.substring(MODALITIES.length() + 1)))
+                .andExpect(jsonPath("$.updatedBy").value("maria"))
+                .andExpect(jsonPath("$.updatedAt").value(notNullValue()));
+    }
+}
+```
+
+`@SpringBootTest` starts the service, `register` sends a `POST` with the body of a modality, and each `andExpect` checks one (1) part of the response: the status 409, the `type` of the error and its fields, as set in [3.8.8](#388-errors).
+
+A test must start from tables that hold nothing of another test, and how finmathly ensures it depends on the kind of test. In the registry service, a test of the tables or of a repository runs inside a [transaction](#47-transactions) of its own, which `@Transactional` opens and rolls back when the test ends. In a class of such tests, a test that needs two (2) transactions of its own, such as the one in which two (2) relays read the same rows, saves its rows outside that transaction and deletes them when it ends.
+
+A test of the API cannot run inside a transaction of its own. That transaction would stay open during the whole call, and the test would not see what happens after the transaction of the service ends, such as a response that needs data that the service did not read. A test of the API therefore saves its data as a real call does, and `EmptyTables` empties the tables of the test database before and after each test. The test of the [row locks](#472-row-locks), in which two (2) calls run at the same time, does the same.
+
+The calculation service has no transaction to roll back, because DynamoDB applies each write by itself. Each of its integration tests empties the tables or the queue that it uses before it runs, so it starts from empty ones whatever the test before it left.

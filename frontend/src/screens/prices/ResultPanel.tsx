@@ -96,7 +96,7 @@ export function ResultPanel({ result, pending = false, blank = false, versionLin
                 <>
                     <span className="mono">{result.securityCode}</span>,{' '}
                     {versionLink ? (
-                        <Link to={`/securities/${result.securityId}/history?version=${result.securityVersion}`}>{`${t(TEXT.version)} ${result.securityVersion}`}</Link>
+                        <Link to={`/securities/${result.securityId}/versions?version=${result.securityVersion}`}>{`${t(TEXT.version)} ${result.securityVersion}`}</Link>
                     ) : (
                         `${t(TEXT.version)} ${result.securityVersion}`
                     )}

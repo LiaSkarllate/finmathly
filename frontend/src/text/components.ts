@@ -28,7 +28,7 @@ export const AUDIT = {
     updatedAt: ['Updated at', 'Atualizado em'],
 } satisfies Record<string, Pair>;
 
-export const STATUS: Record<'modality' | 'index', { locked: Pair; action: Pair; open: Pair; unused: Pair; link: Pair }> = {
+export const STATUS: Record<'modality' | 'index', { locked: Pair; action: Pair; open: Pair; unused: Pair; link?: Pair }> = {
     modality: {
         locked: ['Securities refer to this modality, so it cannot be changed or deleted.', 'Títulos se referem a esta modalidade, então ela não pode ser alterada nem excluída.'],
         action: [' To change its rules, please register a new modality and move the securities to it.', ' Para mudar suas regras, cadastre uma nova modalidade e mova os títulos para ela.'],
@@ -41,7 +41,6 @@ export const STATUS: Record<'modality' | 'index', { locked: Pair; action: Pair; 
         action: [' Its values can still be added and corrected.', ' Seus valores ainda podem ser incluídos e corrigidos.'],
         open: ['No security or value refers to this index yet, so it can be changed or deleted.', 'Nenhum título nem valor se refere a este indexador ainda, então ele pode ser alterado ou excluído.'],
         unused: ['No security or value refers to this index yet.', 'Nenhum título nem valor se refere a este indexador ainda.'],
-        link: ['Securities of this index', 'Títulos deste indexador'],
     },
 };
 

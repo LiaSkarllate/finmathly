@@ -122,6 +122,8 @@ function Values({ index: i, first }: { index: Index; first: Pending<FirstPage> }
     const [referenceError, setReferenceError] = useState<Pair | string>();
     const [valueError, setValueError] = useState<Pair | string>();
     const [saving, setSaving] = useState(false);
+    const [recheck, setRecheck] = useState(false);
+    const lastSaved = useRef<IndexValue | null>(null);
     const form = useRef<HTMLFormElement>(null);
 
     const [params, setParams] = useSearchParams();
@@ -154,24 +156,40 @@ function Values({ index: i, first }: { index: Index; first: Pending<FirstPage> }
         previousLanguage.current = language;
         if (before === language) return;
         setValueText((text) => rewriteNumber(text, before, language));
+        setRecheck(true);
         if (monthly) return;
         setReferenceText((text) => rewriteDate(text, before, language));
         setSearchText((text) => rewriteDate(text, before, language));
     }, [language, monthly]);
 
+    // An error on the screen was written in the language of its check, so a change of language checks the form again.
+    const check = () => ({
+        reference: checkInput(kind, referenceText, language, requiredText(referenceLabel)),
+        value: checkInput(monthly ? 'number' : 'rate', valueText, language, requiredText(valueLabel), null, valueRange),
+    });
+    const latestCheck = useRef(check);
+    latestCheck.current = check;
+    useEffect(() => {
+        if (!recheck) return;
+        setRecheck(false);
+        const found = latestCheck.current();
+        setReferenceError((shown) => (shown ? found.reference.error : shown));
+        setValueError((shown) => (shown ? found.value.error : shown));
+    }, [recheck]);
+
     useLayoutEffect(() => {
         if (host.current) setFill(Math.max(1, Math.ceil((innerHeight - host.current.getBoundingClientRect().top - 40) / 56)));
     }, []);
 
-    useEffect(() => {
-        const wait = setTimeout(() => {
-            const typed = searchText.trim();
-            const checked = checkInput(kind, searchText, language, null);
-            if (typed && !checked.value) return;
-            setSearch(checked.value ?? '');
-        }, DELAY_SEARCH);
-        return () => clearTimeout(wait);
+    const endPause = useCallback(() => {
+        const checked = checkInput(kind, searchText, language, null);
+        if (searchText.trim() && !checked.value) return;
+        setSearch(checked.value ?? '');
     }, [searchText, kind, language]);
+    useEffect(() => {
+        const wait = setTimeout(endPause, DELAY_SEARCH);
+        return () => clearTimeout(wait);
+    }, [endPause]);
 
     useEffect(() => {
         if (kept === written.current) return;
@@ -282,8 +300,7 @@ function Values({ index: i, first }: { index: Index; first: Pending<FirstPage> }
     const save = async (event: React.FormEvent) => {
         event.preventDefault();
         if (saving) return;
-        const reference = checkInput(kind, referenceText, language, requiredText(referenceLabel));
-        const value = checkInput(monthly ? 'number' : 'rate', valueText, language, requiredText(valueLabel), null, valueRange);
+        const { reference, value } = check();
         setReferenceError(reference.error);
         setValueError(value.error);
         if (reference.error || value.error) return focusFirstInvalid(form.current);
@@ -291,8 +308,12 @@ function Values({ index: i, first }: { index: Index; first: Pending<FirstPage> }
         setSaving(true);
         const referenceDate = reference.value!;
         try {
-            const stored = rows?.find((row) => row.referenceDate === referenceDate) ?? null;
+            // While the table loads again after a save, the value just saved tells its own version: without it, a second
+            // save of the same date would ask to create a value that exists, and report a conflict with the first save.
+            const justSaved = rows === null && lastSaved.current?.referenceDate === referenceDate ? lastSaved.current : null;
+            const stored = rows?.find((row) => row.referenceDate === referenceDate) ?? justSaved;
             const answer = await call(() => registryServiceApi.putIndexValue(i.id, referenceDate, value.value!, stored ? stored.version : null));
+            lastSaved.current = answer.value;
             const when = (lang: Language) => monthName(referenceDate, monthly, lang);
             if (stored && answer.value.version === stored.version) {
                 messages.show({ level: 'info', text: (lang) => pick(lang, valueUnchanged(i.code, when(lang), stored.version)) });
@@ -379,6 +400,8 @@ function Values({ index: i, first }: { index: Index; first: Pending<FirstPage> }
                     label={t(VALUE_LIST.searchByReferenceDate)}
                     text={searchText}
                     onText={setSearchText}
+                    onLeave={endPause}
+                    onEnter={endPause}
                     check={(text) => checkInput(kind, text, language, null).error}
                     clearLabel={t(LIST.clearSearch)}
                     onClear={() => {
