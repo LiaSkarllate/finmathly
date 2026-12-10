@@ -19,6 +19,9 @@ def pod(x, y, w, title, detail, icon_name="k8s/compute/pod"):
 
 
 labeled_icon("general/users", 60, 58, 64, "Maintainers", "browser or API client")
+labeled_icon("general/saml-token", 64, 230, 56, "Keycloak", "identity provider")
+arrow([(92, 168), (92, 228)])
+text(100, 202, "signs in", size=12, color=MUTED, halo=True)
 box(200, 30, 1300, 700, CLOUD, width=2.2, radius=6)
 
 box(215, 60, 1270, 650, REGION, dash=True)
