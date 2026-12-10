@@ -1,14 +1,19 @@
 package dev.liaskarllate.finmathly.registry.api;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.math.BigInteger;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
@@ -34,6 +39,8 @@ import org.springframework.web.bind.annotation.RestController;
 import dev.liaskarllate.finmathly.registry.api.model.IndexValueTypeDto;
 import dev.liaskarllate.finmathly.registry.api.model.SecurityInputDto;
 import dev.liaskarllate.finmathly.registry.rule.BrokenRuleException;
+import dev.liaskarllate.finmathly.registry.rule.ConflictException;
+import dev.liaskarllate.finmathly.registry.version.VersionConflictException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -82,11 +89,43 @@ class ProblemHandlerTest {
                 @RequestParam(value = "valueType", required = false) IndexValueTypeDto valueType) {
         }
 
+        @GetMapping("/registry/probes/answer")
+        Map<String, String> answer() {
+            return Map.of("code", "NTN-B");
+        }
+
         @GetMapping("/registry/probes/broken-rule")
         void breakARule() {
             throw new BrokenRuleException("event-out-of-term",
                     "The event on 2031-05-15 is not before the maturity date. Please move or remove it.",
                     Map.of("eventDate", LocalDate.of(2031, 5, 15)));
+        }
+
+        @GetMapping("/registry/probes/code-taken")
+        void takeACodeTwice() {
+            throw new ConflictException("code-taken", "The code NTN-B is already taken. Please choose another code.",
+                    Map.of("code", "NTN-B", "modalityId", UUID.fromString("019b2f6e-7c1a-7000-8000-000000000002"),
+                            "updatedBy", "maria", "updatedAt", SAVED_AT));
+        }
+
+        @GetMapping("/registry/probes/stale-version")
+        void changeOverAStaleVersion() {
+            throw new VersionConflictException(BigInteger.valueOf(3), 4, "maria", SAVED_AT);
+        }
+
+        @GetMapping("/registry/probes/missing-value")
+        void changeAValueThatDoesNotExist() {
+            throw new VersionConflictException(BigInteger.valueOf(3), null, null, null);
+        }
+
+        @PutMapping("/registry/probes/condition")
+        void changeUnderACondition(@RequestHeader(value = "If-Match", required = false) String ifMatch) {
+            EntityTag.readVersionOf(ifMatch);
+        }
+
+        @GetMapping("/registry/probes/missing-record")
+        void readAMissingRecord() {
+            throw new RecordNotFoundException("modality", UUID.fromString("019b2f6e-7c1a-7000-8000-000000000002"));
         }
 
         @GetMapping("/registry/probes/defect")
@@ -95,6 +134,7 @@ class ProblemHandlerTest {
         }
 
         private static final String PROBE_PATH = "/registry/probes/{probeId}";
+        private static final Instant SAVED_AT = Instant.parse("2026-03-02T14:30:00Z");
     }
 
     @Autowired
@@ -188,6 +228,23 @@ class ProblemHandlerTest {
                 "events[1]", "REQUIRED");
     }
 
+    /** README 3.8.2: the framework answers these three, with the status as the only name of the error. */
+    @Test
+    void aCallOutsideTheContractGetsAStatusOfTheFrameworkAndNoTypeOfItsOwn() throws Exception {
+        send(delete(PROBE))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").doesNotExist());
+        send(get("/registry/probes/answer").accept(MediaType.TEXT_PLAIN))
+                .andExpect(status().isNotAcceptable())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").doesNotExist());
+        send(put(PROBE).contentType(MediaType.TEXT_PLAIN).content("NTN-B"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").doesNotExist());
+    }
+
     @Test
     void aParameterOutsideItsLimitsBreaksItsMinimumOrItsMaximum() throws Exception {
         assertInvalid(send(put(PROBE).contentType(MediaType.APPLICATION_JSON).content(NTN_B_2031).param("limit", "0")),
@@ -237,6 +294,64 @@ class ProblemHandlerTest {
                 .andExpect(jsonPath("$.status").value(422))
                 .andExpect(jsonPath("$.detail").value(containsString("Please move or remove it.")))
                 .andExpect(jsonPath("$.eventDate").value("2031-05-15"));
+    }
+
+    @Test
+    void aConflictWithAnotherRecordAnswers409WithItsTypeAndItsFields() throws Exception {
+        send(get("/registry/probes/code-taken"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("/problems/code-taken"))
+                .andExpect(jsonPath("$.code").value("NTN-B"))
+                .andExpect(jsonPath("$.modalityId").value("019b2f6e-7c1a-7000-8000-000000000002"))
+                .andExpect(jsonPath("$.updatedBy").value("maria"))
+                .andExpect(jsonPath("$.updatedAt").value("2026-03-02T14:30:00Z"));
+    }
+
+    @Test
+    void aChangeOverAStaleVersionAnswers412WithBothVersionsAndWhoSavedTheCurrentOne() throws Exception {
+        send(get("/registry/probes/stale-version"))
+                .andExpect(status().isPreconditionFailed())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("/problems/version-conflict"))
+                .andExpect(jsonPath("$.readVersion").value(3))
+                .andExpect(jsonPath("$.currentVersion").value(4))
+                .andExpect(jsonPath("$.updatedBy").value("maria"))
+                .andExpect(jsonPath("$.updatedAt").value("2026-03-02T14:30:00Z"));
+    }
+
+    @Test
+    void aFieldOfAVersionConflictWithoutAValueTravelsAsNull() throws Exception {
+        send(get("/registry/probes/missing-value"))
+                .andExpect(status().isPreconditionFailed())
+                .andExpect(jsonPath("$.readVersion").value(3))
+                .andExpect(jsonPath("$.currentVersion").value(nullValue()))
+                .andExpect(jsonPath("$", hasKey("currentVersion")))
+                .andExpect(jsonPath("$", hasKey("updatedBy")))
+                .andExpect(jsonPath("$", hasKey("updatedAt")));
+    }
+
+    @Test
+    void aChangeWithoutItsConditionAnswers428() throws Exception {
+        send(put("/registry/probes/condition"))
+                .andExpect(status().isPreconditionRequired())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("/problems/precondition-required"));
+
+        send(put("/registry/probes/condition").header("If-Match", "\"3\"")).andExpect(status().isOk());
+    }
+
+    @Test
+    void aConditionThatWouldSkipTheCheckOfTheVersionIsMalformedEvenWithoutASchemaToRefuseIt() throws Exception {
+        assertInvalid(send(put("/registry/probes/condition").header("If-Match", "*")), "If-Match", "FORMAT");
+    }
+
+    @Test
+    void aRecordThatDoesNotExistAnswers404() throws Exception {
+        send(get("/registry/probes/missing-record"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value("/problems/not-found"));
     }
 
     @Test

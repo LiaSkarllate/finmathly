@@ -6,20 +6,19 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Map;
 
-import dev.liaskarllate.finmathly.registry.audit.AuditedEntity;
 import dev.liaskarllate.finmathly.registry.calendar.BusinessDays;
 import dev.liaskarllate.finmathly.registry.rule.BrokenRuleException;
+import dev.liaskarllate.finmathly.registry.version.VersionedEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.Version;
 
 @Entity
 @Table(name = "index_value")
-public class IndexValue extends AuditedEntity {
+public class IndexValue extends VersionedEntity {
 
     // An index value is published in Brazil, so "today" is the day in Brasília.
     private static final ZoneId BRASILIA = ZoneId.of("America/Sao_Paulo");
@@ -35,10 +34,6 @@ public class IndexValue extends AuditedEntity {
     private LocalDate referenceDate;
 
     private BigDecimal value;
-
-    // JPA would start the version at 0.
-    @Version
-    private int version = 1;
 
     protected IndexValue() {
     }
@@ -122,9 +117,5 @@ public class IndexValue extends AuditedEntity {
 
     public BigDecimal getValue() {
         return value;
-    }
-
-    public int getVersion() {
-        return version;
     }
 }

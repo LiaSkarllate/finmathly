@@ -1,16 +1,15 @@
 package dev.liaskarllate.finmathly.registry.modality;
 
-import dev.liaskarllate.finmathly.registry.audit.AuditedEntity;
+import dev.liaskarllate.finmathly.registry.version.VersionedEntity;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
-import jakarta.persistence.Version;
 
 @Entity
 @Table(name = "modality")
-public class Modality extends AuditedEntity {
+public class Modality extends VersionedEntity {
 
     private String code;
     private String name;
@@ -43,10 +42,6 @@ public class Modality extends AuditedEntity {
     private boolean allowsInterestPayment;
     private boolean allowsAmortization;
     private boolean allowsInterestCapitalization;
-
-    // JPA would start the version at 0.
-    @Version
-    private int version = 1;
 
     protected Modality() {
     }
@@ -95,9 +90,5 @@ public class Modality extends AuditedEntity {
                 contractualRateDayCountConvention, marketRateDayCountConvention, inputDecimalPlaces,
                 intermediateCutRule, intermediateDecimalPlaces, outputCutRule, outputDecimalPlaces,
                 allowsInterestPayment, allowsAmortization, allowsInterestCapitalization);
-    }
-
-    public int getVersion() {
-        return version;
     }
 }

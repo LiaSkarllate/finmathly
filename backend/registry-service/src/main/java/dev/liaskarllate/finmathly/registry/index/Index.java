@@ -1,25 +1,20 @@
 package dev.liaskarllate.finmathly.registry.index;
 
-import dev.liaskarllate.finmathly.registry.audit.AuditedEntity;
+import dev.liaskarllate.finmathly.registry.version.VersionedEntity;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
-import jakarta.persistence.Version;
 
 @Entity
 @Table(name = "index")
-public class Index extends AuditedEntity {
+public class Index extends VersionedEntity {
 
     private String code;
     private String name;
 
     @Enumerated(EnumType.STRING)
     private IndexValueType valueType;
-
-    // JPA would start the version at 0.
-    @Version
-    private int version = 1;
 
     protected Index() {
     }
@@ -45,9 +40,5 @@ public class Index extends AuditedEntity {
 
     public IndexValueType getValueType() {
         return valueType;
-    }
-
-    public int getVersion() {
-        return version;
     }
 }

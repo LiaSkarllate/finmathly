@@ -1,5 +1,6 @@
 package dev.liaskarllate.finmathly.registry.api;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -35,6 +36,8 @@ import dev.liaskarllate.finmathly.registry.access.Scope;
 import dev.liaskarllate.finmathly.registry.api.InvalidRequest.FieldError;
 import dev.liaskarllate.finmathly.registry.api.InvalidRequest.Reason;
 import dev.liaskarllate.finmathly.registry.rule.BrokenRuleException;
+import dev.liaskarllate.finmathly.registry.rule.ConflictException;
+import dev.liaskarllate.finmathly.registry.version.VersionConflictException;
 import jakarta.servlet.http.HttpServletRequest;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DatabindException;
@@ -52,6 +55,42 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<ProblemDetail> brokenRule(BrokenRuleException broken) {
         return ResponseEntity.unprocessableContent()
                 .body(Problems.of(HttpStatus.UNPROCESSABLE_CONTENT, broken.getType(), broken.getMessage(), broken.getFields()));
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    ResponseEntity<ProblemDetail> conflict(ConflictException conflict) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Problems.of(HttpStatus.CONFLICT, conflict.getType(), conflict.getMessage(), conflict.getFields()));
+    }
+
+    @ExceptionHandler(VersionConflictException.class)
+    ResponseEntity<ProblemDetail> versionConflict(VersionConflictException conflict) {
+        // A field without a value still travels, as null, so the map cannot be one that refuses null.
+        Map<String, Object> fields = new LinkedHashMap<>();
+        fields.put("readVersion", conflict.getReadVersion());
+        fields.put("currentVersion", conflict.getCurrentVersion());
+        fields.put("updatedBy", conflict.getUpdatedBy());
+        fields.put("updatedAt", conflict.getUpdatedAt());
+
+        return ResponseEntity.status(HttpStatus.PRECONDITION_FAILED)
+                .body(Problems.of(HttpStatus.PRECONDITION_FAILED, "version-conflict", conflict.getMessage(), fields));
+    }
+
+    @ExceptionHandler(PreconditionRequiredException.class)
+    ResponseEntity<ProblemDetail> preconditionRequired(PreconditionRequiredException required) {
+        return ResponseEntity.status(HttpStatus.PRECONDITION_REQUIRED)
+                .body(Problems.of(HttpStatus.PRECONDITION_REQUIRED, "precondition-required", required.getMessage(), Map.of()));
+    }
+
+    @ExceptionHandler(InvalidRequestException.class)
+    ResponseEntity<ProblemDetail> invalidRequest(InvalidRequestException invalid) {
+        return ResponseEntity.badRequest().body(invalid.getInvalid().toProblem());
+    }
+
+    @ExceptionHandler(RecordNotFoundException.class)
+    ResponseEntity<ProblemDetail> recordNotFound(RecordNotFoundException notFound) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Problems.of(HttpStatus.NOT_FOUND, "not-found", notFound.getMessage(), Map.of()));
     }
 
     @ExceptionHandler(AuthenticationException.class)
