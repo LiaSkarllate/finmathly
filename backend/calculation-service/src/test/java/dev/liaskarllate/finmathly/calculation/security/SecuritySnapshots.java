@@ -237,6 +237,21 @@ public final class SecuritySnapshots {
         return debenture;
     }
 
+    public SecuritySnapshots withId(UUID securityId) {
+        this.securityId = securityId;
+        return this;
+    }
+
+    public SecuritySnapshots named(String name) {
+        this.name = name;
+        return this;
+    }
+
+    public SecuritySnapshots atVersion(int version) {
+        this.version = version;
+        return this;
+    }
+
     public SecuritySnapshots issuedOn(LocalDate issueDate) {
         this.issueDate = issueDate;
         return this;

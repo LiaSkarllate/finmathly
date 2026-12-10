@@ -1,5 +1,8 @@
 package dev.liaskarllate.finmathly.calculation.index;
 
+import org.springframework.stereotype.Component;
+
+@Component
 public class IndexFactorCalculators {
 
     private final MonthlyIndexNumberCalculator monthlyIndexNumberCalculator;

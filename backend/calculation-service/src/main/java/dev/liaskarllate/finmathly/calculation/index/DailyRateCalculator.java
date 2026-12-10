@@ -9,11 +9,14 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
 
+import org.springframework.stereotype.Component;
+
 import dev.liaskarllate.finmathly.calculation.cut.IntermediateCut;
 import dev.liaskarllate.finmathly.calculation.daycount.BusinessDayCounter;
 import dev.liaskarllate.finmathly.calculation.daycount.DayCountConvention;
 import dev.liaskarllate.finmathly.calculation.daycount.DayCounter;
 
+@Component
 class DailyRateCalculator implements IndexFactorCalculator {
 
     // A daily rate compounds per business day, out of the 252 in a year, whatever the modality says.
