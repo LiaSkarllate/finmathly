@@ -76,6 +76,14 @@ public record SecuritySnapshot(
         return indexFactorApplication == IndexFactorApplication.OUTSTANDING_FACE_VALUE ? adjustmentStartDate : compoundingStartDate;
     }
 
+    /**
+     * Says whether the security has a source of interest: a contractual
+     * rate, or an index factor that multiplies the rate factor.
+     */
+    public boolean hasSourceOfInterest() {
+        return hasContractualRate || indexFactorApplication == IndexFactorApplication.RATE_FACTOR;
+    }
+
     public IntermediateCut intermediateCut() {
         return new IntermediateCut(intermediateCutRule, intermediateDecimalPlaces, modalityCode);
     }

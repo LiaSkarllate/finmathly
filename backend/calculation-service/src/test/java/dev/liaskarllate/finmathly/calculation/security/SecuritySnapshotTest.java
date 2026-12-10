@@ -23,6 +23,14 @@ class SecuritySnapshotTest {
     }
 
     @Test
+    void aSecurityHasASourceOfInterestInItsContractualRateOrInAnIndexFactorOnTheRateFactor() {
+        assertThat(SecuritySnapshots.ntnF2029().build().hasSourceOfInterest()).isTrue();
+        assertThat(SecuritySnapshots.diBill().build().hasSourceOfInterest()).isTrue();
+        assertThat(SecuritySnapshots.ltn2029().build().hasSourceOfInterest()).isFalse();
+        assertThat(SecuritySnapshots.inflationNote().build().hasSourceOfInterest()).isFalse();
+    }
+
+    @Test
     void theIntermediateCutCarriesTheRuleThePlacesAndTheModality() {
         SecuritySnapshot ntnB = SecuritySnapshots.ntnB2031().build();
 
