@@ -22,6 +22,16 @@ public interface ModalityRepository extends JpaRepository<Modality, UUID> {
     @Query("select modality from Modality modality where modality.id = :id")
     Optional<Modality> findToChange(UUID id);
 
+    /**
+     * Reads a modality to create a security under it or to move one to it,
+     * and holds its row until the transaction ends, so that no one changes
+     * or deletes the modality in the meantime. PostgreSQL takes the lock
+     * with FOR SHARE, which lets other securities in at the same time.
+     */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select modality from Modality modality where modality.id = :id")
+    Optional<Modality> findToReferTo(UUID id);
+
     Optional<Modality> findByCode(String code);
 
     /** Tells whether a security refers to the modality, which then can be neither changed nor deleted. */
