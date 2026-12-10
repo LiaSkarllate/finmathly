@@ -85,12 +85,13 @@ This document explains what finmathly contains, how it was designed and why it w
     - [3.7.7 Rollback and build promotion](#377-rollback-and-build-promotion)
   - [3.8 API](#38-api)
     - [3.8.1 What an API is](#381-what-an-api-is)
-    - [3.8.2 The contract: OpenAPI and Swagger](#382-the-contract-openapi-and-swagger)
-    - [3.8.3 Consumer first](#383-consumer-first)
-    - [3.8.4 Resources](#384-resources)
-    - [3.8.5 Lists](#385-lists)
-    - [3.8.6 Changes and concurrent edits](#386-changes-and-concurrent-edits)
-    - [3.8.7 Errors](#387-errors)
+    - [3.8.2 Status codes](#382-status-codes)
+    - [3.8.3 The contract: OpenAPI and Swagger](#383-the-contract-openapi-and-swagger)
+    - [3.8.4 Consumer first](#384-consumer-first)
+    - [3.8.5 Resources](#385-resources)
+    - [3.8.6 Lists](#386-lists)
+    - [3.8.7 Changes and concurrent edits](#387-changes-and-concurrent-edits)
+    - [3.8.8 Errors](#388-errors)
   - [3.9 Formats](#39-formats)
   - [3.10 Authentication and authorization](#310-authentication-and-authorization)
     - [3.10.1 User and machine access](#3101-user-and-machine-access)
@@ -175,7 +176,7 @@ Three (3) rules keep this README the source of truth for people and for the AI a
 
 1. when the code and this README differ, the README wins, unless the person behind the AI decides otherwise;
 2. a business rule that this README does not settle is never invented: the person decides it, and the README records it;
-3. a change to the [data model](#4-data-model), to the [architecture](#3-system-design), [CI/CD](#37-cicd) included, to the [API](#38-api) or to the format of a [snapshot](#452-versioning-and-the-snapshots) also updates, in the same change, what describes it: this README, the [contract of the API](#382-the-contract-openapi-and-swagger) in `docs/api/openapi.yaml` and the sources of the diagrams of this README in `docs/`.
+3. a change to the [data model](#4-data-model), to the [architecture](#3-system-design), [CI/CD](#37-cicd) included, to the [API](#38-api) or to the format of a [snapshot](#452-versioning-and-the-snapshots) also updates, in the same change, what describes it: this README, the [contract of the API](#383-the-contract-openapi-and-swagger) in `docs/api/openapi.yaml` and the sources of the diagrams of this README in `docs/`.
 
 ## 2. Business domain: fixed-income mathematics
 
@@ -533,7 +534,7 @@ The intermediate cut rule reaches every value on the way to the price, the payme
 
 The places are counted in the decimal form in which every rate, percentage and fraction is written, as explained in [2.5](#25-rate-and-time-conventions), so $0.135678$ has six (6) places. The input limit is at least two (2) places, because a whole percentage, such as $13\%$, has two (2) places in the decimal form, $0.13$, and a smaller limit would refuse it. [Index values](#216-index-its-values-and-index-factor) are accepted as given, with any number of places, because an index serves securities of many modalities, each with its own input limit, and its values come from the source that publishes them.
 
-A value of the input keeps the places that the user typed: the input limit only refuses a value with more places, and nothing completes it with zeros, so a market rate typed as $0.105$ under an input limit of six (6) places stays $0.105$. A value of the intermediate stage or of the output is never typed: it is calculated and carries all the places of its cut rule, completed with zeros. A value of the intermediate stage under an intermediate cut rule of fourteen (14) places has fourteen (14) places, and a unit price (PU) under an output cut rule of six (6) places has six (6). The zeros keep the reader from taking $1004.57$ for a price cut at two (2) places when it was cut at six (6): $1004.570000$ says so. A value left uncut and an index value keep the places they have.
+A value of the input keeps the places that the user typed: the input limit only refuses a value with more places, and nothing completes it with zeros, so a market rate typed as $0.105$ under an input limit of six (6) places stays $0.105$. The zeros that the user types at the end count as places, so $0.1050000$ has seven (7) places and that limit refuses it. A value of the intermediate stage or of the output is never typed: it is calculated and carries all the places of its cut rule, completed with zeros. A value of the intermediate stage under an intermediate cut rule of fourteen (14) places has fourteen (14) places, and a unit price (PU) under an output cut rule of six (6) places has six (6). The zeros keep the reader from taking $1004.57$ for a price cut at two (2) places when it was cut at six (6): $1004.570000$ says so. A value left uncut and an index value keep the places they have.
 
 A price that is a sum, such as the unit price (PU) as the sum of the present values, adds the values already cut at the intermediate stage, and the sum is then cut by the output cut rule. A value left uncut keeps the working precision of every calculation, $34$ significant digits.
 
@@ -925,7 +926,7 @@ Through the Internet Gateway, the instance downloads the images from ECR and rec
 
 The pods of the services and of the frontend are set to check ECR for their image every time they start, so a new pod always brings the latest version. The credentials of ECR last twelve (12) hours, so k3s gets them through the [ECR credential provider↗](https://docs.k3s.io/cli/agent), a plugin installed on the instance, which asks for new ones, with the role of the instance, whenever they are needed.
 
-Production and staging serve files of the frontend built from the same code, so each serves, next to them, a small configuration file with the address of its API, which the frontend reads when it opens. That file belongs to its environment: it is not copied with the files of a [release](#371-version-numbers), and it is served without cache, so a change takes effect at once. In production, where the frontend and the API have different addresses, the API allows the calls of the frontend ([CORS↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)): it accepts the `Authorization`, `Content-Type`, `If-Match` and `If-None-Match` headers from the address of the frontend, and it exposes the `ETag` and `Location` headers of its responses, which a browser hides from the code of another address unless the API exposes them. Without the `ETag` header, the frontend could not read the version of a record, as explained in [3.8.6](#386-changes-and-concurrent-edits).
+Production and staging serve files of the frontend built from the same code, so each serves, next to them, a small configuration file with the address of its API, which the frontend reads when it opens. That file belongs to its environment: it is not copied with the files of a [release](#371-version-numbers), and it is served without cache, so a change takes effect at once. In production, where the frontend and the API have different addresses, the API allows the calls of the frontend ([CORS↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)): it accepts the `Authorization`, `Content-Type`, `If-Match` and `If-None-Match` headers from the address of the frontend, and it exposes the `ETag` and `Location` headers of its responses, which a browser hides from the code of another address unless the API exposes them. Without the `ETag` header, the frontend could not read the version of a record, as explained in [3.8.7](#387-changes-and-concurrent-edits).
 
 Production and staging are served over HTTPS, each at a domain of its own, because a browser does not let a secure page call an insecure API, and the cryptography that [PKCE](#3103-authorization-code-flow) needs exists only on a secure page. In production, CloudFront and the load balancer end the HTTPS connection, and in staging, Traefik does.
 
@@ -1184,7 +1185,7 @@ A release therefore always ends in 0, such as 0.2.0, and a build ends in 1 or mo
 
 A merge into `dev` that changes `backend/` or `frontend/` produces the next build, adding $1$ to the third part. A merge that changes nothing there, such as a change to the documentation, produces no build, because the jars and the images would be the same.
 
-A merge of `dev` into `main` that brings at least one (1) build since the latest release produces a release, built again from the code of `main`, as detailed in [3.7.4](#374-releases-rebuilt-from-builds). To number it, the workflow compares the contract of the API, the OpenAPI document explained in [3.8.2](#382-the-contract-openapi-and-swagger), with the contract of the latest release, read from its [git tag](#373-tags). The comparison uses a tool such as [oasdiff↗](https://github.com/oasdiff/oasdiff), set to count as breaking every change it reports as an error or a warning:
+A merge of `dev` into `main` that brings at least one (1) build since the latest release produces a release, built again from the code of `main`, as detailed in [3.7.4](#374-releases-rebuilt-from-builds). To number it, the workflow compares the contract of the API, the OpenAPI document explained in [3.8.3](#383-the-contract-openapi-and-swagger), with the contract of the latest release, read from its [git tag](#373-tags). The comparison uses a tool such as [oasdiff↗](https://github.com/oasdiff/oasdiff), set to count as breaking every change it reports as an error or a warning:
 
 1. if the comparison shows a change that breaks the API, such as a removed field or endpoint, the release adds $1$ to the major version and sets the other two (2) parts to 0: after the build 0.2.3, the release is 1.0.0;
 2. otherwise, it adds $1$ to the minor version and sets the third part to 0: after the build 0.2.3, the release is 0.3.0.
@@ -1289,11 +1290,34 @@ The API works over [HTTP↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/G
 3. headers, named values that travel with the request, such as `Authorization`, which carries the access token, as explained in [3.10.5](#3105-check-of-a-call);
 4. a body, when the call sends data, such as the security that it saves.
 
-A response has a [status↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status), a number of three (3) digits that says how the call ended, such as 200 when it succeeded and 404 when nothing exists at that path; it also has headers and, most of the time, a body. Every body of the API is written in [JSON↗](https://www.rfc-editor.org/rfc/rfc8259), a text format for data, following the formats of [3.9](#39-formats).
+A response has a [status↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status), a number of three (3) digits that says how the call ended, such as 200 when it succeeded and 404 when nothing exists at that path, as listed in [3.8.2](#382-status-codes); it also has headers and, most of the time, a body. Every body of the API is written in [JSON↗](https://www.rfc-editor.org/rfc/rfc8259), a text format for data, following the formats of [3.9](#39-formats).
 
 A method on a path, such as `GET /registry/securities`, which lists the securities, is an operation, also called an endpoint.
 
-#### 3.8.2 The contract: OpenAPI and Swagger
+#### 3.8.2 Status codes
+
+The status of a response is a number that HTTP defines, together with a name, and its first digit gives its class. The API of finmathly uses three (3) classes: (i) 2xx, the call succeeded; (ii) 4xx, the call failed because of the request, so the client has to change it before sending it again; and (iii) 5xx, the call failed on the side of the server.
+
+The two (2) services answer with twelve (12) statuses:
+
+1. [200 OK↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/200), the call succeeded, and the body holds its result. It answers every read, every calculation and every change of a record;
+2. [201 Created↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/201), the call created a record. It answers the `POST` that registers a security, a modality or an index, and the `PUT` that adds an index value;
+3. [204 No Content↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/204), the call succeeded, and the response has no body. It answers the `DELETE` of a modality or of an index;
+4. [400 Bad Request↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/400), the request is malformed, such as a date in another format;
+5. [401 Unauthorized↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401), the call did not prove who makes it. Despite its name, it is about authentication: the access token is missing or invalid;
+6. [403 Forbidden↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403), the service knows who calls, and that caller may not do this: the access token lacks the scope of the operation;
+7. [404 Not Found↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/404), nothing exists at that path, such as a security with an id that no record has;
+8. [409 Conflict↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/409), the change conflicts with the data that the service holds, such as a code that another record already has;
+9. [412 Precondition Failed↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/412), the request carried a condition, and the condition did not hold. In finmathly the condition is the version that the user read, and it fails when someone else changed the record in the meantime;
+10. [422 Unprocessable Content↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422), the request is well formed, and the service understood it, but it breaks a rule of the domain, such as an event after the maturity date;
+11. [428 Precondition Required↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/428), the service demands a condition, and the request carried none. It answers a change that does not say which version the user read;
+12. [500 Internal Server Error↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/500), the service failed for a reason that the request did not cause, such as a defect.
+
+A client may also receive [502 Bad Gateway↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/502), [503 Service Unavailable↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/503) or [504 Gateway Timeout↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/504). These three (3) come from the [load balancer](#322-load-balancing), which stands between the client and the services, when a service does not answer it.
+
+The statuses of a change, with its condition, are detailed in [3.8.7](#387-changes-and-concurrent-edits), and the statuses of an error, with the body that comes with each, in [3.8.8](#388-errors).
+
+#### 3.8.3 The contract: OpenAPI and Swagger
 
 The contract of an API is the document that describes each operation exactly: its method and its path, its parameters, its bodies, its responses, its errors and the permission that it needs. It is the agreement between the services, which answer the calls, and the clients, which make them: while both follow it, each side can change its own code without breaking the other.
 
@@ -1303,11 +1327,11 @@ The code follows the contract through generators: the backend generates the Java
 
 One (1) document covers the two (2) services, and its paths carry no version number, because the API has one (1) version, the version of the system, as explained in [3.7.1](#371-version-numbers): a release that breaks the API raises the major version of the system. Each path starts with the name of the service that answers it: `/registry` or `/calculation`. The rule of the load balancer that picks the target group of each service reads that first part of the path, as explained in [3.2.2](#322-load-balancing).
 
-#### 3.8.3 Consumer first
+#### 3.8.4 Consumer first
 
 An API can be designed in one (1) of three (3) ways. In code first, the services are written first, and a tool generates the contract from their code. In contract first, also called design first, the contract is written before any code, and the code of the services and of the clients then follows it. In consumer first, a client of the API comes first, and the contract is designed from what that client needs, before the code of the services.
 
-finmathly designed its API consumer first. Its frontend came first, and each of its screens set the data that the contract delivers: an item of a list holds only the fields that the list shows, as explained in [3.8.5](#385-lists), and a price carries the index factor application and the day count convention of the market rate that its calculation used, so that the first page of the frontend can show a price saved from an earlier response without its modality, as explained in [3.8.4](#384-resources).
+finmathly designed its API consumer first. Its frontend came first, and each of its screens set the data that the contract delivers: an item of a list holds only the fields that the list shows, as explained in [3.8.6](#386-lists), and a price carries the index factor application and the day count convention of the market rate that its calculation used, so that the first page of the frontend can show a price saved from an earlier response without its modality, as explained in [3.8.5](#385-resources).
 
 The contract is written before the code of the services for two (2) reasons:
 
@@ -1316,7 +1340,7 @@ The contract is written before the code of the services for two (2) reasons:
 
 The contract must also always describe the API exactly, because the release compares it with the contract of the latest release to decide the major version, as explained in [3.7.1](#371-version-numbers).
 
-#### 3.8.4 Resources
+#### 3.8.5 Resources
 
 The API follows [REST↗](https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm), a style of API in which the paths name things and the methods of HTTP say what to do with them: each kind of record is a resource with its own path, read with `GET`, created with `POST`, replaced as a whole with `PUT` and deleted with `DELETE`. A path names the resource with a plural noun and its id, never with a verb, and a JSON field takes the names of the [glossary](#26-glossary) and of the attributes of [4.4](#44-registry-tables). A field that no attribute of [4.4](#44-registry-tables) holds also takes its name from the glossary and those attributes, in one (1) of four (4) ways:
 
@@ -1336,7 +1360,7 @@ The registry service answers these paths:
 
 The calculation service answers two (2) paths: `/calculation/securities`, the securities it can calculate, as explained in [3.3.3](#333-read-side-the-calculation-service); and `/calculation/securities/{securityId}/prices`, the [par unit price](#224-par-unit-price-pu-par) (PU par) and the [unit price](#225-unit-price-pu) (PU) of a security on a date. A price carries the [index factor application](#216-index-its-values-and-index-factor) and the [day count convention](#252-day-count-conventions) of the market rate that the calculation used, so that a price can be read without its modality, as the first page of the frontend reads a price saved from an earlier response. A price is a query, which changes nothing and stores nothing, so it is a `GET` with the calculation date and the market rate in its query string. A `GET` is [safe↗](https://www.rfc-editor.org/rfc/rfc9110#name-safe-methods), because it changes nothing on the service, so it can be repeated at will, and the address of a price names that price, so it can be shared. The market rate is optional, and it is accepted only for a [fixed-rate](#2111-categories) security: without it, the request asks only for the par unit price (PU par), and with it, also for the unit price (PU). So a fixed-rate security without a [contractual rate](#219-contractual-rate-and-rate-factor), which has no par unit price (PU par), needs the market rate, as listed in [4.6](#46-validations).
 
-An index value has no id of its own in the API: the pair of index and reference date identifies it, as it does in PostgreSQL and in DynamoDB, as explained in [4.5.1](#451-keys-and-items), so that pair forms its path. The same `PUT` both adds a value and corrects it, as explained in [3.8.6](#386-changes-and-concurrent-edits).
+An index value has no id of its own in the API: the pair of index and reference date identifies it, as it does in PostgreSQL and in DynamoDB, as explained in [4.5.1](#451-keys-and-items), so that pair forms its path. The same `PUT` both adds a value and corrects it, as explained in [3.8.7](#387-changes-and-concurrent-edits).
 
 The event schedule belongs to its security: it is versioned with the security, as explained in [4.5.2](#452-versioning-and-the-snapshots), so it travels inside the body of the security and has no path of its own. A change to an event is a `PUT` of the whole security.
 
@@ -1344,7 +1368,7 @@ A resource of the registry service returns its four (4) audit attributes, as exp
 
 Every operation needs one (1) of the three (3) scopes of [3.10.5](#3105-check-of-a-call), which the contract lists in the security requirement of the operation: `registry:read` for every `GET` of the registry service, `registry:write` for every `POST`, `PUT` and `DELETE`, and `calculation:read` for both paths of the calculation service. The contract describes the access token as a bearer token, and not as an OAuth 2.0 security scheme, because an OAuth 2.0 scheme names the addresses of the provider, which differ in each environment; OpenAPI 3.1 still lets each operation list, under the bearer token, the scopes that it needs.
 
-#### 3.8.5 Lists
+#### 3.8.6 Lists
 
 A list of the registry service comes in pages, as explained in [3.3.2](#332-write-side-the-registry-service). Each page holds `items` and the cursor of the next page: `nextAfter`, the code of the last record of a list of securities, modalities or indexes; and `nextBefore`, the reference date of the last value of a list of index values. The client passes that cursor back as `after` or `before` to read the next page, and the cursor is `null` on the last page. A page holds at most 50 records, and `limit` can ask for fewer.
 
@@ -1354,7 +1378,7 @@ An item of a list holds only the fields that the list shows, such as the code, t
 
 The list of the calculation service comes whole, without pages, because the calculation service reads it with a scan of a table of a few thousand items, as explained in [4.5.1](#451-keys-and-items).
 
-#### 3.8.6 Changes and concurrent edits
+#### 3.8.7 Changes and concurrent edits
 
 A `POST` creates a record and answers with the status 201, the record created and its path in the `Location` header. A `PUT` replaces the whole record with the body it carries, and a field that does not apply is sent as `null`, never omitted, as in the tables of [4.2](#42-conventions). A `DELETE` answers with the status 204 and no body.
 
@@ -1365,20 +1389,20 @@ Two (2) users can open the same record at the same time, change it on their own 
 The check uses the conditional requests of HTTP, requests that carry in a header a condition that the service checks before it applies the change, as set in [RFC 9110↗](https://www.rfc-editor.org/rfc/rfc9110#name-conditional-requests):
 
 1. every response that carries a record sends its version, written between quotes, such as `"3"`, in the `ETag` header, the entity tag, which is the name that HTTP gives to the version of what it sends;
-2. the `PUT` that changes the record sends that version back in the `If-Match` header, which means "apply this change only if the record is still at version 3". The header carries exactly one (1) version: HTTP also allows `*`, which matches any version, and a list of versions, but either would let a change skip the check, so the service refuses both as a malformed request, with the status 400 of [3.8.7](#387-errors);
+2. the `PUT` that changes the record sends that version back in the `If-Match` header, which means "apply this change only if the record is still at version 3". The header carries exactly one (1) version: HTTP also allows `*`, which matches any version, and a list of versions, but either would let a change skip the check, so the service refuses both as a malformed request, with the status 400 of [3.8.8](#388-errors);
 3. when the stored version is different, because someone saved the record after the user read it, the service refuses the change with the status 412, Precondition Failed, and the body of the error names the version that the user read, the current version, and who saved it and when, in the `updatedBy` and `updatedAt` of the record, so that the frontend can tell the user what happened.
 
-An index value is added with the same `PUT` that corrects it, as explained in [3.8.4](#384-resources), so adding one carries another condition, the header `If-None-Match: *`, which means "apply this change only if no value exists yet for this date". When one already exists, because someone added it after the user looked, the service refuses the change with the status 412 as well, and the body names no version read, because the user read none. As RFC 9110 defines, an `If-Match` for a value that does not exist fails with 412 too, with no current version. Only a defect of the client can cause it, since a value is never deleted, as explained in [4.2](#42-conventions).
+An index value is added with the same `PUT` that corrects it, as explained in [3.8.5](#385-resources), so adding one carries another condition, the header `If-None-Match: *`, which means "apply this change only if no value exists yet for this date". When one already exists, because someone added it after the user looked, the service refuses the change with the status 412 as well, and the body names no version read, because the user read none. As RFC 9110 defines, an `If-Match` for a value that does not exist fails with 412 too, with no current version. Only a defect of the client can cause it, since a value is never deleted, as explained in [4.2](#42-conventions).
 
 A `PUT` without its condition is refused with the status 428, Precondition Required, so that no change can skip the check by accident.
 
 A modality and an index have a version only for this check. A locked one cannot be changed at all, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value), but while one is not locked, two (2) users can change it at the same time. Their version keeps no history and produces no snapshot, because the calculation service never reads a modality or an index on its own, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value). The frontend therefore never shows their version, and it tells the user of a conflict on one of them by who saved the record and when.
 
-A change sent again, such as after its response was lost on the way, is never applied twice, so every change of the API is idempotent, the principle that [3.1.3](#313-consistency) applies to the messages of the queue: doing it twice leaves the records as doing it once. [RFC 9110↗](https://www.rfc-editor.org/rfc/rfc9110#name-idempotent-methods) defines `PUT` and `DELETE` as idempotent, but not `POST`, and finmathly refuses each repeat, instead of answering it as the first try, so that the client learns that the first try went through. A `PUT` sent again carries the same condition: if the first one was saved, the version has grown, so the second one is refused with 412, and its error names the user as the one who saved, so that the user recognizes the first try; if the first one changed nothing, the second one changes nothing either; and an index value added again finds the value that the first try added, so it is refused with 412 as well. A `POST` sent again is refused because the code is already taken, and a `DELETE` sent again finds no record and is refused with 404, as explained in [3.8.7](#387-errors).
+A change sent again, such as after its response was lost on the way, is never applied twice, so every change of the API is idempotent, the principle that [3.1.3](#313-consistency) applies to the messages of the queue: doing it twice leaves the records as doing it once. [RFC 9110↗](https://www.rfc-editor.org/rfc/rfc9110#name-idempotent-methods) defines `PUT` and `DELETE` as idempotent, but not `POST`, and finmathly refuses each repeat, instead of answering it as the first try, so that the client learns that the first try went through. A `PUT` sent again carries the same condition: if the first one was saved, the version has grown, so the second one is refused with 412, and its error names the user as the one who saved, so that the user recognizes the first try; if the first one changed nothing, the second one changes nothing either; and an index value added again finds the value that the first try added, so it is refused with 412 as well. A `POST` sent again is refused because the code is already taken, and a `DELETE` sent again finds no record and is refused with 404, as explained in [3.8.8](#388-errors).
 
 The discarded alternative was the `Idempotency-Key` header of an [IETF draft↗](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/): the client sends a new key with each change, and the service stores the key with its answer, so that a repeat gets the first answer again. finmathly does not need it, because the unique code of a record and the version of a `PUT` already tell a repeat apart, while the key would add a table, and a time to discard its rows, to the registry service.
 
-#### 3.8.7 Errors
+#### 3.8.8 Errors
 
 Every error that a service returns is a [Problem Details↗](https://www.rfc-editor.org/rfc/rfc9457) object, as set in [3.9](#39-formats), with the media type `application/problem+json`. Its `type` names the error, such as `/problems/calculation-date-not-before-maturity`, and decides which other fields come with it, each holding one (1) value of the message, such as `maturityDate`. The frontend writes the message from these fields, in the language of the user and in three (3) parts, as explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure). The `title` and the `detail` of the object are in English and serve the logs and the bank systems, never the screen. The contract lists every `type` and its fields.
 
@@ -1388,9 +1412,9 @@ The status of the response tells which kind of error it is:
 2. 401, `/problems/unauthenticated`, and 403, `/problems/forbidden`, the access token is missing or invalid, or it lacks the scope of the operation, as explained in [3.10.5](#3105-check-of-a-call);
 3. 404, `/problems/not-found`, no record has that id, or no index value has that reference date;
 4. 409, the change conflicts with another record: `/problems/code-taken`, the code is already taken, and the body names the record that holds it, and who saved that record last and when, in its `updatedBy` and `updatedAt`, or `/problems/locked`, the modality or the index is locked;
-5. 412, `/problems/version-conflict`, and 428, `/problems/precondition-required`, the condition of the change failed, such as when the version that the user read is not the current one, or the change carries no condition, as explained in [3.8.6](#386-changes-and-concurrent-edits);
+5. 412, `/problems/version-conflict`, and 428, `/problems/precondition-required`, the condition of the change failed, such as when the version that the user read is not the current one, or the change carries no condition, as explained in [3.8.7](#387-changes-and-concurrent-edits);
 6. 422, the request is well formed but breaks a rule of [4.6](#46-validations) other than the two (2) conflicts of item 4, and its `type` names that rule: a rule of the registry service, such as `/problems/event-out-of-term` for an event after the maturity date, or a reason for which the calculation service rejects a calculation, such as `/problems/calculation-date-not-monthly-anniversary`. Both services apply the rule of the [holiday calendar](#252-day-count-conventions), so its `type`, `/problems/date-outside-holiday-calendar`, can come from either;
-7. 5xx, the server failed for a reason that the request did not cause. A 500, `/problems/internal-error`, comes from the service, such as from a defect, and says nothing of the cause, which goes only to the logs, so that the response never shows the inside of the service. A 502, 503 or 504 comes from the [load balancer](#322-load-balancing) when a service does not answer, and its body is not Problem Details, so a client reads only the status. A client may send a `GET` again, because it changes nothing, and a change sent again is never applied twice, as explained in [3.8.6](#386-changes-and-concurrent-edits).
+7. 5xx, the server failed for a reason that the request did not cause. A 500, `/problems/internal-error`, comes from the service, such as from a defect, and says nothing of the cause, which goes only to the logs, so that the response never shows the inside of the service. A 502, 503 or 504 comes from the [load balancer](#322-load-balancing) when a service does not answer, and its body is not Problem Details, so a client reads only the status. A client may send a `GET` again, because it changes nothing, and a change sent again is never applied twice, as explained in [3.8.7](#387-changes-and-concurrent-edits).
 
 The difference between 400 and 422 follows who can fix the error: a 400 is a mistake of the client, which a correct frontend never makes, while a 422 breaks a rule of the domain, which the user fixes by changing the data.
 
@@ -1514,7 +1538,7 @@ A [scope↗](https://oauth.net/2/scope/) is the name that OAuth 2.0 gives to a p
 
 Each one (1) is granted on its own, so that every user and every bank system receives only what it uses: a user who only calculates prices receives `calculation:read`; a user who also checks the registry receives `registry:read` as well; a user who registers receives the three (3); and a bank system receives only `calculation:read`.
 
-None of them receives `registry:write` without `registry:read`, because every change starts from the record that was read, whose version the `If-Match` header carries, as explained in [3.8.6](#386-changes-and-concurrent-edits). The frontend therefore treats an account that has `registry:write` alone as an account without access to the registry.
+None of them receives `registry:write` without `registry:read`, because every change starts from the record that was read, whose version the `If-Match` header carries, as explained in [3.8.7](#387-changes-and-concurrent-edits). The frontend therefore treats an account that has `registry:write` alone as an account without access to the registry.
 
 A client names the scopes that it asks for when it obtains a token, and the provider grants only those of the user or the bank system. The frontend asks for the three (3) in step 1 of [3.10.3](#3103-authorization-code-flow) and reads the ones granted in the answer of step 4, so that it shows only what the user can do. That answer lists the scopes granted whenever they differ from the ones asked for, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-5.1), so an answer without them grants the three (3). The services still check every call, because the frontend only shows and never grants.
 
@@ -1668,7 +1692,7 @@ This section describes each table of the [registry service](#332-write-side-the-
 
 #### 4.4.1 modality
 
-The `modality` table holds the [modalities](#2112-modalities), the rules of each kind of [security](#211-loan-and-security). Its primary key is `id`, and its `code` is unique. Every modality has a `code`, a `name`, a [`category`](#2111-categories) and a `version`. The category is `FIXED_RATE`, `FLOATING_RATE` or `HYBRID`, and the version serves only the [optimistic locking](#386-changes-and-concurrent-edits) of its changes. The [`indexFactorApplication`](#216-index-its-values-and-index-factor), either `OUTSTANDING_FACE_VALUE` or `RATE_FACTOR`, is filled only for [floating-rate](#2111-categories) and [hybrid](#2111-categories) modalities and is `null` for [fixed-rate](#2111-categories) ones.
+The `modality` table holds the [modalities](#2112-modalities), the rules of each kind of [security](#211-loan-and-security). Its primary key is `id`, and its `code` is unique. Every modality has a `code`, a `name`, a [`category`](#2111-categories) and a `version`. The category is `FIXED_RATE`, `FLOATING_RATE` or `HYBRID`, and the version serves only the [optimistic locking](#387-changes-and-concurrent-edits) of its changes. The [`indexFactorApplication`](#216-index-its-values-and-index-factor), either `OUTSTANDING_FACE_VALUE` or `RATE_FACTOR`, is filled only for [floating-rate](#2111-categories) and [hybrid](#2111-categories) modalities and is `null` for [fixed-rate](#2111-categories) ones.
 
 The flag `hasContractualRate` is always present, and its value depends on the category: (i) for fixed-rate modalities, it is set when the modality is registered, since a fixed-rate security may be with or without a [contractual rate](#219-contractual-rate-and-rate-factor), as explained in [2.1.11](#2111-categories); (ii) for floating-rate modalities, it is always false; and (iii) for hybrid modalities, it is always true.
 
@@ -1710,7 +1734,7 @@ The `security_history` table holds one (1) row per [version](#452-versioning-and
 
 #### 4.4.5 index and index_value
 
-The `index` table lists the [indexes](#216-index-its-values-and-index-factor), with primary key `id` and a unique `code`, and the `index_value` table holds the current version of their [index values](#216-index-its-values-and-index-factor), with primary key `id` and the combination of `index_id` and `reference_date` unique. Every index has a `code`, a `name`, a `valueType` and a `version`, which serves only the [optimistic locking](#386-changes-and-concurrent-edits) of its changes, and every value has its `index`, a [`referenceDate`](#216-index-its-values-and-index-factor), a `value` and a `version`. The `version` of a value starts at $1$ and increases by $1$ on every correction, through the same JPA mechanism as the version of a security, as explained in [4.5.2](#452-versioning-and-the-snapshots), and every new or corrected value inserts a row in [`index_value_history`](#446-index_value_history). A correction with the value already stored changes nothing, so the registry service saves nothing and produces no version, as for a security.
+The `index` table lists the [indexes](#216-index-its-values-and-index-factor), with primary key `id` and a unique `code`, and the `index_value` table holds the current version of their [index values](#216-index-its-values-and-index-factor), with primary key `id` and the combination of `index_id` and `reference_date` unique. Every index has a `code`, a `name`, a `valueType` and a `version`, which serves only the [optimistic locking](#387-changes-and-concurrent-edits) of its changes, and every value has its `index`, a [`referenceDate`](#216-index-its-values-and-index-factor), a `value` and a `version`. The `version` of a value starts at $1$ and increases by $1$ on every correction, one (1) that changes only the decimal places of the value included, through the same JPA mechanism as the version of a security, as explained in [4.5.2](#452-versioning-and-the-snapshots), and every new or corrected value inserts a row in [`index_value_history`](#446-index_value_history). A correction with the value already stored changes nothing, so the registry service saves nothing and produces no version, as for a security.
 
 The `valueType` stores the [index value type](#216-index-its-values-and-index-factor) of the index, either `MONTHLY_INDEX_NUMBER` or `DAILY_RATE`, which determines how the [index factor](#216-index-its-values-and-index-factor) is calculated, as explained in [2.1.6](#216-index-its-values-and-index-factor).
 
@@ -1754,7 +1778,7 @@ The items of both tables are denormalized: (i) every item of `security_snapshot`
 
 This section first explains how the versions are produced, then the snapshots.
 
-A [security](#211-loan-and-security) and its [event schedule](#2110-events) are versioned together, because the calculation uses both: a change to either one produces a new version. The version is the `@Version` attribute of JPA. JPA increases it when the security itself changes, but not when only its event schedule changes. In that case, the service updates the audit attributes of the security, `updatedAt` and `updatedBy`, so that JPA sees a change to the security itself. The service then saves and flushes the change, and only then reads the version and builds the snapshot, so the version increases by exactly $1$ and the snapshot carries the new one. An update that changes nothing produces no version. The version is a primitive `int`, initialized to $1$, because JPA would start it at $0$.
+A [security](#211-loan-and-security) and its [event schedule](#2110-events) are versioned together, because the calculation uses both: a change to either one produces a new version. The version is the `@Version` attribute of JPA. JPA increases it when the security itself changes, but not when only its event schedule changes. In that case, the service updates the audit attributes of the security, `updatedAt` and `updatedBy`, so that JPA sees a change to the security itself. The service then saves and flushes the change, and only then reads the version and builds the snapshot, so the version increases by exactly $1$ and the snapshot carries the new one. An update that changes nothing produces no version. The decimal places of a value are part of what the user registers, because the registry service stores each value of the input as the user typed it, as explained in [3.9](#39-formats), so the same number saved with other decimal places, such as `1000.0` over `1000.00`, is a change and produces a new version. The version is a primitive `int`, initialized to $1$, because JPA would start it at $0$.
 
 An [index value](#216-index-its-values-and-index-factor), by contrast, has a version of its own, apart from its [index](#216-index-its-values-and-index-factor). The two (2) models follow how each kind of data changes:
 
@@ -1763,7 +1787,7 @@ An [index value](#216-index-its-values-and-index-factor), by contrast, has a ver
 
 Versioning each value on its own keeps every correction apart, with its own history, and lets the calculation service replace one (1) value without receiving the whole index again. If the values were versioned with their index, every new daily rate would create a new version of the whole index, thousands over its life, and two (2) users who added values on the same day would conflict.
 
-The version also provides [optimistic locking↗](https://jakarta.ee/specifications/persistence/3.2/jakarta-persistence-spec-3.2.html#a2056), so two (2) concurrent edits cannot silently overwrite each other. Every update request carries the version that the user read, and the service rejects the update with a version conflict, the status 412 of [3.8.6](#386-changes-and-concurrent-edits), when the stored version is different. An [index value](#216-index-its-values-and-index-factor) uses the same mechanism: it is created with version $1$, and each correction, which always changes the index value itself, increases its version by $1$. A [modality](#441-modality) and an [index](#445-index-and-index_value) use it too, with the same `@Version` attribute, but only for this check: they have no history and no snapshot, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value).
+The version also provides [optimistic locking↗](https://jakarta.ee/specifications/persistence/3.2/jakarta-persistence-spec-3.2.html#a2056), so two (2) concurrent edits cannot silently overwrite each other. Every update request carries the version that the user read, and the service rejects the update with a version conflict, the status 412 of [3.8.7](#387-changes-and-concurrent-edits), when the stored version is different. An [index value](#216-index-its-values-and-index-factor) uses the same mechanism: it is created with version $1$, and each correction, which always changes the index value itself, increases its version by $1$. A [modality](#441-modality) and an [index](#445-index-and-index_value) use it too, with the same `@Version` attribute, but only for this check: they have no history and no snapshot, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value).
 
 Every time a security is created or changed, or an index value is created or corrected, its version is set to $1$ or increased by $1$, and in the same [transaction](#47-transactions) a new row is added to its history table, [`security_history`](#444-security_history) or [`index_value_history`](#446-index_value_history). This history records who changed what and when. It does not model contract changes over time.
 
@@ -1857,9 +1881,9 @@ PostgreSQL enforces the rules of a single row:
 - `CHECK` constraints on each [event](#2110-events): the [amortization fraction](#214-amortizations) is present if, and only if, the event is an `AMORTIZATION`, and it is greater than $0$ and less than $1$, since an intermediate amortization repays only part of the face value, as explained in [2.1.4](#214-amortizations);
 - foreign keys, which refuse a security whose modality or index does not exist, with `ON DELETE RESTRICT`, as explained in [4.2](#42-conventions).
 
-The backend checks these rules too, before it writes, so that a request that breaks one gets the error of that rule, as listed in [3.8.7](#387-errors), and not a failure of the database. The constraints of PostgreSQL remain as a second guard, for any path that skips that check.
+The backend checks these rules too, before it writes, so that a request that breaks one gets the error of that rule, as listed in [3.8.8](#388-errors), and not a failure of the database. The constraints of PostgreSQL remain as a second guard, for any path that skips that check.
 
-The rules of the code and the name, the values of each enumeration, such as the three (3) conventions of the market rate, and the least number of decimal places of the input limit and of each cut rule, are also written in the schemas of the contract of the API, explained in [3.8.2](#382-the-contract-openapi-and-swagger), as a pattern, a minimum and a maximum length of each text, the list of the values allowed and a minimum of each number. A request that breaks one is therefore malformed, and the backend refuses it with the status 400, `/problems/invalid-request`, as explained in [3.8.7](#387-errors), so these rules need no `type` of their own. The frontend checks them at the field, or offers only the values allowed, before it sends anything, so it never sends such a request.
+The rules of the code and the name, the values of each enumeration, such as the three (3) conventions of the market rate, and the least number of decimal places of the input limit and of each cut rule, are also written in the schemas of the contract of the API, explained in [3.8.3](#383-the-contract-openapi-and-swagger), as a pattern, a minimum and a maximum length of each text, the list of the values allowed and a minimum of each number. A request that breaks one is therefore malformed, and the backend refuses it with the status 400, `/problems/invalid-request`, as explained in [3.8.8](#388-errors), so these rules need no `type` of their own. The frontend checks them at the field, or offers only the values allowed, before it sends anything, so it never sends such a request.
 
 The backend validates the whole security every time it is created or changed, against the rules of its modality, and against those of the new modality when the modality has changed:
 
@@ -1890,7 +1914,7 @@ The [calculation service](#333-read-side-the-calculation-service) rejects a requ
 - a period factor of the index is less than or equal to $0$, as explained in [2.1.6](#216-index-its-values-and-index-factor);
 - a value by which the calculation divides, such as a factor, becomes $0$ after the intermediate cut rule, as explained in [2.5.3](#253-cut-rules);
 - a market rate, which asks for a unit price (PU), comes for a security that is not fixed-rate, as explained in [2.2.5](#225-unit-price-pu);
-- a request without a market rate, which asks only for the par unit price (PU par), names a fixed-rate security without a contractual rate, which has no par unit price (PU par), as explained in [2.2.4](#224-par-unit-price-pu-par) and [3.8.4](#384-resources).
+- a request without a market rate, which asks only for the par unit price (PU par), names a fixed-rate security without a contractual rate, which has no par unit price (PU par), as explained in [2.2.4](#224-par-unit-price-pu-par) and [3.8.5](#385-resources).
 
 ### 4.7 Transactions
 
@@ -1901,10 +1925,10 @@ A [transaction↗](https://www.postgresql.org/docs/current/tutorial-transactions
 The registry service handles each call of the API in one (1) transaction, which starts when the service begins to handle the call and ends before the response is written. A call that changes a record does, inside that transaction, all that the change needs:
 
 1. it reads the record and takes a [row lock](#472-row-locks) on it, and also on the modality and on the index that a security takes, so that none of them changes before the transaction ends;
-2. it checks the version that the user read, as explained in [3.8.6](#386-changes-and-concurrent-edits), and the rules of [4.6](#46-validations);
+2. it checks the version that the user read, as explained in [3.8.7](#387-changes-and-concurrent-edits), and the rules of [4.6](#46-validations);
 3. it saves the record and, for a security or an index value, the new row of its history table, which is also its message in the [outbox](#34-transactional-outbox).
 
-If a step fails, such as a rule that the change breaks, the transaction rolls back, and the call answers with the [error](#387-errors) of that step. A change is therefore never half saved: a security never gets a new version without the snapshot that carries it to the calculation service, which is the atomicity of [3.1.3](#313-consistency).
+If a step fails, such as a rule that the change breaks, the transaction rolls back, and the call answers with the [error](#388-errors) of that step. A change is therefore never half saved: a security never gets a new version without the snapshot that carries it to the calculation service, which is the atomicity of [3.1.3](#313-consistency).
 
 The response is written after the transaction has ended, when the service no longer reads from the database. The transaction therefore reads everything that the response shows, so a security is read whole, with its modality, its index and its event schedule.
 
@@ -1924,7 +1948,7 @@ In the example above, the two (2) calls ask for locks that conflict on the row o
 
 A row lock is not the lock of a modality or of an index, explained in [4.4.1](#441-modality) and in [4.4.5](#445-index-and-index_value). That lock is a business rule, which refuses a change to a record that others reference, for as long as they reference it. A row lock lasts only until its transaction ends, and only makes two (2) transactions take turns.
 
-A row lock does not replace the [optimistic locking](#386-changes-and-concurrent-edits) either, and the two (2) work together. When two (2) users change the same record at the same time, the row lock makes their calls take turns, and the version check then refuses the second call, because the version that its user read is no longer the current version.
+A row lock does not replace the [optimistic locking](#387-changes-and-concurrent-edits) either, and the two (2) work together. When two (2) users change the same record at the same time, the row lock makes their calls take turns, and the version check then refuses the second call, because the version that its user read is no longer the current version.
 
 ## 5. Software design
 
@@ -2628,7 +2652,7 @@ class ModalitiesApiIT {
 }
 ```
 
-`@SpringBootTest` starts the service, `register` sends a `POST` with the body of a modality, and each `andExpect` checks one (1) part of the response: the status 409, the `type` of the error and its fields, as set in [3.8.7](#387-errors).
+`@SpringBootTest` starts the service, `register` sends a `POST` with the body of a modality, and each `andExpect` checks one (1) part of the response: the status 409, the `type` of the error and its fields, as set in [3.8.8](#388-errors).
 
 A test must leave nothing in the database for the next test, and finmathly does it in two (2) ways. A test of the tables or of a repository runs inside a [transaction](#47-transactions) of its own, which `@Transactional` opens and rolls back when the test ends.
 
