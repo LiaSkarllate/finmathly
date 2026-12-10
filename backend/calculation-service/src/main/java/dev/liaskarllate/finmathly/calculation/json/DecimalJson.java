@@ -13,7 +13,7 @@ import tools.jackson.databind.SerializationContext;
 import tools.jackson.databind.deser.std.StdDeserializer;
 import tools.jackson.databind.ser.std.StdSerializer;
 
-/** Reads and writes a decimal as a JSON string, as it travels in a snapshot and in the API (README 3.8). */
+/** Reads and writes a decimal as a JSON string, as it travels in a snapshot and in the API (README 3.9). */
 @JacksonComponent
 public class DecimalJson {
 

@@ -10,7 +10,7 @@ export default defineConfig({
     define: { __APP_VERSION__: JSON.stringify(version) },
     server: {
         port: 3000,
-        // The local environment has no Traefik (README 3.10), so the dev server forwards each call of the API to its service, by the path.
+        // The local environment has no Traefik (README 3.6), so the dev server forwards each call of the API to its service, by the path.
         proxy: {
             '/registry/': 'http://localhost:8081',
             '/calculation/': 'http://localhost:8082',
