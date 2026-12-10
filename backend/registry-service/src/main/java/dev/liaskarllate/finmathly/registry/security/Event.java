@@ -3,6 +3,7 @@ package dev.liaskarllate.finmathly.registry.security;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Map;
+import java.util.Objects;
 
 import dev.liaskarllate.finmathly.registry.audit.AuditedEntity;
 import dev.liaskarllate.finmathly.registry.modality.EventType;
@@ -83,6 +84,25 @@ public class Event extends AuditedEntity {
 
     void scheduleIn(Security security) {
         this.security = security;
+    }
+
+    Map.Entry<LocalDate, EventType> dateAndType() {
+        return Map.entry(eventDate, eventType);
+    }
+
+    /**
+     * Takes the amortization fraction of the event that a new event schedule
+     * has on the same date and of the same type, with the decimal places
+     * that the user typed.
+     *
+     * @return whether the fraction changed, in its number or in its places
+     */
+    boolean takeTheAmortizationFractionOf(Event replacement) {
+        if (Objects.equals(amortizationFraction, replacement.amortizationFraction)) {
+            return false;
+        }
+        amortizationFraction = replacement.amortizationFraction;
+        return true;
     }
 
     boolean settlesTheAccruedInterest() {

@@ -3,9 +3,12 @@ package dev.liaskarllate.finmathly.registry.security;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import dev.liaskarllate.finmathly.registry.index.Index;
+import dev.liaskarllate.finmathly.registry.modality.EventType;
 import dev.liaskarllate.finmathly.registry.modality.Modality;
 import dev.liaskarllate.finmathly.registry.version.VersionedEntity;
 import jakarta.persistence.CascadeType;
@@ -56,6 +59,18 @@ public class Security extends VersionedEntity {
     }
 
     public Security(SecurityAttributes attributes) {
+        replace(attributes);
+    }
+
+    /**
+     * Replaces everything that a user registers in a security, its event
+     * schedule included. Each decimal takes the decimal places that the user
+     * typed, even when its number stays the same.
+     *
+     * @return whether the event schedule changed, which JPA does not count
+     *         as a change of the security
+     */
+    public boolean replace(SecurityAttributes attributes) {
         this.code = attributes.code();
         this.name = attributes.name();
         this.modality = attributes.modality();
@@ -68,7 +83,27 @@ public class Security extends VersionedEntity {
         this.index = attributes.index();
         this.indexPercentage = attributes.indexPercentage();
         this.amortizationBase = attributes.amortizationBase();
-        attributes.eventSchedule().events().forEach(this::schedule);
+        return replaceEvents(attributes.eventSchedule().events());
+    }
+
+    // An event that the new schedule keeps, by its date and its type, stays
+    // the row that it was: the table holds one event of each type on a date,
+    // and Hibernate inserts the new rows before it deletes the old ones.
+    private boolean replaceEvents(List<Event> scheduled) {
+        Map<Map.Entry<LocalDate, EventType>, Event> stored = new HashMap<>();
+        events.forEach(event -> stored.put(event.dateAndType(), event));
+
+        boolean changed = false;
+        for (Event event : scheduled) {
+            Event kept = stored.remove(event.dateAndType());
+            if (kept == null) {
+                schedule(event);
+                changed = true;
+            } else {
+                changed |= kept.takeTheAmortizationFractionOf(event);
+            }
+        }
+        return events.removeAll(stored.values()) || changed;
     }
 
     private void schedule(Event event) {
