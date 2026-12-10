@@ -92,6 +92,7 @@ This document explains what finmathly contains, how it was designed and why it w
     - [3.9.5 Check of a call](#395-check-of-a-call)
     - [3.9.6 Renewal and the session with the provider](#396-renewal-and-the-session-with-the-provider)
     - [3.9.7 CSRF and XSS](#397-csrf-and-xss)
+    - [3.9.8 Keycloak](#398-keycloak)
   - [3.10 Local environment](#310-local-environment)
     - [3.10.1 What it shares with staging](#3101-what-it-shares-with-staging)
     - [3.10.2 What differs from staging](#3102-what-differs-from-staging)
@@ -1203,7 +1204,9 @@ The frontend calculates nothing. Every value it shows, totals included, such as 
 
 Every call to an operation of the API of finmathly passes two (2) checks, in this order: (i) authentication, which establishes which user or bank system the call represents; and (ii) authorization, which decides whether that user or bank system may perform the operation that the call requests.
 
-finmathly does not check credentials itself. It delegates that check to an identity provider, a separate system that checks credentials and issues tokens. The provider keeps an account for each user and a registration for each application allowed to call the API. A token is a string that the provider issues after it checks the credentials. The application that calls the API, called the client, as explained in [3.9.1](#391-user-and-machine-access), then presents an access token instead of the credentials, and the services check that token, as detailed in [3.9.5](#395-check-of-a-call). Each environment has its own identity provider.
+finmathly does not check credentials itself. It delegates that check to an identity provider, a separate system that checks credentials and issues tokens. The provider keeps an account for each user and a registration for each application allowed to call the API. A token is a string that the provider issues after it checks the credentials. The application that calls the API, called the client, as explained in [3.9.1](#391-user-and-machine-access), then presents an access token instead of the credentials, and the services check that token, as detailed in [3.9.5](#395-check-of-a-call).
+
+The identity provider of finmathly is [Keycloak](#398-keycloak), and each environment has a Keycloak of its own.
 
 #### 3.9.1 User and machine access
 
@@ -1348,6 +1351,25 @@ Stopping a script from obtaining tokens would take a server between the frontend
 
 A BFF does not solve everything: (i) a script injected by XSS can still make calls through the page while the page is open, although it cannot take the tokens away; and (ii) the session cookie brings back the risk of CSRF, so the BFF needs its own protection against it. finmathly has no BFF: its frontend is a set of static files that calls the API directly, as explained in [3.2](#32-production-on-aws). That is a decision of scope: a BFF would add a server between the frontend and the API, with its own session and its own protection against CSRF, and finmathly leaves it out to keep the system limited.
 
+#### 3.9.8 Keycloak
+
+The identity provider of finmathly is [Keycloak↗](https://www.keycloak.org/), an open-source provider. Each environment has a Keycloak of its own, so an account or a token of one (1) environment has no use in another. In production and in staging, a third party hosts it, so finmathly runs no identity provider on AWS. In the local environment, it runs in a container, as detailed in [3.10.3](#3103-test-users).
+
+Neither the frontend nor the services depend on Keycloak itself. They use only the two (2) standards of [3.9.2](#392-oauth-20-and-openid-connect), and their [settings](#3105-settings) hold the addresses of the provider, so another provider that follows those standards could take its place.
+
+Keycloak keeps what belongs to finmathly in a [realm↗](https://www.keycloak.org/docs/latest/server_admin/#core-concepts-and-terms). A realm is a space inside a Keycloak, with its own users, clients, roles and scopes, apart from the other realms that the same Keycloak holds. One (1) Keycloak can therefore serve several systems, each in its own realm, and a user of one (1) realm does not exist in another.
+
+A realm also has its own sign-in page, its own key to sign tokens and its own address, which ends in its name, as in `/realms/finmathly`. That address is the token issuer that the services check, as explained in [3.9.5](#395-check-of-a-call).
+
+The realm of an environment holds four (4) things:
+
+1. the clients of [3.9.1](#391-user-and-machine-access): the frontend, a public client that signs in with the [authorization code flow](#393-authorization-code-flow) and [PKCE](#393-authorization-code-flow), and each bank system, a confidential client that uses the [client credentials flow](#394-client-credentials-flow);
+2. the three (3) scopes of [3.9.5](#395-check-of-a-call);
+3. three (3) roles, one (1) for each kind of user of [3.9.5](#395-check-of-a-call): `calculator`, for a user who only calculates prices, `reader`, for a user who also checks the registry, and `registrar`, for a user who registers;
+4. the accounts of the users, each with one (1) role.
+
+A role is a label that Keycloak gives to a user. The realm lists, for each scope, the roles that may receive it, and Keycloak grants a scope [only to a user with one (1) of those roles↗](https://www.keycloak.org/docs/latest/server_admin/#client-scopes-permissions). The frontend asks for the three (3) scopes, and Keycloak leaves out those that the role of the user does not allow, so the role decides the scopes that the token carries.
+
 ### 3.10 Local environment
 
 The local environment is finmathly on the machine of a developer. It is the first place where a change runs, before it reaches [staging](#35-staging), and it uses neither AWS nor the [CI/CD](#36-cicd): the developer starts it and stops it with one (1) command each.
@@ -1390,34 +1412,33 @@ Four (4) things differ from the staging of [3.5](#35-staging):
 1. [Docker Compose](#3104-docker-compose) takes the place of k3s. It only starts and stops containers on one (1) machine, with no cluster to control, so the local environment does without the 2 GiB that k3s asks of a machine;
 2. there is no Traefik and no HTTPS. Each piece answers at a port of its own, at `localhost`, the name by which a machine calls itself, and only to that machine: no other machine of the network reaches it;
 3. Docker builds the images of the services and of the frontend on the machine itself, from the code that is there and for the processor of that machine. The images of finmathly do not come from ECR, and neither the [CI/CD](#36-cicd) nor Systems Manager takes part;
-4. a mock OAuth 2.0 server takes the place of the [identity provider](#39-authentication-and-authorization), as detailed in [3.10.3](#3103-test-users). It is the only piece that staging does not have, and its memory limit is 256 MiB.
+4. [Keycloak](#398-keycloak), the identity provider, runs on the machine too, in a container, with three (3) test users, as detailed in [3.10.3](#3103-test-users). In staging, a third party hosts it, so it is the only piece that staging does not run. Its memory limit is 1 GiB, as its [sizing guide↗](https://www.keycloak.org/high-availability/concepts-memory-and-cpu-sizing) asks: Keycloak gives 70% of that limit to the memory of its objects and uses about 300 MiB more.
 
-With the mock server, the memory limits of the seven (7) containers add up to 2112 MiB.
+With Keycloak, the memory limits of the seven (7) containers add up to 2880 MiB.
 
 The frontend works without Traefik and without HTTPS for two (2) reasons: (i) its web server also works as a [reverse proxy↗](https://en.wikipedia.org/wiki/Reverse_proxy), a server that passes a call on to another server, and sends each call of the API to its service, by the URL path, as Traefik does in staging, so the frontend and the API share one (1) address; and (ii) a browser treats a page at `localhost` as a [secure page↗](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts), where the cryptography that [PKCE](#393-authorization-code-flow) needs exists, so the sign-in needs no HTTPS there.
 
 #### 3.10.3 Test users
 
-[mock-oauth2-server↗](https://github.com/navikt/mock-oauth2-server) is an open-source server that answers as an OAuth 2.0 and OpenID Connect provider does: it has a sign-in page, it issues the tokens of [3.9.2](#392-oauth-20-and-openid-connect), and it publishes the public key that checks their signature. It serves only development and tests, because it checks no credentials: its sign-in page asks for a name and no password, and it signs in whoever types a name.
+In the local environment, [Keycloak](#398-keycloak) keeps the accounts of three (3) test users, which a file of the repository describes. When Keycloak starts with no data, it reads that file, `local/keycloak/finmathly-realm.json`, and creates the [realm](#398-keycloak) that it describes, named `finmathly`.
 
-The sign-in is still the [authorization code flow](#393-authorization-code-flow), with its four (4) steps and [PKCE](#393-authorization-code-flow). Only step 2 differs: the mock server keeps no account, so it has no password to check, and it takes the name typed as the user.
-
-The name typed decides the scopes that the access token carries. The settings of the mock server list three (3) test users, one (1) for each kind of user of [3.9.5](#395-check-of-a-call):
+That realm holds what the realm of any environment holds, as listed in [3.9.8](#398-keycloak), with two (2) differences: (i) its only client is the frontend, because no bank system calls the local environment; and (ii) its users are three (3) test users, one (1) for each role, each with the name of its role:
 
 1. `calculator` receives `calculation:read`;
 2. `reader` receives `calculation:read` and `registry:read`;
 3. `registrar` receives the three (3) scopes.
 
-Any other name signs in too, but receives no scope, so the services refuse every call of that user to the API, with the status 403.
+The three (3) users share one (1) password. The file does not hold it: it names a variable in its place, and the developer chooses the value in `.env`, as explained in [3.10.5](#3105-settings).
 
-The name typed is also the name of the user in the token, so the registry service records it in the audit attributes of the rows that this user creates or changes, as explained in [4.2](#42-conventions).
+The sign-in is the authorization code flow of [3.9.3](#393-authorization-code-flow), with nothing left out. Keycloak shows its form, checks the name and the password, and keeps a [session](#396-renewal-and-the-session-with-the-provider), so a page that is reloaded does not ask for the password again. Its answer lists the scopes granted, so the frontend shows each test user only the screens of that user.
 
-The services check a token of the mock server as they check a token of any provider, as explained in [3.9.5](#395-check-of-a-call). Only their settings name the mock server: the address of its public key, the token issuer and the audience.
+The name of the test user is also the name of the user in the token, so the registry service records it in the audit attributes of the rows that this user creates or changes, as explained in [4.2](#42-conventions).
 
-The mock server differs from a provider in two (2) ways that show on the screen:
+The services check a token of this Keycloak as they check a token of any provider, as explained in [3.9.5](#395-check-of-a-call). Only their settings name it: the address of its public key, the token issuer and the audience.
 
-1. it keeps no [session](#396-renewal-and-the-session-with-the-provider), so it shows its sign-in page every time the authorization code flow starts, even when the frontend opens at its first page and asks for no form. A page that is reloaded therefore asks for the name again;
-2. its answer to the frontend never lists the scopes granted, so the frontend takes the three (3) as granted, as explained in [3.9.5](#395-check-of-a-call), and shows every screen to every test user. The access token still carries only the scopes of the name typed, so the services refuse, with the status 403, what that user cannot do. The local environment therefore tests the check that the services make, but not the choice of the screens that the frontend shows.
+Keycloak also has an administration console, at `http://localhost:8090`, where the user `admin` signs in with another password of `.env`. The console shows the realm: its users, roles, clients, scopes and open sessions.
+
+Keycloak keeps its data inside its container. A change made in the console therefore lasts while that container exists, and a change to the file of the realm takes effect only in a new container, as shown in [3.10.7](#3107-how-to-run-it).
 
 #### 3.10.4 Docker Compose
 
@@ -1431,7 +1452,7 @@ Compose calls each container that the file describes a service. A service of Com
 4. its memory limit, as explained in [3.10.1](#3101-what-it-shares-with-staging);
 5. the containers that must be ready before it starts, such as PostgreSQL before the registry service.
 
-Docker downloads an image that the machine does not have yet from a [registry↗](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-registry/), a store of images, the role that ECR has for the images of finmathly in production and in staging, as explained in [3.2.1](#321-containers-on-amazon-ecs). The images that the local environment does not build come from [Docker Hub↗](https://hub.docker.com/), the public registry of Docker, except that of the mock server, which comes from the registry of GitHub.
+Docker downloads an image that the machine does not have yet from a [registry↗](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-registry/), a store of images, the role that ECR has for the images of finmathly in production and in staging, as explained in [3.2.1](#321-containers-on-amazon-ecs). The images that the local environment does not build come from [Docker Hub↗](https://hub.docker.com/), the public registry of Docker, except that of Keycloak, which comes from [Quay↗](https://quay.io/repository/keycloak/keycloak), the registry in which the Keycloak project publishes it.
 
 Compose groups what it creates into a project, here `finmathly`, and starts every name with the name of the project, such as the container `finmathly-postgres-1` and the volume `finmathly_postgres-data`. It also creates a network for the project, in which a container reaches another by the name of its service. The registry service therefore calls PostgreSQL at the name `postgres`, because `localhost`, inside a container, is that container alone.
 
@@ -1453,13 +1474,13 @@ Whoever starts a container sets its variables, so each environment keeps the set
 
 In the local environment, `compose.yaml` sets three (3) groups of variables for the two (2) services: (i) the address and the credentials of PostgreSQL; (ii) the addresses of the queue and of DynamoDB local; and (iii) the three (3) values with which a service checks a token, which are the address of the public key of the provider, the token issuer and the audience, as explained in [3.9.5](#395-check-of-a-call).
 
-One (1) of these settings is a secret: the password of the local PostgreSQL. A secret never enters the repository, so `compose.yaml` holds the name of a variable in its place, and Docker Compose takes the value from `.env`, a file of lines such as `NAME=value` that it [reads by itself↗](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/) next to `compose.yaml`. The file takes its name from the environment variables that it holds, and not from the three (3) environments of finmathly. Git ignores it, so it exists only on the machine of the developer.
+The local environment has three (3) secrets: the password of the local PostgreSQL, the password of the administrator of the local Keycloak and the password that the [test users](#3103-test-users) share. A secret never enters the repository, so `compose.yaml` holds the name of a variable in the place of each one (1), and Docker Compose takes the values from `.env`, a file of lines such as `NAME=value` that it [reads by itself↗](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/) next to `compose.yaml`. The file takes its name from the environment variables that it holds, and not from the three (3) environments of finmathly. Git ignores it, so it exists only on the machine of the developer.
 
 The repository holds `.env.example` in its place, a model of that file. It lists the same variables, with a value to replace, so that a developer knows what `.env` must hold. The word example describes the file, and not an environment. Staging and production have no file like `.env`, because only Docker Compose reads it, and their settings are in the deployment and in the task definition.
 
 The frontend runs in the browser, where no environment variable reaches it, so its settings come in the configuration file that its web server serves next to its files, as explained in [3.5](#35-staging). That file holds three (3) values, none of them a secret: the address of the API, the address of the identity provider and the [client ID](#391-user-and-machine-access) of the frontend. The repository holds it, as `frontend/public/config.js`, with the values of the local environment, and every other environment serves a file of its own in its place. In the local environment, the address of the API is the address of the frontend itself, because its web server sends the calls of the API to the services, as explained in [3.10.2](#3102-what-differs-from-staging).
 
-The other pieces take their settings from files of the folder `local/`, which `compose.yaml` hands to their containers: (i) the [test users](#3103-test-users) of the mock server; (ii) the queues that ElasticMQ creates when it starts; (iii) the database of the integration tests, which PostgreSQL creates on its first start; and (iv) the rules by which nginx serves the frontend and sends the calls of the API to the services. One (1) more file of that folder sets, in a terminal, the environment variables that the integration tests read, as shown in [3.10.7](#3107-how-to-run-it).
+The other pieces take their settings from files of the folder `local/`, which `compose.yaml` hands to their containers: (i) the realm of Keycloak, with its [test users](#3103-test-users); (ii) the queues that ElasticMQ creates when it starts; (iii) the database of the integration tests, which PostgreSQL creates on its first start; and (iv) the rules by which nginx serves the frontend and sends the calls of the API to the services. One (1) more file of that folder sets, in a terminal, the environment variables that the integration tests read, as shown in [3.10.7](#3107-how-to-run-it).
 
 #### 3.10.6 Build tools
 
@@ -1492,13 +1513,13 @@ Yarn and Vite therefore share the work that Maven does alone: Yarn downloads the
 
 The machine needs three (3) things: (i) Docker, with [Docker Compose](#3104-docker-compose); (ii) Java 21, with which the [Maven Wrapper](#3106-build-tools) builds the services; and (iii) [Node.js with Yarn](#3106-build-tools), which build the frontend. Every command below starts at the root of the repository.
 
-Before the first start, the developer copies the file that lists the settings of the local environment, and chooses, in the copy, a password for the local PostgreSQL. The copy is named `.env` and stays out of the repository, as explained in [3.10.5](#3105-settings):
+Before the first start, the developer copies the file that lists the settings of the local environment, and chooses, in the copy, the three (3) passwords of the local environment. The copy is named `.env` and stays out of the repository, as explained in [3.10.5](#3105-settings):
 
 ```sh
 cp .env.example .env
 ```
 
-One (1) command starts the four (4) pieces around the services: PostgreSQL, DynamoDB local, ElasticMQ and the mock OAuth 2.0 server. One (1) piece also starts alone, by its name:
+One (1) command starts the four (4) pieces around the services: PostgreSQL, DynamoDB local, ElasticMQ and Keycloak. One (1) piece also starts alone, by its name:
 
 ```sh
 docker compose up -d
@@ -1526,7 +1547,13 @@ cd ..
 docker compose --profile services --profile frontend up -d --build
 ```
 
-The frontend then opens at `http://localhost:3000`, and its sign-in page is that of the mock server, which signs in a [test user](#3103-test-users) by its name.
+The frontend then opens at `http://localhost:3000`, and its sign-in page is that of Keycloak, where a [test user](#3103-test-users) signs in with its name and the password chosen in `.env`.
+
+Keycloak reads the file of its realm, and the password of the test users, only when it starts with no data. After a change to either, one (1) command creates its container again:
+
+```sh
+docker compose up -d --force-recreate keycloak
+```
 
 While its code changes, the frontend runs from the [development server of Vite](#3106-build-tools), which shows each change on the screen as soon as the file is saved. That server answers at the same address as the container of the frontend, so the container stops first, and it sends the calls of the API to the two (2) services as the web server of the container does:
 
@@ -1536,7 +1563,7 @@ cd frontend
 yarn dev
 ```
 
-Each piece answers at an address of its own: (i) the frontend, at `http://localhost:3000`; (ii) the registry service, at `http://localhost:8081`; (iii) the calculation service, at `http://localhost:8082`; (iv) the mock OAuth 2.0 server, at `http://localhost:8090`; and (v) PostgreSQL, DynamoDB local and ElasticMQ, at the ports 5432, 8000 and 9324.
+Each piece answers at an address of its own: (i) the frontend, at `http://localhost:3000`; (ii) the registry service, at `http://localhost:8081`; (iii) the calculation service, at `http://localhost:8082`; (iv) Keycloak, at `http://localhost:8090`; and (v) PostgreSQL, DynamoDB local and ElasticMQ, at the ports 5432, 8000 and 9324.
 
 Two (2) commands show the state of each container and the memory that it uses:
 

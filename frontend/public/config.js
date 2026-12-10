@@ -4,6 +4,6 @@
 // environment serves a file of its own in place of this one (README 3.5).
 window.config = {
     VITE_FINMATHLY_APP_API_URL: 'http://localhost:3000',
-    VITE_FINMATHLY_APP_OIDC_AUTHORITY: 'http://localhost:8090/finmathly',
+    VITE_FINMATHLY_APP_OIDC_AUTHORITY: 'http://localhost:8090/realms/finmathly',
     VITE_FINMATHLY_APP_OIDC_CLIENT_ID: 'finmathly-frontend'
 };
