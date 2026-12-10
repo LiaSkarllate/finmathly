@@ -115,6 +115,9 @@ This document explains what finmathly contains, how it was designed and why it w
     - [4.5.1 Keys and items](#451-keys-and-items)
     - [4.5.2 Versioning and the snapshots](#452-versioning-and-the-snapshots)
   - [4.6 Validations](#46-validations)
+  - [4.7 Transactions](#47-transactions)
+    - [4.7.1 The transaction of a call](#471-the-transaction-of-a-call)
+    - [4.7.2 Row locks](#472-row-locks)
 - [5. Software design](#5-software-design)
   - [5.1 Quality requirements](#51-quality-requirements)
     - [5.1.1 Maintainability](#511-maintainability)
@@ -141,6 +144,9 @@ This document explains what finmathly contains, how it was designed and why it w
     - [5.4.1 Strategy](#541-strategy)
     - [5.4.2 Repository](#542-repository)
     - [5.4.3 Adapter](#543-adapter)
+  - [5.5 Tests](#55-tests)
+    - [5.5.1 Unit tests](#551-unit-tests)
+    - [5.5.2 Integration tests](#552-integration-tests)
 
 ## 1. Approach: strategic programming with AI
 
@@ -672,7 +678,7 @@ Since the [calculation service](#333-read-side-the-calculation-service) stores a
 
 There are two (2) causes: (i) a [dual write](#341-problem), which writes to the database and publishes to the queue as two (2) separate steps, so that one can fail without the other; and (ii) a queue that delivers each message at least once and without ordering guarantees.
 
-Two (2) principles answer these causes: (i) atomicity, applied through the [transactional outbox](#34-transactional-outbox), records the change and its message in one (1) transaction, so either both happen or neither does; and (ii) idempotency makes processing the same message twice give the same result: a [snapshot](#452-versioning-and-the-snapshots) is written only if its version is higher than the stored one, as detailed in [3.3.4](#334-synchronization). The consistency obtained is [eventual↗](https://en.wikipedia.org/wiki/Eventual_consistency): after a short interval, the calculation service catches up, as detailed in [3.3.4](#334-synchronization).
+Two (2) principles answer these causes: (i) atomicity, applied through the [transactional outbox](#34-transactional-outbox), records the change and its message in one (1) [transaction](#47-transactions), so either both happen or neither does; and (ii) idempotency makes processing the same message twice give the same result: a [snapshot](#452-versioning-and-the-snapshots) is written only if its version is higher than the stored one, as detailed in [3.3.4](#334-synchronization). The consistency obtained is [eventual↗](https://en.wikipedia.org/wiki/Eventual_consistency): after a short interval, the calculation service catches up, as detailed in [3.3.4](#334-synchronization).
 
 ### 3.2 Production on AWS
 
@@ -796,7 +802,7 @@ In both paths of the diagram, detailed in [3.2.6](#326-path-of-a-registration) a
 
 The numbers in parentheses are the steps drawn in the diagram of [3.2](#32-production-on-aws). A registration starts when the browser calls the API of the [registry service](#332-write-side-the-registry-service), for example, to register a [security](#211-loan-and-security) (1). The call enters the VPC through the Internet Gateway, which hands it to the load balancer (2). The load balancer then picks, in the [target group](#322-load-balancing) of the registry service, a healthy task in either zone and forwards the call to it (3), and the registry service reads and writes RDS. The response returns along the same path.
 
-When a [security](#211-loan-and-security) is created or changed, the [registry service](#332-write-side-the-registry-service) writes the new [version](#452-versioning-and-the-snapshots) and its [snapshot](#452-versioning-and-the-snapshots) in a single transaction (4), and a [relay](#342-solution), as detailed in [3.4.2](#342-solution), then publishes the snapshot to the queue through the [NAT Gateway](#325-network) of its zone (5). The same process applies when an [index value](#216-index-its-values-and-index-factor) is created or corrected. The [calculation service](#333-read-side-the-calculation-service) consumes the queue, also through the NAT Gateway (6), and updates its copy in DynamoDB through the gateway endpoint (7), discarding any snapshot that is not newer than the one it already holds, as detailed in [3.3.4](#334-synchronization).
+When a [security](#211-loan-and-security) is created or changed, the [registry service](#332-write-side-the-registry-service) writes the new [version](#452-versioning-and-the-snapshots) and its [snapshot](#452-versioning-and-the-snapshots) in a single [transaction](#47-transactions) (4), and a [relay](#342-solution), as detailed in [3.4.2](#342-solution), then publishes the snapshot to the queue through the [NAT Gateway](#325-network) of its zone (5). The same process applies when an [index value](#216-index-its-values-and-index-factor) is created or corrected. The [calculation service](#333-read-side-the-calculation-service) consumes the queue, also through the NAT Gateway (6), and updates its copy in DynamoDB through the gateway endpoint (7), discarding any snapshot that is not newer than the one it already holds, as detailed in [3.3.4](#334-synchronization).
 
 #### 3.2.7 Path of a price query
 
@@ -850,19 +856,19 @@ A message that keeps failing does not expire unnoticed: the queue has a [dead-le
 
 CQRS lets finmathly [scale](#312-scalability) reads without scaling writes, answer quickly with data that is already in the shape of the query, and give each side the database that fits its own requirements. Above all, it keeps a spike of price queries away from the [registry service](#332-write-side-the-registry-service), as explained in [3.1.2](#312-scalability).
 
-The [registry service](#332-write-side-the-registry-service) needs integrity across tables, transactions and varied queries, which call for a relational database. The [calculation service](#333-read-side-the-calculation-service) makes three (3) fixed reads by key, the security, the index values between two (2) dates and the latest value of each index, and one (1) scan, which lists its securities, and must scale by itself during a spike, which calls for a non-relational database. 
+The [registry service](#332-write-side-the-registry-service) needs integrity across tables, [transactions](#47-transactions) and varied queries, which call for a relational database. The [calculation service](#333-read-side-the-calculation-service) makes three (3) fixed reads by key, the security, the index values between two (2) dates and the latest value of each index, and one (1) scan, which lists its securities, and must scale by itself during a spike, which calls for a non-relational database. 
 
 ### 3.4 Transactional outbox
 
 #### 3.4.1 Problem
 
-The [registry service](#332-write-side-the-registry-service) must both write to its database and publish a message to the SQS queue that carries the snapshots to the [calculation service](#333-read-side-the-calculation-service), as explained in [3.3.4](#334-synchronization). This is a dual write, and no transaction spans the two. If it publishes before committing and the commit then fails, the [calculation service](#333-read-side-the-calculation-service) receives a [version](#452-versioning-and-the-snapshots) that never existed. If it publishes after committing and the publication then fails, the calculation service never learns about the new version.
+The [registry service](#332-write-side-the-registry-service) must both write to its database and publish a message to the SQS queue that carries the snapshots to the [calculation service](#333-read-side-the-calculation-service), as explained in [3.3.4](#334-synchronization). This is a dual write, and no [transaction](#47-transactions) spans the two. If it publishes before committing and the commit then fails, the [calculation service](#333-read-side-the-calculation-service) receives a [version](#452-versioning-and-the-snapshots) that never existed. If it publishes after committing and the publication then fails, the calculation service never learns about the new version.
 
 #### 3.4.2 Solution
 
-The [transactional outbox↗](https://microservices.io/patterns/data/transactional-outbox) writes the message into the database itself, in an outbox table, in the same transaction as the change. A separate process, the relay, reads the outbox, publishes each pending row and marks it as published. If a publication fails, the row stays pending and is retried in the next round. The requirement it meets is that every change the calculation needs, once confirmed in the [registry service](#332-write-side-the-registry-service), reaches the [calculation service](#333-read-side-the-calculation-service), and that no rolled-back change does, as explained in [3.1.3](#313-consistency).
+The [transactional outbox↗](https://microservices.io/patterns/data/transactional-outbox) writes the message into the database itself, in an outbox table, in the same [transaction](#47-transactions) as the change. A separate process, the relay, reads the outbox, publishes each pending row and marks it as published. If a publication fails, the row stays pending and is retried in the next round. The requirement it meets is that every change the calculation needs, once confirmed in the [registry service](#332-write-side-the-registry-service), reaches the [calculation service](#333-read-side-the-calculation-service), and that no rolled-back change does, as explained in [3.1.3](#313-consistency).
 
-In finmathly, the outboxes are the two (2) history tables, which keep one (1) row per [version](#452-versioning-and-the-snapshots): (i) [`security_history`](#444-security_history), which holds the [security snapshot](#452-versioning-and-the-snapshots) of each version of each [security](#211-loan-and-security); and (ii) [`index_value_history`](#446-index_value_history), which holds the [index value snapshot](#452-versioning-and-the-snapshots) of each version of each [index value](#216-index-its-values-and-index-factor). Each has a column for the publication date, empty when a row is written and filled by the relay once the row is published. The relay runs in every task of the [registry service](#332-write-side-the-registry-service), and the relays split the pending rows among themselves: each one locks the rows it selects, and the others skip them, through [`FOR UPDATE SKIP LOCKED`↗](https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE) of PostgreSQL. This plays the role that hiding a message plays in the queue, as explained in [3.3.4](#334-synchronization).
+In finmathly, the outboxes are the two (2) history tables, which keep one (1) row per [version](#452-versioning-and-the-snapshots): (i) [`security_history`](#444-security_history), which holds the [security snapshot](#452-versioning-and-the-snapshots) of each version of each [security](#211-loan-and-security); and (ii) [`index_value_history`](#446-index_value_history), which holds the [index value snapshot](#452-versioning-and-the-snapshots) of each version of each [index value](#216-index-its-values-and-index-factor). Each has a column for the publication date, empty when a row is written and filled by the relay once the row is published. The relay runs in every task of the [registry service](#332-write-side-the-registry-service), and the relays split the pending rows among themselves: each one takes a [row lock](#472-row-locks) on the rows it selects, and the others skip them, through [`FOR UPDATE SKIP LOCKED`↗](https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE) of PostgreSQL. This plays the role that hiding a message plays in the queue, as explained in [3.3.4](#334-synchronization).
 
 The flow has three (3) steps:
 
@@ -1463,9 +1469,9 @@ A build tool turns the code of a project into what runs: it downloads the librar
 
 Maven orders its work in a [lifecycle↗](https://maven.apache.org/guides/introduction/introduction-to-the-lifecycle.html), a fixed sequence of steps called phases. A command names a phase, and Maven runs every phase up to that one. finmathly uses three (3) phases, in this order:
 
-1. `test` compiles the code and runs the unit tests, which need no container;
+1. `test` compiles the code and runs the [unit tests](#551-unit-tests), which need no container;
 2. `package` also builds the jar of each service, from which Docker builds its image;
-3. `verify` also runs the integration tests, which need PostgreSQL, ElasticMQ and DynamoDB local.
+3. `verify` also runs the [integration tests](#552-integration-tests), which need PostgreSQL, ElasticMQ and DynamoDB local.
 
 Maven tells the two (2) groups of tests apart by the name of the class: a class whose name ends in `Test` is a unit test, and one whose name ends in `IT` is an integration test. One (1) more phase, `clean`, belongs to a lifecycle of its own and only deletes `target/`, the folder where Maven keeps what a build produces. A command may name both, as in `./mvnw clean verify`, which deletes that folder and then builds and tests the backend from nothing.
 
@@ -1555,7 +1561,7 @@ docker compose --profile services --profile frontend down
 
 ## 4. Data model
 
-The data model describes how finmathly organizes and stores its data: the classes of the [registry service](#332-write-side-the-registry-service) and the tables they become in PostgreSQL, with their database indexes, the tables of the [calculation service](#333-read-side-the-calculation-service) in DynamoDB, how each change produces a new [version](#452-versioning-and-the-snapshots) and its [snapshot](#452-versioning-and-the-snapshots), and the rules validated before the data is stored.
+The data model describes how finmathly organizes and stores its data: the classes of the [registry service](#332-write-side-the-registry-service) and the tables they become in PostgreSQL, with their database indexes, the tables of the [calculation service](#333-read-side-the-calculation-service) in DynamoDB, how each change produces a new [version](#452-versioning-and-the-snapshots) and its [snapshot](#452-versioning-and-the-snapshots), the rules validated before the data is stored, and the [transaction](#47-transactions) in which each change is saved.
 
 ### 4.1 Class diagram
 
@@ -1637,7 +1643,7 @@ The [input limit and the cut rules](#253-cut-rules) take five (5) attributes: (i
 
 The [event types](#2110-events) a modality allows are recorded in three (3) boolean attributes, all false by default: (i) `allowsInterestPayment`, for `INTEREST_PAYMENT` events; (ii) `allowsAmortization`, for `AMORTIZATION` events; and (iii) `allowsInterestCapitalization`, for `INTEREST_CAPITALIZATION` events. A [modality without a source of interest](#2112-modalities) allows no interest payment and no interest capitalization: a fixed-rate modality without a contractual rate, or a floating-rate modality whose index factor multiplies the outstanding face value (VNe). These attributes become columns rather than a separate table because the event types are few, defined by the market and stable, as explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code), so a join table would add a table, joins and code without adding any rule.
 
-A modality is locked while at least one (1) security references it: during that time, it can be neither changed nor deleted. So that a security is never created or moved while its modality is being changed, creating or moving a security first reads its modality with `SELECT ... FOR SHARE`, and changing a modality first takes `SELECT ... FOR NO KEY UPDATE` and only then checks whether the modality is locked. A modality has no snapshot of its own. Its attributes reach the [calculation service](#333-read-side-the-calculation-service) only as a copy inside the snapshot of each security, as detailed in [4.5.2](#452-versioning-and-the-snapshots), and that copy is replaced only when the security gets a new version, as explained in [3.3.4](#334-synchronization).
+A modality is locked while at least one (1) security references it: during that time, it can be neither changed nor deleted. So that a security is never created or moved while its modality is being changed, creating or moving a security first reads its modality with `SELECT ... FOR SHARE`, and changing a modality first takes `SELECT ... FOR NO KEY UPDATE` and only then checks whether the modality is locked. These are two (2) [row locks](#472-row-locks) of PostgreSQL, which make the two (2) calls take turns. A modality has no snapshot of its own. Its attributes reach the [calculation service](#333-read-side-the-calculation-service) only as a copy inside the snapshot of each security, as detailed in [4.5.2](#452-versioning-and-the-snapshots), and that copy is replaced only when the security gets a new version, as explained in [3.3.4](#334-synchronization).
 
 A change to a modality that already has securities would therefore cause two (2) problems: (i) in the calculation service, the new rule would reach each security only at its next version, made for another reason; and (ii) in the [registry service](#332-write-side-the-registry-service), a security could stay registered under a rule it breaks, because it is validated against its modality only when it is created or changed, as detailed in [4.6](#46-validations).
 
@@ -1675,7 +1681,7 @@ The `valueType` stores the [index value type](#216-index-its-values-and-index-fa
 
 Indexes are data, not code. A new index is registered, receives its values and can be used without a new deployment, as long as its value type already exists.
 
-An index is locked while at least one (1) value or [security](#211-loan-and-security) references it: during that time, it can be neither changed nor deleted, and the same row locks apply, with a new index value also reading its index with `FOR SHARE`, as explained in [4.4.1](#441-modality). An index has no snapshot of its own either. Its attributes reach the [calculation service](#333-read-side-the-calculation-service) only as copies inside the snapshot of each security and of each index value, as detailed in [4.5.2](#452-versioning-and-the-snapshots). A change to an index that already has values or securities would therefore cause the same two (2) problems as a change to a modality, explained in [4.4.1](#441-modality): (i) in the calculation service, the new attributes would reach each security and each value only with its next snapshot; and (ii) in the [registry service](#332-write-side-the-registry-service), the values already stored could break the new attributes, since a change of `valueType` would make every stored value be read under another rule, a monthly index number as a daily rate or the other way around.
+An index is locked while at least one (1) value or [security](#211-loan-and-security) references it: during that time, it can be neither changed nor deleted, and the same [row locks](#472-row-locks) apply, with a new index value also reading its index with `FOR SHARE`, as explained in [4.4.1](#441-modality). An index has no snapshot of its own either. Its attributes reach the [calculation service](#333-read-side-the-calculation-service) only as copies inside the snapshot of each security and of each index value, as detailed in [4.5.2](#452-versioning-and-the-snapshots). A change to an index that already has values or securities would therefore cause the same two (2) problems as a change to a modality, explained in [4.4.1](#441-modality): (i) in the calculation service, the new attributes would reach each security and each value only with its next snapshot; and (ii) in the [registry service](#332-write-side-the-registry-service), the values already stored could break the new attributes, since a change of `valueType` would make every stored value be read under another rule, a monthly index number as a daily rate or the other way around.
 
 A deletion would leave the securities and the values without their index, and PostgreSQL refuses it, as explained in [4.2](#42-conventions).
 
@@ -1724,7 +1730,7 @@ Versioning each value on its own keeps every correction apart, with its own hist
 
 The version also provides [optimistic locking↗](https://jakarta.ee/specifications/persistence/3.2/jakarta-persistence-spec-3.2.html#a2056), so two (2) concurrent edits cannot silently overwrite each other. Every update request carries the version that the user read, and the service rejects the update with a version conflict, the status 412 of [3.7.6](#376-changes-and-concurrent-edits), when the stored version is different. An [index value](#216-index-its-values-and-index-factor) uses the same mechanism: it is created with version $1$, and each correction, which always changes the index value itself, increases its version by $1$. A [modality](#441-modality) and an [index](#445-index-and-index_value) use it too, with the same `@Version` attribute, but only for this check: they have no history and no snapshot, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value).
 
-Every time a security is created or changed, or an index value is created or corrected, its version is set to $1$ or increased by $1$, and in the same transaction a new row is added to its history table, [`security_history`](#444-security_history) or [`index_value_history`](#446-index_value_history). This history records who changed what and when. It does not model contract changes over time.
+Every time a security is created or changed, or an index value is created or corrected, its version is set to $1$ or increased by $1$, and in the same [transaction](#47-transactions) a new row is added to its history table, [`security_history`](#444-security_history) or [`index_value_history`](#446-index_value_history). This history records who changed what and when. It does not model contract changes over time.
 
 A snapshot is a complete copy of the state of something at one (1) version, with everything the calculation needs from it. finmathly has two (2) kinds: (i) the security snapshot carries the data of the security, the id and the code of its [modality](#2112-modalities) with the rules of that modality that the calculation needs, the id, the code and the [value type](#216-index-its-values-and-index-factor) of its [index](#216-index-its-values-and-index-factor), and its event schedule; and (ii) the index value snapshot carries the id and the code of the index, the [reference date](#216-index-its-values-and-index-factor), the value type, the value and the version of an index value.
 
@@ -1851,9 +1857,43 @@ The [calculation service](#333-read-side-the-calculation-service) rejects a requ
 - a market rate, which asks for a unit price (PU), comes for a security that is not fixed-rate, as explained in [2.2.5](#225-unit-price-pu);
 - a request without a market rate, which asks only for the par unit price (PU par), names a fixed-rate security without a contractual rate, which has no par unit price (PU par), as explained in [2.2.4](#224-par-unit-price-pu-par) and [3.7.4](#374-resources).
 
+### 4.7 Transactions
+
+A [transaction↗](https://www.postgresql.org/docs/current/tutorial-transactions.html) is a group of operations that a database applies as a whole or not at all. While it runs, nobody else sees what it has written. It ends in one (1) of two (2) ways: (i) a commit, which makes all its operations permanent and visible at once; or (ii) a rollback, which undoes them all, as if the transaction had never started.
+
+#### 4.7.1 The transaction of a call
+
+The registry service handles each call of the API in one (1) transaction, which starts when the service begins to handle the call and ends before the response is written. A call that changes a record does, inside that transaction, all that the change needs:
+
+1. it reads the record and takes a [row lock](#472-row-locks) on it, and also on the modality and on the index that a security takes, so that none of them changes before the transaction ends;
+2. it checks the version that the user read, as explained in [3.7.6](#376-changes-and-concurrent-edits), and the rules of [4.6](#46-validations);
+3. it saves the record and, for a security or an index value, the new row of its history table, which is also its message in the [outbox](#34-transactional-outbox).
+
+If a step fails, such as a rule that the change breaks, the transaction rolls back, and the call answers with the [error](#377-errors) of that step. A change is therefore never half saved: a security never gets a new version without the snapshot that carries it to the calculation service, which is the atomicity of [3.1.3](#313-consistency).
+
+The response is written after the transaction has ended, when the service no longer reads from the database. The transaction therefore reads everything that the response shows, so a security is read whole, with its modality, its index and its event schedule.
+
+The [relay](#342-solution) works in transactions too, one (1) for each round. The calculation service needs none: it writes each snapshot in a single operation, which DynamoDB applies only if the version of the snapshot is higher than the stored one, as explained in [3.3.4](#334-synchronization).
+
+#### 4.7.2 Row locks
+
+Two (2) calls can arrive at the same time, each in a transaction of its own, and a rule that each one (1) checks alone can then be broken by the two (2) together. One (1) call changes a modality, after it checks that no security references that modality. The other creates a security under the same modality, after it checks the security against the rules of that modality. Both checks pass, and the registry would keep a security that was never checked against the rules that its modality now has.
+
+A [row lock↗](https://www.postgresql.org/docs/current/explicit-locking.html#LOCKING-ROWS) prevents it. It is a hold that a transaction takes on a row when it reads it, and keeps until it ends. A transaction that asks for a lock that conflicts with one (1) already held waits for the other transaction to end, and then sees what that transaction saved. The registry service asks for a row lock by adding a clause to the `SELECT` that reads the row, and uses three (3) of them:
+
+1. `FOR NO KEY UPDATE` is the lock of a transaction that will change the row. Only one (1) transaction holds it on a row at a time. The words `NO KEY` say that the change leaves the key of the row as it is, and this is the lock that PostgreSQL itself takes for such a change. A call that changes or deletes a record takes it on the row of that record;
+2. `FOR SHARE` is the lock of a transaction that only needs the row to stay as it is. Many transactions hold it on a row at the same time, but none takes `FOR NO KEY UPDATE` on that row while another holds `FOR SHARE`, and the other way round. A call that creates a security, or moves it to another modality or index, takes it on the rows of that modality and of that index, and a call that adds an index value takes it on the row of its index;
+3. `FOR UPDATE SKIP LOCKED` is the lock that the [relay](#342-solution) takes on the rows that it is about to publish. `SKIP LOCKED` makes a transaction skip the rows that another holds, in place of waiting for them, so two (2) relays never publish the same row.
+
+In the example above, the two (2) calls ask for locks that conflict on the row of the modality, so one (1) of them waits for the other. If the change to the modality comes first, the security is checked against the new rules. If the security comes first, the change finds a security that references the modality, and is refused, as explained in [4.4.1](#441-modality).
+
+A row lock is not the lock of a modality or of an index, explained in [4.4.1](#441-modality) and in [4.4.5](#445-index-and-index_value). That lock is a business rule, which refuses a change to a record that others reference, for as long as they reference it. A row lock lasts only until its transaction ends, and only makes two (2) transactions take turns.
+
+A row lock does not replace the [optimistic locking](#376-changes-and-concurrent-edits) either, and the two (2) work together. When two (2) users change the same record at the same time, the row lock makes their calls take turns, and the version check then refuses the second call, because the version that its user read is no longer the current version.
+
 ## 5. Software design
 
-Software design deals with how the code inside each service is organized: its classes, methods, names and tests. It follows the steps of the [approach](#1-approach-strategic-programming-with-ai): the [quality requirements](#51-quality-requirements) of the code, the [complexity](#52-complexity) that works against them, the [principles](#53-principles) that remove its causes and the [design patterns](#54-design-patterns) that apply these principles.
+Software design deals with how the code inside each service is organized: its classes, methods, names and tests. It follows the steps of the [approach](#1-approach-strategic-programming-with-ai): the [quality requirements](#51-quality-requirements) of the code, the [complexity](#52-complexity) that works against them, the [principles](#53-principles) that remove its causes and the [design patterns](#54-design-patterns) that apply these principles. Its last part describes the [tests](#55-tests) that protect the code.
 
 ### 5.1 Quality requirements
 
@@ -1869,7 +1909,7 @@ Testability means that each part of the code can be tested on its own. In finmat
 
 #### 5.1.3 Correctness
 
-Correctness means that the prices are right. Several choices serve it directly: (i) [precise names](#533-precise-and-consistent-names), so that [business days](#252-day-count-conventions) are never confused with [calendar days](#252-day-count-conventions); (ii) [errors](#536-errors-defined-out-of-existence-and-early-failure) that are either made impossible or reported at once; (iii) [tests](#539-refactoring-protected-by-tests) built on reference values published by the [Treasury](#212-dates); and (iv) `BigDecimal`, the Java type for exact decimal numbers, for every amount and rate.
+Correctness means that the prices are right. Several choices serve it directly: (i) [precise names](#533-precise-and-consistent-names), so that [business days](#252-day-count-conventions) are never confused with [calendar days](#252-day-count-conventions); (ii) [errors](#536-errors-defined-out-of-existence-and-early-failure) that are either made impossible or reported at once; (iii) [tests](#55-tests) built on reference values published by the [Treasury](#212-dates); and (iv) `BigDecimal`, the Java type for exact decimal numbers, for every amount and rate.
 
 A [cut rule](#253-cut-rules) that rounds breaks a tie with `RoundingMode.HALF_UP`. Each division uses [`MathContext.DECIMAL128`↗](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/MathContext.html#DECIMAL128), as shown in [5.3.7.3](#5373-liskov-substitution-implementations-that-keep-the-contract), because a division such as 1/365 never ends. That context breaks a tie at its last digit with `HALF_EVEN`, and `HALF_UP` applies only to a cut by rounding. Each fractional power, such as $(1 + i)^n$ with $n = 124/252$, comes from the [big-math↗](https://github.com/eobermuhlner/big-math) library, with the same precision, because `BigDecimal` cannot calculate it.
 
@@ -1946,7 +1986,7 @@ Two (2) reasons set that default. First, a comment is a second copy of something
 
 On comments, as on the size of functions, two (2) authors disagree. [Robert C. Martin↗](https://en.wikipedia.org/wiki/Robert_C._Martin) treats a comment as a failure to express oneself in code, and writes in [*Clean Code*↗](https://www.oreilly.com/library/view/clean-code-a/9780136083238/chapter04.xhtml), chapter 4, that the truth can only be found in one place: the code. Ousterhout, in chapters 12 and 13 of his book, argues that good code is not enough by itself, and that comments should describe what is not obvious from the code. finmathly takes the default of Martin and the exceptions of Ousterhout, which are the cases in which the code cannot be made clear enough.
 
-Before writing a comment, the author tries four (4) things, in this order, and writes the comment only if none of them says what is needed: (i) a name that says it, as explained in [5.3.3](#533-precise-and-consistent-names); (ii) a function or a constant named after the concept, as explained in [5.3.4](#534-functions-that-do-one-thing); (iii) a type that carries it, such as an enumeration or a class for the value, in place of a text or a number; and (iv) a test named after the business rule, as explained in [5.3.9](#539-refactoring-protected-by-tests).
+Before writing a comment, the author tries four (4) things, in this order, and writes the comment only if none of them says what is needed: (i) a name that says it, as explained in [5.3.3](#533-precise-and-consistent-names); (ii) a function or a constant named after the concept, as explained in [5.3.4](#534-functions-that-do-one-thing); (iii) a type that carries it, such as an enumeration or a class for the value, in place of a text or a number; and (iv) a test named after the business rule, as explained in [5.5](#55-tests).
 
 What passes that test is the exception, and it has two (2) forms, each with one (1) job: (i) a contract, the facts of a type, or of a method that other classes call, that its name, its signature and its types cannot carry, such as the cases in which a method fails, the unit of a value, whether the end of an interval is included or what a `null` means in a field; and (ii) a reason, why some lines are written the way they are, when the reason lies outside the code, such as a business rule or the behavior of a system that the code talks to. A comment never repeats the code. When the code beside a comment changes, the same commit changes or removes the comment, and a review treats a stale comment as a defect.
 
@@ -2283,7 +2323,7 @@ class DynamoDbSecuritySnapshotRepository implements SecuritySnapshotReader, Secu
 
 `saveIfNewer` writes a snapshot only if none is stored or its version is higher than the stored one, as explained in [3.3.4](#334-synchronization).
 
-With a single interface holding the three (3) operations, the price calculation would depend on `saveIfNewer` without ever calling it. It could write a snapshot by mistake, and every in-memory implementation used in its tests would have to implement a write and a list that it never needs. With three (3) interfaces, the price calculation sees only `find`, which is [least privilege↗](https://en.wikipedia.org/wiki/Principle_of_least_privilege) applied inside the code, and a test of the calculation needs an in-memory reader with a single method, as explained in [5.3.9](#539-refactoring-protected-by-tests). The [index value](#216-index-its-values-and-index-factor) snapshots are split by their clients too, into `IndexValueReader`, shown in [5.4.2](#542-repository), and `IndexValueWriter`.
+With a single interface holding the three (3) operations, the price calculation would depend on `saveIfNewer` without ever calling it. It could write a snapshot by mistake, and every in-memory implementation used in its tests would have to implement a write and a list that it never needs. With three (3) interfaces, the price calculation sees only `find`, which is [least privilege↗](https://en.wikipedia.org/wiki/Principle_of_least_privilege) applied inside the code, and a test of the calculation needs an in-memory reader with a single method, as explained in [5.5.1](#551-unit-tests). The [index value](#216-index-its-values-and-index-factor) snapshots are split by their clients too, into `IndexValueReader`, shown in [5.4.2](#542-repository), and `IndexValueWriter`.
 
 Interfaces are not split when there are no different clients, because that would only produce [shallow modules](#531-deep-modules-and-information-hiding).
 
@@ -2344,26 +2384,7 @@ These rules overlap with [SOLID](#537-solid), and they keep it in check. The thi
 
 [Refactoring↗](https://martinfowler.com/books/refactoring.html) changes the structure of code without changing its behavior, and it is how every principle above is applied in practice, a little at a time. Tests check that a refactoring changed nothing, which is why passing the tests comes first among the rules of simple design, in [5.3.8](#538-simplicity). Without tests, code that is risky to touch is never improved, and it only gets worse.
 
-The calculation is tested without AWS. Its tests use in-memory readers, which implement the same interfaces as the DynamoDB classes, as explained in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients):
-
-```java
-class InMemorySecuritySnapshotReader implements SecuritySnapshotReader {
-    private final Map<UUID, SecuritySnapshot> snapshots;
-
-    InMemorySecuritySnapshotReader(Map<UUID, SecuritySnapshot> snapshots) {
-        this.snapshots = new HashMap<>(snapshots);
-    }
-
-    @Override
-    public Optional<SecuritySnapshot> find(UUID securityId) {
-        return Optional.ofNullable(snapshots.get(securityId));
-    }
-}
-```
-
-The tests include reference cases built from rates and prices published by the Treasury, which check correctness against the market rather than against the opinion of the code itself. They also include edge cases, such as a [calculation date](#212-dates) on the maturity date, which the calculation rejects, an event on the calculation date, a negative rate, and a date after the last [index value](#216-index-its-values-and-index-factor).
-
-Each business rule has one (1) test, named after the rule, such as `rejectsCalculationDateThatIsNotAMonthlyAnniversary`, so that the tests also document the rules.
+The tests that protect the code of finmathly are described in [5.5](#55-tests).
 
 ### 5.4 Design patterns
 
@@ -2470,7 +2491,7 @@ class DailyRateCalculator implements IndexFactorCalculator {
 
 The class that implements the interface with DynamoDB is an adapter, as explained in [5.4.3](#543-adapter).
 
-The pattern applies two (2) principles: (i) dependency inversion, since the interface belongs to the business side, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules); and (ii) interface segregation, since reading and writing are separate interfaces, `IndexValueReader` and `IndexValueWriter`, one (1) for each client, as explained in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients). It also lets the tests replace the storage with an in-memory reader, as [5.3.9](#539-refactoring-protected-by-tests) shows for the security snapshots.
+The pattern applies two (2) principles: (i) dependency inversion, since the interface belongs to the business side, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules); and (ii) interface segregation, since reading and writing are separate interfaces, `IndexValueReader` and `IndexValueWriter`, one (1) for each client, as explained in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients). It also lets the tests replace the storage with an in-memory reader, as [5.5.1](#551-unit-tests) shows for the security snapshots.
 
 #### 5.4.3 Adapter
 
@@ -2504,3 +2525,76 @@ The DynamoDB implementations of the repositories are adapters as well, such as `
 The pattern applies two (2) principles: (i) dependency inversion, since the business side owns `MessagePublisher` and the adapter implements it, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules); and (ii) information hiding, since the adapter is the only class that knows the ready-made part, as explained in [5.3.1](#531-deep-modules-and-information-hiding).
 
 Like a strategy, an adapter implements an interface, but it does not offer another way of doing a step. It translates the calls to a part that the code does not own.
+
+### 5.5 Tests
+
+Tests check that the code does what this README describes, and they protect every [refactoring](#539-refactoring-protected-by-tests). finmathly has two (2) kinds of test, which [Maven](#3106-build-tools) runs in different phases.
+
+Each business rule has one (1) test, named after the rule, such as `rejectsCalculationDateThatIsNotAMonthlyAnniversary`, so that the tests also document the rules.
+
+#### 5.5.1 Unit tests
+
+A unit test checks one (1) class, or a few classes that work together, and nothing outside the code: no database, no queue and no HTTP. It creates the objects, calls a method and compares the result with the expected one, in milliseconds. The rules of the domain and the calculations are tested this way, as in this test of the [compounding factor](#221-compound-interest) of a rate of 10% a year:
+
+```java
+class CompoundInterestTest {
+
+    @Test
+    void theCompoundingFactorIsOnePlusTheRateRaisedToTheTerm() {
+        assertThat(compoundingFactor(new BigDecimal("0.10"), new BigDecimal("2"))).isEqualByComparingTo("1.21");
+        assertThat(compoundingFactor(new BigDecimal("0.10"), new BigDecimal("1.00000000000000"))).isEqualByComparingTo("1.1");
+    }
+}
+```
+
+The calculation is tested without AWS. Its tests use in-memory readers, which implement the same interfaces as the DynamoDB classes, as explained in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients):
+
+```java
+class InMemorySecuritySnapshotReader implements SecuritySnapshotReader {
+    private final Map<UUID, SecuritySnapshot> snapshots;
+
+    InMemorySecuritySnapshotReader(Map<UUID, SecuritySnapshot> snapshots) {
+        this.snapshots = new HashMap<>(snapshots);
+    }
+
+    @Override
+    public Optional<SecuritySnapshot> find(UUID securityId) {
+        return Optional.ofNullable(snapshots.get(securityId));
+    }
+}
+```
+
+The tests include reference cases built from rates and prices published by the Treasury, which check correctness against the market rather than against the opinion of the code itself. They also include edge cases, such as a [calculation date](#212-dates) on the maturity date, which the calculation rejects, an event on the calculation date, a negative rate, and a date after the last [index value](#216-index-its-values-and-index-factor).
+
+#### 5.5.2 Integration tests
+
+An integration test checks that the parts work together. It starts a whole service and uses a real PostgreSQL, ElasticMQ or DynamoDB local, so it finds what a unit test cannot see, such as a query that the database refuses, a column that does not match its class, or a response that differs from the contract of the API. A test of the API sends a request as a client does and checks the response. This test registers a modality and then tries to register another with the same code:
+
+```java
+@SpringBootTest
+@AutoConfigureMockMvc
+@ExtendWith(EmptyTables.class)
+class ModalitiesApiIT {
+
+    // ...
+
+    @Test
+    void refusesACodeThatAnotherModalityHoldsAndNamesThatModality() throws Exception {
+        String holder = pathOfTheRegistered(NTN_B);
+
+        register(withName("Another NTN-B"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value("/problems/code-taken"))
+                .andExpect(jsonPath("$.code").value("NTN-B"))
+                .andExpect(jsonPath("$.modalityId").value(holder.substring(MODALITIES.length() + 1)))
+                .andExpect(jsonPath("$.updatedBy").value("maria"))
+                .andExpect(jsonPath("$.updatedAt").value(notNullValue()));
+    }
+}
+```
+
+`@SpringBootTest` starts the service, `register` sends a `POST` with the body of a modality, and each `andExpect` checks one (1) part of the response: the status 409, the `type` of the error and its fields, as set in [3.7.7](#377-errors).
+
+A test must leave nothing in the database for the next test, and finmathly does it in two (2) ways. A test of the tables or of a repository runs inside a [transaction](#47-transactions) of its own, which `@Transactional` opens and rolls back when the test ends.
+
+A test of the API cannot do the same. That transaction would stay open during the whole call, and the test would not see what happens after the transaction of the service ends, such as a response that needs data that the service did not read. A test of the API therefore saves its data as a real call does, and `EmptyTables` empties the tables of the test database before and after each test.

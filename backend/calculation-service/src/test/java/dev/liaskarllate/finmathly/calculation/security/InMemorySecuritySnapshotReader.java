@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Security snapshots kept in memory, for the tests of the calculation (README 5.3.9). */
+/** Security snapshots kept in memory, for the tests of the calculation (README 5.5.1). */
 public class InMemorySecuritySnapshotReader implements SecuritySnapshotReader {
 
     private final Map<UUID, SecuritySnapshot> snapshots;
