@@ -68,7 +68,7 @@ text(825, 359, "consumes", size=11, color=MUTED, anchor="middle", halo=True)
 arrow([(970, 324), (970, 408)])
 text(978, 370, "reads and writes", size=11, color=MUTED, halo=True)
 
-labeled_icon("programming/framework/react", 101, 271, 48, "frontend/", "built by Yarn")
+labeled_icon("programming/framework/react", 101, 271, 48, "frontend/", "built by Vite")
 labeled_icon("programming/language/java", 101, 391, 48, "backend/", "built by Maven")
 add(f'<polyline points="153,295 196,295 196,415 153,415" fill="none" stroke="{LINE}" stroke-width="1.6" '
     'stroke-dasharray="6 5"/>')
