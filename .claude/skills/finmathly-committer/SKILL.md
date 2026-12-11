@@ -69,6 +69,8 @@ The symptoms have four (4) causes: (i) mixed commits, which join changes with di
 
 ## 4. Principles
 
+Each principle below removes one (1) or more of the causes of [3](#3-symptoms-and-causes). Those of [4.1](#41-one-logical-change-per-commit) to [4.5](#45-how-to-split-in-practice) remove mixed commits, [4.6](#46-each-part-of-a-message-has-one-job) removes empty messages, [4.7](#47-small-pull-requests) removes large pull requests, and [4.8](#48-independent-changes) and [4.9](#49-how-to-divide-the-work-in-practice) remove piled changes.
+
 ### 4.1 One logical change per commit
 
 A commit is one (1) logical change: the smallest change that makes sense on its own. This principle removes the cause of mixed commits. Three (3) tests decide whether a commit has the right size, and all of them must pass:
