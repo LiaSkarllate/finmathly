@@ -5,10 +5,6 @@ description: Use when designing, building, changing or reviewing any screen of t
 
 # The design system of finmathly
 
-> This document is the result of a partnership between its author and AI. It was built over many iterations, in which the two studied each topic, drafted the text and revised it together. The author reviewed the final version in full.
-
-> Each section of this document can be read on its own, because it explains what it needs or links to where it is explained, and the whole document can also be read from start to end. It builds knowledge in layers: it explains each concept before it uses it, and a section that relies on a concept explained in another section links to it. A reader who knows little of a topic can therefore read it, understand it and apply it. Its text aims to state the concepts of finmathly, and the decisions it takes on them, faithfully, precisely and clearly, in an order in which each part follows from the one before.
-
 Every screen of finmathly is built from the same decisions: how it looks, how it responds to the user, how it shows numbers, the words of its labels and messages, and how people with disabilities use it. This skill records those decisions, with the reason for each and the concepts behind them.
 
 - [1. What a design system is](#1-what-a-design-system-is)
