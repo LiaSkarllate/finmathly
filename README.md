@@ -1103,7 +1103,7 @@ The sign-in is the authorization code flow of [3.10.3](#3103-authorization-code-
 
 The name of the test user is also the name of the user in the token, so the registry service records it in the audit attributes of the rows that this user creates or changes, as explained in [4.2](#42-conventions).
 
-The bank system for tests lets the developer try machine access, with the [client credentials flow](#3104-client-credentials-flow). It may receive the three (3) scopes, so that the developer can try any call as a machine. Its client secret is another value of `.env`, and the file of the realm names it by a variable, as it does with the password of the users. The command below obtains an access token for one (1) scope, with the client secret in place of `<client secret>`, and a call to the API then carries that token:
+The bank system for tests lets the developer try machine access, with the [client credentials flow](#3104-client-credentials-flow). It may receive the three (3) scopes, through the role `registrar` of its [service account](#3108-keycloak), so that the developer can try any call as a machine. Its client secret is another value of `.env`, and the file of the realm names it by a variable, as it does with the password of the users. The command below obtains an access token for one (1) scope, with the client secret in place of `<client secret>`, and a call to the API then carries that token:
 
 ```sh
 curl -d grant_type=client_credentials -d client_id=finmathly-bank-system -d client_secret=<client secret> -d scope=calculation:read http://localhost:8090/realms/finmathly/protocol/openid-connect/token
@@ -1784,6 +1784,8 @@ The realm of production and staging holds four (4) things:
 4. the accounts of the users, each with one (1) role.
 
 A role is a label that Keycloak gives to a user. The realm lists, for each scope, the roles that may receive it, and Keycloak grants a scope [only to a user with one (1) of those roles↗](https://www.keycloak.org/docs/latest/server_admin/#client-scopes-permissions). The frontend asks for the three (3) scopes, and Keycloak leaves out those that the role of the user does not allow, so the role decides the scopes that the token carries.
+
+A bank system has no user to hold a role. Keycloak keeps for it a [service account↗](https://www.keycloak.org/docs/latest/server_admin/#_service_accounts), an account that stands for a confidential client in the [client credentials flow](#3104-client-credentials-flow), and the realm gives the role to that account. Which role each user and each bank system holds is set in the administration console of Keycloak, described above.
 
 The realm also sets that [a refresh token works once↗](https://www.keycloak.org/docs/latest/server_admin/#_timeouts). At each renewal of [3.10.6](#3106-renewal-and-the-session-with-the-provider), Keycloak cancels the refresh token that it receives and issues another. When a refresh token that was already used arrives again, Keycloak refuses it and cancels every refresh token of that session, which is the detection of reuse of [3.10.7](#3107-csrf-and-xss).
 
