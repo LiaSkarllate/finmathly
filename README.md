@@ -160,29 +160,31 @@ This document explains, in five (5) chapters, the approach behind finmathly, the
 
 AI tends to write code quickly, and by default it programs tactically: it makes the current request work and moves on to the next one. Each shortcut taken this way adds a little [complexity](#52-complexity), and over time the code becomes hard to understand and hard to change. finmathly is built with AI help, so the approach is designed to counter that tendency.
 
-Tactical programming has one (1) goal: working code now. Whatever design the code ends up with is a by-product of getting the change to work. Strategic programming has a different goal: a good design. Working code is still necessary, but it is not enough, and every change invests a little in the design, because [complexity](#52-complexity) is incremental. It does not arrive in one (1) large decision but accumulates one (1) shortcut at a time, so it can only be contained if every change takes care of it. The terms tactical programming and strategic programming come from [*A Philosophy of Software Design*↗](https://www.amazon.com/Philosophy-Software-Design-2nd/dp/173210221X), by John Ousterhout.
+Tactical programming has one (1) goal: working code now. Whatever design the code ends up with is a by-product of getting the change to work. Strategic programming has a different goal: a good design. Working code is still necessary, but it is not enough, and every change invests a little in the design, because [complexity](#52-complexity) accumulates one (1) shortcut at a time and can only be contained if every change takes care of it. The terms tactical programming and strategic programming come from [*A Philosophy of Software Design*↗](https://www.amazon.com/Philosophy-Software-Design-2nd/dp/173210221X), by John Ousterhout.
 
-In this sense, good design is design that keeps complexity low, so that the system remains easy to understand and easy to change. finmathly pursues it at the code level, through its [software design](#5-software-design), which deals with how the code inside each service is organized.
+In this sense, good code keeps complexity low, so that it remains easy to understand and easy to change. finmathly reasons about its design, of the code and of the system as a whole, in five (5) steps:
 
-The [quality requirements](#51-quality-requirements) of the software design are [maintainability](#511-maintainability), [testability](#512-testability), [correctness](#513-correctness) and [efficiency](#514-efficiency). Maintainability combines analysability (readability) and modifiability. The software design is built on [principles](#53-principles) such as [information hiding](#531-deep-modules-and-information-hiding), [cohesion](#532-high-cohesion-low-coupling-and-behavior-with-its-data), [precise names](#533-precise-and-consistent-names), [SOLID](#537-solid) and [simple design](#538-simplicity), and on [design patterns](#54-design-patterns) such as [Strategy](#541-strategy), [Repository](#542-repository) and [Adapter](#543-adapter).
+1. the quality attribute that is wanted, which finmathly states as a quality requirement;
+2. the symptom that shows the attribute is missing;
+3. the cause that produces the symptom;
+4. the principle that removes the cause;
+5. the pattern that offers a proven way to apply the principle, where the principle is applied through one.
 
-Here, good design is reasoned about in five (5) steps:
+finmathly applies these steps at two (2) levels.
 
-1. the [quality attribute](#51-quality-requirements) that is wanted;
-2. the [symptom](#52-complexity) that shows the attribute is missing;
-3. the [cause](#52-complexity) that produces the symptom;
-4. the [principle](#53-principles) that removes the cause;
-5. the [design pattern](#54-design-patterns) that offers a proven way to apply the principle.
+The [system design](#3-system-design) deals with how finmathly runs as a whole, its services, databases and machines. Its [quality requirements](#31-quality-requirements) are [availability](#311-availability), [scalability](#312-scalability) and [consistency](#313-consistency). Its principles include [redundancy](#311-availability) and [elasticity](#312-scalability), and its patterns are architecture patterns, such as [CQRS](#32-cqrs) and the [transactional outbox](#33-transactional-outbox).
 
-The AI can be directed by written instructions kept in the repository, so that it works in the same way in every change. The instructions of this repository make it program strategically, rather than tactically: it identifies the symptoms and the causes of bad design and applies principles and design patterns to achieve the required quality attributes. One (1) of the means that direct it are skills, instructions that the AI loads only for a specific kind of task. For example, the skill `finmathly-committer` sets how branches, commits and pull requests are named and written.
+The [software design](#5-software-design) deals with how the code inside each service is organized. Its [quality requirements](#51-quality-requirements) are [maintainability](#511-maintainability), [testability](#512-testability), [correctness](#513-correctness) and [efficiency](#514-efficiency). Maintainability is its central requirement, and the symptoms and causes of its absence are those of [complexity](#52-complexity). It is built on [principles](#53-principles) such as [information hiding](#531-deep-modules-and-information-hiding), [cohesion](#532-high-cohesion-low-coupling-and-behavior-with-its-data), [precise names](#533-precise-and-consistent-names), [SOLID](#537-solid) and [simple design](#538-simplicity), and on [design patterns](#54-design-patterns) such as [Strategy](#541-strategy), [Repository](#542-repository) and [Adapter](#543-adapter).
 
-The person behind the AI stays in control through code review. Every line of code is read and approved by that person before it is committed. Readable code is what makes this review possible, which is why analysability (readability) is treated as a requirement rather than a preference.
+The AI can be directed by written instructions kept in the repository, so that it works in the same way in every change. The instructions of this repository direct it to program strategically: before a change, it names the quality attribute that the change serves, checks that the change adds no symptom of complexity, and puts the behavior in the class that owns the data and the rules, as [behavior with its data](#532-high-cohesion-low-coupling-and-behavior-with-its-data) asks. The main instructions are in [`.claude/CLAUDE.md`](.claude/CLAUDE.md), which the AI reads in every session. Skills are instructions that the AI loads only for a specific kind of task. For example, the skill [`finmathly-committer`](.claude/skills/finmathly-committer/SKILL.md) applies an adaptation of the same five (5) steps to the history of the repository, and sets how [branches](#37-cicd), commits and [pull requests](#37-cicd) are named and written.
 
-Three (3) rules keep this README the source of truth for people and for the AI alike:
+The person behind the AI stays in control through code review. Every line of code is read and approved by that person before it is committed. Readable code is what makes this review possible, which is why analysability (readability), one (1) of the two (2) parts of [maintainability](#511-maintainability), is treated as a requirement rather than a preference.
+
+Three (3) rules make this README the authority on finmathly, for people and for the AI alike:
 
 1. when the code and this README differ, the README wins, unless the person behind the AI decides otherwise;
 2. a business rule that this README does not settle is never invented: the person decides it, and the README records it;
-3. a change to the [data model](#4-data-model), to the [architecture](#3-system-design), [CI/CD](#37-cicd) included, to the [API](#38-api) or to the [layout of a snapshot](#452-versioning-and-the-snapshots) also updates, in the same change, what describes it: this README, the [contract of the API](#383-the-contract-openapi-and-swagger) in `docs/api/openapi.yaml` and the sources of the diagrams of this README in `docs/`.
+3. a change to the [data model](#4-data-model), to the [architecture](#3-system-design), [CI/CD](#37-cicd) included, to the [API](#38-api) or to the [layout of a snapshot](#452-versioning-and-the-snapshots) also updates, in the same commit, what describes it: this README, the [contract of the API](#383-the-contract-openapi-and-swagger) in `docs/api/openapi.yaml`, and the sources of the diagrams of this README in `docs/`, together with the images that `docs/render.sh` generates from them.
 
 ## 2. Business domain: fixed-income mathematics
 
