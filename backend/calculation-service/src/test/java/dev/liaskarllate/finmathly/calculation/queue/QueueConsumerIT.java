@@ -16,7 +16,7 @@ import org.springframework.context.ApplicationContext;
 import dev.liaskarllate.finmathly.calculation.index.IndexValueReader;
 import dev.liaskarllate.finmathly.calculation.security.SecuritySnapshotReader;
 import dev.liaskarllate.finmathly.calculation.snapshot.SnapshotExamples;
-import dev.liaskarllate.finmathly.calculation.snapshot.SnapshotFormat;
+import dev.liaskarllate.finmathly.calculation.snapshot.SnapshotLayout;
 import dev.liaskarllate.finmathly.calculation.storage.TestTables;
 import software.amazon.awssdk.services.sqs.SqsClient;
 import software.amazon.awssdk.services.sqs.model.QueueAttributeName;
@@ -41,7 +41,7 @@ class QueueConsumerIT {
     private String queueUrl;
 
     @Autowired
-    private SnapshotFormat format;
+    private SnapshotLayout layout;
 
     @Autowired
     private SecuritySnapshotReader securitySnapshots;
@@ -85,9 +85,9 @@ class QueueConsumerIT {
 
         consumeEveryMessage();
 
-        assertThat(securitySnapshots.find(SECURITY_ID_OF_THE_EXAMPLE)).contains(format.readSecuritySnapshot(securitySnapshot(1, "NTN-B May 2031")));
+        assertThat(securitySnapshots.find(SECURITY_ID_OF_THE_EXAMPLE)).contains(layout.readSecuritySnapshot(securitySnapshot(1, "NTN-B May 2031")));
         assertThat(indexValues.findBetween(INDEX_ID_OF_THE_EXAMPLE, APRIL, APRIL.plusDays(1)))
-                .containsExactly(format.readIndexValue(SnapshotExamples.indexValueSnapshot()));
+                .containsExactly(layout.readIndexValue(SnapshotExamples.indexValueSnapshot()));
         assertThat(messages(QueueAttributeName.APPROXIMATE_NUMBER_OF_MESSAGES)).isZero();
         assertThat(messages(QueueAttributeName.APPROXIMATE_NUMBER_OF_MESSAGES_NOT_VISIBLE)).isZero();
     }
@@ -100,7 +100,7 @@ class QueueConsumerIT {
         publish(securitySnapshot(1, "First name"));
         consumeEveryMessage();
 
-        assertThat(securitySnapshots.find(SECURITY_ID_OF_THE_EXAMPLE)).contains(format.readSecuritySnapshot(securitySnapshot(2, "Second name")));
+        assertThat(securitySnapshots.find(SECURITY_ID_OF_THE_EXAMPLE)).contains(layout.readSecuritySnapshot(securitySnapshot(2, "Second name")));
         assertThat(messages(QueueAttributeName.APPROXIMATE_NUMBER_OF_MESSAGES_NOT_VISIBLE)).isZero();
     }
 

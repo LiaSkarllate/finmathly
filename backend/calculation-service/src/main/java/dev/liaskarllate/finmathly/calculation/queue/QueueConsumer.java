@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 
 import dev.liaskarllate.finmathly.calculation.index.IndexValueWriter;
 import dev.liaskarllate.finmathly.calculation.security.SecuritySnapshotWriter;
-import dev.liaskarllate.finmathly.calculation.snapshot.SnapshotFormat;
+import dev.liaskarllate.finmathly.calculation.snapshot.SnapshotLayout;
 
 @Component
 class QueueConsumer {
@@ -14,13 +14,13 @@ class QueueConsumer {
     private static final Logger LOG = LoggerFactory.getLogger(QueueConsumer.class);
 
     private final MessageReceiver queue;
-    private final SnapshotFormat format;
+    private final SnapshotLayout layout;
     private final SecuritySnapshotWriter securitySnapshots;
     private final IndexValueWriter indexValues;
 
-    QueueConsumer(MessageReceiver queue, SnapshotFormat format, SecuritySnapshotWriter securitySnapshots, IndexValueWriter indexValues) {
+    QueueConsumer(MessageReceiver queue, SnapshotLayout layout, SecuritySnapshotWriter securitySnapshots, IndexValueWriter indexValues) {
         this.queue = queue;
-        this.format = format;
+        this.layout = layout;
         this.securitySnapshots = securitySnapshots;
         this.indexValues = indexValues;
     }
@@ -43,10 +43,10 @@ class QueueConsumer {
     }
 
     private void store(String snapshotJson) {
-        if (format.isSecuritySnapshot(snapshotJson)) {
-            securitySnapshots.saveIfNewer(format.readSecuritySnapshot(snapshotJson));
+        if (layout.isSecuritySnapshot(snapshotJson)) {
+            securitySnapshots.saveIfNewer(layout.readSecuritySnapshot(snapshotJson));
         } else {
-            indexValues.saveIfNewer(format.readIndexValue(snapshotJson));
+            indexValues.saveIfNewer(layout.readIndexValue(snapshotJson));
         }
     }
 }

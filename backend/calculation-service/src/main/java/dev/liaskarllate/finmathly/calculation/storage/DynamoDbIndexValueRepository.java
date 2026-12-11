@@ -11,7 +11,7 @@ import org.springframework.stereotype.Repository;
 import dev.liaskarllate.finmathly.calculation.index.IndexValue;
 import dev.liaskarllate.finmathly.calculation.index.IndexValueReader;
 import dev.liaskarllate.finmathly.calculation.index.IndexValueWriter;
-import dev.liaskarllate.finmathly.calculation.snapshot.SnapshotFormat;
+import dev.liaskarllate.finmathly.calculation.snapshot.SnapshotLayout;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 @Repository
@@ -22,11 +22,11 @@ class DynamoDbIndexValueRepository implements IndexValueReader, IndexValueWriter
     private static final Map<String, String> KEY_NAMES = Map.of("#indexId", INDEX_ID, "#referenceDate", REFERENCE_DATE);
 
     private final SnapshotTable table;
-    private final SnapshotFormat format;
+    private final SnapshotLayout layout;
 
-    DynamoDbIndexValueRepository(SnapshotTables tables, SnapshotFormat format) {
+    DynamoDbIndexValueRepository(SnapshotTables tables, SnapshotLayout layout) {
         this.table = tables.table("index_value_snapshot", INDEX_ID, REFERENCE_DATE);
-        this.format = format;
+        this.layout = layout;
     }
 
     SnapshotTable table() {
@@ -43,7 +43,7 @@ class DynamoDbIndexValueRepository implements IndexValueReader, IndexValueWriter
                 .keyConditionExpression("#indexId = :indexId AND #referenceDate BETWEEN :start AND :dayBeforeEnd")
                 .expressionAttributeNames(KEY_NAMES)
                 .expressionAttributeValues(Map.of(":indexId", text(indexId), ":start", text(start), ":dayBeforeEnd", text(end.minusDays(1)))))
-                .map(item -> format.fromFields(SnapshotItems.fieldsOf(item), IndexValue.class))
+                .map(item -> layout.fromFields(SnapshotItems.fieldsOf(item), IndexValue.class))
                 .toList();
     }
 
@@ -62,7 +62,7 @@ class DynamoDbIndexValueRepository implements IndexValueReader, IndexValueWriter
 
     @Override
     public void saveIfNewer(IndexValue indexValue) {
-        table.putIfNewer(SnapshotItems.itemOf(format.fieldsOf(indexValue)));
+        table.putIfNewer(SnapshotItems.itemOf(layout.fieldsOf(indexValue)));
     }
 
     private static AttributeValue text(Object keyValue) {
