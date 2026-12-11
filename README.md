@@ -1928,11 +1928,17 @@ The data model describes how finmathly organizes and stores its data: (i) the cl
 
 ### 4.1 Class diagram
 
-The class diagram below shows the classes of the [registry service](#322-write-side-the-registry-service), with their attributes, drawn with [PlantUML↗](https://pdf.plantuml.net/PlantUML_Language_Reference_Guide_en.pdf), and the relationships between them.
+The class diagram below shows the classes whose objects the [registry service](#322-write-side-the-registry-service) stores, with their attributes, and the relationships between the classes. Each box also shows the attributes that its class inherits, such as the audit attributes of [4.2](#42-conventions). It follows UML (Unified Modeling Language), the common notation of such diagrams, except that each attribute shows its type before its name, as Java does. The diagram is drawn with [PlantUML↗](https://pdf.plantuml.net/PlantUML_Language_Reference_Guide_en.pdf).
+
+Each box is a class, with its name on top and, below it, its attributes, each with its type. A line between two (2) boxes is a relationship, and the numbers at each end are its multiplicity: how many objects of that end relate to one (1) object of the other end. `1` is exactly one (1), `0..1` at most one (1), `1..*` at least one (1) and `0..*` any number. A security, for example, follows exactly one (1) modality, is indexed to at most one (1) index and has at least one (1) version.
+
+The word beside a line names the relationship, such as `schedule`, the [event schedule](#2110-events) of a security. An attribute that refers to another class, such as the modality of a security, is not listed in the box: the line to that class stands for it.
 
 ![Class diagram of the registry service](docs/data-model.svg)
 
-The diagram uses two (2) kinds of UML relationship: (i) an association links a [security](#211-loan-and-security) to objects that exist on their own (its [modality](#2112-modalities) and its [index](#216-index-its-values-and-index-factor)); and (ii) a composition links a whole to parts that exist only inside it (a security to its [events](#2110-events) and its history, an index to its [values](#216-index-its-values-and-index-factor), and an index value to its history).
+The diagram uses two (2) kinds of UML relationship: (i) an association links a [security](#211-loan-and-security) to objects that exist on their own (its [modality](#2112-modalities) and its [index](#216-index-its-values-and-index-factor)); and (ii) a composition links a whole to parts that exist only inside it (a security to its [events](#2110-events) and its history, an index to its [values](#216-index-its-values-and-index-factor), and an index value to its history). An association is drawn as a line, with an arrow toward the class that the other one knows: a security knows its modality and its index, but neither of them lists its securities. A composition is drawn as a line with a filled diamond on the side of the whole. In UML, deleting a whole deletes its parts, but in finmathly a whole with parts is never deleted: a security and an index value are never deleted, and an index with values cannot be deleted, as explained in [4.2](#42-conventions).
+
+The history of a security or of an index value, drawn as its `versions`, is the list of its versions: its registration and each later change to it are saved as a new [version](#452-versioning-and-the-snapshots), one (1) object per version, of the class `SecurityHistory` or `IndexValueHistory`, as detailed in [4.4.4](#444-security_history) and [4.4.6](#446-index_value_history).
 
 ### 4.2 Conventions
 
