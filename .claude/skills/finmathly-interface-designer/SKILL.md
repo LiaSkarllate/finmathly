@@ -1255,6 +1255,8 @@ Some visual, behavioral and verbal patterns have become so common in AI-generate
 
 ## 5. Design tokens
 
+This section explains how the decisions of the previous sections reach the code: as design tokens, named values that the code uses in place of the values themselves. It says where they live, in [5.1](#51-tokens-in-css), and how they are named, in [5.2](#52-token-names).
+
 ### 5.1 Tokens in CSS
 
 A design token is a decision of the design system stored under a name, such as the [accent](#321-palette-and-roles) color stored as `--color-accent`. The code uses the name, never the value, so that a decision changes in one (1) place and every screen follows.
