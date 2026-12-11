@@ -843,7 +843,7 @@ In production, the cluster belongs to [Amazon EKS↗](https://docs.aws.amazon.co
 
 The nodes are EC2 instances in the private subnets of both zones. Auto Mode creates them as the pods need them, as detailed in [3.4.3](#343-scaling), within a [node pool↗](https://docs.aws.amazon.com/eks/latest/userguide/create-node-pool.html), the description of the instances that it may create. The node pool of finmathly allows only [`t4g.medium`↗](https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html) instances, with 4 GiB of memory, the smallest size of their family that Auto Mode [creates↗](https://docs.aws.amazon.com/eks/latest/userguide/automode-learn-instances.html). The nodes belong to no service: they are shared capacity, and the same node can run pods of both services.
 
-The memory of each node is shared by its operating system, the programs of Kubernetes that run on it and the pods. Each pod of a service reserves 512 MiB through its [memory request↗](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/), about what a service built with [Spring Boot↗](https://spring.io/projects/spring-boot), the Java framework of both services, needs. Kubernetes places a pod only on a node where that memory is still free of other requests. The same 512 MiB is the memory limit of the pod, the most that it may use, so a pod never takes memory that another one reserved.
+The memory of each node is shared by its operating system, the programs of Kubernetes that run on it and the pods. Each pod of a service, which is built with [Spring Boot↗](https://spring.io/projects/spring-boot), the Java framework of both services, reserves memory through its [memory request↗](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/), an amount that its manifest sets. Kubernetes places a pod only on a node where that memory is still free of other requests. The same amount is the memory limit of the pod, the most that it may use, so a pod never takes memory that another one reserved.
 
 Auto Mode also limits the lifetime of each node to at most twenty-one (21) days. It then replaces the node with a new one, whose operating system is up to date, and the pods of the old node start again on other nodes.
 
@@ -956,7 +956,7 @@ The two (2) environments run the same code. The images of the services of stagin
 
 They also run it in the same way. Staging runs [k3s↗](https://docs.k3s.io/), a light distribution of [Kubernetes](#341-containers-on-kubernetes), the orchestrator of production. A distribution is Kubernetes packaged with what a cluster needs to run, and k3s packages it as one (1) program for a small machine. The names of [3.4.1](#341-containers-on-kubernetes) therefore mean in staging what they mean in production: a pod, a deployment, a rollout, a Service and a manifest.
 
-The deployment of each service sets in staging what it sets in production: its [probes](#342-load-balancing), its [memory request](#341-containers-on-kubernetes) of 512 MiB and an image named by its digest, as explained in [3.7.6](#376-updates-of-production-and-staging).
+The deployment of each service sets in staging what it sets in production: its [probes](#342-load-balancing), its [memory request](#341-containers-on-kubernetes) and an image named by its digest, as explained in [3.7.6](#376-updates-of-production-and-staging).
 
 Production and staging also share the registry of the images of finmathly, ECR, and the [realm](#3108-keycloak) of their identity provider, as explained in [3](#3-system-design), and both are served over HTTPS, as explained in [3.5.6](#356-frontend-settings-and-https).
 
@@ -982,7 +982,7 @@ Staging can give them up because of what it is for. It exists to show whether a 
 
 #### 3.5.3 Instance and network
 
-Staging runs on a single EC2 instance, a `t4g.medium` with 4 GiB of memory, in a VPC of its own, apart from the VPC of production, so that nothing in staging can reach the registry database of production. DynamoDB and SQS are outside any VPC, so what keeps staging away from them is the [IAM role↗](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html) of the staging instance, the set of permissions that AWS gives it, which grants no access to the tables or the queue of production.
+Staging runs on a single EC2 instance, a `t4g.medium`, the instance type of the nodes of production, as explained in [3.4.1](#341-containers-on-kubernetes), in a VPC of its own, apart from the VPC of production, so that nothing in staging can reach the registry database of production. DynamoDB and SQS are outside any VPC, so what keeps staging away from them is the [IAM role↗](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html) of the staging instance, the set of permissions that AWS gives it, which grants no access to the tables or the queue of production.
 
 The VPC of staging, 10.1.0.0/16, has one (1) public subnet, 10.1.1.0/24, and an Internet Gateway, and the instance has a public IP address. There is no NAT Gateway and no load balancer. The route table of the subnet has only the route `local` and a route to 0.0.0.0/0 whose target is the Internet Gateway, as explained in [3.4.5](#345-network).
 
@@ -1008,12 +1008,7 @@ The web server of the frontend is [nginx↗](https://nginx.org/en/), an open-sou
 
 PostgreSQL and DynamoDB local keep their data on the disk of the instance. ElasticMQ keeps its messages in memory, so a message not yet consumed is lost if its pod restarts. The copy of the calculation service can then be rebuilt by the republishing routine of [3.4.4](#344-databases).
 
-Staging has no [HorizontalPodAutoscaler](#343-scaling) and gains no node: each deployment keeps one (1) replica. The 4 GiB of the `t4g.medium` are divided as follows:
-
-1. the operating system, k3s and Traefik keep about 2 GiB, the [minimum that k3s asks↗](https://docs.k3s.io/installation/requirements) of a machine that runs it;
-2. each pod reserves memory through its [memory request](#341-containers-on-kubernetes), as in production: 512 MiB for each service of finmathly, 256 MiB each for PostgreSQL, ElasticMQ and DynamoDB local, and 64 MiB for the frontend. The six (6) pods take 1856 MiB, which with the 2 GiB of the system makes 3904 MiB, within the 4 GiB of the instance.
-
-A `t4g.small`, with 2 GiB, would hold only the minimum of k3s, with no room for the pods.
+Each pod reserves memory through its [memory request](#341-containers-on-kubernetes), as in production, and the manifest of each pod sets the amount.
 
 #### 3.5.5 Traefik
 
@@ -1069,7 +1064,7 @@ The local environment runs k3s, with [Traefik](#355-traefik) as its ingress cont
 
 These pods come from manifests that the two (2) environments share, as detailed in [3.6.4](#364-manifests-and-kubectl), so the local environment gives them what staging gives them: the routes of Traefik, the [probes](#342-load-balancing) of the services and the memory of each pod. PostgreSQL, DynamoDB local and ElasticMQ run from the same images as in staging. The images of the services and of the frontend are built from the same code, as detailed in [3.6.2](#362-what-differs-from-staging).
 
-Each pod reserves the memory that it reserves in staging, which is also the most that it may use: 512 MiB for each service, 256 MiB each for PostgreSQL, ElasticMQ and DynamoDB local, and 64 MiB for the frontend. A service therefore runs, on the machine of the developer, within the memory that staging reserves for it.
+Each pod reserves the memory that it reserves in staging, which is also the most that it may use, because the two (2) environments share the manifest of each pod. A service therefore runs, on the machine of the developer, within the memory that staging reserves for it.
 
 PostgreSQL and DynamoDB local keep their data on the disk of the machine. Each asks the cluster for that storage through a [PersistentVolumeClaim↗](https://kubernetes.io/docs/concepts/storage/persistent-volumes/), an object that outlives the pods that use it, so the data stays when a pod is replaced. ElasticMQ keeps its messages in memory, as in staging.
 
@@ -1080,10 +1075,8 @@ Five (5) things differ from the staging of [3.5](#35-staging):
 1. the only node of the cluster is the machine of the developer, in place of an EC2 instance. k3s runs its containers there with the Docker of the machine, so that it finds the images that Docker builds, as shown in [3.6.7](#367-how-to-run-it);
 2. Docker builds the images of the services and of the frontend on the machine itself, from the code that is there and for the processor of that machine. The images of finmathly do not come from ECR, and neither the [CI/CD](#37-cicd) nor Systems Manager takes part: the developer hands the manifests to the cluster, as explained in [3.6.4](#364-manifests-and-kubectl);
 3. there is no HTTPS. Traefik answers at `http://localhost`, where `localhost` is the name by which a machine calls itself;
-4. [Keycloak](#3108-keycloak), the identity provider, runs on the machine too, in a pod, with three (3) test users, as detailed in [3.6.3](#363-test-users). In staging, a third party hosts it, so it is the only piece that staging does not run. Its memory is 1 GiB, which fits the two (2) parts that its [sizing guide↗](https://www.keycloak.org/high-availability/multi-cluster/concepts-memory-and-cpu-sizing) gives: Keycloak gives $70$ per cent of that limit to the memory of its objects and uses about 300 MiB more;
+4. [Keycloak](#3108-keycloak), the identity provider, runs on the machine too, in a pod, with three (3) test users, as detailed in [3.6.3](#363-test-users). In staging, a third party hosts it, so it is the only piece that staging does not run;
 5. four (4) pods also answer at a port of the machine, at `localhost`, and only to that machine: PostgreSQL, DynamoDB local and ElasticMQ, where the [integration tests](#552-integration-tests) reach them, and Keycloak, where the browser signs in. Traefik, by contrast, answers at every address of the machine, as it does on the instance of staging.
-
-With Keycloak, the seven (7) pods reserve 2880 MiB. k3s and Traefik use memory of the machine besides these pods, as explained in [3.5.4](#354-pods-and-memory).
 
 The local environment needs no HTTPS because a browser treats a page at `localhost` as a [secure page↗](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts), where the cryptography that [PKCE](#3103-authorization-code-flow) needs exists, so the sign-in works without it.
 
