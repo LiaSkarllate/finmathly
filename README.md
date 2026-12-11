@@ -3117,13 +3117,13 @@ Like a strategy, an adapter implements an interface, but it does not offer anoth
 
 ### 5.5 Tests
 
-Tests check that the code does what this README describes, and they protect every [refactoring](#539-refactoring-protected-by-tests). finmathly has two (2) kinds of test, which [Maven](#366-build-tools) runs in different phases.
+Tests check that the code does what this README describes, and they protect every [refactoring](#539-refactoring-protected-by-tests). finmathly has two (2) kinds of test, both in the backend, which [Maven](#366-build-tools) runs in different phases. The frontend has no tests of its own: its build checks its types against the contract, and its [linter](#366-build-tools) checks its code.
 
 Each business rule has a test named after the rule, such as `rejectsADateThatIsNotAMonthlyAnniversaryAndNamesTheAnniversariesNextToIt`, so that the tests also document the rules.
 
 #### 5.5.1 Unit tests
 
-A unit test checks one (1) class, or a few classes that work together, and nothing outside its own process: no database, no queue and no network. It creates the objects, calls a method and compares the result with the expected one, in milliseconds. The rules of the domain and the calculations are tested this way, as in this test of the [compounding factor](#221-compound-interest) of a rate of 10% a year:
+A unit test checks one (1) class, or a few classes that work together, and nothing outside its own process: no database, no queue and no network. It creates the objects, calls a method and compares the result with the expected one, in milliseconds. The rules of the domain and the calculations are tested this way, as in this test of the [compounding factor](#221-compound-interest) of a rate of $10\%$ a year, over a term of two (2) years, and over one (1) year written with fourteen (14) decimal places:
 
 ```java
 class CompoundInterestTest {
@@ -3138,7 +3138,7 @@ class CompoundInterestTest {
 }
 ```
 
-The calculation is tested without AWS. Its tests use in-memory readers, which implement the same interfaces as the DynamoDB classes, as explained in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients):
+The unit tests of the calculation need no DynamoDB, as [5.1.2](#512-testability) asks. They use in-memory readers, which implement the same interfaces as the DynamoDB classes, as explained in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients):
 
 ```java
 public class InMemorySecuritySnapshotReader implements SecuritySnapshotReader {
@@ -3157,13 +3157,17 @@ public class InMemorySecuritySnapshotReader implements SecuritySnapshotReader {
 }
 ```
 
-A unit test may start a part of Spring when the class that it checks works only inside it. The test of the error handler of each service starts the web layer alone, with `@WebMvcTest`, and sends it calls in memory, with no network and no other part of the service.
+A unit test may start a part of [Spring Boot](#341-containers-on-kubernetes), the framework of the services, when the class that it checks works only inside it. Each service has an error handler, the class that turns an error into the [Problem Details](#388-errors) of its response. Its test starts the web layer alone, the part of Spring Boot that receives the calls, with `@WebMvcTest`, and sends it calls in memory, with no network and no other part of the service.
 
-The tests include reference cases built from rates and prices published by the Treasury, which check correctness against the market rather than against the opinion of the code itself. They also include edge cases, such as a [calculation date](#212-dates) on the maturity date, which the calculation rejects, an event on the calculation date, a negative rate, and a date after the last [index value](#216-index-its-values-and-index-factor).
+The tests include reference cases built from rates and prices published by the [Treasury](#212-dates), which check correctness against an outside source rather than against the opinion of the code itself. A price of finmathly may differ from the official price in its last decimal places, as explained in [2.5.3](#253-cut-rules), and such a test states that difference.
+
+The tests also include edge cases, such as a [calculation date](#212-dates) on the maturity date, which the calculation rejects, an event on the calculation date, a negative rate, and a date after the last [index value](#216-index-its-values-and-index-factor).
 
 #### 5.5.2 Integration tests
 
-An integration test checks that the parts work together. It starts a whole service and uses a real PostgreSQL, ElasticMQ or DynamoDB local, so it finds what a unit test cannot see, such as a query that the database refuses, a column that does not match its class, or a response that differs from the [contract of the API](#383-the-contract-openapi-and-swagger). A test of the API sends a request as a client does and checks the response. This test registers a modality and then tries to register another with the same code:
+An integration test checks that the parts work together. It starts a whole service and uses the pieces of the [local environment](#36-local-environment) that the service uses: PostgreSQL and ElasticMQ for the registry service, and DynamoDB local and ElasticMQ for the calculation service. The integration tests have a database, queues and tables of their own there, apart from those that the services use, as explained in [3.6.7](#367-how-to-run-it). An integration test finds what a unit test cannot see, such as a query that the database refuses, or a column that does not match its class.
+
+A test of the API sends a request to the service in memory, through `MockMvc`, as a caller that has already passed the [check of the access token](#3105-check-of-a-call), and checks each field of the response that it names against what the [contract of the API](#383-the-contract-openapi-and-swagger) says. Only the `AccessTokenCheckIT` of each service signs access tokens, with a key of the test that stands in for the [identity provider](#310-authentication-and-authorization), to check that the service accepts a valid token and refuses a token that it should refuse. This test registers a modality and then tries to register another with the same code:
 
 ```java
 @SpringBootTest
@@ -3188,10 +3192,10 @@ class ModalitiesApiIT {
 }
 ```
 
-`@SpringBootTest` starts the service, `register` sends a `POST` with the body of a modality, and each `andExpect` checks one (1) part of the response: the status 409, the `type` of the error and its fields, as set in [3.8.8](#388-errors).
+In this test: (i) `@SpringBootTest` starts the service; (ii) `@AutoConfigureMockMvc` gives the test its `MockMvc`; (iii) `pathOfTheRegistered` registers the modality `NTN_B` and returns its path; (iv) `withName` gives the same modality another name; (v) `register` sends a `POST` with the body of a modality on behalf of `maria`, a user that the test creates with the [scopes](#3105-check-of-a-call) `registry:read` and `registry:write`; and (vi) each `andExpect` checks one (1) part of the response, the status 409, the `type` of the error and its fields, as set in [3.8.8](#388-errors).
 
-A test must start from tables that hold nothing of another test, and how finmathly ensures it depends on the kind of test. In the registry service, a test of the tables or of a repository runs inside a [transaction](#47-transactions) of its own, which `@Transactional` opens and rolls back when the test ends. In a class of such tests, a test that needs two (2) transactions of its own, such as the one in which two (2) relays read the same rows, saves its rows outside that transaction and deletes them when it ends.
+A test must start from tables that hold nothing of another test, and how finmathly ensures it depends on the kind of test. In the registry service, a test that calls the database directly, such as a test of the tables, of a [repository](#542-repository), of the [relay](#332-solution) or of the [republishing routine](#344-databases), runs inside a [transaction](#47-transactions) of its own, which `@Transactional` opens and rolls back when the test ends, so nothing it saved remains. In a class of such tests, a test that needs two (2) transactions of its own, such as the one in which a relay skips the rows that another relay holds, cannot use that transaction, because the transaction of the second relay would not see rows that the transaction of the test never commits. It saves its rows outside that transaction and deletes them when it ends. The test of the [row locks](#472-row-locks), in which a second call runs in another thread at the same time, saves its rows outside a transaction for the same reason.
 
-A test of the API cannot run inside a transaction of its own. That transaction would stay open during the whole call, and the test would not see what happens after the transaction of the service ends, such as a response that needs data that the service did not read. A test of the API therefore saves its data as a real call does, and `EmptyTables` empties the tables of the test database before and after each test. The test of the [row locks](#472-row-locks), in which two (2) calls run at the same time, does the same.
+A test of the API cannot run inside a transaction of its own. The transaction of the service would join it and stay open until the test ends, so a response that needs data that the service did not read would still be built inside that open transaction, and the test would pass while the real call fails, as explained in [4.7.1](#471-the-transaction-of-a-call). A test of the API therefore saves its data as a real call does. `EmptyTables` empties the tables of the test database before each test, so that the test starts from empty tables even after a run that stopped halfway, and after each test, so that the tests that count on a rollback find nothing left. Before it empties them, it checks that the name of the database ends in `_test`, so that it never empties the database of the services.
 
-The calculation service has no transaction to roll back, because DynamoDB applies each write by itself. Each of its integration tests empties the tables or the queue that it uses before it runs, so it starts from empty ones whatever the test before it left.
+The calculation service has no transaction to roll back, because it needs none, as explained in [4.7](#47-transactions): it writes each snapshot in a single operation. Each of its integration tests empties the tables and the queue that it uses before it runs, so it starts from empty ones whatever the test before it left.
