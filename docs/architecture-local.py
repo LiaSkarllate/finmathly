@@ -35,8 +35,10 @@ text(580, 130, "calls the API", size=12, color=MUTED, anchor="middle", halo=True
 
 # The two (2) arrows to Keycloak leave below the developer, apart from the
 # two (2) that go to Traefik.
-arrow([(125, 182), (125, 202), (338, 202)])
-text(246, 196, "signs in", size=12, color=MUTED, anchor="middle", halo=True)
+arrow([(145, 182), (145, 194), (338, 194)])
+text(246, 188, "obtains a token", size=12, color=MUTED, anchor="middle", halo=True)
+arrow([(105, 182), (105, 210), (338, 210)])
+text(246, 226, "signs in", size=12, color=MUTED, anchor="middle", halo=True)
 
 pod(340, 180, "Keycloak", "identity provider", "general/saml-token")
 
