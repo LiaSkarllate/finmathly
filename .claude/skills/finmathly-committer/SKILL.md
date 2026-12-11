@@ -47,7 +47,7 @@ AI tends to commit as it programs: it finishes a request and records everything 
 4. the [principle](#4-principles) that removes the cause;
 5. the [convention](#5-conventional-commits) that offers a proven way to apply the principle, such as Conventional Commits for the messages and a [stack of pull requests](#63-stacked-pull-requests) for a change too large for one (1) review.
 
-The person behind the AI stays in control. The AI commits on its working branch as the work goes, as set in [4.9](#49-how-to-divide-the-work-in-practice), and pushes nothing from it. It divides the work, pushes a branch, opens, closes, reopens or merges a pull request, and renames or deletes a branch only when that person asks. It works under the git identity configured by the environment, which is never changed.
+The person behind the AI stays in control. The AI commits on its working branch as the work goes, as set in [4.9](#49-how-to-divide-the-work-in-practice), and pushes nothing from it. It divides the work, pushes a branch, opens, closes, reopens or merges a pull request, and renames or deletes a branch only when that person asks. One (1) push needs no new request: after the AI rewrites a short branch whose pull request is open, as set in [6.2](#62-rewriting-a-short-branch), it pushes that branch with `--force-with-lease`. It works under the git identity configured by the environment, which is never changed.
 
 Everything in the repository is written in English: code, comments, commit messages, pull requests and documentation, even when the user talks in another language.
 
