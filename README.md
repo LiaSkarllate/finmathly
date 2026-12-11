@@ -2360,15 +2360,18 @@ Efficiency means an adequate use of time and memory. Its principle is to [optimi
 
 ### 5.2 Complexity
 
-Complexity is anything in the structure of software that makes it hard to understand and change. The framework used here is the one of John Ousterhout, from [*A Philosophy of Software Design*↗](https://www.amazon.com/Philosophy-Software-Design-2nd/dp/173210221X).
+Complexity is anything in the structure of software that makes it hard to understand and change. The framework used here is the one of John Ousterhout, from *A Philosophy of Software Design*, as cited in [1](#1-approach-strategic-programming-with-ai). This section gives steps 2 and 3 of the [approach](#1-approach-strategic-programming-with-ai) for the code: the symptoms that show [maintainability](#511-maintainability) is missing, and their causes.
 
-Complexity shows through three (3) symptoms: (i) change amplification happens when a simple change requires edits in many places; (ii) cognitive load is how much a developer needs to know in order to make a change; and (iii) unknown unknowns happen when it is not even clear what must be known or changed, and this is the worst of the three, because nothing warns the developer that something is missing.
+Complexity is incremental: each shortcut adds a little, and none seems to matter alone. That is why the difference between tactical and strategic programming, as explained in [1](#1-approach-strategic-programming-with-ai), matters so much.
 
-The symptoms have two (2) causes: (i) dependencies exist when a piece of code cannot be understood or changed on its own, and since they cannot be avoided, the aim is to keep them few, concentrated and evident; and (ii) obscurity exists when important information is not visible, for example behind a vague name or an unexplained rule.
+Complexity shows through three (3) symptoms: (i) change amplification, when a simple change requires edits in many places; (ii) cognitive load, how much a developer needs to know in order to make a change; and (iii) unknown unknowns, when it is not even clear what must be known or changed. Unknown unknowns are the worst of the three, because nothing warns the developer that something is missing.
 
-Complexity is incremental, and that is why the difference between tactical and strategic programming, as explained in [1](#1-approach-strategic-programming-with-ai), matters so much. The steps of the [approach](#1-approach-strategic-programming-with-ai), also used for [system design](#31-quality-requirements), apply at this smaller scale, and here too the design pattern appears only where the principle is applied through one.
+The symptoms have two (2) causes:
 
-Take the rule that decides whether an [event type](#2110-events) is allowed: (i) the attribute wanted is modifiability, part of [maintainability](#511-maintainability); (ii) if the rule were repeated in `if` statements throughout the code, the symptom would be change amplification, since a new rule would require editing every copy; (iii) the cause would be that scattered dependency; and (iv) the principle that removes the cause is [high cohesion](#532-high-cohesion-low-coupling-and-behavior-with-its-data), applied by `Modality.allows`, which keeps the rule next to the boolean columns it reads, without a design pattern, as detailed in [5.3.7.2](#5372-openclosed-new-variants-as-new-code).
+1. dependencies exist when a piece of code cannot be understood or changed on its own. They produce change amplification and cognitive load. They cannot all be avoided, so the aim is to keep them few, concentrated and evident;
+2. obscurity exists when important information is not visible, for example behind a vague name or an unexplained rule. It produces unknown unknowns and cognitive load.
+
+Take the rule that decides whether a [modality](#2112-modalities) allows an [event type](#2110-events), argued through the steps of the [approach](#1-approach-strategic-programming-with-ai): (i) the attribute wanted is modifiability, part of [maintainability](#511-maintainability); (ii) if the rule were repeated in `if` statements throughout the code, the symptom would be change amplification, since a new event type would require editing every copy; (iii) the cause would be a scattered dependency, since every copy depends on the three (3) boolean columns of the modality, as explained in [4.4.1](#441-modality); and (iv) the principle that removes the cause is [behavior with its data](#532-high-cohesion-low-coupling-and-behavior-with-its-data), applied by `Modality.allows`, which keeps the rule in the class that holds those columns. No design pattern is needed.
 
 ### 5.3 Principles
 
