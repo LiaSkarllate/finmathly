@@ -52,7 +52,7 @@ def box(x, y, w, h, stroke, dash=False, fill="none", width=1.6, radius=8):
 
 def icon(name, x, y, size):
     provider = name.split("/")[0]
-    path = name if provider in ("aws", "k8s", "onprem") else "aws/" + name
+    path = name if provider in ("aws", "k8s", "onprem", "programming") else "aws/" + name
     with open(os.path.join(RESOURCES, path + ".png"), "rb") as f:
         data = base64.b64encode(f.read()).decode()
     add(f'<image x="{x}" y="{y}" width="{size}" height="{size}" href="data:image/png;base64,{data}"/>')

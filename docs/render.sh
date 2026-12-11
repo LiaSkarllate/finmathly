@@ -19,6 +19,6 @@ if [ ! -x "$venv/bin/python" ]; then
   python3 -m venv "$venv"
   "$venv/bin/pip" install --quiet "diagrams==$diagrams_version"
 fi
-for script in architecture-production.py architecture-staging.py; do
+for script in architecture-production.py architecture-staging.py architecture-local.py; do
   "$venv/bin/python" "$script"
 done
