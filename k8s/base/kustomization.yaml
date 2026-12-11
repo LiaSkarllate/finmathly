@@ -1,0 +1,10 @@
+# What every environment runs (README 3.4.1): the two services. Each
+# environment adds, in a folder beside this one, what else it runs, and the
+# settings and the passwords that the services read.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: finmathly
+resources:
+  - namespace.yaml
+  - registry-service.yaml
+  - calculation-service.yaml

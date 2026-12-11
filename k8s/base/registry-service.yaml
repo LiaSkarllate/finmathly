@@ -1,0 +1,64 @@
+# The registry service, the write side (README 3.2.2). Its settings and its
+# passwords come from the environment, under the names below (README 3.6.5).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: registry-service
+spec:
+  selector:
+    matchLabels:
+      app: registry-service
+  template:
+    metadata:
+      labels:
+        app: registry-service
+    spec:
+      containers:
+        - name: registry-service
+          image: finmathly/registry-service
+          envFrom:
+            - configMapRef:
+                name: registry-service
+            - configMapRef:
+                name: identity-provider
+          env:
+            - name: JDBC_DATABASE_USERNAME
+              valueFrom:
+                secretKeyRef: { name: passwords, key: POSTGRES_USER }
+            - name: JDBC_DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: passwords, key: POSTGRES_PASSWORD }
+          ports:
+            - containerPort: 8081
+          # The three probes ask the health check of the service (README
+          # 3.4.2). The first waits for the service to start, the second
+          # says when it can receive calls, and the third starts the
+          # container again if the service stops answering.
+          startupProbe:
+            httpGet: { path: /actuator/health, port: 8081 }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /actuator/health, port: 8081 }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /actuator/health, port: 8081 }
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          # The limit equals the request, so the service always has the
+          # memory that it reserves and never takes more.
+          resources:
+            requests: { memory: 512Mi }
+            limits: { memory: 512Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: registry-service
+spec:
+  selector:
+    app: registry-service
+  ports:
+    - port: 8081

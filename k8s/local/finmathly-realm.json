@@ -98,12 +98,35 @@
       "publicClient": true,
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
-      "redirectUris": ["http://localhost:3000/signing-in"],
-      "webOrigins": ["http://localhost:3000"],
+      "redirectUris": ["http://localhost/signing-in", "http://localhost:3000/signing-in"],
+      "webOrigins": ["http://localhost", "http://localhost:3000"],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:3000/"
+        "post.logout.redirect.uris": "http://localhost/##http://localhost:3000/"
       },
+      "defaultClientScopes": ["basic", "profile"],
+      "optionalClientScopes": ["calculation:read", "registry:read", "registry:write"],
+      "protocolMappers": [
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "finmathly-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "finmathly-bank-system",
+      "description": "A bank system for tests, a confidential client that uses the client credentials flow",
+      "publicClient": false,
+      "secret": "${KEYCLOAK_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
       "defaultClientScopes": ["basic", "profile"],
       "optionalClientScopes": ["calculation:read", "registry:read", "registry:write"],
       "protocolMappers": [
@@ -148,6 +171,12 @@
       "email": "registrar@finmathly.test",
       "realmRoles": ["registrar"],
       "credentials": [{ "type": "password", "value": "${KEYCLOAK_USER_PASSWORD}", "temporary": false }]
+    },
+    {
+      "username": "service-account-finmathly-bank-system",
+      "enabled": true,
+      "serviceAccountClientId": "finmathly-bank-system",
+      "realmRoles": ["registrar"]
     }
   ]
 }

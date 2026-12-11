@@ -1,0 +1,34 @@
+# Docker builds the images of finmathly on the machine itself, so k3s never
+# looks for them in a registry.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: registry-service
+spec:
+  template:
+    spec:
+      containers:
+        - name: registry-service
+          imagePullPolicy: Never
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: calculation-service
+spec:
+  template:
+    spec:
+      containers:
+        - name: calculation-service
+          imagePullPolicy: Never
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+spec:
+  template:
+    spec:
+      containers:
+        - name: frontend
+          imagePullPolicy: Never

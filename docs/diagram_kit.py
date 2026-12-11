@@ -4,6 +4,10 @@ from xml.sax.saxutils import escape
 
 import diagrams
 
+# The architecture diagrams share one (1) grid: a box sits 20 px inside the box
+# that holds it, or 30 px below its top when that box has a title, pods are
+# about 220 px wide and 30 px apart, and a line keeps at least 12 px from a line
+# or an edge that runs beside it.
 RESOURCES = os.path.join(os.path.dirname(os.path.dirname(diagrams.__file__)), "resources")
 FONT = "Helvetica, Arial, sans-serif"
 INK = "#232f3e"
@@ -48,7 +52,7 @@ def box(x, y, w, h, stroke, dash=False, fill="none", width=1.6, radius=8):
 
 def icon(name, x, y, size):
     provider = name.split("/")[0]
-    path = name if provider in ("aws", "k8s", "onprem") else "aws/" + name
+    path = name if provider in ("aws", "k8s", "onprem", "programming") else "aws/" + name
     with open(os.path.join(RESOURCES, path + ".png"), "rb") as f:
         data = base64.b64encode(f.read()).decode()
     add(f'<image x="{x}" y="{y}" width="{size}" height="{size}" href="data:image/png;base64,{data}"/>')
@@ -67,7 +71,7 @@ def badge(n, x, y, color, r=11):
 
 def node(icon_name, x, y, title, lines, size=48, label_dx=58, anchor="start"):
     icon(icon_name, x, y, size)
-    ty = y + size / 2 - 4 * len(lines) + 4
+    ty = y + size / 2 - 4 * len(lines) - 1
     tx = x + label_dx if anchor == "start" else x - 10
     text(tx, ty, title, weight="bold", anchor=anchor)
     for i, content in enumerate(lines):
