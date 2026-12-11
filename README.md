@@ -201,21 +201,23 @@ For consistency, each concept has exactly one (1) entry in the [glossary](#26-gl
 
 ### 2.1 Securities
 
+A security is described by its contract: its dates, its face value, how that value is repaid and adjusted, how the security earns interest and what happens on each date. This section defines these concepts one (1) at a time, links a concept that it needs before the subsection that defines it, and ends with the [categories](#2111-categories), which group securities by how they are remunerated, and the [modalities](#2112-modalities), which hold the rules shared by a kind of security.
+
 #### 2.1.1 Loan and security
 
-A loan has a borrower, who received the money and must repay it, and a lender, who has the right to receive it back. The principal is the amount the borrower must repay, without [interest](#221-compound-interest). It belongs to the debt itself: it does not depend on who holds the debt or on the price paid for it.
+A loan has a borrower, who received the money and must repay it, and a lender, who has the right to receive it back. The principal is the amount the borrower must repay, without [interest](#221-compound-interest). It belongs to the loan itself: it does not depend on who holds the loan or on the price paid for it.
 
 A security is a loan divided into equal units that can be traded separately. The borrower of a security is called the issuer, and the lender, who holds its units, is called the investor.
 
 #### 2.1.2 Dates
 
-Five (5) dates frame the life of a [security](#211-loan-and-security):
+Four (4) dates of the contract frame the life of a [security](#211-loan-and-security), and a fifth, the calculation date, is chosen for each calculation:
 
 1. the issue date, the date the security is created;
 2. the compounding start date, the date from which [interest](#221-compound-interest) starts to accrue, which is usually the issue date, although the contract may set another one, before or after it;
 3. the adjustment start date, the date from which [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment) starts to accrue, which exists only in a security with monetary adjustment, as detailed in [2.1.7](#217-adjustment-factor-and-monetary-adjustment), and is usually the compounding start date, never after it;
-4. the maturity date, the last date of the contract, on which the [issuer](#211-loan-and-security) repays the remaining [principal](#211-loan-and-security) of each [unit](#211-loan-and-security) with its monetary adjustment, that is, its [adjusted face value](#218-adjusted-face-value-vna) (VNA), and pays the interest accrued and not yet paid;
-5. the calculation date, the date for which [prices](#22-calculations) are calculated, which is never before the issue date or the compounding start date, and always before the maturity date, because no payment remains after that date, as explained in [2.3](#23-reading-a-price).
+4. the maturity date, the last date of the contract, on which the [issuer](#211-loan-and-security) pays the interest accrued and not yet paid, and then repays the remaining [principal](#211-loan-and-security) of each [unit](#211-loan-and-security) with its monetary adjustment, that is, its [adjusted face value](#218-adjusted-face-value-vna) (VNA);
+5. the calculation date, the date for which [prices](#22-calculations) are calculated, which is never before the issue date or the compounding start date, and always before the maturity date, because nothing remains on that date after its payments: the [unit price](#225-unit-price-pu) (PU) would be $0$, and so would the [par unit price](#224-par-unit-price-pu-par) (PU par), which is the value after the events of its date, as explained in [2.2.4](#224-par-unit-price-pu-par).
 
 The issue date and the two (2) start dates can all differ. The monetary adjustment of a security may run from a date years before its issue. Its interest may run from the last date of its [coupon payment](#2110-events) calendar before issue, a date on which this security itself paid nothing.
 
@@ -225,45 +227,53 @@ Every NTN-B pays its coupons every six (6) months, on one (1) of two (2) calenda
 
 The two (2) start dates may also fall after the issue date, when the money of the [investors](#211-loan-and-security) comes in later than the issue date. Interest and monetary adjustment then usually run from the day that money comes in, for the same reason: no interest is paid on money not yet lent.
 
-A debenture is a concrete example: its contract may start both its interest and its monetary adjustment on the first date the investors pay for it, days or weeks after its issue date.
+A debenture, a bond issued by a company, is a concrete example: its contract may start both its interest and its monetary adjustment on the first date the investors pay for it, days or weeks after its issue date.
 
 #### 2.1.3 Face value and face value at issue (VNE)
 
 The face value is the principal of one (1) [unit](#211-loan-and-security). The face value at issue (VNE) is the face value set in the contract, and it never changes. It is stated without [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment): in a security with monetary adjustment, it is the face value on the [adjustment start date](#212-dates), such as R$ 1,000.00 on 15 July 2000 for every [NTN-B](#212-dates), and otherwise on the [issue date](#212-dates).
 
-The face value itself changes over the life of a security, and finmathly measures it in two (2) ways: (i) the [outstanding face value](#215-outstanding-face-value-vne) (VNe), without monetary adjustment; and (ii) the [adjusted face value](#218-adjusted-face-value-vna) (VNA), with it. The abbreviations VNE and VNe differ only in the case of their last letter. The market does not keep the two apart, and either abbreviation can mean the face value at issue or its outstanding balance, so this distinction is a convention of finmathly.
+The face value itself changes over the life of a security, and finmathly measures it in two (2) ways: (i) the [outstanding face value](#215-outstanding-face-value-vne) (VNe), without monetary adjustment; and (ii) the [adjusted face value](#218-adjusted-face-value-vna) (VNA), with it. The abbreviations VNE and VNe differ only in the case of their last letter. The market does not keep the two apart, and either abbreviation can mean the face value at issue (VNE) or the outstanding face value (VNe), so this distinction is a convention of finmathly.
 
 #### 2.1.4 Amortizations
 
 The [face value](#213-face-value-and-face-value-at-issue-vne) is repaid through amortizations: each intermediate amortization repays part of it, and the final amortization repays what remains. The contract defines the amortization fraction, the fraction repaid on each date, and the amortization base that the fraction applies to, which is either the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) or the [outstanding face value](#215-outstanding-face-value-vne) (VNe).
 
-An amortization in the [event schedule](#2110-events), before maturity, is an intermediate amortization. On the [maturity date](#212-dates), a final amortization always repays the whole outstanding face value (VNe) that remains, with its [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment), that is, the [adjusted face value](#218-adjusted-face-value-vna) (VNA), as explained in [2.1.10](#2110-events).
+An amortization in the [event schedule](#2110-events), before maturity, is an intermediate amortization. The final amortization, on the [maturity date](#212-dates), is implicit, as explained in [2.1.10](#2110-events).
 
 #### 2.1.5 Outstanding face value (VNe)
 
-The outstanding face value (VNe) is the [face value](#213-face-value-and-face-value-at-issue-vne) on a given date, without [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment). It starts equal to the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) and changes in two (2) ways: (i) each [interest capitalization](#2110-events) adds the capitalized interest divided by the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment); and (ii) each [intermediate amortization](#214-amortizations) subtracts the [amortization fraction](#214-amortizations) of its [amortization base](#214-amortizations).
+The outstanding face value (VNe) is the [face value](#213-face-value-and-face-value-at-issue-vne) on a given date, without [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment). It starts equal to the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) and, before maturity, changes in two (2) ways: (i) each [interest capitalization](#2110-events) adds the capitalized interest divided by the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment); and (ii) each [intermediate amortization](#214-amortizations) subtracts the [amortization fraction](#214-amortizations) of its [amortization base](#214-amortizations).
 
-The capitalized interest is divided by the adjustment factor to remove its monetary adjustment, because the outstanding face value (VNe) is kept without it. The adjustment factor adds the monetary adjustment back on every date.
+The capitalized interest is calculated on the [adjusted face value](#218-adjusted-face-value-vna) (VNA), which includes monetary adjustment, so the interest includes it too. It is divided by the adjustment factor to remove it, because the outstanding face value (VNe) is kept without monetary adjustment, and the adjustment factor adds it back on every date.
 
 #### 2.1.6 Index, its values and index factor
 
 Many [securities](#211-loan-and-security) are tied to an index. In finmathly, an index is a market reference indicator whose values meet two (2) conditions: (i) the contract of a security depends on them but does not set them, and neither does the [issuer](#211-loan-and-security); and (ii) they are known only later, when they are published, usually by a third party. Examples are the IPCA consumer price index, the IGP-M general price index, the DI interbank rate and the Selic rate, which is the average overnight rate of the Selic system of the Central Bank of Brazil.
 
-The DI and the Selic are, by nature, daily rates, which the market also uses as indexes. finmathly treats them only as indexes, because their values meet both conditions, like those of the IPCA.
+The DI and the Selic are, by nature, rates published for each business day, which the market also uses as indexes. finmathly treats them as indexes too, like the IPCA, because their values meet both conditions: no contract sets them, and they are known only when published.
 
-The index factor is how much an index grew between two (2) dates, written as a multiplier: an index factor of $1.05$ means a growth of $5$ per cent. It is built from the values of the index, as explained below.
+The index factor is the multiplier that an index contributes to a calculation between two (2) dates. It is built from the values of the index and from the index percentage, as explained below. With an index percentage of $100$ per cent, it is how much the index grew: an index factor of $1.05$ means a growth of $5$ per cent.
 
-Each value of an index, published for a reference date, is an index value. The index value type of an index is one (1) of two (2): (i) a monthly index number, as for the IPCA and the IGP-M, which is one (1) index number per month, with the first day of that month as its reference date; or (ii) a daily rate, as for the DI and the Selic, which is one (1) annual rate per [business day](#252-day-count-conventions), written as a decimal, with that business day as its reference date. A monthly index number is a level that accumulates every variation since the index began, so that dividing two (2) of them gives the variation between their months.
+The index factor enters the calculation in one (1) of two (2) places. Which one depends not on the index but on the [modality](#2112-modalities), through its index factor application. The index factor either: (i) multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe), which is how inflation indexes such as the IPCA usually work and how the [Treasury](#212-dates) applies the Selic rate in the LFT, its bond indexed to that rate, which makes no payment before maturity; or (ii) multiplies the [rate factor](#219-contractual-rate-and-rate-factor), which is how the DI rate usually works.
 
-[Floating-rate](#2111-categories) and [hybrid](#2111-categories) securities are remunerated by a percentage of their index, often $100$ per cent, and that index percentage is included in the index factor. finmathly accepts an index percentage for any index, the IPCA included. A [fixed-rate](#2111-categories) security is a security without an index, so its index factor is $1$.
+Each value of an index, published for a reference date, is an index value. The index value type of an index is one (1) of two (2): (i) a monthly index number, as for the IPCA and the IGP-M, which is one (1) index number per month, with the first day of that month as its reference date; or (ii) a daily rate, as for the DI and the Selic, which is one (1) annual rate per [business day](#252-day-count-conventions), written as a decimal, with that business day as its reference date. A monthly index number is a level that accumulates every variation since the index began, so that the index value of a month divided by that of an earlier month, minus $1$, gives the variation between the two (2) months.
 
-The index value type determines how the index factor is calculated from the index values between two (2) dates. In both types, the index factor is calculated one (1) index period at a time, with each index period immediately following the previous one. An index period belongs to the index, and is not the [interest period](#222-compounding-factor-of-a-security) of a security. Its length depends on the type: (i) for a monthly index number, each index period consists of one (1) month; and (ii) for a daily rate, each index period consists of one (1) business day. A monthly index period ends in the following month, on the same day of the month as the date from which the months are counted, as explained below, or on the last day of that month if that day does not exist. Each date on which a monthly index period ends is a monthly anniversary of the date from which the months are counted. Of the two (2) dates between which the index factor is calculated, the start date is included, and the end date is excluded, following the same rule used by the [day count conventions](#252-day-count-conventions), as explained in [2.5.2](#252-day-count-conventions).
+The index value type determines how the index factor is calculated from the index values between two (2) dates. In both types, the index factor is calculated one (1) index period at a time, with each index period immediately following the previous one. Of the two (2) dates between which the index factor is calculated, the start date is included, and the end date is excluded, following the same rule used by the [day count conventions](#252-day-count-conventions), as explained in [2.5.2](#252-day-count-conventions). An index period belongs to the index, and is not the [interest period](#222-compounding-factor-of-a-security) of a security. Its length depends on the type: (i) for a monthly index number, each index period consists of one (1) month; and (ii) for a daily rate, each index period consists of one (1) business day.
+
+The place where the index factor enters also sets the date from which the months of a monthly index number, such as the IPCA, are counted: the [adjustment start date](#212-dates) when the index factor multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe), and the [compounding start date](#212-dates) when it multiplies the [rate factor](#219-contractual-rate-and-rate-factor).
+
+A monthly index period ends in the following month, on the same day of the month as the date from which the months are counted, as set above, or on the last day of that month if that day does not exist. Each date on which a monthly index period ends is a monthly anniversary of the date from which the months are counted.
 
 The variation of an index period is how much the index grew in it, written as a decimal: (i) for a monthly index number, the index value of a month divided by that of the month before it, minus $1$, where the lag explained below sets which months an index period uses; and (ii) for a daily rate, the index value, an annual rate, converted into one (1) business day, out of the $252$ in a year:
 
-$$\text{monthly variation} = \frac{\text{index value of the month}}{\text{index value of the previous month}} - 1 \qquad \text{daily variation} = (1 + \text{index value})^{1/252} - 1$$
+$$\text{monthly variation} = \frac{\text{index value of the month}}{\text{index value of the previous month}} - 1$$
 
-finmathly applies to every monthly index number the lag that the [Treasury](#212-dates) uses for the [NTN-B](#212-dates): each date uses the index value of the month before its own, so the index factor between two (2) dates uses the index values of the months before them. For example, the month from 15 January to 15 February uses the index values of December and January, so its variation is the index value of January divided by that of December, minus $1$.
+$$\text{daily variation} = (1 + \text{index value})^{1/252} - 1$$
+
+finmathly applies to every monthly index number the lag that the Treasury uses for the [NTN-B](#212-dates): each date uses the index value of the month before its own, so the index factor between two (2) dates uses the index values of the months before them. For example, the month from 15 January to 15 February uses the index values of December and January, so its variation is the index value of January divided by that of December, minus $1$.
+
+[Floating-rate](#2111-categories) and [hybrid](#2111-categories) securities are remunerated by a percentage of their index, often $100$ per cent, the index percentage. The market applies such a percentage to the DI rate, to the variation of each business day, and finmathly applies it in the same way to the variation of each index period of any index, the IPCA included. It enters the index factor through the period factor of each index period.
 
 Each index period has a period factor: $1$ plus the variation multiplied by the index percentage. The index percentage is therefore applied to each variation, before $1$ is added:
 
@@ -279,15 +289,13 @@ The index factor is the product of the period factors, not of the variations:
 
 $$\text{index factor} = \prod \text{period factor}$$
 
-Once calculated, the index factor enters the calculation in one (1) of two (2) places. Which one depends not on the index but on the [modality](#2112-modalities), through its index factor application. The index factor either: (i) multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe), which is how inflation indexes such as the IPCA usually work and how the Treasury applies the Selic rate in the LFT, its bond indexed to that rate, which makes no payment before maturity; or (ii) multiplies the [rate factor](#219-contractual-rate-and-rate-factor), which is how the DI rate usually works.
+A [fixed-rate](#2111-categories) security is a security without an index, so its index factor is $1$.
 
-The monthly periods are counted from the [adjustment start date](#212-dates) when the index factor multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe), and from the [compounding start date](#212-dates) when it multiplies the [rate factor](#219-contractual-rate-and-rate-factor).
-
-For a partial month, the market prorates the index exponentially: it raises $1$ plus the variation of the month to the fraction of the month elapsed, projecting that variation while it is not yet published. finmathly does not prorate a partial month, so only whole months are accepted: both the start and the end of every index factor must fall on a monthly anniversary of the date from which the months are counted, and any other date is rejected. A security indexed to a monthly index number therefore has a [par unit price](#224-par-unit-price-pu-par) (PU par) only on those anniversaries, as explained in [2.2.4](#224-par-unit-price-pu-par).
+For a partial month, the market prorates the index exponentially: it raises $1$ plus the variation of the month to the fraction of the month elapsed and, while that variation is not yet published, uses a projection of it. finmathly does not prorate a partial month, so only whole months are accepted: both the start and the end of every index factor must fall on a monthly anniversary of the date from which the months are counted, and any other date is rejected. A security indexed to a monthly index number therefore has a [par unit price](#224-par-unit-price-pu-par) (PU par) only on those anniversaries, as explained in [2.2.4](#224-par-unit-price-pu-par).
 
 #### 2.1.7 Adjustment factor and monetary adjustment
 
-Monetary adjustment corrects the [principal](#211-loan-and-security) by an index, usually an inflation index, so that the principal keeps its value over time.
+Monetary adjustment corrects the [principal](#211-loan-and-security) by an index. With an inflation index, such as the [IPCA](#216-index-its-values-and-index-factor), it keeps the value of the principal over time. With the [Selic rate](#216-index-its-values-and-index-factor), as in the [LFT](#216-index-its-values-and-index-factor), it is the remuneration itself.
 
 When the [index factor](#216-index-its-values-and-index-factor) multiplies the [rate factor](#219-contractual-rate-and-rate-factor), it keeps its name and becomes part of the [compounding factor of the security](#222-compounding-factor-of-a-security). When it multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe) instead, it is called the adjustment factor, measured from the [adjustment start date](#212-dates) to the date being calculated.
 
@@ -315,13 +323,13 @@ A security without a contractual rate has a rate factor of $1$.
 
 What happens to a [security](#211-loan-and-security) over its life is described by its event schedule. Each event has an event date and one (1) of three (3) event types:
 
-1. an interest payment, also called a coupon payment, in which the accrued [interest](#221-compound-interest) is paid;
-2. an [intermediate amortization](#214-amortizations), in which part of the [face value](#213-face-value-and-face-value-at-issue-vne) is repaid before maturity. The event schedule calls it an amortization, and the final amortization never appears in that schedule;
+1. an interest payment, also called a coupon payment or a coupon, in which the accrued [interest](#221-compound-interest) is paid;
+2. an [intermediate amortization](#214-amortizations), in which part of the [face value](#213-face-value-and-face-value-at-issue-vne) is repaid before maturity. The event schedule calls it an amortization;
 3. an interest capitalization, in which the accrued interest is not paid but added to the [outstanding face value](#215-outstanding-face-value-vne) (VNe).
 
 finmathly does not list maturity in the schedule, because the same two (2) implicit events always happen on the [maturity date](#212-dates), in this order, as explained in [2.1.2](#212-dates): (i) an interest payment, in which the [issuer](#211-loan-and-security) pays all the interest accrued and not yet paid, the [kept interest](#223-payment-schedule) included; and (ii) a final amortization, which repays the whole outstanding face value (VNe) that remains, with its [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment), that is, the [adjusted face value](#218-adjusted-face-value-vna) (VNA). In a security whose modality has no [source of interest](#2112-modalities), there is no interest, and the implicit interest payment pays nothing.
 
-A grace period is an initial stretch of the schedule without interest payments, without amortizations, or without both.
+A grace period, an initial stretch of the schedule without interest payments, without amortizations, or without both, needs no rule of its own: it is a stretch of the event schedule without those events.
 
 The payment on a date is the amount paid per [unit](#211-loan-and-security) on that date: the interest paid plus the [adjusted amortized face value](#223-payment-schedule) repaid. The list of payments is the [payment schedule](#223-payment-schedule), which differs from the event schedule: the event schedule comes from the contract and says what happens on each date, while the payment schedule is calculated from the event schedule and says how much is paid on each date, including the payment at maturity. How each payment is calculated is detailed in [2.2.3](#223-payment-schedule).
 
@@ -331,9 +339,9 @@ finmathly classifies securities into three (3) categories by how they are remune
 
 1. a fixed-rate security is a security without an [index](#216-index-its-values-and-index-factor): it is remunerated only by its [contractual rate](#219-contractual-rate-and-rate-factor), if it has one, or by the difference between its [price](#22-calculations) and the [face value](#213-face-value-and-face-value-at-issue-vne) it repays, so all its [payments](#2110-events) are known at issue;
 2. a floating-rate security is remunerated by a percentage of an index, often $100$ per cent, without a contractual rate;
-3. a hybrid security is remunerated by a percentage of an index, often $100$ per cent, plus a contractual rate.
+3. a hybrid security is remunerated by a percentage of an index, often $100$ per cent, and by a contractual rate, whose factors multiply, as explained in [2.2.2](#222-compounding-factor-of-a-security).
 
-This classification is specific to finmathly.
+The names follow those of the Brazilian market, prefixado, pós-fixado and híbrido, but the line between them is a convention of finmathly. In the market, a hybrid security is usually one indexed to inflation plus a rate, and a security that pays the [DI rate](#216-index-its-values-and-index-factor) plus a rate is usually called a floating-rate security with a spread, the name of that added rate. finmathly calls hybrid every security with both an index and a contractual rate.
 
 #### 2.1.12 Modalities
 
@@ -341,16 +349,16 @@ The rules shared by a kind of [security](#211-loan-and-security) are held by a m
 
 For example, every [NTN-B](#212-dates) follows the same modality, and each NTN-B, such as the one maturing in 2031, is a security of that modality.
 
-A source of interest is what makes the [compounding factor](#222-compounding-factor-of-a-security) of a security differ from $1$, so that interest accrues. There are two (2) sources of interest: (i) a [contractual rate](#219-contractual-rate-and-rate-factor); and (ii) an [index factor](#216-index-its-values-and-index-factor) that multiplies the [rate factor](#219-contractual-rate-and-rate-factor).
+A source of interest is what can make the [compounding factor](#222-compounding-factor-of-a-security) of a security differ from $1$, so that interest accrues. There are two (2) sources of interest: (i) a [contractual rate](#219-contractual-rate-and-rate-factor); and (ii) an [index factor](#216-index-its-values-and-index-factor) that multiplies the [rate factor](#219-contractual-rate-and-rate-factor).
 
 A modality without a source of interest has a compounding factor of $1$, so no interest accrues, and it allows no [interest payment](#2110-events) and no [interest capitalization](#2110-events), because there is no interest to pay or to add. Two (2) kinds of modality have no source of interest:
 
-1. a [fixed-rate](#2111-categories) modality without a contractual rate, which is also without an index, so its securities earn only the difference between their price and the [face value](#213-face-value-and-face-value-at-issue-vne) they repay, such as the LTN, a Treasury bill that makes no payment before maturity, explained in [2.2.4](#224-par-unit-price-pu-par);
-2. a [floating-rate](#2111-categories) modality whose index factor multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe), such as the [LFT](#216-index-its-values-and-index-factor), whose index factor is therefore the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment), so the growth of its index is monetary adjustment, not interest.
+1. a [fixed-rate](#2111-categories) modality without a contractual rate, which is also without an index, so its securities earn only the difference between their price and the [face value](#213-face-value-and-face-value-at-issue-vne) they repay, such as the LTN, a [Treasury](#212-dates) bill that makes no payment before maturity, explained in [2.2.4](#224-par-unit-price-pu-par);
+2. a [floating-rate](#2111-categories) modality whose index factor multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe), such as the [LFT](#216-index-its-values-and-index-factor), whose index factor is therefore the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment), so the growth of its index is monetary adjustment, not interest, and the LFT is remunerated entirely through its [adjusted face value](#218-adjusted-face-value-vna) (VNA).
 
-Being without a contractual rate is therefore not the same as being without a source of interest. A floating-rate modality whose index factor multiplies the rate factor, as the DI usually does, is without a contractual rate, but its index factor is a source of interest: multiplied by the rate factor of $1$, it makes the variation of the index accrue as interest.
+Being without a contractual rate is therefore not the same as being without a source of interest. A floating-rate modality whose index factor multiplies the rate factor, as the [DI](#216-index-its-values-and-index-factor) usually does, is without a contractual rate, but its index factor is a source of interest: multiplied by the rate factor of $1$, it makes the variation of the index accrue as interest.
 
-A fixed-rate modality without a contractual rate also allows no [intermediate amortization](#214-amortizations). It has no contractual remuneration, neither a contractual rate nor an index, so its securities repay their [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) whole at maturity, as the LTN does.
+A fixed-rate modality without a contractual rate is without a [contractual remuneration](#224-par-unit-price-pu-par), neither a contractual rate nor an index, and it also allows no [intermediate amortization](#214-amortizations): its securities repay their [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) whole at maturity, as the LTN does.
 
 ### 2.2 Calculations
 
