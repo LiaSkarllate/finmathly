@@ -252,6 +252,8 @@ function ModalityForm({ modality: m, afterSave = false, onSaved, onReload }: { m
     const hasContract = form.category === 'HYBRID' ? true : form.category === 'FLOATING_RATE' ? false : form.hasContractualRate;
     const interestShown = !!form.category && !(form.category === 'FLOATING_RATE' && !form.indexFactorApplication);
     const interest = hasInterest({ ...form, hasContractualRate: hasContract });
+    // A fixed-rate modality without a contractual rate has no contractual remuneration, so it allows no event (README 2.1.12).
+    const remuneration = !(fixed && !hasContract);
     const intermediateCut = !!form.intermediateCutRule && form.intermediateCutRule !== 'NONE';
     const outputCut = !!form.outputCutRule && form.outputCutRule !== 'NONE';
 
@@ -329,7 +331,7 @@ function ModalityForm({ modality: m, afterSave = false, onSaved, onReload }: { m
             outputCutRule: form.outputCutRule as ModalityInput['outputCutRule'],
             outputDecimalPlaces: outputCut ? Number(form.outputDecimalPlaces) : null,
             allowsInterestPayment: interest && form.allowsInterestPayment,
-            allowsAmortization: form.allowsAmortization,
+            allowsAmortization: remuneration && form.allowsAmortization,
             allowsInterestCapitalization: interest && form.allowsInterestCapitalization,
         };
         setBusy(true);
@@ -589,11 +591,11 @@ function ModalityForm({ modality: m, afterSave = false, onSaved, onReload }: { m
                             <Note>{t(MODALITY.applicationFirst)}</Note>
                         ) : (
                             <>
-                                {EVENTS.filter(([key]) => interest || key === 'allowsAmortization').map(([key, type]) => (
+                                {EVENTS.filter(([key]) => interest || (remuneration && key === 'allowsAmortization')).map(([key, type]) => (
                                     <Checkbox key={key} id={`m-${key}`} label={t(EVENT_TYPE[type])} checked={form[key]} onChange={(value) => set(key, value)} />
                                 ))}
                                 {interestShown && !interest && (
-                                    <Note>{t(fixed ? MODALITY.fixedHasNoInterest : MODALITY.floatingHasNoInterest)}</Note>
+                                    <Note>{t(fixed ? MODALITY.fixedHasNoRemuneration : MODALITY.floatingHasNoInterest)}</Note>
                                 )}
                             </>
                         )}

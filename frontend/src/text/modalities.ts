@@ -65,9 +65,9 @@ export const MODALITY = {
         'Choose the index factor application first: it decides whether this modality has a source of interest.',
         'Escolha a incidência do fator do indexador primeiro: ela decide se esta modalidade tem fonte de juros.',
     ],
-    fixedHasNoInterest: [
-        'A fixed-rate modality has no index, so, without a contractual rate, it has no source of interest: it allows no interest payment and no interest capitalization.',
-        'Uma modalidade prefixada não tem indexador, então, sem taxa do contrato, não tem fonte de juros: não permite pagamento nem incorporação de juros.',
+    fixedHasNoRemuneration: [
+        'A fixed-rate modality has no index, so, without a contractual rate, it has no contractual remuneration: it allows no interest payment, no amortization and no interest capitalization, and its securities repay their face value at issue (VNE) at maturity.',
+        'Uma modalidade prefixada não tem indexador, então, sem taxa do contrato, não tem remuneração do contrato: não permite pagamento de juros, amortização nem incorporação de juros, e seus títulos pagam o valor nominal de emissão (VNE) no vencimento.',
     ],
     floatingHasNoInterest: [
         'Without a contractual rate, and with the index factor on the outstanding face value (VNe), not on the rate factor, this modality has no source of interest: it allows no interest payment and no interest capitalization.',
