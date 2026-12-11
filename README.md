@@ -2943,7 +2943,7 @@ The tests that protect the code of finmathly are described in [5.5](#55-tests).
 
 ### 5.4 Design patterns
 
-This section covers the fifth step of the approach of [1](#1-approach-strategic-programming-with-ai), the design pattern, a proven way to apply a principle. Its patterns apply the principles of [5.3](#53-principles), and each subsection says which ones. Not every principle needs a pattern: `Modality.allows` applies high cohesion with no pattern, as explained in [5.2](#52-complexity).
+This section covers the fifth step of the approach of [1](#1-approach-strategic-programming-with-ai), the design pattern, a proven way to apply a principle. Its patterns apply the principles of [5.3](#53-principles), and each subsection says which ones. Not every principle needs a pattern: `Modality.allows` applies [behavior with its data](#532-high-cohesion-low-coupling-and-behavior-with-its-data) with no pattern, as explained in [5.2](#52-complexity).
 
 [Strategy](#541-strategy) and [Adapter](#543-adapter) come from [*Design Patterns*↗](https://en.wikipedia.org/wiki/Design_Patterns). [Repository](#542-repository) comes from [*Patterns of Enterprise Application Architecture*↗](https://martinfowler.com/books/eaa.html), by Martin Fowler, where it is credited to Edward Hieatt and Rob Mee, and was later made central by Eric Evans in [*Domain-Driven Design*↗](https://www.domainlanguage.com/ddd/).
 
@@ -2998,7 +2998,7 @@ class DailyRateCalculator implements IndexFactorCalculator {
 }
 ```
 
-Both calculators read the index values through the repository of [5.4.2](#542-repository), which Spring hands to each of them when it creates them, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules). `monthCountStart` is the date from which the months are counted, as explained in [2.1.6](#216-index-its-values-and-index-factor). The monthly calculator needs it to know which days are monthly anniversaries, because `start` may be the start of a later [interest period](#222-compounding-factor-of-a-security). The daily calculator does not use it. `cut` is the [intermediate cut rule](#253-cut-rules) of the security.
+Both calculators read the index values through the repository of [5.4.2](#542-repository), which Spring hands to each of them when it creates them, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules). `monthCountStart` is the date from which the months are counted, as explained in [2.1.6](#216-index-its-values-and-index-factor). The monthly calculator needs it to know which days are [monthly anniversaries](#216-index-its-values-and-index-factor): the calculation asks for the factor of each [interest period](#222-compounding-factor-of-a-security), so `start` may be the start of a later period, and not the date from which the months are counted. The daily calculator does not use it, which is a cost of the pattern: one (1) interface for every implementation makes each one receive what any of them needs. `cut` is the [intermediate cut rule](#253-cut-rules) of the security.
 
 Choosing the implementation for an index value type is a separate operation. It follows the second approach of [5.3.7.2](#5372-openclosed-new-variants-as-new-code): a single `switch` over the index value type, in the class `IndexFactorCalculators`:
 
@@ -3019,20 +3019,30 @@ public class IndexFactorCalculators {
 }
 ```
 
-The rest of the calculation asks for the calculator of an index value type and calls `indexFactor`, without knowing which implementation it received:
+The method `indexFactor` of `SecurityFactors`, which the rest of the calculation calls, asks for the calculator of the index value type of the security and calls `indexFactor`, without knowing which implementation it received:
 
 ```java
-return calculators.forType(snapshot.indexValueType())
-        .indexFactor(snapshot.indexId(), snapshot.monthCountStartDate(), start, end, snapshot.indexPercentage(), cut);
+public final class SecurityFactors {
+    // ...
+    public BigDecimal indexFactor(LocalDate start, LocalDate end) {
+        // ...
+            return calculators.forType(snapshot.indexValueType())
+                    .indexFactor(snapshot.indexId(), snapshot.monthCountStartDate(), start, end, snapshot.indexPercentage(), cut);
+        // ...
+    }
+    // ...
+}
 ```
 
-The two (2) operations follow different approaches on purpose. The calculation of each type is a complete algorithm, so it lives in its own class, as the first approach asks. The choice takes one (1) line for each type, and the index value types are few, defined by the market and rarely change, so a `switch` is simpler, as the second approach allows. In the [calculation service](#323-read-side-the-calculation-service), a new index value type is one (1) more class, one (1) more `IndexValueType` constant, and one (1) more field, constructor parameter and branch in `IndexFactorCalculators`. The method of that class that builds the calculators for the tests also creates one (1) more calculator. In the [registry service](#322-write-side-the-registry-service), it is one (1) more constant, a wider `CHECK` and the rules of its reference date and value. Since the `switch` returns a value and has no `default` branch, the compiler points to the missing branch, as explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code).
+The two (2) operations follow different approaches on purpose. The calculation of each type is a complete algorithm, so it lives in its own class, as the first approach asks. The choice takes one (1) line for each type, and the index value types are few, defined by the market and rarely change, so a `switch` is simpler, as the second approach allows.
 
-The day count conventions choose their counter without a `switch`, as shown in [5.3.7.2](#5372-openclosed-new-variants-as-new-code): each constant of the enumeration holds its counter, instead of receiving it in every call, where the wrong counter could be passed. Java creates these constants by itself, the first time the enumeration is used, so Spring does not create them and does not inject anything into them. That works for the counters, which need nothing from Spring, since the holidays come from a file packaged with the code. The calculators need the repository, which only Spring provides, so they cannot be passed to an enumeration constant when it is created, and the choice is the `switch` above.
+In the [calculation service](#323-read-side-the-calculation-service), a new index value type is one (1) more class, one (1) more `IndexValueType` constant, and one (1) more field, constructor parameter and branch in `IndexFactorCalculators`. Its method `readingFrom`, which builds the calculators for the tests, also creates one (1) more calculator. In the [registry service](#322-write-side-the-registry-service), it is one (1) more constant, a wider `CHECK` and the rules of its reference date and value. As with a new day count convention, explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code), it is also one (1) more value in the contract of the API and in the frontend, with its label. Since the `switch` returns a value and has no `default` branch, the code does not compile until it handles the new type, as explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code).
+
+An `IndexValueType` cannot hold its calculator, as a day count convention holds its counter, shown in [5.3.7.2](#5372-openclosed-new-variants-as-new-code). Each constant of the two (2) enumerations of day count conventions, `DaysOverFixedBase` and `DaysOverPeriodBase`, explained in [5.3.7.3](#5373-liskov-substitution-implementations-that-keep-the-contract), holds its counter, instead of receiving it in every call, where the wrong counter could be passed. Java creates these constants by itself, the first time the enumeration is used, so Spring does not create them and does not inject anything into them, and a constant receives only the arguments written in its declaration. That works for the counters, which need nothing from Spring, since the holidays come from a file packaged with the code, but the calculators need the repository, which Spring creates when the application starts. An `IndexValueType` could instead hold a calculator that receives the repository in every call, or Spring could gather the calculators in a map by their types, but the `switch` above is simpler, as explained above.
 
 The pattern applies two (2) principles: (i) open/closed, since the calculation of each type follows the first approach of [5.3.7.2](#5372-openclosed-new-variants-as-new-code); and (ii) Liskov substitution, since both implementations keep the same contract, as explained in [5.3.7.3](#5373-liskov-substitution-implementations-that-keep-the-contract).
 
-The pattern is used when each variant is a complete and different algorithm, as here. A "strategy" that would only forward a call back to its caller is shallow, and in that case a `switch` next to the data is clearer, as with the event types in [5.3.7.2](#5372-openclosed-new-variants-as-new-code).
+The pattern is used when each variant is a complete and different algorithm, as here. A "strategy" that would only forward a call back to its caller is [shallow](#531-deep-modules-and-information-hiding), and in that case a `switch` next to the data is clearer, as with the event types in [5.3.7.2](#5372-openclosed-new-variants-as-new-code).
 
 #### 5.4.2 Repository
 
@@ -3048,7 +3058,7 @@ public interface IndexValueReader {
 }
 ```
 
-The two (2) calculators of [5.4.1](#541-strategy) ask it for the index values between two (2) dates, without knowing that DynamoDB exists. Both do it through `IndexValuesNeeded`, a class that reads once the values that one (1) index factor needs:
+The two (2) calculators of [5.4.1](#541-strategy) ask it for the index values between two (2) dates, without knowing that DynamoDB exists. Both do it through `IndexValuesNeeded`, a class that reads the values that one (1) index factor needs in a single call to `findBetween`:
 
 ```java
 final class IndexValuesNeeded {
@@ -3070,11 +3080,11 @@ When a value is missing, the same class asks the repository for the latest refer
 
 The class that implements the interface with DynamoDB is an adapter, as explained in [5.4.3](#543-adapter).
 
-The pattern applies two (2) principles: (i) dependency inversion, since the interface belongs to the business side, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules); and (ii) interface segregation, since reading and writing are separate interfaces, `IndexValueReader` and `IndexValueWriter`, one (1) for each client, as explained in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients). It also lets the tests replace the storage with an in-memory reader, as [5.5.1](#551-unit-tests) shows for the security snapshots.
+The pattern applies two (2) principles: (i) dependency inversion, since the interface belongs to the business side, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules); and (ii) interface segregation, since reading and writing are separate interfaces, `IndexValueReader` for the calculation and `IndexValueWriter` for the [queue consumer](#324-synchronization), as explained in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients). The reader has a second client, the [list of the securities that the service can calculate](#323-read-side-the-calculation-service), which depends on the whole reader and uses only `findLatestReferenceDate`. The pattern also lets the tests replace the storage with an in-memory reader, `InMemoryIndexValueReader`, as [5.5.1](#551-unit-tests) shows for the security snapshots.
 
 #### 5.4.3 Adapter
 
-The [Adapter↗](https://en.wikipedia.org/wiki/Adapter_pattern) pattern solves the problem of a ready-made part, such as the [AWS SDK for Java↗](https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/home.html), whose interface does not match the one the code expects. A class in between implements the interface the code expects and translates each call into a call to the ready-made part:
+The [Adapter↗](https://en.wikipedia.org/wiki/Adapter_pattern) pattern solves the problem of a ready-made part, such as the AWS SDK for Java, whose interface does not match the one the code expects. A class in between implements the interface the code expects and translates each call into a call to the ready-made part:
 
 ```java
 public interface MessagePublisher {
@@ -3097,9 +3107,9 @@ class SqsMessagePublisher implements MessagePublisher {
 }
 ```
 
-`publish` speaks the language of the code, which only has a message to send. `sendMessage` speaks the language of the SDK, which also needs the address of the queue. The adapter turns one (1) call into the other, and it keeps the address of the queue, so the code never sees it. The outbox [relay](#332-solution) only calls `publish`, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules).
+`publish` speaks the language of the code, which only has a message to send. `sendMessage` speaks the language of the SDK, which also needs the address of the queue. The adapter turns one (1) call into the other, and it keeps the address of the queue, so the relay never sees it. The outbox [relay](#332-solution) only calls `publish`, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules).
 
-The DynamoDB implementations of the repositories are adapters as well, such as `DynamoDbSecuritySnapshotRepository`, shown in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients). The implementation of `IndexValueReader`, for example, translates `findBetween`, from [5.4.2](#542-repository), into a query on the partition key and a range of the sort key that stops the day before `end`, as explained in [4.5.1](#451-keys-and-items).
+The DynamoDB implementations of the repositories are adapters as well, such as `DynamoDbSecuritySnapshotRepository`, shown in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients). The implementation of `IndexValueReader`, `DynamoDbIndexValueRepository`, for example, translates `findBetween`, from [5.4.2](#542-repository), into a query on the partition key and a range of the sort key, described in [4.5.1](#451-keys-and-items). The range of a DynamoDB query includes both of its ends, while `findBetween` leaves `end` out, so the range goes from `start` to the day before `end`.
 
 The pattern applies two (2) principles: (i) dependency inversion, since the business side owns `MessagePublisher` and the adapter implements it, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules); and (ii) information hiding, since the adapter, with the configuration that creates its client, is the only code that knows the ready-made part, as explained in [5.3.1](#531-deep-modules-and-information-hiding).
 
