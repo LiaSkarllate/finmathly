@@ -47,7 +47,7 @@ AI tends to commit as it programs: it finishes a request and records everything 
 4. the [principle](#4-principles) that removes the cause;
 5. the [convention](#5-conventional-commits) that offers a proven way to apply the principle, such as Conventional Commits for the messages and a [stack of pull requests](#63-stacked-pull-requests) for a change too large for one (1) review.
 
-The person behind the AI stays in control. The AI makes a commit, opens, closes, reopens or merges a pull request, renames or deletes a branch, and force pushes only when that person asks, under the git identity configured by the environment, which is never changed.
+The person behind the AI stays in control. The AI commits on its working branch as the work goes, as set in [4.9](#49-how-to-divide-the-work-in-practice), and pushes nothing from it. It divides the work, pushes a branch, opens, closes, reopens or merges a pull request, and renames or deletes a branch only when that person asks. It works under the git identity configured by the environment, which is never changed.
 
 Everything in the repository is written in English: code, comments, commit messages, pull requests and documentation, even when the user talks in another language.
 
@@ -150,7 +150,9 @@ The work follows these steps, before the author creates any branch:
 
 A branch has one (1) base. A change that needs two (2) others therefore sits on a line that holds both, one (1) on top of the other, even when the two (2) do not need each other.
 
-When the work is already done, in commits that follow each other, as when an AI finishes several changes in one (1) session before any review, the author divides it by the same steps. The author first reorders the commits so that those of each change come together and no change sits on one that it does not need, and builds and tests each state that the new order creates. When that cost is out of proportion, as for a change of many commits that would each need a new build, the change stays where it is, on top of one that it does not need.
+An AI does not divide the work while it makes it, because the person behind it may change a decision during the session, and a division made before that would be made again. It works on one (1) working branch, created from `dev` and kept on the machine, without a pull request. It commits there one (1) logical change at a time, as set in [4.1](#41-one-logical-change-per-commit), so that the division later moves whole commits.
+
+When that person asks for the division, the AI divides the finished work by the same steps. It first folds each correction into the commit that it corrects and reorders the commits so that those of each change come together and no change sits on one that it does not need, and it builds and tests each state that the new order creates. It then creates the short branches at those commits and deletes the working branch. When the cost of a new order is out of proportion, as for a change of many commits that would each need a new build, the change stays where it is, on top of one that it does not need.
 
 When the division changes after pull requests are open, the author keeps each pull request whose branch still holds one (1) change or one (1) part, and corrects its base, its title and its description. The author closes a pull request whose commits another now carries, with a comment that links that pull request, and deletes its branch.
 
