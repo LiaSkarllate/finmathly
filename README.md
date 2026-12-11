@@ -1334,6 +1334,8 @@ A workflow is a file of the repository that says which jobs run on which event, 
 
 The workflows reach AWS through [OpenID Connect↗](https://docs.github.com/en/actions/concepts/security/openid-connect), the standard explained in [3.10.2](#3102-oauth-20-and-openid-connect), used here between GitHub and AWS. On each run, GitHub proves to AWS which repository and branch the run comes from, and AWS gives back credentials that expire, by default, after one (1) hour, so no AWS key is stored in GitHub.
 
+The CI/CD creates no resource of AWS. A person creates the resources of production and of staging, such as the VPCs, the cluster, the databases and the instance of staging, in the [AWS Management Console↗](https://docs.aws.amazon.com/awsconsolehelpdocs/latest/gsg/what-is.html), the website on which AWS shows and changes the resources of an account. The workflows only update what runs on those resources.
+
 #### 3.7.1 Version numbers
 
 One (1) version covers the whole system: the [jar](#366-build-tools) of each service, the images of the registry service and of the calculation service, the image of the frontend that a build makes for staging, and the files of the frontend, all built from the same commit. The API has no version of its own: its version is the version of the system.
