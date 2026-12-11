@@ -1,5 +1,5 @@
 # The local environment (README 3.6): what staging runs, plus Keycloak, which
-# staging does not run, and the settings of the machine of a developer.
+# staging does not run, and the settings of the machine of the developer.
 #
 #   kubectl apply -k k8s/local
 apiVersion: kustomize.config.k8s.io/v1beta1

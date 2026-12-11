@@ -24,9 +24,9 @@ public class AccessConfiguration {
 
     /**
      * Opens the health check and asks every other call for a valid access
-     * token with the scope of its operation. The signature, the expiry, the
-     * issuer and the audience of the token are checked by the decoder that
-     * Spring Boot builds from the settings of the environment.
+     * token with the scope of its operation. The decoder that Spring Boot
+     * builds from the settings of the environment checks the token, as listed
+     * in README 3.10.5.
      */
     @Bean
     SecurityFilterChain accessToTheApi(HttpSecurity http, AccessProblems problems,
