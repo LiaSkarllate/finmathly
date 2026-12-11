@@ -374,21 +374,26 @@ Compounding carries a value forward in time by multiplying it by the compounding
 
 $$\text{compounding factor} = (1+i)^n \qquad \text{discounting factor} = \frac{1}{(1+i)^n}$$
 
-In finmathly, $i$ is always an [effective annual rate](#251-effective-annual-rates), as explained in [2.5.1](#251-effective-annual-rates), and $n$ is the term in years: the days of the term converted into years by the [day count convention](#252-day-count-conventions) of the rate, the rule that defines which days are counted and how many of them make a year, as explained in [2.5.2](#252-day-count-conventions). When several factors carry a value over the same term, the compounding factor is their product. finmathly calculates all interest as compound interest.
+In finmathly, $i$ is always an [effective annual rate](#251-effective-annual-rates), as explained in [2.5.1](#251-effective-annual-rates), and $n$ is the term in years: the days of the term converted into years by the [day count convention](#252-day-count-conventions) of the rate, the rule that defines which days are counted and how many of them make a year, as explained in [2.5.2](#252-day-count-conventions). When several factors carry a value over the same term, the compounding factor is their product.
+
+finmathly calculates all interest as compound interest, because the Brazilian fixed-income market that it follows does so, as do the [Treasury](#212-dates), in the methodology cited in [2.2.5](#225-unit-price-pu), and ANBIMA, the Brazilian Financial and Capital Markets Association, in the guide cited in [2.5.3](#253-cut-rules).
 
 #### 2.2.2 Compounding factor of a security
 
-The [compounding factor](#221-compound-interest) of a [security](#211-loan-and-security) is its [rate factor](#219-contractual-rate-and-rate-factor), multiplied by the [index factor](#216-index-its-values-and-index-factor) only when the [index factor application](#216-index-its-values-and-index-factor) of its [modality](#2112-modalities) is the rate factor. The index factor already includes the [index percentage](#216-index-its-values-and-index-factor), and both points are explained in [2.1.6](#216-index-its-values-and-index-factor). The compounding factor therefore has two (2) forms:
+The [compounding factor](#221-compound-interest) of a [security](#211-loan-and-security) is its [rate factor](#219-contractual-rate-and-rate-factor), multiplied by the [index factor](#216-index-its-values-and-index-factor) only when the [index factor application](#216-index-its-values-and-index-factor) of its [modality](#2112-modalities) is the rate factor. The index factor already includes the [index percentage](#216-index-its-values-and-index-factor), and [2.1.6](#216-index-its-values-and-index-factor) explains both the index percentage and the index factor application. The compounding factor therefore has two (2) forms:
 
-1. for a security without an index, or whose index factor application is the [outstanding face value](#215-outstanding-face-value-vne) (VNe):
+1. for a security without an index, or whose index factor application is the [outstanding face value](#215-outstanding-face-value-vne) (VNe), the compounding factor is the rate factor alone;
+2. for a security whose index factor application is the rate factor, the compounding factor is the rate factor multiplied by the index factor.
+
+The first form, as a formula:
 
 $$\text{compounding factor} = \text{rate factor}$$
 
-2. for a security whose index factor application is the rate factor:
+The second form, as a formula:
 
 $$\text{compounding factor} = \text{rate factor} \cdot \text{index factor}$$
 
-When the index factor application is the outstanding face value (VNe), the index factor is the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment). In every other case, the adjustment factor is $1$, as explained in [2.1.7](#217-adjustment-factor-and-monetary-adjustment). The outstanding face value (VNe) multiplied by the adjustment factor is the [adjusted face value](#218-adjusted-face-value-vna) (VNA), as explained in [2.1.8](#218-adjusted-face-value-vna).
+In the first form, the index of a security is not lost. When the index factor application is the outstanding face value (VNe), the index factor is the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment), and it enters the [adjusted face value](#218-adjusted-face-value-vna) (VNA), the outstanding face value (VNe) multiplied by it, as explained in [2.1.8](#218-adjusted-face-value-vna). In every other case, the adjustment factor is $1$, as explained in [2.1.7](#217-adjustment-factor-and-monetary-adjustment).
 
 An interest period starts on the [compounding start date](#212-dates) or on an [interest payment](#2110-events) or [interest capitalization](#2110-events), and it ends on the next interest payment or interest capitalization, or on the [maturity date](#212-dates).
 
@@ -398,7 +403,7 @@ The rate factor and the index factor in the compounding factor run from the star
 
 The payment schedule is the list of the [payments](#2110-events) of a [security](#211-loan-and-security), calculated by processing its [events](#2110-events) in date order. Each event starts from the [outstanding face value](#215-outstanding-face-value-vne) (VNe) left by the previous one.
 
-The interest accrued up to the event is the [future value](#221-compound-interest) ($FV$) minus the [present value](#221-compound-interest) ($PV$), as explained in [2.2.1](#221-compound-interest). Here, both values are measured on the date of the event. The present value is the base on which the interest accrues: the [adjusted face value](#218-adjusted-face-value-vna) (VNA) on the date of the event. That value is the outstanding face value (VNe) left by the previous event multiplied by the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment) on the date of this event, as explained in [2.1.8](#218-adjusted-face-value-vna). The future value is the present value multiplied by the [compounding factor of the security](#222-compounding-factor-of-a-security), as explained in [2.2.2](#222-compounding-factor-of-a-security):
+The interest accrued up to the event is the [future value](#221-compound-interest) ($FV$) minus the [present value](#221-compound-interest) ($PV$), as explained in [2.2.1](#221-compound-interest). Here, the present value is not the value at the start of the interest period but the value on which the interest accrues: the outstanding face value (VNe) left by the previous event, with its [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment) up to the date of this event, which is the [adjusted face value](#218-adjusted-face-value-vna) (VNA) on that date, as explained in [2.1.8](#218-adjusted-face-value-vna). The monetary adjustment is in that value, and not in the interest, because it corrects the principal and is not interest, as explained in [2.1.7](#217-adjustment-factor-and-monetary-adjustment). Only the [compounding factor of the security](#222-compounding-factor-of-a-security), which runs from the start of the interest period, as explained in [2.2.2](#222-compounding-factor-of-a-security), makes interest, so the future value is the present value multiplied by it:
 
 $$\text{interest} = FV - PV$$
 
@@ -408,7 +413,7 @@ $$\text{interest} = PV \cdot (\text{compounding factor} - 1)$$
 
 $$\text{interest} = \text{adjusted face value} \cdot (\text{compounding factor} - 1)$$
 
-If the event is an [interest payment](#2110-events), the interest is paid. If it is an [interest capitalization](#2110-events), the interest is added to the outstanding face value (VNe). Otherwise, the interest keeps accruing until the end of its [interest period](#222-compounding-factor-of-a-security).
+If the event is an [interest payment](#2110-events), the interest is paid. If it is an [interest capitalization](#2110-events), it is added to the outstanding face value (VNe), without its monetary adjustment, as shown below. Otherwise, the interest keeps accruing until the end of its [interest period](#222-compounding-factor-of-a-security).
 
 The amortized face value is the part of the face value that an intermediate or the [final amortization](#214-amortizations) subtracts from the outstanding face value (VNe). In an intermediate amortization, it is the [amortization fraction](#214-amortizations) of the [amortization base](#214-amortizations). The adjusted amortized face value is the amortized face value with its [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment):
 
@@ -433,49 +438,55 @@ The debt is what the [issuer](#211-loan-and-security) still owes: the adjusted f
 
 When several amortizations fall in the same interest period, each one keeps its own interest, grown from its own date, and the kept interest is their sum. The interest on the next interest payment or interest capitalization date, or on the maturity date, is then:
 
-$$\text{interest} = \text{adjusted face value} \cdot (\text{compounding factor} - 1) + \text{kept interest}$$
+$$\text{interest paid or capitalized} = \text{adjusted face value} \cdot (\text{compounding factor} - 1) + \text{kept interest}$$
 
 What an event $k$ of a date pays ($p_k$) is the interest paid, if any, plus the adjusted amortized face value, if any, as explained in [2.1.10](#2110-events):
 
 $$p_k = \text{interest paid} + \text{adjusted amortized face value}$$
 
-The event then leaves a new outstanding face value (VNe) for the next one, with the capitalized interest added without its monetary adjustment, as explained in [2.1.5](#215-outstanding-face-value-vne):
-
-$$\text{new outstanding face value} = \text{outstanding face value} + \frac{\text{interest capitalized}}{\text{adjustment factor}} - \text{amortized face value}$$
-
 When an amortization falls on the same date as an interest payment or an interest capitalization, the interest event is processed first, and the amortization after it. The interest of that date therefore accrues on the adjusted face value (VNA) of the outstanding face value (VNe) before the amortization. The interest event pays or capitalizes all the interest accrued, that of the amortized part included, so no interest is kept.
 
-An interest payment and an interest capitalization never fall on the same date, because each one settles all the accrued interest. Together, the events of a date form a single payment ($p$), the sum of what each event of that date pays:
+finmathly does not accept an interest payment and an interest capitalization on the same date, as listed in [4.6](#46-validations): each one settles all the accrued interest and starts a new interest period, so the two (2) would give opposite instructions for the same interest, and the second would find none to settle.
+
+Together, the events of a date form a single payment ($p$), the sum of what each event of that date pays:
 
 $$p = \sum_k p_k$$
 
-A date that has only an interest capitalization pays nothing, so it is not in the payment schedule, although its event is processed and raises the outstanding face value (VNe) for the events after it.
+Each event then leaves a new outstanding face value (VNe) for the next one, with the capitalized interest added without its monetary adjustment, as explained in [2.1.5](#215-outstanding-face-value-vne):
+
+$$\text{new outstanding face value} = \text{outstanding face value} + \frac{\text{capitalized interest}}{\text{adjustment factor}} - \text{amortized face value}$$
+
+A date that has only an interest capitalization pays nothing, so it is not in the payment schedule, although its event is processed and changes the outstanding face value (VNe) for the events after it, raising it when the interest is positive and lowering it when the interest is negative.
 
 At maturity, the two (2) implicit events of [2.1.10](#2110-events) settle the whole debt: the interest accrued and not yet paid, the kept interest included, is paid, and the final amortization repays the [adjusted face value](#218-adjusted-face-value-vna) (VNA), so the outstanding face value (VNe) reaches zero.
 
+The contractual rate may be negative. A contractual rate less than or equal to $-1$ is rejected when the security is registered, as listed in [4.6](#46-validations), because the [rate factor](#219-contractual-rate-and-rate-factor), $(1 + \text{contractual rate})^n$, is a real number greater than $0$ for every term $n$ only when $1 + \text{contractual rate}$ is greater than $0$.
+
+When the [compounding factor](#222-compounding-factor-of-a-security) is less than $1$, the interest of the [interest period](#222-compounding-factor-of-a-security) is negative, and a negative interest payment means that the [investor](#211-loan-and-security) pays the [issuer](#211-loan-and-security). Two (2) things can bring the compounding factor below $1$: (i) a negative contractual rate, which makes the rate factor less than $1$; and (ii) an [index factor](#216-index-its-values-and-index-factor) less than $1$ that multiplies the rate factor, since a [daily rate](#216-index-its-values-and-index-factor) may be negative, as long as it is greater than $-1$, and a [monthly index number](#216-index-its-values-and-index-factor) may fall. In a security with both a contractual rate and an index factor that multiplies the rate factor, a negative contractual rate gives negative interest only when the index factor does not make up for it.
+
+A compounding factor less than $1$ or an [interest capitalization](#2110-events) can make an [intermediate amortization](#214-amortizations) leave a zero or negative [outstanding face value](#215-outstanding-face-value-vne) (VNe), or a negative debt, in two (2) ways: (i) in a schedule with an interest capitalization, an amortization may repay all that remains, or more; and (ii) when the compounding factor is less than $1$, the kept interest of an amortization is negative, and its absolute value may exceed the rest of the debt.
+
+The first way comes from the [amortization base](#214-amortizations). An amortization on the outstanding face value (VNe) repays a fraction less than $1$ of it, so, before its amortized face value is cut, it never repays all of it. An amortization on the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) repays a fixed part of it, while an interest capitalization changes the outstanding face value (VNe) from which that part is subtracted: positive interest raises it, and negative interest lowers it. Because positive interest can raise it, the amortization fractions on the face value at issue (VNE) may add up to $1$ or more in a schedule with an interest capitalization, so their sum has no limit there, as listed in [4.6](#46-validations). Whether such an amortization finds enough outstanding face value (VNe) left then depends on the interest capitalized before it.
+
+The [intermediate cut rule](#253-cut-rules) can also make an intermediate amortization leave a zero or negative outstanding face value (VNe), with any compounding factor and without an interest capitalization, because it cuts each amortized face value and each outstanding face value (VNe). In an amortization on the outstanding face value (VNe), the cut can bring the amortized face value up to all that remains: a fraction of $0.999996$ of an outstanding face value (VNe) of $1000.00$ gives $999.996$, which rounding at two (2) places makes $1000.00$. In amortizations on the face value at issue (VNE), it can also bring the amortized face values above all that remains: fractions of $0.333335$, $0.333335$ and $0.333329$ of a face value at issue (VNE) of $1000$ add up to less than $1$, but rounding at two (2) places makes their amortized face values $333.34$, $333.34$ and $333.33$, which leave an outstanding face value (VNe) of $-0.01$.
+
+These cases depend on values that only the calculation has, so the calculation service rejects a calculation that processes such an amortization, as listed in [4.6](#46-validations).
+
 #### 2.2.4 Par unit price (PU par)
 
-The par unit price (PU par) is the value of one (1) [unit](#211-loan-and-security) on the [calculation date](#212-dates) under the contract rules. It equals the [adjusted face value](#218-adjusted-face-value-vna) (VNA) plus the [interest](#221-compound-interest) accrued since the start of the current [interest period](#222-compounding-factor-of-a-security), plus the kept interest of the amortizations in that period, which is $0$ when there is none, as explained in [2.2.3](#223-payment-schedule):
+The par unit price (PU par) is the value of one (1) [unit](#211-loan-and-security) on the [calculation date](#212-dates) under its contractual rules. It equals the [adjusted face value](#218-adjusted-face-value-vna) (VNA) plus the [interest](#221-compound-interest) accrued since the start of the current [interest period](#222-compounding-factor-of-a-security), plus the kept interest of the amortizations in that period, which is $0$ when there is none, as explained in [2.2.3](#223-payment-schedule):
 
 $$PU_{par} = \text{adjusted face value} \cdot \text{compounding factor} + \text{kept interest}$$
 
-This formula holds for every [security](#211-loan-and-security) with a contractual remuneration (a [contractual rate](#219-contractual-rate-and-rate-factor), an [index](#216-index-its-values-and-index-factor), or both). The adjusted face value (VNA) comes from the [outstanding face value](#215-outstanding-face-value-vne) (VNe) left by the events up to the calculation date, as explained in [2.2.3](#223-payment-schedule). On an event date, the par unit price (PU par) is the value after the events of that date, just as the [unit price](#225-unit-price-pu) (PU) counts only the payments after the calculation date. On an [interest payment](#2110-events) date, for example, a new interest period starts, and the interest just paid is no longer in the price.
+This formula holds for every [security](#211-loan-and-security) with a contractual remuneration (a [contractual rate](#219-contractual-rate-and-rate-factor), an [index](#216-index-its-values-and-index-factor), or both). The only security without one is a [fixed-rate](#2111-categories) security without a contractual rate, such as the LTN, a Treasury bill that makes no payment before maturity, because every security without an index is fixed-rate. Its contract only sets the [face value](#213-face-value-and-face-value-at-issue-vne) it repays, so it has no par unit price (PU par), and its unit price (PU) is compared with its face value at issue (VNE) instead, as explained in [2.3](#23-reading-a-price).
+
+The adjusted face value (VNA) comes from the [outstanding face value](#215-outstanding-face-value-vne) (VNe) left by the events up to the calculation date, as explained in [2.2.3](#223-payment-schedule). On an event date, the par unit price (PU par) is the value after the events of that date, just as the [unit price](#225-unit-price-pu) (PU) counts only the payments after the calculation date. On an [interest payment](#2110-events) date, for example, a new interest period starts, and the interest just paid is no longer in the price.
 
 The formula needs only [index values](#216-index-its-values-and-index-factor) up to the calculation date. If one of them is not registered, because it is not yet published or because it is missing among the values registered, the calculation date is rejected, so that the index factor never leaves an [index period](#216-index-its-values-and-index-factor) out. For a security indexed to a [monthly index number](#216-index-its-values-and-index-factor), the calculation date must also fall on a monthly anniversary, because finmathly does not prorate a partial month, as explained in [2.1.6](#216-index-its-values-and-index-factor).
 
-There is no par unit price (PU par) for a [fixed-rate](#2111-categories) security without a contractual rate, such as the LTN, a Treasury bill that makes no payment before maturity: its contract only sets the [face value](#213-face-value-and-face-value-at-issue-vne) it repays. This is the only kind of security without a contractual remuneration, because every security without an index is fixed-rate.
-
-The [contractual rate](#219-contractual-rate-and-rate-factor) may be negative. The formula is valid for any rate greater than $-1$, so only contractual rates less than or equal to $-1$ are rejected. With a negative rate, an interest payment is negative, which means that the [investor](#211-loan-and-security) pays the [issuer](#211-loan-and-security). An [index factor](#216-index-its-values-and-index-factor) less than $1$ can do the same when it multiplies the [rate factor](#219-contractual-rate-and-rate-factor), as explained in [2.2.2](#222-compounding-factor-of-a-security): a [daily rate](#216-index-its-values-and-index-factor) may be negative, as long as it is greater than $-1$, and a [monthly index number](#216-index-its-values-and-index-factor) may fall, and either can bring the [compounding factor](#221-compound-interest) below $1$, which makes the interest of the [interest period](#222-compounding-factor-of-a-security) negative.
-
-A compounding factor less than $1$ or an [interest capitalization](#2110-events) can make an [intermediate amortization](#214-amortizations) leave a zero or negative [outstanding face value](#215-outstanding-face-value-vne) (VNe), or a negative [debt](#223-payment-schedule), in two (2) ways: (i) in a schedule with an interest capitalization, an amortization may repay all that remains, or more; and (ii) when the compounding factor is less than $1$, the [kept interest](#223-payment-schedule) of an amortization is negative, and it may exceed the rest of the debt.
-
-The first way comes from what an interest capitalization does: it adds the interest of its interest period to the outstanding face value (VNe), which grows when that interest is positive and shrinks when it is negative. The sum of the [amortization fractions](#214-amortizations) on the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) therefore has no limit in a schedule with an interest capitalization, as listed in [4.6](#46-validations).
-
-Both ways depend on values that only the calculation has, so the calculation service rejects a calculation that processes such an amortization, as listed in [4.6](#46-validations).
-
 #### 2.2.5 Unit price (PU)
 
-The unit price (PU) is the value of one (1) [unit](#211-loan-and-security) on the [calculation date](#212-dates) at a given market rate, the rate a buyer requires today. Market rates change with every trade, so finmathly does not record them: the user supplies the market rate. Like every other rate, the market rate is an [effective annual rate](#251-effective-annual-rates), as explained in [2.5.1](#251-effective-annual-rates).
+The unit price (PU) is the value of one (1) [unit](#211-loan-and-security) on the [calculation date](#212-dates) at a given market rate, the rate that a buyer requires on the calculation date. The market rate is not part of the contract and may change from one trade to the next, so finmathly does not record it: the user supplies it with each calculation. Like every other rate, the market rate is an [effective annual rate](#251-effective-annual-rates), as explained in [2.5.1](#251-effective-annual-rates).
 
 The unit price (PU) is the sum of the future [payments](#2110-events) ($p_j$), those after the calculation date, each discounted at the market rate ($i_m$) from the date of the payment back to the calculation date:
 
@@ -483,13 +494,13 @@ $$PU = \sum_j \frac{p_j}{(1+i_m)^{n_j}}$$
 
 Here, $n_j$ is the [term in years](#221-compound-interest) from the calculation date to payment $j$, given by the [day count convention](#252-day-count-conventions) of the market rate, which the [modality](#2112-modalities) sets, as explained in [2.5.2](#252-day-count-conventions).
 
-A [fixed-rate](#2111-categories) security without a contractual rate has a single payment, because its modality allows no [intermediate amortization](#214-amortizations), as explained in [2.1.12](#2112-modalities): the final amortization, which repays the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) at maturity. For such a security, before the maturity date, the formula reduces to the face value at issue (VNE) discounted to the calculation date, where $n$ is the [term in years](#221-compound-interest) to the [maturity date](#212-dates):
+A [fixed-rate](#2111-categories) security without a contractual rate has a single payment, because its modality allows no interest payment and no [intermediate amortization](#214-amortizations), as explained in [2.1.12](#2112-modalities): the final amortization, which repays the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) at maturity. For such a security, before the maturity date, the formula reduces to the face value at issue (VNE) discounted to the calculation date, where $n$ is the [term in years](#221-compound-interest) to the [maturity date](#212-dates):
 
 $$PU = \frac{\text{face value at issue}}{(1+i_m)^{n}}$$
 
-Only fixed-rate securities have future [payments](#2110-events) known in advance, as explained in [2.1.11](#2111-categories), and they are the only ones whose unit price (PU) finmathly calculates. Leaving out the unit price (PU) of a security with an index is a decision of scope, to keep the system limited. Pricing it would take rules that finmathly does not define, which differ for each index: the [Treasury](#212-dates), in its [calculation methodology↗](https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/26310_1658601/Metodologia%20de%20Calculo%20-%20290424.pdf), for example, quotes an [NTN-B](#212-dates) at a real yield and an [LFT](#216-index-its-values-and-index-factor) at a spread over or under the Selic rate, and multiplies the quote by the face value updated by the index up to the calculation date.
+With an [index](#216-index-its-values-and-index-factor), the future payments depend on index values not yet published, so they cannot be calculated from the contract alone. Only fixed-rate securities have every future [payment](#2110-events) known in advance, as explained in [2.1.11](#2111-categories), and they are the only ones whose unit price (PU) finmathly calculates. The market prices a security with an index by rules that differ for each index: the [Treasury](#212-dates), in its [calculation methodology↗](https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/26310_1658601/Metodologia%20de%20Calculo%20-%20290424.pdf), for example, prices an [NTN-B](#212-dates) from a rate above the variation of the IPCA and an [LFT](#216-index-its-values-and-index-factor) from a rate over or under the Selic rate: it turns that rate into a quote, a percentage, and multiplies the quote by the [adjusted face value](#218-adjusted-face-value-vna) (VNA) on the calculation date. finmathly does not define these rules: leaving out the unit price (PU) of a security with an index is a decision of scope, which keeps the model small, as listed in [2.4](#24-what-finmathly-calculates-and-what-it-doesnt).
 
-The market rate may be negative. The formula is valid for any rate greater than $-1$, so only rates less than or equal to $-1$ are rejected.
+The market rate may be negative. The calculation service rejects a market rate less than or equal to $-1$, as listed in [4.6](#46-validations), because the formula divides by $(1+i_m)^{n_j}$, which is a real number greater than $0$ for every term only when $1 + i_m$ is greater than $0$.
 
 ### 2.3 Reading a price
 
