@@ -1924,7 +1924,7 @@ The realm also sets that [a refresh token works once↗](https://www.keycloak.or
 
 ## 4. Data model
 
-The data model describes how finmathly organizes and stores its data: the classes of the [registry service](#322-write-side-the-registry-service) and the tables they become in PostgreSQL, with their database indexes, the tables of the [calculation service](#323-read-side-the-calculation-service) in DynamoDB, how each change produces a new [version](#452-versioning-and-the-snapshots) and its [snapshot](#452-versioning-and-the-snapshots), the rules validated before the data is stored, and the [transaction](#47-transactions) in which each change is saved.
+The data model describes how finmathly organizes and stores its data: (i) the classes of the [registry service](#322-write-side-the-registry-service) and the tables they become in PostgreSQL, with their conventions and their database indexes, in [4.1](#41-class-diagram) to [4.4](#44-registry-tables); (ii) the tables of the [calculation service](#323-read-side-the-calculation-service) in DynamoDB, and how each change to a security or to an index value produces a new [version](#452-versioning-and-the-snapshots) and its [snapshot](#452-versioning-and-the-snapshots), in [4.5](#45-calculation-tables); (iii) the rules checked before the data is stored, and those by which the [calculation service](#323-read-side-the-calculation-service) rejects a request, in [4.6](#46-validations); and (iv) the [transaction](#47-transactions) in which each change is saved, in [4.7](#47-transactions).
 
 ### 4.1 Class diagram
 
