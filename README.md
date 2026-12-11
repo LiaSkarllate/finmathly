@@ -2381,7 +2381,9 @@ The principles of this section remove the causes of [complexity](#52-complexity)
 
 A module is any unit of code with an interface and an implementation: a method, a class, a package or a whole service. A deep module hides a lot of work behind a small interface, while a shallow module has an interface almost as complex as what it does and therefore hides little.
 
-[Information hiding↗](https://en.wikipedia.org/wiki/Information_hiding), a principle introduced by David Parnas, means that each module hides its internal decisions from the others. Its opposite is information leakage, which happens when the same decision is reflected in several modules, so that changing it requires changing all of them. Between the two (2) services of finmathly, one (1) leakage cannot be avoided: both must know the [layouts of the snapshots](#452-versioning-and-the-snapshots), the security snapshot and the index value snapshot. These layouts are therefore made explicit, as an agreement between the two (2) services, as explained in [4.5.2](#452-versioning-and-the-snapshots).
+[Information hiding↗](https://en.wikipedia.org/wiki/Information_hiding), a principle introduced by David Parnas, means that each module hides its internal decisions from the others. Its opposite is information leakage, which happens when the same decision is reflected in several modules, so that changing it requires changing all of them.
+
+Between the two (2) services of finmathly, some leakages cannot be avoided, because the services share no code, as explained in [3.2.4](#324-synchronization). Both must know the [layouts of the snapshots](#452-versioning-and-the-snapshots), the security snapshot and the index value snapshot, and both must know the national holidays, to tell a business day. The holidays are one (1) file that the build copies into both services, and the layouts are made explicit, as an agreement between the two (2) services, as explained in [4.5.2](#452-versioning-and-the-snapshots). Some rules of the domain also have a copy in each service, such as the rule of which event ends an interest period, as explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code).
 
 These ideas hold at every scale. The calculation API hides all of the mathematics behind a few operations, which makes the [calculation service](#323-read-side-the-calculation-service) a deep module at system scale. Inside it, the method `calculate` of the class `PriceCalculator` hides the [payment schedule](#223-payment-schedule), the factors and the [cut rules](#253-cut-rules) behind a single call.
 
@@ -2393,19 +2395,19 @@ A related rule decides where each behavior goes: behavior lives with the data it
 
 #### 5.3.3 Precise and consistent names
 
-A name must be precise: where a reader meets it, it must leave only one (1) meaning. A variable called `days`, in a method that handles both [business days](#252-day-count-conventions) and [calendar days](#252-day-count-conventions), would leave open which one it counts. Both are integers, so a wrong guess compiles and silently produces a wrong price. The name `businessDays` leaves no doubt. In the same way, finmathly has six (6) kinds of factor (compounding, discounting, rate, index, adjustment and period factors) and two (2) rates, so wherever more than one (1) of them could be meant, the code says `compoundingFactor` or `indexFactor`, and `contractualRate` or `marketRate`, instead of just `factor` or `rate`.
+A [name↗](https://en.wikipedia.org/wiki/Naming_convention_(programming)) must be precise: where a reader meets it, it must leave only one (1) meaning. A variable called `days`, in a method that handles both [business days](#252-day-count-conventions) and [calendar days](#252-day-count-conventions), would leave open which one it counts. Both are integers, so a wrong guess compiles and silently produces a wrong price. The name `businessDays` leaves no doubt. In the same way, finmathly has six (6) kinds of factor (compounding, discounting, rate, index, adjustment and period factors) and three (3) rates (the contractual rate, the market rate and the daily rate of an index), so wherever more than one (1) of them could be meant, the code says `compoundingFactor` or `indexFactor`, and `contractualRate` or `marketRate`, instead of just `factor` or `rate`.
 
 The full name is the rule. A short name is allowed only where the context leaves a single meaning, such as inside a class that handles one (1) kind of day, factor or rate. Once the value leaves that context, for example as an argument to another class, it takes the full name again.
 
 A name must also be consistent: the same concept always has the same name, the one given in the [domain](#2-business-domain-fixed-income-mathematics), or its short form where the context allows it. And no name may have two (2) meanings in the same context, because a reader who recognizes a word does not stop to check it, which turns the ambiguity into an [unknown unknown](#52-complexity). Whenever a new concept arrives, its name is therefore checked against the names already in use.
 
-The word "base" shows these rules at work. In the domain, it means two (2) things: (i) what an [amortization fraction](#214-amortizations) applies to; and (ii) the number of days in a year of a [day count convention](#252-day-count-conventions). Outside the day count conventions, the code therefore never says just `base`, and calls the first meaning `amortizationBase`. The second meaning lives only inside the conventions, which name it in their types, `DaysOverFixedBase` and `DaysOverPeriodBase`, as shown in [5.3.7.3](#5373-liskov-substitution-implementations-that-keep-the-contract).
+The word "base" shows these rules at work. In the domain, it means two (2) things: (i) what an [amortization fraction](#214-amortizations) applies to; and (ii) the number of days in a year of a [day count convention](#252-day-count-conventions). Outside the day count conventions, the backend therefore never says just `base`, and calls the first meaning `amortizationBase`. The second meaning lives only inside the conventions, which name it in their types, `DaysOverFixedBase` and `DaysOverPeriodBase`, as shown in [5.3.7.3](#5373-liskov-substitution-implementations-that-keep-the-contract).
 
 Rules that apply everywhere are stated once, as project rules, instead of being repeated in every name. Since all rates are decimals, as explained in [2.5](#25-rate-and-time-conventions), no name needs to say so.
 
 #### 5.3.4 Functions that do one thing
 
-A function does one (1) thing, at one (1) level of abstraction. The calculation of the [par unit price](#224-par-unit-price-pu-par) (PU par) reads like its formula. It is a method of the record that holds the values of that formula:
+A [function does one (1) thing↗](https://www.ciscopress.com/content/images/9780132350884/samplepages/9780132350884.pdf#page=8), at one (1) level of abstraction. The calculation of the [par unit price](#224-par-unit-price-pu-par) (PU par) reads like its formula. It is a method of the record that holds the values of that formula:
 
 ```java
 public record ParUnitPriceComponents(
@@ -2426,15 +2428,19 @@ public record ParUnitPriceComponents(
 
 Details such as counting [business days](#252-day-count-conventions) or applying the index percentage to each daily variation of the DI rate live in the classes that calculate each value, so a reader understands the whole formula in two (2) lines and goes down into the details only when needed.
 
-On the size of functions, two (2) authors disagree. [Robert C. Martin↗](https://en.wikipedia.org/wiki/Robert_C._Martin) argues for very small functions, while Ousterhout warns that splitting too much produces shallow functions, which force the reader to jump between them to follow a single idea. finmathly reconciles the two by splitting a function only when the extracted part has its own domain concept, with a domain name. `adjustedFaceValue` has one: the [adjusted face value](#218-adjusted-face-value-vna) (VNA). A helper called `multiplyValues` would not, so that multiplication stays inline.
+On the size of functions, two (2) authors disagree. [Robert C. Martin↗](https://en.wikipedia.org/wiki/Robert_C._Martin) argues for very small functions, while Ousterhout warns that splitting too much produces shallow functions, which force the reader to jump between them to follow a single idea. finmathly reconciles the two by splitting a function only when the extracted part has its own domain concept, with a domain name. The method `adjustedFaceValue` of `PaymentScheduleState`, which multiplies the outstanding face value (VNe) by the adjustment factor, has one: the [adjusted face value](#218-adjusted-face-value-vna) (VNA). A helper called `multiplyValues` would not, so a multiplication without a concept of its own stays inline.
 
 #### 5.3.5 Comments that say what the code cannot
 
-finmathly writes no comment by default. A comment is an exception, allowed only when it is strictly necessary, that is, when the code cannot be made clear enough to say what is needed.
+finmathly writes no [comment↗](https://en.wikipedia.org/wiki/Comment_(computer_programming)) by default. A comment is an exception, allowed only when it is strictly necessary, that is, when the code cannot be made clear enough to say what is needed.
 
-Two (2) reasons set that default. First, a comment is a second copy of something that the code already says, and nothing checks the copy: the compiler and the tests check the code and never its comments, so a comment goes stale as the code changes and ends up contradicting it. Second, the code is the source of truth, because it is what runs. A reader who finds a comment beside the code may trust the comment and skip the code, and an AI that reads the file may do the same, since it takes the comment as part of the context it works from. [CodeCrash↗](https://arxiv.org/abs/2504.14119) measured it on seventeen (17) language models: when the code carried misleading natural language, such as comments and messages that contradict it, the models relied on that language, and their accuracy in predicting the output of the code fell by 23.2% on average. Practitioners report the same effect in daily work: [a post↗](https://dev.to/newellpaul/comments-considered-harmful-3oc2) describes a stale comment that sent a model back through a security change in all ten (10) runs, and [another↗](https://tianpan.co/blog/2026/04/26/ai-comments-rot-faster-than-code) explains that a comment that paraphrases the code is a second specification, which drifts from the first. When the two disagree, the code is right and the comment misleads, so a wrong comment costs more than no comment.
+Two (2) reasons set that default. First, a comment is a second copy of something that the code already says, and nothing checks the copy: the compiler and the tests check the code and never its comments, so a comment goes stale as the code changes and ends up contradicting it. Second, the code is the source of truth, because it is what runs. A reader who finds a comment beside the code may trust the comment and skip the code, and an AI that reads the file may do the same, since it takes the comment as part of the context it works from.
 
-On comments, as on the size of functions, two (2) authors disagree. [Robert C. Martin↗](https://en.wikipedia.org/wiki/Robert_C._Martin) treats a comment as a failure to express oneself in code, and writes in [*Clean Code*↗](https://www.oreilly.com/library/view/clean-code-a/9780136083238/chapter04.xhtml), chapter 4, that the truth can only be found in one place: the code. Ousterhout, in chapters 12 and 13 of his book, argues that good code is not enough by itself, and that comments should describe what is not obvious from the code. finmathly takes the default of Martin and the exceptions of Ousterhout, which are the cases in which the code cannot be made clear enough.
+[CodeCrash↗](https://arxiv.org/abs/2504.14119) measured this effect on seventeen (17) language models: when the code carried misleading natural language, such as comments and messages that contradict it, the models relied on that language, and their accuracy in predicting the output of the code fell by 23.2% on average.
+
+Practitioners report the same effect: [a post↗](https://dev.to/newellpaul/comments-considered-harmful-3oc2) describes a small test, of ten (10) runs of each of four (4) models on each of two (2) files, in which a stale comment made one (1) of the models revert a change of permissions in every run, and [another↗](https://tianpan.co/blog/2026/04/26/ai-comments-rot-faster-than-code) explains that a comment that paraphrases the code is a second specification, which drifts from the first. When the two disagree, the code is right and the comment misleads, so a wrong comment costs more than no comment.
+
+On comments, as on the size of functions, two (2) authors disagree. Robert C. Martin treats a comment as a failure to express oneself in code, and writes in [*Clean Code*↗](https://www.oreilly.com/library/view/clean-code-a/9780136083238/chapter04.xhtml), chapter 4, that the truth can only be found in one place: the code. Ousterhout, in chapters 12 and 13 of his book, argues that good code is not enough by itself, and that comments should describe what is not obvious from the code. finmathly takes the default of Martin and the exceptions of Ousterhout, which are the cases in which the code cannot be made clear enough.
 
 Before writing a comment, the author tries four (4) things, in this order, and writes the comment only if none of them says what is needed: (i) a name that says it, as explained in [5.3.3](#533-precise-and-consistent-names); (ii) a function or a constant named after the concept, as explained in [5.3.4](#534-functions-that-do-one-thing); (iii) a type that carries it, such as an enumeration or a class for the value, in place of a text or a number; and (iv) a test named after the business rule, as explained in [5.5](#55-tests).
 
@@ -2445,41 +2451,52 @@ Java has two (2) kinds of comment, and finmathly gives each one (1) job: (i) the
 The contract of the method that calculates the prices of a [security](#211-loan-and-security) is an example of a block comment:
 
 ```java
-/**
- * Calculates the prices of one unit of the security on the calculation
- * date: its par unit price (PU par), when it has one, and, at a market
- * rate, its unit price (PU) with the payments it discounts.
- * Rejects, with the code of the security and the calculation date, a
- * calculation date outside the term of the security or, for a monthly
- * index number, not on a monthly anniversary, a market rate that the
- * security does not take, of -1 or less or with more decimal places than
- * the input limit, a request without a market rate for a security
- * without a par unit price, a needed index value that is not held, a
- * count of business days that needs a date outside the holiday calendar,
- * a value it divides by that is cut to zero, and a schedule that leaves
- * an invalid outstanding face value, debt or period factor.
- *
- * @param snapshot        the security, with its contractual rules and its events
- * @param calculationDate the date of the prices
- * @param marketRate      an effective annual rate as a decimal, or null to ask for the par unit price alone
- */
-public Price calculate(SecuritySnapshot snapshot, LocalDate calculationDate, @Nullable BigDecimal marketRate) {
+public final class PriceCalculator {
+    // ...
+    /**
+     * Calculates the prices of one unit of the security on the calculation
+     * date: its par unit price (PU par), when it has one, and, at a market
+     * rate, its unit price (PU) with the payments it discounts.
+     * Rejects, with the code of the security and the calculation date, a
+     * calculation date outside the term of the security or, for a monthly
+     * index number, not on a monthly anniversary, a market rate that the
+     * security does not take, of -1 or less or with more decimal places than
+     * the input limit, a request without a market rate for a security
+     * without a par unit price, a needed index value that is not held, a
+     * count of business days that needs a date outside the holiday calendar,
+     * a value it divides by that is cut to zero, and a schedule that leaves
+     * an invalid outstanding face value, debt or period factor.
+     *
+     * @param snapshot        the security, with its contractual rules and its events
+     * @param calculationDate the date of the prices
+     * @param marketRate      an effective annual rate as a decimal, or null to ask for the par unit price alone
+     */
+    public Price calculate(SecuritySnapshot snapshot, LocalDate calculationDate, @Nullable BigDecimal marketRate) {
+        // ...
+    }
     // ...
 }
 ```
 
-The signature alone does not say that the prices are for one (1) unit, that the market rate is a decimal, or when the method rejects a calculation. The comment says it.
+The signature alone does not say that the prices are for one (1) unit, that the market rate is an effective annual rate, or when the method rejects a calculation. The comment says it.
 
-A comment describes the behavior of a system that the code talks to, not the product behind it. It says that "the queue delivers each message at least once and without ordering" rather than naming SQS, so that it stays true if the queue product changes. The line comment that explains the [conditional write](#324-synchronization) is an example:
+A comment describes the behavior of a system that the code talks to, not the product behind it. It says that "the queue delivers each message at least once and without ordering" rather than naming SQS, so that it stays true if the queue product changes. The line comment of `putIfNewer`, in the class `SnapshotTable`, which makes the [conditional write](#324-synchronization), is an example:
 
 ```java
-// The queue delivers each message at least once and without ordering.
-// Only write if the version is higher, so a newer snapshot is never overwritten.
+final class SnapshotTable {
+    // ...
+    void putIfNewer(Map<String, AttributeValue> item) {
+        // ...
+            // The queue delivers each message at least once and without ordering.
+            // Only write if the version is higher, so a newer snapshot is never overwritten.
+        // ...
+    }
+}
 ```
 
 #### 5.3.6 Errors defined out of existence, and early failure
 
-The best way to handle an error is to define it out of existence: to model things so that the error cannot happen, which leaves every caller with one less case to handle. finmathly does this in four (4) places:
+The best way to handle an error is to [define it out of existence↗](https://web.stanford.edu/~ouster/cgi-bin/cs190-winter18/lecture.php?topic=exceptions): to model things so that the error cannot happen, which leaves every caller with one less case to handle. finmathly does this in four (4) places:
 
 1. maturity is implicit, so a [security](#211-loan-and-security) without a maturity event cannot exist, as explained in [2.1.10](#2110-events);
 2. each [day count convention](#252-day-count-conventions) is one (1) value that fixes its type of day and its base together, so [business days](#252-day-count-conventions) over $365$ cannot be represented;
@@ -2490,11 +2507,11 @@ The same idea, applied to types, is to make invalid states unrepresentable.
 
 When an error cannot be eliminated, the code fails early and clearly. The calculation stops at the error, and never answers it with zero, `null` or a wrong price, which would cause a failure far from its cause.
 
-The message of the error has three (3) parts: (i) what happened; (ii) why it happened; and (iii) how to fix it. The third part always starts with "Please", because anything the system asks of the user is work, and the system exists to work for the user. For example:
+The message of the error has three (3) parts: (i) what happened; (ii) why it happened; and (iii) how to fix it. In English, the third part always starts with "Please", because anything the system asks of the user is work, and the system exists to work for the user. In Portuguese, it starts with its verb in the imperative. For example:
 
 > No IPCA value for September 2026, needed for 10/15/2026. The last published value is for August 2026. Please register the September value once it is published, or use a calculation date on a monthly anniversary up to 09/15/2026.
 
-The API returns the error as [Problem Details↗](https://www.rfc-editor.org/rfc/rfc9457), with each value of the message in its own field. The frontend then shows the message in the language of the user, with each date in the format of that language, as explained in [3.9](#39-formats).
+The API returns the error as [Problem Details](#388-errors), with each value of the message in its own field. The frontend then shows the message in the language of the user, with each date in the format of that language, as explained in [3.9](#39-formats).
 
 #### 5.3.7 SOLID
 
@@ -2574,7 +2591,9 @@ public final class BusinessDayCounter implements DayCounter {
 
 The example leaves out the second operation of a counter, `count`, which returns the same count under the name of its type of day, business or calendar, so that the response of a price can say how many days of each type it counted.
 
-`BusinessDayCounter` knows what a business day is, and `HolidayCalendar` knows which dates are holidays. `HolidayCalendar.NATIONAL` holds the national holidays, read once from a file packaged with the code, with one (1) date per line: the dates of the list of ANBIMA for the years from 2001 to 2099, as explained in [2.5.2](#252-day-count-conventions). The calendar takes the first and last years it covers from the file itself, and `isHoliday` rejects a date outside them, since it cannot tell whether that date is a holiday, so `daysBetween` rejects a count that reaches such a date. Each counter needs a single instance, so each one offers it as a constant. The constructor of `CalendarDayCounter` is private, so `INSTANCE` is its only instance. The constructor of `BusinessDayCounter` is visible only inside its package, so the rest of the system uses `NATIONAL`, while a test in the same package can build a counter with a small calendar of its own.
+`BusinessDayCounter` knows what a business day is, and `HolidayCalendar` knows which dates are holidays. `HolidayCalendar.NATIONAL` holds the national holidays, read once from a file packaged with the code, with one (1) date per line: the dates of the list of ANBIMA for the years from 2001 to 2099, as explained in [2.5.2](#252-day-count-conventions). The calendar takes the first and last years it covers from the file itself, and `isHoliday` rejects a date outside them, since it cannot tell whether that date is a holiday, so the `daysBetween` of `BusinessDayCounter` rejects a count that crosses a weekday outside them.
+
+Each counter needs a single instance, so each one offers it as a constant. The constructor of `CalendarDayCounter` is private, so `INSTANCE` is its only instance. The constructor of `BusinessDayCounter` is visible only inside its package, so the rest of the system uses `NATIONAL`, while a test in the same package can build a counter with a small calendar of its own.
 
 The code that needs a count of days holds a `DayCounter` and calls `daysBetween` without knowing which counter it is. Each [day count convention](#252-day-count-conventions), for example, holds the counter of its type of day and what defines its base, and divides the days by the base to get the term in years. The example leaves out details that [5.3.7.3](#5373-liskov-substitution-implementations-that-keep-the-contract) shows:
 
@@ -2601,7 +2620,7 @@ public enum DaysOverFixedBase implements DayCountConvention {
 }
 ```
 
-A new way of counting would be one (1) more class, one (1) more constant in each service and a wider `CHECK`, and no method of the calculation would be edited. An example is the 30/360 convention, which counts every month as 30 days and may still enter, as explained in [5.3.8](#538-simplicity). Its days are neither business days nor calendar days, the two (2) names that the response of a price gives to the days it counted, so how the response would name them is a decision still to take. The calculation of the index factor follows the same approach, with one (1) class for each [index value type](#216-index-its-values-and-index-factor), chosen in a single `switch`, as shown in [5.4.1](#541-strategy).
+A new way of counting would be one (1) more class, one (1) more convention in each service, in the contract of the API and in the frontend, with its label, and a wider `CHECK` on each column that takes it, and no method of the calculation that uses a convention would be edited. An example is the 30/360 convention, which counts every month as 30 days and may still enter, as explained in [5.3.8](#538-simplicity). Its days are neither business days nor calendar days, the two (2) names that the response of a price gives to the days it counted, so how the response would name them is a decision still to take. The calculation of the index factor follows the same approach, with one (1) class for each [index value type](#216-index-its-values-and-index-factor), chosen in a single `switch`, as shown in [5.4.1](#541-strategy).
 
 The event types follow the second approach. Applying an event to the payments is the method `apply` of `PaymentScheduleState`, which holds the state of the payments and returns the state after each event. `apply` is a single `switch` over the `EventType` of the event, which lists the three (3) event types and says what each one does:
 
@@ -2641,22 +2660,31 @@ public record PaymentScheduleState(BigDecimal outstandingFaceValue, BigDecimal k
 }
 ```
 
-The calculation processes the events of a security in date order, as explained in [2.2.3](#223-payment-schedule), and applies each one to the state. The state does not hold everything an event needs. The calculation works out the [compounding factor](#221-compound-interest), the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment), the growth of the kept interest and the value of the [amortization base](#214-amortizations) from the date of the event and the state before it, and hands them to `apply` in an `EventContext`, a small record created for each event, together with the [intermediate cut rule](#253-cut-rules) of the security, which cuts each value that the event calculates.
+The calculation processes the events of a security in date order, as explained in [2.2.3](#223-payment-schedule), and applies each one to the state. The state does not hold everything an event needs. The calculation works out the [compounding factor of the security](#222-compounding-factor-of-a-security), the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment), the growth of the [kept interest](#223-payment-schedule) and the value of the [amortization base](#214-amortizations) from the date of the event and the state before it, and hands them to `apply` in an `EventContext`, a small record created for each event, together with the [intermediate cut rule](#253-cut-rules) of the security, which cuts each value that the event calculates.
 
-An interest event starts a new [interest period](#222-compounding-factor-of-a-security) in the state, so an amortization on the same date keeps no interest.
+Apart from `apply`, from the method that creates the state on the [compounding start date](#212-dates) and from the accessors of its values, the state offers only two (2) readings of itself on a date: the [adjusted face value](#218-adjusted-face-value-vna) (VNA) and the kept interest. The [par unit price](#224-par-unit-price-pu-par) (PU par) uses both, and on the [maturity date](#212-dates) the adjusted face value (VNA) also gives what the [final amortization](#214-amortizations) repays.
 
-The events of the same date add up to a single payment, and the calculation keeps the payments after the calculation date, called `date` below. An interest capitalization pays nothing, so `pays` leaves out of the payments a date that has only that event, as explained in [2.2.3](#223-payment-schedule):
+The events of the same date add up to a single payment, and the calculation keeps the payments after the calculation date, called `date` below. An interest capitalization pays nothing, so `pays` leaves out of the payments a date that has only that event, as explained in [2.2.3](#223-payment-schedule). The method `paymentsAfter` of `PaymentSchedule` does it:
 
 ```java
-for (Event event : events) {
-    state = state.apply(event, contextOn(event.eventDate(), state));
-    if (event.eventDate().isAfter(date) && event.pays()) {
-        payments.merge(event.eventDate(), state.payment(), (total, payment) -> total.add(payment, MathContext.DECIMAL128));
+public final class PaymentSchedule {
+    // ...
+    public SortedMap<LocalDate, BigDecimal> paymentsAfter(LocalDate date) {
+        // ...
+        for (Event event : events) {
+            state = state.apply(event, contextOn(event.eventDate(), state));
+            if (event.eventDate().isAfter(date) && event.pays()) {
+                payments.merge(event.eventDate(), state.payment(), (total, payment) -> total.add(payment, MathContext.DECIMAL128));
+            }
+        }
+        // ...
     }
 }
 ```
 
-A new event type would mean editing the `switch` of `apply`, and the two (2) other `switch` statements over the event types, which say whether an event ends an interest period and whether it pays, all of which the principle avoids. The `switch` is still the better choice here, for two (2) reasons: (i) the event types are few, defined by the market and rarely change, so those edits almost never happen; and (ii) only the state knows how to pay, amortize and capitalize, because it holds the values that these operations change. A method in each event type would only call the state back, and the state would have to expose those operations outside the record. With the `switch` inside the state, they stay private. Apart from `apply`, from the method that creates the state on the compounding start date and from the accessors of its values, the state offers only two (2) readings of itself on a date, the [adjusted face value](#218-adjusted-face-value-vna) (VNA) and the [kept interest](#223-payment-schedule), which the [par unit price](#224-par-unit-price-pu-par) (PU par) uses.
+A new event type would mean editing the `switch` of `apply` and the two (2) other `switch` statements of the calculation service over the event types, which say whether an event ends an interest period and whether it pays. In the registry service, it would mean editing the `switch` of `settlesTheAccruedInterest` in its class `Event`, which says the same as the first of them, and adding a column to the modality, explained in [4.4.1](#441-modality), with its case in the `switch` of `Modality.allows`, shown below. The principle would avoid the edits of these `switch` statements, but not the new column of the modality.
+
+The `switch` is still the better choice here. The event types are few, defined by the market and rarely change, so those edits almost never happen. For `apply`, there is one (1) more reason: only the state knows how to pay, amortize and capitalize, because it holds the values that these operations change. A method in each event type would only call the state back, and the state would have to expose those operations outside the record. With the `switch` inside the state, they stay private. The two (2) other `switch` statements change no state, and they stay in the class `Event`, in its methods `endsAnInterestPeriod` and `pays`.
 
 The compiler also guards the edit: since the `switch` returns a value and has no `default` branch, the code does not compile until it handles the new type.
 
@@ -2687,17 +2715,21 @@ public class Modality extends VersionedEntity {
 }
 ```
 
-When an event is registered, the registry service rejects it if the modality of its security does not allow its type, as explained in [4.6](#46-validations):
+When an event is registered, the registry service rejects it, in its class `SecurityAttributes`, if the modality of its security does not allow its type, as explained in [4.6](#46-validations):
 
 ```java
-if (!modality.allows(event.getEventType())) {
-    // Rejects an event not allowed.
+public record SecurityAttributes(/* ... */) {
+    // ...
+        if (!modality.allows(event.getEventType())) {
+            // Rejects an event not allowed.
+        }
+    // ...
 }
 ```
 
-Each service has its own `EventType`, because the services share no code, only the layout of the [security snapshot](#452-versioning-and-the-snapshots), in which the event type travels as text, as shown in [4.5.2](#452-versioning-and-the-snapshots).
+Each service has its own `EventType`, because the services share no code: the event type reaches the calculation service as text, in the layout of the [security snapshot](#452-versioning-and-the-snapshots), as shown in [4.5.2](#452-versioning-and-the-snapshots).
 
-The second approach holds only while each operation has a single `switch`. If the same `switch` were copied to several places, a new variant would require editing every copy, the symptom called change amplification, as explained in [5.2](#52-complexity). Its cause would be that scattered dependency, and the principle that removes it is the open/closed principle itself, applied through the first approach: each variant gets its own class, as with the day counters.
+The second approach holds only while each operation has a single `switch` in each service. The two (2) services each keep their own copy of the rule of which event ends an interest period, because they share no code, as explained in [3.2.4](#324-synchronization). If the same `switch` were copied to several places, a new variant would require editing every copy, the symptom called change amplification, as explained in [5.2](#52-complexity). Its cause would be a scattered dependency, as in the example of [5.2](#52-complexity). One (1) way to remove it is the open/closed principle itself, applied through the first approach: each variant gets its own class, as with the day counters.
 
 This principle overlaps with single responsibility, explained in [5.3.7.1](#5371-single-responsibility-one-reason-to-change). Both aim at changing the code in as few places as possible: single responsibility puts each reason to change in one (1) class, and open/closed makes a new variant a new class instead of an edit.
 
@@ -2705,7 +2737,7 @@ This principle overlaps with single responsibility, explained in [5.3.7.1](#5371
 
 The [Liskov substitution principle↗](https://en.wikipedia.org/wiki/Liskov_substitution_principle) (L) says that any implementation of an interface must work wherever the interface is expected, with no hidden rule. The code that uses the interface never needs to know which implementation it received.
 
-The calculation of the [index factor](#216-index-its-values-and-index-factor) follows it. Its interface, `IndexFactorCalculator`, has one (1) implementation for each [index value type](#216-index-its-values-and-index-factor), as shown in [5.4.1](#541-strategy). Both keep the same contract: given a start and an end date, each returns the index factor between them, or rejects the dates, with the same kind of error, when its index value type cannot handle them. The calculator of a monthly index number, for example, rejects a date that is not a monthly anniversary, as explained in [2.1.6](#216-index-its-values-and-index-factor). The caller therefore treats both alike.
+The calculation of the [index factor](#216-index-its-values-and-index-factor) follows it. Its interface, `IndexFactorCalculator`, has one (1) implementation for each of the two (2) [index value types](#216-index-its-values-and-index-factor), as shown in [5.4.1](#541-strategy). Both keep the same contract: given a start and an end date, each returns the index factor between them, or rejects the dates, with the same kind of error, when its index value type cannot handle them. The calculator of a monthly index number, for example, rejects a date that is not a monthly anniversary, as explained in [2.1.6](#216-index-its-values-and-index-factor). The caller therefore treats both alike.
 
 A check of which implementation was received, in code that should treat every implementation alike, is the symptom of a violation:
 
@@ -2717,7 +2749,7 @@ if (calculator instanceof MonthlyIndexNumberCalculator) {
 
 The [day count conventions](#252-day-count-conventions) show what to do when one (1) implementation cannot keep a contract. A convention divides the days of a term by a base, the number of days that make a year, and its base is one (1) of two (2) kinds, as explained in [2.5.2](#252-day-count-conventions): (i) a fixed base, the same for every term, such as the $252$ business days of `BUSINESS_252`, which gives the term between any two (2) dates; or (ii) a period base, taken from the current [interest period](#222-compounding-factor-of-a-security) as its business days multiplied by the $2$ periods of a year, as in `BUSINESS_SEMIANNUAL`, which gives the term only inside an interest period.
 
-The [market rate](#225-unit-price-pu) needs the [term in years](#221-compound-interest) between any two (2) dates, such as the calculation date and a payment date, and it has no interest period. A convention with a period base cannot give that term. If `BUSINESS_SEMIANNUAL` were one (1) more value of `DaysOverFixedBase`, it would have to throw an exception whenever it was asked for that term, a hidden rule that every caller would have to know.
+The [market rate](#225-unit-price-pu) needs the [term in years](#221-compound-interest) between any two (2) dates, such as the calculation date and a payment date, and it has no interest period. A convention with a period base cannot give that term. If the two (2) kinds shared one (1) type, `BUSINESS_SEMIANNUAL` would have to throw an exception whenever it was asked for that term, a hidden rule that every caller would have to know. The calculator of a monthly index number above also rejects some dates, but the contract of `IndexFactorCalculator` states that rejection for every implementation, and the caller handles it. A period base would refuse every call of an operation that its type promises.
 
 finmathly therefore gives the two (2) kinds two (2) types. Both implement `DayCountConvention`, whose operation also receives the end of the interest period, and the calculation of interest at the contractual rate uses that interface. Only `DaysOverFixedBase` adds the operations without the end of the period, the days and the term between any two (2) dates:
 
@@ -2798,13 +2830,21 @@ public enum DaysOverPeriodBase implements DayCountConvention {
 
 `DaysOverFixedBase` answers the operation of the interface by calling its own operation of two (2) dates, which leaves out the end of the interest period, since its base does not depend on it. It still gives the right term, so it keeps the contract. The example leaves out what the rest of the service asks of a convention besides the term: its name, as a [snapshot](#452-versioning-and-the-snapshots) carries it, and the days that it counted.
 
-Each constant declares its counter and its base, or its number of interest periods in a year, so a new convention is one (1) more constant in each service and a wider `CHECK`, with a new counter when it counts days in a new way, as explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code). `divide` keeps the working precision of every calculation, as explained in [2.5.3](#253-cut-rules).
+Each constant declares its counter and its base, or its number of interest periods in a year, so a new convention is one (1) more constant in each service, with its value in the contract and in the frontend and a wider `CHECK`, and a new counter when it counts days in a new way, as listed in [5.3.7.2](#5372-openclosed-new-variants-as-new-code). `divide` keeps the working precision of every calculation, as explained in [2.5.3](#253-cut-rules).
 
-A [modality](#2112-modalities) declares the convention of each rate with the type that the rate needs:
+A [modality](#2112-modalities) declares the convention of each rate with the type that the rate needs, in the fields of the class `Modality`: the field of the contractual rate takes any convention, and the field of the market rate only a convention with a fixed base:
 
 ```java
-DayCountConvention contractualRateDayCountConvention;  // Any convention.
-DaysOverFixedBase  marketRateDayCountConvention;       // A fixed base only.
+@Entity
+@Table(name = "modality")
+public class Modality extends VersionedEntity {
+    // ...
+    @Convert(converter = DayCountConventionConverter.class)
+    private DayCountConvention contractualRateDayCountConvention;
+    @Enumerated(EnumType.STRING)
+    private DaysOverFixedBase marketRateDayCountConvention;
+    // ...
+}
 ```
 
 A market rate with a period base therefore does not compile, as explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure), and the database refuses it too, as explained in [4.6](#46-validations).
@@ -2813,9 +2853,9 @@ This principle overlaps with open/closed, explained in [5.3.7.2](#5372-openclose
 
 ##### 5.3.7.4 Interface segregation: interfaces shaped by their clients
 
-The [interface segregation principle↗](https://en.wikipedia.org/wiki/Interface_segregation_principle) (I) says that a client should not depend on methods it does not use. A client is the code that calls an interface. Each interface therefore offers only what its client uses, and a class with two (2) kinds of client implements two (2) interfaces, one (1) for each.
+The [interface segregation principle↗](https://en.wikipedia.org/wiki/Interface_segregation_principle) (I) says that a client should not depend on methods it does not use. A client is the code that calls an interface. A class with several kinds of client can then implement one (1) interface for each.
 
-The storage of the [security snapshots](#452-versioning-and-the-snapshots) in the calculation service shows it. The storage offers three (3) operations, and each has its own client: (i) the price calculation reads the snapshot of one (1) security; (ii) the list of the securities that the service can calculate, explained in [3.2.3](#323-read-side-the-calculation-service), reads the snapshots of all of them; and (iii) the [queue consumer](#324-synchronization) writes a snapshot. Each client depends on an interface with only its operation, and a single DynamoDB class implements the three:
+The storage of the [security snapshots](#452-versioning-and-the-snapshots) in the calculation service shows it. The storage offers three (3) operations, and each has its own client: (i) `PriceService`, which answers a price query, reads the snapshot of one (1) security; (ii) the list of the securities that the service can calculate, explained in [3.2.3](#323-read-side-the-calculation-service), reads the snapshots of all of them; and (iii) the [queue consumer](#324-synchronization) writes a snapshot. Each client depends on an interface with only its operation, and a single DynamoDB class implements the three:
 
 ```java
 public interface SecuritySnapshotReader {
@@ -2848,7 +2888,7 @@ The day count conventions show Liskov substitution and interface segregation sid
 
 ##### 5.3.7.5 Dependency inversion: interfaces owned by the business rules
 
-The [dependency inversion principle↗](https://en.wikipedia.org/wiki/Dependency_inversion_principle) (D) says that the business rules define the interfaces they need, and technology implements them. Without it, the business code would call the technology directly, such as the AWS SDK, and a change of technology would reach the business rules. With it, the dependency is inverted: the technology depends on an interface that the business side owns.
+The [dependency inversion principle↗](https://en.wikipedia.org/wiki/Dependency_inversion_principle) (D) says that the business rules define the interfaces they need, and technology implements them. Without it, the business code would call the technology directly, such as the [AWS SDK for Java↗](https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/home.html), and a change of technology would reach the business rules. With it, the dependency is inverted: the technology depends on an interface that the business side owns.
 
 The outbox [relay](#332-solution) of the [registry service](#322-write-side-the-registry-service) shows it. The relay needs to publish messages, so the business side defines the interface `MessagePublisher`, and `SqsMessagePublisher`, the only class that sends anything to SQS, implements it. The example leaves out details that [5.4.3](#543-adapter) shows:
 
@@ -2863,7 +2903,7 @@ class SqsMessagePublisher implements MessagePublisher {
 }
 ```
 
-The relay holds a `MessagePublisher` and calls `publish`, without importing anything from the AWS SDK. Replacing SQS would mean writing another class that implements `MessagePublisher`, and the relay would not change. In the same way, the price calculation uses `SecuritySnapshotReader`, shown in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients), without knowing that DynamoDB exists.
+The relay holds a `MessagePublisher` and calls `publish`, without importing anything from the AWS SDK. Replacing SQS would mean writing another class that implements `MessagePublisher`, and the relay would not change. In the same way, `PriceService` uses `SecuritySnapshotReader`, shown in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients), without knowing that DynamoDB exists.
 
 Spring connects the pieces: when the application starts, it gives each class an implementation of each interface the class asks for, which is called dependency injection. Injection is only the mechanism. The inversion lies in the fact that the business side owns the interfaces.
 
@@ -2878,7 +2918,7 @@ Kent Beck gives four (4) [rules of simple design↗](https://martinfowler.com/bl
 3. has no duplication;
 4. has the fewest elements.
 
-When the second and third rules conflict, clarity wins: a little obvious repetition is better than an obscure abstraction. When duplication can be removed without loss of clarity, it is removed. The [unit price](#225-unit-price-pu) (PU), for instance, comes from a single `presentValue(paymentSchedule)` function, which adds the present values of the payments, whether the security has one (1) payment or many, because the [present value](#221-compound-interest) of discounted payments is a concept of the domain, so one (1) function for both cases is also the clearer one.
+Beck puts passing the tests first because a design that does not work is no design at all. Whether the second or the third rule comes first is debated, and finmathly chooses: when they conflict, clarity wins, because a little obvious repetition is better than an obscure abstraction. When duplication can be removed without loss of clarity, it is removed. The [unit price](#225-unit-price-pu) (PU), for instance, comes from a single `presentValue(paymentSchedule)` function, which adds the present values of the payments, whether the security has one (1) payment or many, because the [present value](#221-compound-interest) of discounted payments is a concept of the domain, so one (1) function for both cases is also the clearer one.
 
 [KISS↗](https://en.wikipedia.org/wiki/KISS_principle) asks for the simplest solution that works. [YAGNI↗](https://martinfowler.com/bliki/Yagni.html) asks that nothing be built before it is needed. Code built for the future costs maintenance from the start, is usually built for a future that turns out differently, and adds [cognitive load](#52-complexity).
 
@@ -2891,13 +2931,13 @@ finmathly therefore:
 5. keeps no copy of old [snapshot](#452-versioning-and-the-snapshots) versions in the [calculation service](#323-read-side-the-calculation-service), since that history already exists in the [registry service](#322-write-side-the-registry-service), as explained in [3.2.4](#324-synchronization);
 6. has a single [day count convention](#252-day-count-conventions) with a period base, the semiannual one, because no security that finmathly models so far needs another one.
 
-YAGNI forbids building future features, but not keeping the code easy to change. Implementing 30/360 now would violate YAGNI, while keeping the code ready for it is simply good design: 30/360 can later enter as one (1) more counter of days and one (1) more convention, without touching the calculation, as explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code).
+YAGNI forbids building future features, but not keeping the code easy to change. Implementing 30/360 now would violate YAGNI, while keeping the code ready for it is simply good design: 30/360 can later enter as one (1) more counter of days and one (1) more convention, without editing the methods of the calculation that use a convention, as explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code), which also names the decision that it would still need.
 
 These rules overlap with [SOLID](#537-solid), and they keep it in check. The third rule, no duplication, meets single responsibility and the single `switch` of each operation, explained in [5.3.7.1](#5371-single-responsibility-one-reason-to-change) and [5.3.7.2](#5372-openclosed-new-variants-as-new-code): all three keep each rule in one (1) place, so that a change to it is made once. YAGNI and the fourth rule, the fewest elements, limit how far SOLID goes: open/closed gives way to a `switch` where the `switch` is simpler, as explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code), and an interface is split only when it has different clients, as explained in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients). The principles therefore never add classes or interfaces that nothing needs.
 
 #### 5.3.9 Refactoring protected by tests
 
-[Refactoring↗](https://martinfowler.com/books/refactoring.html) changes the structure of code without changing its behavior, and it is how every principle above is applied in practice, a little at a time. Tests check that a refactoring changed nothing, which is why passing the tests comes first among the rules of simple design, in [5.3.8](#538-simplicity). Without tests, code that is risky to touch is never improved, and it only gets worse.
+[Refactoring↗](https://martinfowler.com/books/refactoring.html) changes the structure of code without changing its behavior, and it is how every principle above is applied in practice, a little at a time. Tests check that a refactoring changed nothing, so a refactoring keeps the first rule of simple design, in [5.3.8](#538-simplicity), while it serves the others. Without tests, code that is risky to touch is never improved, and it only gets worse.
 
 The tests that protect the code of finmathly are described in [5.5](#55-tests).
 
