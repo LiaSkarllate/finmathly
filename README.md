@@ -797,7 +797,7 @@ The diagram has two (2) kinds of arrow. A solid arrow is a request or a flow of 
 
 The diagram also has two (2) kinds of box. A box with a solid line is a resource that someone creates and that has a boundary, such as the VPC, a subnet of the [network](#345-network), the cluster, a node or a [pod](#341-containers-on-kubernetes). A box with a dashed line is a place or a group, and not a resource: the region and an availability zone are places where the resources stay, and the [node pool](#341-containers-on-kubernetes) is the group of nodes, which grows and shrinks as [3.4.3](#343-scaling) explains. The legend names each box.
 
-The diagram of [staging](#35-staging) draws its arrows and its boxes in the same way.
+The diagrams of [staging](#35-staging) and of the [local environment](#36-local-environment) draw their arrows and their boxes in the same way.
 
 ![Architecture of the production environment of finmathly on AWS](docs/architecture-production.svg)
 
@@ -1026,6 +1026,12 @@ The local environment is finmathly on the machine of a developer. It is the firs
 It is staging brought to one (1) machine: it runs [k3s](#351-what-it-shares-with-production), the Kubernetes of staging, with the pods of staging, each with the memory that staging gives it, and changes only what one (1) machine does not have, as detailed in [3.6.2](#362-what-differs-from-staging). A problem between two (2) pieces, such as a [snapshot](#452-versioning-and-the-snapshots) that the [calculation service](#323-read-side-the-calculation-service) cannot read, therefore shows up on that machine, before the CI/CD builds anything.
 
 The [manifests](#364-manifests-and-kubectl) of the repository describe the pieces, and each piece receives its [settings](#365-settings) when it starts. Two (2) [build tools](#366-build-tools), Maven and Yarn, turn the code of the services and of the frontend into what the containers run. The commands that use them are in [3.6.7](#367-how-to-run-it).
+
+The diagram below shows the local environment on the machine of a developer: the seven (7) pods that k3s runs there and the calls between them. The developer signs in as a [test user](#363-test-users), in the browser. As in staging, [Traefik](#355-traefik) receives the calls of the browser and sends each one, by its URL path, to the frontend or to a service.
+
+A dashed arrow, a delivery of the software as in [3.4](#34-production-on-aws), marks where the image of a pod comes from: Docker builds the images of finmathly on the machine, from the jars and the files that the [build tools](#366-build-tools) produce, and the machine, as the node of the cluster, downloads the others from a public registry, as explained in [3.6.4](#364-manifests-and-kubectl).
+
+![Architecture of the local environment of finmathly on the machine of a developer](docs/architecture-local.svg)
 
 The three (3) environments run the same containers on [Kubernetes](#341-containers-on-kubernetes), and differ in what surrounds them:
 
