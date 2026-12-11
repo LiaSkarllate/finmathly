@@ -172,7 +172,7 @@ The header is required and is a single line of at most 72 characters. The body a
 
 ### 5.1 Type
 
-The type states the main intent of the change:
+The type states the main intent of the change, which is why it was made:
 
 | Type | Use for |
 | --- | --- |
@@ -182,9 +182,9 @@ The type states the main intent of the change:
 | `test` | Adding or correcting tests only |
 | `docs` | Documentation only: the README, comments, the diagrams in `docs/`, the contract of the API in `docs/api/openapi.yaml` when no code changes with it, and the project instructions in `.claude/CLAUDE.md` |
 | `perf` | A performance improvement, measured before and after |
-| `build` | Build system and dependencies (Maven, Yarn) |
-| `ci` | Continuous integration configuration |
-| `chore` | Maintenance that fits no other type, such as tooling, repository settings and the skills in `.claude/skills/` |
+| `build` | Build system and dependencies (Maven, Yarn), and the Dockerfile of each image |
+| `ci` | The workflows of the CI/CD of [README 3.7](../../../README.md#37-cicd) |
+| `chore` | Maintenance that fits no other type, such as tooling, repository settings, the manifests of Kubernetes in `k8s/` and the skills in `.claude/skills/` |
 | `revert` | Reverting a previous commit |
 | `style` | Formatting only, with no change in meaning |
 
@@ -192,17 +192,19 @@ A refactoring that also fixes a bug is a `fix`, with the refactoring explained i
 
 ### 5.2 Scope
 
-The scope names the part of finmathly that changed:
+The scope names the part of finmathly that changed, which is where the change was made: a folder of the repository or a part that is deployed on its own. The type and the scope are chosen apart: `fix(frontend)` is a bug fix in the frontend, and `docs(backend)` is a change to comments of the backend.
+
+The scopes are:
 
 | Scope | Part |
 | --- | --- |
 | `backend` | The backend code: the registry service (write side) and the calculation service (read side) |
 | `frontend` | The React frontend |
-| `database` | Changes made only of database migrations, with no change to the code that uses them |
-| `infra` | AWS configuration |
+| `database` | The database migrations of the registry service, in a change made only of them, with no change to the code that uses them |
+| `infra` | The manifests of Kubernetes in `k8s/`, which describe what each environment runs |
 | `skills` | The skills in `.claude/skills/` |
 
-The scope is omitted when the change spans the whole project, as in `docs: ...` for `README.md` or for the project instructions in `.claude/CLAUDE.md`. A change to the layout of a snapshot takes `backend`, and its description names the snapshot. A commit uses one (1) scope, because a change that needs two (2) is probably two (2) commits.
+The scope is omitted when the change spans the whole project or belongs to none of these parts, as in `docs: ...` for `README.md`, for the contract of the API in `docs/api/openapi.yaml` or for the project instructions in `.claude/CLAUDE.md`, and in `ci: ...` for a workflow. When a change to the code brings what keeps it working in another part, the commit takes the scope of the code. Three (3) cases are: (i) the contract of the API, with the code that implements it; (ii) a database migration, with the entity that needs it, as in [4.3](#43-when-to-keep-together); and (iii) a manifest, with the setting that a service starts to read. A change to the layout of a snapshot is always a change to the code of the backend, so it takes `backend`, and its description names the snapshot. A commit uses one (1) scope, because a change that needs two (2) is probably two (2) commits.
 
 ### 5.3 Description
 
