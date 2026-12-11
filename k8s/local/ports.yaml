@@ -1,0 +1,44 @@
+# PostgreSQL, DynamoDB local and ElasticMQ also answer at a port of the
+# machine, and only to that machine, where the integration tests reach them
+# (README 3.6.2).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+spec:
+  template:
+    spec:
+      containers:
+        - name: postgres
+          ports:
+            - containerPort: 5432
+              hostPort: 5432
+              hostIP: 127.0.0.1
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dynamodb
+spec:
+  template:
+    spec:
+      containers:
+        - name: dynamodb
+          ports:
+            - containerPort: 8000
+              hostPort: 8000
+              hostIP: 127.0.0.1
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: elasticmq
+spec:
+  template:
+    spec:
+      containers:
+        - name: elasticmq
+          ports:
+            - containerPort: 9324
+              hostPort: 9324
+              hostIP: 127.0.0.1

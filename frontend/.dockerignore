@@ -1,3 +1,5 @@
-# The image takes only the files that yarn build made.
+# The image takes only the files that yarn build made and the settings of the
+# web server.
 *
 !dist
+!nginx.conf

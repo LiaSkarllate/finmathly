@@ -1,0 +1,43 @@
+# ElasticMQ, in place of SQS (README 3.5.4). It keeps its messages in memory.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: elasticmq
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: elasticmq
+  template:
+    metadata:
+      labels:
+        app: elasticmq
+    spec:
+      containers:
+        - name: elasticmq
+          image: softwaremill/elasticmq-native:1.7.1
+          ports:
+            - containerPort: 9324
+          resources:
+            requests: { memory: 256Mi }
+            limits: { memory: 256Mi }
+          volumeMounts:
+            - name: settings
+              mountPath: /opt/elasticmq.conf
+              subPath: elasticmq.conf
+      volumes:
+        - name: settings
+          configMap:
+            name: elasticmq
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: elasticmq
+spec:
+  selector:
+    app: elasticmq
+  ports:
+    - port: 9324

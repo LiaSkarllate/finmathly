@@ -98,11 +98,11 @@
       "publicClient": true,
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
-      "redirectUris": ["http://localhost:3000/signing-in"],
-      "webOrigins": ["http://localhost:3000"],
+      "redirectUris": ["http://localhost/signing-in", "http://localhost:3000/signing-in"],
+      "webOrigins": ["http://localhost", "http://localhost:3000"],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:3000/"
+        "post.logout.redirect.uris": "http://localhost/##http://localhost:3000/"
       },
       "defaultClientScopes": ["basic", "profile"],
       "optionalClientScopes": ["calculation:read", "registry:read", "registry:write"],

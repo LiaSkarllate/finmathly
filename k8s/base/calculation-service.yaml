@@ -1,0 +1,57 @@
+# The calculation service, the read side (README 3.2.3). Its settings come
+# from the environment, under the names below (README 3.6.5).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: calculation-service
+spec:
+  selector:
+    matchLabels:
+      app: calculation-service
+  template:
+    metadata:
+      labels:
+        app: calculation-service
+    spec:
+      containers:
+        - name: calculation-service
+          image: finmathly/calculation-service
+          envFrom:
+            - configMapRef:
+                name: calculation-service
+            - configMapRef:
+                name: identity-provider
+          ports:
+            - containerPort: 8082
+          # The three probes ask the health check of the service (README
+          # 3.4.2). The first waits for the service to start, the second
+          # says when it can receive calls, and the third starts the
+          # container again if the service stops answering.
+          startupProbe:
+            httpGet: { path: /actuator/health, port: 8082 }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /actuator/health, port: 8082 }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /actuator/health, port: 8082 }
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          # The limit equals the request, so the service always has the
+          # memory that it reserves and never takes more.
+          resources:
+            requests: { memory: 512Mi }
+            limits: { memory: 512Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: calculation-service
+spec:
+  selector:
+    app: calculation-service
+  ports:
+    - port: 8082

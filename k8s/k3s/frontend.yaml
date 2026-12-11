@@ -1,0 +1,45 @@
+# The frontend: a web server with the React files (README 3.5.4). The file
+# config.js belongs to the environment, so each one mounts its own over that
+# of the image.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: finmathly/frontend
+          ports:
+            - containerPort: 80
+          resources:
+            requests: { memory: 64Mi }
+            limits: { memory: 64Mi }
+          volumeMounts:
+            - name: settings
+              mountPath: /usr/share/nginx/html/config.js
+              subPath: config.js
+      volumes:
+        - name: settings
+          configMap:
+            name: frontend-settings
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+spec:
+  selector:
+    app: frontend
+  ports:
+    - port: 80
