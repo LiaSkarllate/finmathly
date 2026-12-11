@@ -2328,7 +2328,7 @@ A row lock does not replace the [optimistic locking](#387-changes-and-concurrent
 
 ## 5. Software design
 
-Software design deals with how the code inside each service is organized: its classes, methods, names and tests. It follows the steps of the [approach](#1-approach-strategic-programming-with-ai): the [quality requirements](#51-quality-requirements) of the code, the [complexity](#52-complexity) that works against them, the [principles](#53-principles) that remove its causes and the [design patterns](#54-design-patterns) that apply these principles. Its last part describes the [tests](#55-tests) that protect the code.
+Software design deals with how the code inside each service is organized: its classes, methods, names and tests. It follows the steps of the [approach](#1-approach-strategic-programming-with-ai): (i) the [quality requirements](#51-quality-requirements) of the code; (ii) the [complexity](#52-complexity) that works against [maintainability](#511-maintainability), the central one of them, with its symptoms and causes; (iii) the [principles](#53-principles) that remove those causes; and (iv) the [design patterns](#54-design-patterns) that apply some of these principles, since a pattern appears only where a principle is applied through one. Its last part describes the [tests](#55-tests) that protect the code.
 
 ### 5.1 Quality requirements
 
