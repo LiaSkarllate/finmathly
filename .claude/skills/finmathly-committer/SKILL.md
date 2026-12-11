@@ -137,7 +137,7 @@ This principle removes the cause of piled changes. A change is what one (1) pull
 1. one (1) sentence: the title of its pull request, as set in [6.4](#64-title), describes it without "and" joining two (2) unrelated things;
 2. refused alone: the person who decides could refuse it and still merge the rest of the work.
 
-Each change has its own short branch and its own pull request, or one (1) of each for every part when it is above the limit of [4.7](#47-small-pull-requests). A change needs another when it edits lines that the other wrote or uses code that the other adds. The branch of a change starts from `dev`, unless the change needs another whose pull request is not yet merged: it then starts from the branch of that change, in a [stack](#63-stacked-pull-requests). A change that needs nothing unmerged never starts from another short branch, so that the person who decides can merge or refuse it on its own.
+Each change has its own short branch and its own pull request, or one (1) of each for every part when it is above the limit of [4.7](#47-small-pull-requests). A change needs another when it edits lines that the other wrote or uses code that the other adds. The branch of a change starts from `dev`, so that the person who decides can merge or refuse it on its own. When the change needs another whose pull request is not yet merged, it starts from the branch of that change, in a [stack](#63-stacked-pull-requests). The only other case is the stack of [4.9](#49-how-to-divide-the-work-in-practice), in which a third change needs two (2) that do not need each other.
 
 ### 4.9 How to divide the work in practice
 
@@ -148,7 +148,7 @@ The work follows these steps, before the author creates any short branch:
 3. find, for each change, the changes that it needs and that are not yet merged;
 4. start from `dev` each change that needs none of them, and each other change from the branch of the change that it needs. The first line of each description then gives the order of the merges, as set in [6.5](#65-description).
 
-A branch has one (1) base. A change that needs two (2) others therefore sits on a line that holds both, one (1) on top of the other, even when the two (2) do not need each other.
+A branch has one (1) base. A change that needs two (2) others therefore sits on top of a stack that holds both, one (1) on top of the other, even though the two (2) do not need each other.
 
 An AI does not divide the work while it makes it, because the person behind it may change a decision during the session, and a division made before that would be made again. It works on one (1) working branch, created from `dev` and kept on the machine, without a pull request. It commits there one (1) logical change at a time, as set in [4.1](#41-one-logical-change-per-commit), so that the division later moves whole commits.
 
@@ -291,11 +291,12 @@ A short branch holds one (1) change, or one (1) part of a change in a [stack](#6
 
 ### 6.1 Branches
 
-finmathly follows a simplified [Git Flow↗](https://nvie.com/posts/a-successful-git-branching-model/), as explained in [README 3.7](../../../README.md#37-cicd), with three (3) kinds of branch:
+finmathly follows a simplified [Git Flow↗](https://nvie.com/posts/a-successful-git-branching-model/), as explained in [README 3.7](../../../README.md#37-cicd), with four (4) kinds of branch:
 
 1. `dev`, the branch of development, which receives every change through a pull request. A merge into `dev` that changes the code becomes a build, which runs in staging;
 2. `main`, the branch of releases, which receives only `dev`. A merge into `main` that brings new builds becomes a release, which runs in production;
-3. a short branch, which the author creates from `dev` for one (1) change, or from another short branch in a [stack](#63-stacked-pull-requests). It reaches `dev` through a pull request and is deleted after the merge, as set in [6.6](#66-merge).
+3. a short branch, which the author creates from `dev` for one (1) change, or from another short branch in a [stack](#63-stacked-pull-requests). It reaches `dev` through a pull request and is deleted after the merge, as set in [6.6](#66-merge);
+4. a working branch, on which an AI makes the work of a session before the work is divided, as set in [4.9](#49-how-to-divide-the-work-in-practice). The AI creates it from `dev`, names it `work/` followed by the subject, as in `work/kubernetes-environments`, keeps it on the machine and never opens a pull request from it.
 
 `dev` and `main` are protected branches: nobody commits on them directly, and GitHub lets a person merge a pull request into them only after the continuous integration passes.
 
