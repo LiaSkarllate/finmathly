@@ -942,7 +942,11 @@ The web server of the frontend is [nginx↗](https://nginx.org/en/), an open-sou
 
 PostgreSQL and DynamoDB local keep their data on the disk of the instance. ElasticMQ keeps its messages in memory, so a message not yet consumed is lost if its pod restarts. The copy of the calculation service can then be rebuilt by the republishing routine of [3.4.4](#344-databases).
 
-[Traefik↗](https://docs.k3s.io/networking/networking-services), the ingress controller that comes with k3s, receives the calls at the public IP address. It sends each call, by its URL path, to the frontend, the registry service or the calculation service, as the load balancer does in production.
+A pod has an address only inside the cluster, so a call from outside cannot reach it by itself. Kubernetes leaves that entry to an [ingress controller↗](https://kubernetes.io/docs/concepts/services-networking/ingress-controllers/), a program that receives the calls that arrive at the cluster and sends each one to a pod. [Traefik↗](https://docs.k3s.io/networking/networking-services), the ingress controller that comes with k3s, receives the calls at the public IP address. It sends each call, by its URL path, to the frontend, the registry service or the calculation service, as the load balancer does in production.
+
+Traefik is a [reverse proxy↗](https://en.wikipedia.org/wiki/Reverse_proxy), a server that passes a call on to another server and returns its answer. The frontend and the API therefore share one (1) address in staging: the browser asks that address for the files of the frontend and calls the API there, and only the URL path tells the three (3) destinations apart.
+
+Traefik and the frontend are two (2) pods because each does one (1) thing. Traefik only routes: it holds no file, and it is the entry of every pod, the frontend included. The pod of the frontend only serves its files. Its web server could not take the place of Traefik, because, as a pod, it would itself need an entry.
 
 k3s has no Auto Scaling group and no capacity provider, and staging needs neither: each deployment keeps one (1) replica. The 4 GiB of the `t4g.medium` are divided as follows:
 
@@ -1009,7 +1013,7 @@ Four (4) things differ from the staging of [3.5](#35-staging):
 
 With Keycloak, the memory limits of the seven (7) containers add up to 2880 MiB.
 
-The frontend works without Traefik and without HTTPS for two (2) reasons: (i) its web server also works as a [reverse proxy↗](https://en.wikipedia.org/wiki/Reverse_proxy), a server that passes a call on to another server, and sends each call of the API to its service, by the URL path, as Traefik does in staging, so the frontend and the API share one (1) address; and (ii) a browser treats a page at `localhost` as a [secure page↗](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts), where the cryptography that [PKCE](#3103-authorization-code-flow) needs exists, so the sign-in needs no HTTPS there.
+The frontend works without Traefik and without HTTPS for two (2) reasons: (i) its web server also works as a [reverse proxy](#35-staging) and sends each call of the API to its service, by the URL path, as Traefik does in staging, so the frontend and the API share one (1) address; and (ii) a browser treats a page at `localhost` as a [secure page↗](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts), where the cryptography that [PKCE](#3103-authorization-code-flow) needs exists, so the sign-in needs no HTTPS there.
 
 #### 3.6.3 Test users
 
