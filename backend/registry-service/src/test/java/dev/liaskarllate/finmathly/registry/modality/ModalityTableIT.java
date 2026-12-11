@@ -85,6 +85,21 @@ class ModalityTableIT {
     }
 
     @Test
+    void refusesAnAmortizationInAFixedRateModalityWithoutAContractualRate() {
+        assertRefused(Row.modality().with("has_contractual_rate", false)
+                .with("contractual_rate_day_count_convention", null)
+                .with("allows_interest_payment", false).with("allows_amortization", true),
+                "modality_contractual_remuneration_check");
+    }
+
+    @Test
+    void acceptsAnAmortizationWhenTheIndexFactorMultipliesTheOutstandingFaceValue() {
+        assertThatCode(() -> floatingRate().with("index_factor_application", "OUTSTANDING_FACE_VALUE")
+                .with("allows_interest_payment", false).with("allows_amortization", true).insertInto(jdbc))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
     void refusesAnInterestCapitalizationWhenTheIndexFactorMultipliesTheOutstandingFaceValue() {
         assertRefused(floatingRate().with("index_factor_application", "OUTSTANDING_FACE_VALUE")
                 .with("allows_interest_payment", false).with("allows_interest_capitalization", true),

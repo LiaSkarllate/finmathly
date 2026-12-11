@@ -108,9 +108,15 @@ class ModalityRulesTest {
     }
 
     @Test
-    void aModalityWithoutASourceOfInterestStillAllowsAmortizations() {
-        assertThatCode(() -> new ModalityRules(FIXED_RATE, null, false,
-                null, BUSINESS_252, null, NONE, null, NONE, null, false, true, false)).doesNotThrowAnyException();
+    void aFixedRateModalityWithoutAContractualRateAllowsNoAmortization() {
+        assertInconsistentIn("allowsAmortization", () -> new ModalityRules(FIXED_RATE, null, false,
+                null, BUSINESS_252, null, NONE, null, NONE, null, false, true, false));
+    }
+
+    @Test
+    void aModalityWithoutASourceOfInterestButWithAnIndexStillAllowsAmortizations() {
+        assertThatCode(() -> new ModalityRules(FLOATING_RATE, OUTSTANDING_FACE_VALUE, false,
+                null, null, null, NONE, null, NONE, null, false, true, false)).doesNotThrowAnyException();
     }
 
     @Test
