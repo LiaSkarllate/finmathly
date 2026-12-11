@@ -7,7 +7,7 @@ import java.util.UUID;
 /**
  * The index value snapshot: the copy of an index value at one version, with
  * what the calculation needs from it. Its components are the fields of the
- * contract that the two services share, so a change to them must stay
+ * layout that the two services share, so a change to them must stay
  * backward compatible.
  */
 public record IndexValueSnapshot(UUID indexId, String indexCode, LocalDate referenceDate, IndexValueType valueType,

@@ -11,16 +11,16 @@ import org.junit.jupiter.api.Test;
 
 import dev.liaskarllate.finmathly.calculation.security.SecuritySnapshot;
 import dev.liaskarllate.finmathly.calculation.security.SecuritySnapshots;
-import dev.liaskarllate.finmathly.calculation.snapshot.SnapshotFormat;
+import dev.liaskarllate.finmathly.calculation.snapshot.SnapshotLayout;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 class SnapshotItemsTest {
 
-    private final SnapshotFormat format = new SnapshotFormat();
+    private final SnapshotLayout layout = new SnapshotLayout();
 
     @Test
     void anItemCarriesEveryFieldOfTheSnapshotInTheTypeOfItsValue() {
-        Map<String, AttributeValue> item = SnapshotItems.itemOf(format.fieldsOf(SecuritySnapshots.ntnB2031().build()));
+        Map<String, AttributeValue> item = SnapshotItems.itemOf(layout.fieldsOf(SecuritySnapshots.ntnB2031().build()));
 
         assertThat(item).hasSize(28)
                 .containsEntry("securityId", AttributeValue.fromS("0192f4a1-7c3e-7b2a-9d41-5e8f2c6a1b03"))
@@ -33,7 +33,7 @@ class SnapshotItemsTest {
 
     @Test
     void theEventScheduleIsAListWithOneMapPerEvent() {
-        Map<String, AttributeValue> item = SnapshotItems.itemOf(format.fieldsOf(SecuritySnapshots.ntnB2031().build()));
+        Map<String, AttributeValue> item = SnapshotItems.itemOf(layout.fieldsOf(SecuritySnapshots.ntnB2031().build()));
 
         List<AttributeValue> events = item.get("events").l();
 
@@ -46,10 +46,10 @@ class SnapshotItemsTest {
     void theFieldsReadFromAnItemFormTheSameSnapshot() {
         SecuritySnapshot ntnB = SecuritySnapshots.ntnB2031().build();
 
-        Map<String, Object> fields = SnapshotItems.fieldsOf(SnapshotItems.itemOf(format.fieldsOf(ntnB)));
+        Map<String, Object> fields = SnapshotItems.fieldsOf(SnapshotItems.itemOf(layout.fieldsOf(ntnB)));
 
         assertThat(fields).containsEntry("version", 1L).containsEntry("amortizationBase", null);
-        assertThat(format.fromFields(fields, SecuritySnapshot.class)).isEqualTo(ntnB);
+        assertThat(layout.fromFields(fields, SecuritySnapshot.class)).isEqualTo(ntnB);
     }
 
     @Test

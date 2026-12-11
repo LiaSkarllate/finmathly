@@ -20,7 +20,7 @@
     <name>finmathly</name>
     <description>A reference system for Brazilian fixed-income securities</description>
 
-    <!-- The two services share no code, only the contract of the snapshots,
+    <!-- The two services share no code, only the layout of the snapshots,
          so no module holds code for both. -->
     <modules>
         <module>registry-service</module>

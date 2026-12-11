@@ -17,7 +17,7 @@ import tools.jackson.databind.json.JsonMapper;
  * No list of the contract takes a null among its items, so a null there is refused too.
  *
  * <p>Only the bodies of the API are read this way. The mapper of the service also reads the stored snapshots, which
- * may lack a property that the format gained after they were stored, so it stays as it is.
+ * may lack a property that the layout gained after they were stored, so it stays as it is.
  */
 @Configuration(proxyBeanMethods = false)
 class BodyReading implements WebMvcConfigurer {
