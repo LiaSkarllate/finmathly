@@ -610,13 +610,13 @@ The [NTN-F](#252-day-count-conventions) is an example of such a security. In its
 
 ### 2.6 Glossary
 
-Each concept of the domain has one (1) entry, with its English name and its Portuguese name, and each name is used for that concept and for nothing else. When finmathly uses two (2) names for the same concept, both are listed in its entry.
+Each concept of the domain has one (1) entry, with its English name and its Portuguese name, and each English and Portuguese name is used for that concept and for nothing else. When finmathly uses more than one (1) name for the same concept, all of them are listed in its entry. The English term links to the section that defines the concept.
 
-Name in code is the English term in `camelCase`, in `PascalCase` for a type, or in `UPPER_SNAKE_CASE` for a value of an enumeration.
+Name in code is the name that the backend gives the concept: a variable, field or method in `camelCase`, a type in `PascalCase`, or a value of an enumeration in `UPPER_SNAKE_CASE`. It is usually the English term, but a field or a type may name the concept together with what it applies to, such as `contractualRateDayCountConvention` or `DaysOverFixedBase`, and a value of an enumeration may name the concept where the enumeration holds it, such as `OUTSTANDING_FACE_VALUE`. The enumeration `CutRule` and the fields `intermediateCutRule` and `outputCutRule` hold the cut alone, and the decimal places are in fields of their own.
 
-Name in database is the table and column, in `snake_case`, where the registry service stores the value, derived from the [class diagram](#41-class-diagram), as explained in [4.2](#42-conventions).
+Name in database is the table or column, in `snake_case`, where the registry service stores the concept, derived from the [class diagram](#41-class-diagram), as explained in [4.2](#42-conventions). A column may also hold the concept as one (1) of the values of the column, as `modality.category` holds `FIXED_RATE`.
 
-A dash means that the value is not applicable.
+A dash in Name in code means that the backend gives the concept no name of its own. A dash in Name in database means that the registry service keeps the concept in no table or column: (i) the calculation service calculates it, as the unit price (PU); (ii) the [price query](#347-path-of-a-price-query) carries it, as the market rate; (iii) the code holds it, as the holiday calendar; or (iv) finmathly does not record it, as the issuer.
 
 | English term | Portuguese term | Name in code | Name in database |
 | --- | --- | --- | --- |
@@ -628,6 +628,7 @@ A dash means that the value is not applicable.
 | [Amortization fraction](#214-amortizations) | Fração de amortização | `amortizationFraction` | `event.amortization_fraction` |
 | [Amortized face value](#223-payment-schedule) | Valor nominal amortizado | `amortizedFaceValue` | — |
 | [At par](#23-reading-a-price) | Ao par | `AT_PAR` | — |
+| [Base](#252-day-count-conventions) | Base | `base` | — |
 | [Borrower](#211-loan-and-security) | Devedor | — | — |
 | [Business days](#252-day-count-conventions) | Dias úteis | `businessDays` | — |
 | [Business days over 252](#252-day-count-conventions) | Dias úteis sobre 252 | `BUSINESS_252` | `modality.contractual_rate_day_count_convention`, `modality.market_rate_day_count_convention` |
@@ -637,15 +638,18 @@ A dash means that the value is not applicable.
 | [Calendar days over 360](#252-day-count-conventions) | Dias corridos sobre 360 | `ACTUAL_360` | `modality.contractual_rate_day_count_convention`, `modality.market_rate_day_count_convention` |
 | [Calendar days over 365](#252-day-count-conventions) | Dias corridos sobre 365 | `ACTUAL_365` | `modality.contractual_rate_day_count_convention`, `modality.market_rate_day_count_convention` |
 | [Category](#2111-categories) | Classe | `category` | `modality.category` |
-| [Compounding](#221-compound-interest) | Capitalizar | `compounding` | — |
+| [Compound interest](#221-compound-interest) | Juros compostos | `CompoundInterest` | — |
+| [Compounding](#221-compound-interest) | Capitalizar | — | — |
 | [Compounding factor](#221-compound-interest) | Fator de capitalização | `compoundingFactor` | — |
+| [Compounding factor of a security](#222-compounding-factor-of-a-security) | Fator de capitalização do título | `compoundingFactor` | — |
 | [Compounding start date](#212-dates) | Data de início da rentabilidade | `compoundingStartDate` | `security.compounding_start_date` |
 | [Contractual rate](#219-contractual-rate-and-rate-factor) | Taxa do contrato | `contractualRate` | `security.contractual_rate` |
 | [Contractual remuneration](#224-par-unit-price-pu-par) | Remuneração do contrato | — | — |
-| [Cut rule](#253-cut-rules) | Regra de corte | `CutRule` | `modality.intermediate_cut_rule`, `modality.output_cut_rule` |
+| [Cut](#253-cut-rules) | Corte | `CutRule` | `modality.intermediate_cut_rule`, `modality.output_cut_rule` |
+| [Cut rule](#253-cut-rules) | Regra de corte | `intermediateCutRule` with `intermediateDecimalPlaces`, `outputCutRule` with `outputDecimalPlaces` | `modality.intermediate_cut_rule` with `modality.intermediate_decimal_places`, `modality.output_cut_rule` with `modality.output_decimal_places` |
 | [Daily rate](#216-index-its-values-and-index-factor) | Taxa diária | `DAILY_RATE` | `index.value_type` |
 | [Date being calculated](#217-adjustment-factor-and-monetary-adjustment) | Data sendo calculada | `date` | — |
-| [Day count convention](#252-day-count-conventions) | Convenção de contagem de dias | `contractualRateDayCountConvention`, `marketRateDayCountConvention` | `modality.contractual_rate_day_count_convention`, `modality.market_rate_day_count_convention` |
+| [Day count convention](#252-day-count-conventions) | Convenção de contagem de dias | `DayCountConvention`, `contractualRateDayCountConvention`, `marketRateDayCountConvention` | `modality.contractual_rate_day_count_convention`, `modality.market_rate_day_count_convention` |
 | [Debt](#223-payment-schedule) | Dívida | `debt` | — |
 | [Discount](#23-reading-a-price) | Deságio | `DISCOUNT` | — |
 | [Discounting](#221-compound-interest) | Descontar | — | — |
@@ -653,7 +657,7 @@ A dash means that the value is not applicable.
 | [Effective annual rate](#251-effective-annual-rates) | Taxa efetiva anual | — | — |
 | [Event](#2110-events) | Evento | `event` | `event` |
 | [Event date](#2110-events) | Data do evento | `eventDate` | `event.event_date` |
-| [Event schedule](#2110-events) | Agenda de eventos | `eventSchedule`, `events` | — |
+| [Event schedule](#2110-events) | Agenda de eventos | `eventSchedule`, `events` | `event`, `event.security_id` |
 | [Event type](#2110-events) | Tipo de evento | `eventType` | `event.event_type` |
 | [Face value](#213-face-value-and-face-value-at-issue-vne) | Valor nominal | — | — |
 | [Face value at issue](#213-face-value-and-face-value-at-issue-vne) | Valor nominal de emissão (VNE) | `faceValueAtIssue`, `FACE_VALUE_AT_ISSUE` | `security.face_value_at_issue`, `security.amortization_base` |
@@ -663,6 +667,7 @@ A dash means that the value is not applicable.
 | [Floating-rate](#2111-categories) | Pós-fixado | `FLOATING_RATE` | `modality.category` |
 | [Future value](#221-compound-interest) | Montante | — | — |
 | [Grace period](#2110-events) | Carência | — | — |
+| [Growth of a factor](#223-payment-schedule) | Crescimento do fator | `compoundingGrowth`, `adjustmentGrowth` | — |
 | [Holiday calendar](#252-day-count-conventions) | Calendário de feriados | `HolidayCalendar` | — |
 | [Hybrid](#2111-categories) | Híbrido | `HYBRID` | `modality.category` |
 | [Index](#216-index-its-values-and-index-factor) | Indexador | `index` | `index` |
@@ -675,39 +680,43 @@ A dash means that the value is not applicable.
 | [Input limit](#253-cut-rules) | Limite de entrada | `inputDecimalPlaces` | `modality.input_decimal_places` |
 | [Interest](#221-compound-interest) | Juros | `interest` | — |
 | [Interest capitalization](#2110-events) | Incorporação de juros | `INTEREST_CAPITALIZATION` | `event.event_type` |
-| [Interest payment, coupon payment](#2110-events) | Pagamento de juros, pagamento de cupom | `INTEREST_PAYMENT` | `event.event_type` |
+| [Interest payment, coupon payment, coupon](#2110-events) | Pagamento de juros, pagamento de cupom, cupom | `INTEREST_PAYMENT` | `event.event_type` |
 | [Interest period](#222-compounding-factor-of-a-security) | Período de juros | `InterestPeriod` | — |
 | [Intermediate amortization](#214-amortizations), amortization in the event schedule | Amortização intermediária, amortização na agenda de eventos | `AMORTIZATION` | `event.event_type` |
-| [Intermediate cut rule](#253-cut-rules) | Regra de corte intermediária | `intermediateCutRule` | `modality.intermediate_cut_rule` |
+| [Intermediate cut rule](#253-cut-rules) | Regra de corte intermediária | `IntermediateCut`, `intermediateCutRule`, `intermediateDecimalPlaces` | `modality.intermediate_cut_rule`, `modality.intermediate_decimal_places` |
 | [Investor](#211-loan-and-security) | Investidor | — | — |
 | [Issue date](#212-dates) | Data de emissão | `issueDate` | `security.issue_date` |
 | [Issuer](#211-loan-and-security) | Emissor | — | — |
 | [Kept interest](#223-payment-schedule) | Juros retidos | `keptInterest` | — |
+| [Lag](#216-index-its-values-and-index-factor) | Defasagem | — | — |
 | [Lender](#211-loan-and-security) | Credor | — | — |
+| [Loan](#211-loan-and-security) | Empréstimo | — | — |
 | [Market rate](#225-unit-price-pu) | Taxa de mercado | `marketRate` | — |
 | [Maturity date](#212-dates) | Data de vencimento | `maturityDate` | `security.maturity_date` |
 | [Modality](#2112-modalities) | Modalidade | `modality` | `modality` |
 | [Monetary adjustment](#217-adjustment-factor-and-monetary-adjustment) | Atualização monetária, correção monetária | — | — |
-| [Monthly anniversary](#216-index-its-values-and-index-factor) | Aniversário mensal | — | — |
+| [Monthly anniversary](#216-index-its-values-and-index-factor) | Aniversário mensal | `MonthlyAnniversaries` | — |
 | [Monthly index number](#216-index-its-values-and-index-factor) | Número-índice mensal | `MONTHLY_INDEX_NUMBER` | `index.value_type` |
-| [Output cut rule](#253-cut-rules) | Regra de corte de saída | `outputCutRule` | `modality.output_cut_rule` |
+| [Output cut rule](#253-cut-rules) | Regra de corte de saída | `outputCutRule`, `outputDecimalPlaces` | `modality.output_cut_rule`, `modality.output_decimal_places` |
 | [Outstanding face value](#215-outstanding-face-value-vne) | Saldo do valor nominal (VNe) | `outstandingFaceValue`, `OUTSTANDING_FACE_VALUE` | `modality.index_factor_application`, `security.amortization_base` |
-| [Par unit price](#224-par-unit-price-pu-par) | PU ao par | `parUnitPrice` | — |
+| [Par unit price](#224-par-unit-price-pu-par) | Preço unitário ao par (PU par) | `parUnitPrice` | — |
 | [Payment](#2110-events) | Pagamento | `payment` | — |
 | [Payment schedule](#223-payment-schedule) | Fluxo de pagamentos | `paymentSchedule` | — |
 | [Period base](#252-day-count-conventions) | Base do período | `DaysOverPeriodBase` | — |
 | [Period factor](#216-index-its-values-and-index-factor) | Fator do período | `periodFactor` | — |
 | [Premium](#23-reading-a-price) | Ágio | `PREMIUM` | — |
 | [Present value](#221-compound-interest) | Capital | `presentValue` | — |
+| [Price](#22-calculations) | Preço | `Price` | — |
 | [Principal](#211-loan-and-security) | Principal | — | — |
 | [Rate factor](#219-contractual-rate-and-rate-factor) | Fator da taxa | `rateFactor`, `RATE_FACTOR` | `modality.index_factor_application` |
 | [Reference date](#216-index-its-values-and-index-factor) | Data de referência | `referenceDate` | `index_value.reference_date` |
 | [Rounding](#253-cut-rules) | Arredondamento | `ROUND` | `modality.intermediate_cut_rule`, `modality.output_cut_rule` |
 | [Security](#211-loan-and-security) | Título | `security` | `security` |
-| [Source of interest](#2112-modalities) | Fonte de juros | — | — |
+| [Source of interest](#2112-modalities) | Fonte de juros | `hasSourceOfInterest` | — |
 | [Term in years](#221-compound-interest) | Prazo em anos | `termInYears` | — |
 | [Truncation](#253-cut-rules) | Truncamento | `TRUNCATE` | `modality.intermediate_cut_rule`, `modality.output_cut_rule` |
-| [Unit](#211-loan-and-security) | Unidade | `unit` | — |
+| [Uncut](#253-cut-rules) | Sem corte | `NONE` | `modality.intermediate_cut_rule`, `modality.output_cut_rule` |
+| [Unit](#211-loan-and-security) | Unidade | — | — |
 | [Unit price](#225-unit-price-pu) | Preço unitário (PU) | `unitPrice` | — |
 | [Variation](#216-index-its-values-and-index-factor) | Variação | `variation` | — |
 
