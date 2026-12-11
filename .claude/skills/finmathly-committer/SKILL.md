@@ -104,7 +104,7 @@ Keep the changes together when they are:
 The commits follow three (3) rules:
 
 1. a refactoring comes before the feature that needs it;
-2. in a change to the contract between the services, the side that must accept the new format goes first, and every change stays backward compatible, so that each commit can be deployed on its own;
+2. in a change to the layout of a snapshot, which both services share, the side that must accept the new layout goes first, and every change stays backward compatible, so that each commit can be deployed on its own;
 3. commits on `dev` and `main` are never rewritten, so a correction there is a new commit. A short branch may be rewritten until its pull request is merged, so that every commit follows this skill, as explained in [6.2](#62-rewriting-a-short-branch).
 
 ### 4.5 How to split in practice
@@ -200,10 +200,9 @@ The scope names the part of finmathly that changed:
 | `frontend` | The React frontend |
 | `database` | Changes made only of database migrations, with no change to the code that uses them |
 | `infra` | AWS configuration |
-| `contract` | The formats of the security snapshot and of the index value snapshot, the contract shared by both services. A change to the contract of the API takes the scope of the code that implements it |
 | `skills` | The skills in `.claude/skills/` |
 
-The scope is omitted when the change spans the whole project, as in `docs: ...` for `README.md` or for the project instructions in `.claude/CLAUDE.md`. A commit uses one (1) scope, because a change that needs two (2) is probably two (2) commits.
+The scope is omitted when the change spans the whole project, as in `docs: ...` for `README.md` or for the project instructions in `.claude/CLAUDE.md`. A change to the layout of a snapshot takes `backend`, and its description names the snapshot. A commit uses one (1) scope, because a change that needs two (2) is probably two (2) commits.
 
 ### 5.3 Description
 
@@ -349,7 +348,7 @@ The title follows the format of a commit header, in Conventional Commits, as exp
 
 ### 6.5 Description
 
-The description is simple Markdown: short paragraphs and bulleted or numbered lists, with no headings, tables or diagrams. Each item of a list ends with a semicolon, and the last one with a period. It speaks in the first person of its author and opens with what the author changed, as in "I revised the README in one (1) commit per subject". It summarizes what changes and why, in one (1) short item per subject, so that the reviewer knows the whole change before opening the diff. Each item names a thing as the reviewer sees it, such as a file, a commit type or a pull request, and not by a name that only the changed document uses, such as "the table of types", and shows an abstract rule on a case, such as the pull request in which the rule applied. It also says how the change was checked, and anything the reviewer must know before merging, such as the pull request of the other service that must be merged first, in a change to the contract between the services, as in [4.4](#44-order-of-the-commits). It does not list every commit or file, and it does not tell the reviewer how to read the change, because the commits already follow the order of [4.4](#44-order-of-the-commits) and each one says what it did.
+The description is simple Markdown: short paragraphs and bulleted or numbered lists, with no headings, tables or diagrams. Each item of a list ends with a semicolon, and the last one with a period. It speaks in the first person of its author and opens with what the author changed, as in "I revised the README in one (1) commit per subject". It summarizes what changes and why, in one (1) short item per subject, so that the reviewer knows the whole change before opening the diff. Each item names a thing as the reviewer sees it, such as a file, a commit type or a pull request, and not by a name that only the changed document uses, such as "the table of types", and shows an abstract rule on a case, such as the pull request in which the rule applied. It also says how the change was checked, and anything the reviewer must know before merging, such as the pull request of the other service that must be merged first, in a change to the layout of a snapshot, as in [4.4](#44-order-of-the-commits). It does not list every commit or file, and it does not tell the reviewer how to read the change, because the commits already follow the order of [4.4](#44-order-of-the-commits) and each one says what it did.
 
 Two (2) kinds of pull request start with one (1) more line, and a pull request of both kinds takes both, the line of the stack first:
 
