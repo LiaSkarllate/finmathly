@@ -1,10 +1,10 @@
 # The settings that the integration tests read (./mvnw verify), taken from
 # the .env of the local environment. Load them into the current shell with:
 #
-#   . local/test-env.sh
+#   . k8s/local/test-env.sh
 
 set -a
-. "$(dirname "${BASH_SOURCE[0]:-$0}")/../.env"
+. "$(dirname "${BASH_SOURCE[0]:-$0}")/.env"
 set +a
 
 export TEST_JDBC_DATABASE_URL=jdbc:postgresql://localhost:5432/finmathly_test

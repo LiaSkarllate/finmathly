@@ -1,0 +1,6 @@
+# Everything of finmathly lives in one namespace, apart from what the cluster
+# runs for itself, such as its ingress controller.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: finmathly

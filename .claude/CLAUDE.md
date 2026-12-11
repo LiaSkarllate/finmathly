@@ -6,7 +6,7 @@ A reference system for Brazilian fixed-income securities, made of a registry ser
 
 - `backend/`: Java, Spring Boot and Maven (`./mvnw`), with one (1) module per service: `registry-service/` and `calculation-service/`. The unit tests, named `*Test`, run with `./mvnw test`, and the integration tests, named `*IT`, with `./mvnw verify`. The integration tests read their settings, such as those of the database, from environment variables, as in `backend/registry-service/src/test/resources/config/application.properties`.
 - `frontend/`: React, TypeScript and Vite (`yarn dev`, `yarn build`).
-- `compose.yaml` and `local/`: the local environment of [README 3.6](../README.md#36-local-environment), which is staging on one (1) machine, with Docker Compose in place of k3s and Keycloak, the identity provider, in a container (`docker compose up -d`). `local/` holds the settings of each piece, and `.env.example` lists the variables to copy to `.env`.
+- `k8s/`: the manifests of Kubernetes, in the three (3) layers of [README 3.6.4](../README.md#364-manifests-and-kubectl): `base/` holds what every environment runs, `k3s/` adds what staging and the local environment run on k3s, and `local/` adds what only the local environment of [README 3.6](../README.md#36-local-environment) has. That environment is staging on one (1) machine, with Keycloak, the identity provider, in a pod (`kubectl apply -k k8s/local`), and `k8s/local/.env.example` lists the variables to copy to `k8s/local/.env`.
 - `docs/`: the sources of the diagrams and their generated images, and the contract of the API in `docs/api/openapi.yaml`.
 - `.claude/`: these instructions, the project settings and the skills in `.claude/skills/`.
 

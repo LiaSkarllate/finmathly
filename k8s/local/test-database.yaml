@@ -1,0 +1,18 @@
+# The integration tests use a database of their own, which PostgreSQL creates
+# when it starts with no data: it runs, once, the files of this folder.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+spec:
+  template:
+    spec:
+      containers:
+        - name: postgres
+          volumeMounts:
+            - name: test-database
+              mountPath: /docker-entrypoint-initdb.d
+      volumes:
+        - name: test-database
+          configMap:
+            name: postgres-test-database

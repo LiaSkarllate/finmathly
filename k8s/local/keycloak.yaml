@@ -1,0 +1,67 @@
+# The identity provider of the local environment (README 3.6.3). When it
+# starts with no data, it reads the realm of this folder: the frontend as a
+# client, the three scopes and three test users. It keeps its data inside its
+# pod, so a new pod reads the file again. It answers at a port of the machine,
+# and only to that machine, where the browser signs in.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+spec:
+  replicas: 1
+  # The old pod leaves the port of the machine before the new one takes it.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: keycloak
+  template:
+    metadata:
+      labels:
+        app: keycloak
+    spec:
+      containers:
+        - name: keycloak
+          image: quay.io/keycloak/keycloak:26.8.2
+          args: [start-dev, --import-realm]
+          env:
+            - name: KC_BOOTSTRAP_ADMIN_USERNAME
+              value: admin
+            - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: passwords, key: KEYCLOAK_ADMIN_PASSWORD }
+            # The password of the three test users, which the file of the
+            # realm names in place of a value.
+            - name: KEYCLOAK_USER_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: passwords, key: KEYCLOAK_USER_PASSWORD }
+          ports:
+            - containerPort: 8080
+              hostPort: 8090
+              hostIP: 127.0.0.1
+          # Keycloak takes some seconds to answer after its container starts.
+          readinessProbe:
+            tcpSocket: { port: 8080 }
+            periodSeconds: 5
+          # Keycloak gives its heap 70% of this limit and uses about 300 MiB
+          # more.
+          resources:
+            requests: { memory: 1Gi }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - name: realm
+              mountPath: /opt/keycloak/data/import
+      volumes:
+        - name: realm
+          configMap:
+            name: keycloak-realm
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak
+spec:
+  selector:
+    app: keycloak
+  ports:
+    - port: 8080
