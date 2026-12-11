@@ -1,6 +1,5 @@
 # On k3s, each service keeps one replica, and an update stops the old pod
-# before it starts the new one, because the machine has no memory for both
-# (README 3.7.6).
+# before it starts the new one (README 3.5.2 and 3.7.6).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
