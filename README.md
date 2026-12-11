@@ -1027,7 +1027,7 @@ It is staging brought to one (1) machine: it runs [k3s](#351-what-it-shares-with
 
 The [manifests](#364-manifests-and-kubectl) of the repository describe the pieces, and each piece receives its [settings](#365-settings) when it starts. Two (2) [build tools](#366-build-tools), Maven and Yarn, turn the code of the services and of the frontend into what the containers run. The commands that use them are in [3.6.7](#367-how-to-run-it).
 
-The diagram below shows the local environment on the machine of a developer: the seven (7) pods that k3s runs there and the calls between them. The developer signs in as a [test user](#363-test-users), in the browser. As in staging, [Traefik](#355-traefik) receives the calls of the browser and sends each one, by its URL path, to the frontend or to a service.
+The diagram below shows the local environment on the machine of a developer: the seven (7) pods that k3s runs there and the calls between them. The developer signs in as a [test user](#363-test-users), in the browser, or obtains a token as the bank system for tests, with an API client. As in staging, [Traefik](#355-traefik) receives the calls of the browser and sends each one, by its URL path, to the frontend or to a service.
 
 A dashed arrow, a delivery of the software as in [3.4](#34-production-on-aws), marks where the image of a pod comes from: Docker builds the images of finmathly on the machine, from the jars and the files that the [build tools](#366-build-tools) produce, and the machine, as the node of the cluster, downloads the others from a public registry, as explained in [3.6.4](#364-manifests-and-kubectl).
 
@@ -1079,7 +1079,7 @@ The local environment needs no HTTPS because a browser treats a page at `localho
 
 In the local environment, [Keycloak](#3108-keycloak) keeps the accounts of three (3) test users, which a file of the repository describes. When Keycloak starts with no data, it reads that file, `k8s/local/finmathly-realm.json`, and creates the [realm](#3108-keycloak) that it describes, named `finmathly`.
 
-That realm holds what the realm of production and staging holds, as listed in [3.10.8](#3108-keycloak), with two (2) differences: (i) its only [client](#3101-user-and-machine-access) is the frontend, because no [bank system](#3101-user-and-machine-access) calls the local environment; and (ii) its users are three (3) test users, one (1) for each [role](#3108-keycloak), each with the name of its role and the [scopes](#3105-check-of-a-call) of that role:
+That realm holds what the realm of production and staging holds, as listed in [3.10.8](#3108-keycloak), with two (2) differences: (i) its [clients](#3101-user-and-machine-access) are the frontend and one (1) [bank system](#3101-user-and-machine-access) for tests, named `finmathly-bank-system`, because no real bank system calls the local environment; and (ii) its users are three (3) test users, one (1) for each [role](#3108-keycloak), each with the name of its role and the [scopes](#3105-check-of-a-call) of that role:
 
 1. `calculator` receives `calculation:read`;
 2. `reader` receives `calculation:read` and `registry:read`;
@@ -1090,6 +1090,16 @@ The three (3) users share one (1) password. The file does not hold it: it names 
 The sign-in is the authorization code flow of [3.10.3](#3103-authorization-code-flow), with nothing left out. Keycloak shows its form, checks the name and the password, and keeps a [session](#3106-renewal-and-the-session-with-the-provider), so a page that is reloaded does not ask for the password again. Its answer lists the scopes granted, so the frontend shows each test user only the screens of that user.
 
 The name of the test user is also the name of the user in the token, so the registry service records it in the audit attributes of the rows that this user creates or changes, as explained in [4.2](#42-conventions).
+
+The bank system for tests lets the developer try machine access, with the [client credentials flow](#3104-client-credentials-flow). It may receive the three (3) scopes, so that the developer can try any call as a machine. Its client secret is another value of `.env`, and the file of the realm names it by a variable, as it does with the password of the users. The command below obtains an access token for one (1) scope, with the client secret in place of `<client secret>`, and a call to the API then carries that token:
+
+```sh
+curl -d grant_type=client_credentials -d client_id=finmathly-bank-system -d client_secret=<client secret> -d scope=calculation:read http://localhost:8090/realms/finmathly/protocol/openid-connect/token
+```
+
+The services check a token of this Keycloak as they check a token of any provider, as explained in [3.10.5](#3105-check-of-a-call). Only their settings name it: the address of its public key, the token issuer and the audience.
+
+Keycloak also has an administration console, at `http://localhost:8090`, where the user `admin` signs in with another password of `.env`. The console shows the realm: its users, roles, clients, scopes and open sessions.
 
 Keycloak keeps its data inside its pod. A change made in the console therefore lasts while that pod exists, and a change to the file of the realm takes effect only in a new pod, as shown in [3.6.7](#367-how-to-run-it).
 
@@ -1133,7 +1143,7 @@ In the local environment, the manifests set three (3) groups of variables for th
 
 The first two (2) groups name the pods that stand in place of the services of AWS, so they are in `k8s/k3s`, which staging shares. The third names the Keycloak of the machine, so it is in `k8s/local`.
 
-The local environment has three (3) secrets: the password of the local PostgreSQL, the password of the administrator of the local Keycloak and the password that the [test users](#363-test-users) share. A secret never enters the repository, so the developer writes them in `k8s/local/.env`, a file of lines such as `NAME=value`, from which Kustomize builds the [Secret↗](https://kubernetes.io/docs/tasks/configmap-secret/managing-secret-using-kustomize/) of the local environment. The file takes its name from the environment variables that it holds, and not from the three (3) environments of finmathly. Git ignores it, so it exists only on the machine of the developer.
+The local environment has four (4) secrets: the password of the local PostgreSQL, the password of the administrator of the local Keycloak, the password that the [test users](#363-test-users) share and the client secret of the [bank system for tests](#363-test-users). A secret never enters the repository, so the developer writes them in `k8s/local/.env`, a file of lines such as `NAME=value`, from which Kustomize builds the [Secret↗](https://kubernetes.io/docs/tasks/configmap-secret/managing-secret-using-kustomize/) of the local environment. The file takes its name from the environment variables that it holds, and not from the three (3) environments of finmathly. Git ignores it, so it exists only on the machine of the developer.
 
 The repository holds `k8s/local/.env.example` in its place, a model of that file. It lists the same variables, with a value to replace, so that a developer knows what `.env` must hold. The word example describes the file, and not an environment. Staging and production have no file like `.env`, because only the manifests of the local environment read it.
 
@@ -1189,7 +1199,7 @@ sudo systemctl disable k3s
 sudo systemctl start k3s
 ```
 
-Before the first start, the developer copies the file that lists the passwords of the local environment, and chooses, in the copy, its three (3) passwords. The copy is named `.env` and stays out of the repository, as explained in [3.6.5](#365-settings):
+Before the first start, the developer copies the file that lists the passwords of the local environment, and chooses, in the copy, its three (3) passwords and its client secret. The copy is named `.env` and stays out of the repository, as explained in [3.6.5](#365-settings):
 
 ```sh
 cp k8s/local/.env.example k8s/local/.env
