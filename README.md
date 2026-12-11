@@ -886,7 +886,9 @@ Each deployment asks Kubernetes to spread its pods evenly over the two (2) zones
 
 The second level is the number of nodes. When a new pod does not fit in the existing nodes, it waits to be placed, and [EKS Auto Mode](#341-containers-on-kubernetes) creates a node where it fits, in the zone that the pod asks for. When the load falls, the pods leave first. Auto Mode then removes the nodes left empty, and may move the pods of a node to the others to empty it, as long as the pods stay spread over both zones. It adds and removes nodes through [Karpenter↗](https://karpenter.sh/docs/), an open-source program built for that task.
 
-In the smallest case, each zone has one (1) node with one (1) pod of the registry service and two (2) of the calculation service. When the load grows and the new pods no longer fit, Auto Mode adds nodes, up to those that the twelve (12) pods of the largest case need. An update to a new version needs no extra node, as explained in [3.7.6](#376-updates-of-production-and-staging).
+In the smallest case, each zone has one (1) node with one (1) pod of the registry service and two (2) of the calculation service. The three (3) pods reserve 1536 MiB of the 4 GiB of the node, by the memory request of [3.4.1](#341-containers-on-kubernetes), so one (1) `t4g.medium` in each zone is enough.
+
+When the load grows and the new pods no longer fit, Auto Mode adds nodes, up to those that the twelve (12) pods of the largest case need. In that case, the six (6) pods of a zone reserve 3072 MiB. A node does not offer its 4 GiB whole to the pods, because EKS keeps a part of them for the operating system and for the programs of Kubernetes, so the six (6) pods may need a second node in their zone. An update to a new version needs no extra node, as explained in [3.7.6](#376-updates-of-production-and-staging).
 
 #### 3.4.4 Databases
 
