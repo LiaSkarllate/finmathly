@@ -1103,10 +1103,16 @@ The sign-in is the authorization code flow of [3.10.3](#3103-authorization-code-
 
 The name of the test user is also the name of the user in the token, so the registry service records it in the audit attributes of the rows that this user creates or changes, as explained in [4.2](#42-conventions).
 
-The bank system for tests lets the developer try machine access, with the [client credentials flow](#3104-client-credentials-flow). It may receive the three (3) scopes, through the role `registrar` of its [service account](#3108-keycloak), so that the developer can try any call as a machine. Its client secret is another value of `.env`, and the file of the realm names it by a variable, as it does with the password of the users. The command below obtains an access token for one (1) scope, with the client secret in place of `<client secret>`, and a call to the API then carries that token:
+The bank system for tests lets the developer try machine access, with the [client credentials flow](#3104-client-credentials-flow). It may receive the three (3) scopes, through the role `registrar` of its [service account](#3108-keycloak), so that the developer can try any call as a machine. Its client secret is another value of `.env`, and the file of the realm names it by a variable, as it does with the password of the users. The command below obtains an access token for one (1) scope, with the client secret in place of `<client secret>`:
 
 ```sh
 curl -d grant_type=client_credentials -d client_id=finmathly-bank-system -d client_secret=<client secret> -d scope=calculation:read http://localhost:8090/realms/finmathly/protocol/openid-connect/token
+```
+
+The answer holds the access token, in its field `access_token`. A call to the API then carries that token in the `Authorization` header, as explained in [3.10.5](#3105-check-of-a-call). The command below lists the securities of the calculation service, with the token in place of `<access token>`:
+
+```sh
+curl -H "Authorization: Bearer <access token>" http://localhost/calculation/securities
 ```
 
 The services check a token of this Keycloak as they check a token of any provider, as explained in [3.10.5](#3105-check-of-a-call). Only their settings name it: the address of its public key, the token issuer and the audience.
