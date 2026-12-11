@@ -199,7 +199,7 @@ The scope names the part of finmathly that changed:
 | `backend` | The backend code: the registry service (write side) and the calculation service (read side) |
 | `frontend` | The React frontend |
 | `database` | Changes made only of database migrations, with no change to the code that uses them |
-| `infra` | Terraform and AWS configuration |
+| `infra` | AWS configuration |
 | `contract` | The formats of the security snapshot and of the index value snapshot, the contract shared by both services. A change to the contract of the API takes the scope of the code that implements it |
 | `skills` | The skills in `.claude/skills/` |
 
