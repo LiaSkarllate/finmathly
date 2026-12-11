@@ -1594,6 +1594,8 @@ Every rate and percentage is a decimal in the code, the databases, the messages 
 
 Every JSON of finmathly, in the API and in the [snapshots](#452-versioning-and-the-snapshots), carries every decimal as a JSON string holding a plain decimal number, with a point as the decimal separator and no thousands separator, such as `"1004.567891"`. A JSON number would be read by JavaScript as a binary floating-point number, which can lose digits. The snapshots never reach JavaScript, but they follow the same rule, so that a decimal has one (1) format in every JSON of the system.
 
+A decimal of the API has at most 1000 characters, the most that the services accept in a JSON number, and a longer one gets the status 400.
+
 Dates follow [ISO 8601↗](https://www.iso.org/iso-8601-date-and-time-format.html) as `YYYY-MM-DD`, the `full-date` of [RFC 3339↗](https://www.rfc-editor.org/rfc/rfc3339), such as `"2026-10-21"`. A date with a time, such as the audit attributes of [4.2](#42-conventions), follows the `date-time` of RFC 3339 in UTC, ending in `Z`, such as `"2026-10-21T14:30:15.123456Z"`. A time has at most six (6) decimal places of a second, which are microseconds, because the clock of each service ticks in microseconds, the precision that PostgreSQL keeps, as explained in [4.2](#42-conventions).
 
 Errors follow [Problem Details↗](https://www.rfc-editor.org/rfc/rfc9457), the format of RFC 9457, with each value of the message in its own field, so that the frontend can build the message in the language of the user, as explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure).

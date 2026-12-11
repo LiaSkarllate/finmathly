@@ -822,8 +822,10 @@ components:
         and is refused when it has more places than the input limit of the modality. A value of the
         intermediate stage or of the output comes with all the places of its cut rule, completed with zeros,
         such as `"1004.570000"` under an output cut rule of six (6) places. An index value is accepted with any
-        number of places, and a value left uncut keeps its working precision (README 2.5.3).
+        number of places, and a value left uncut keeps its working precision (README 2.5.3). A decimal has at
+        most 1000 characters, the most that the reading of JSON accepts in a number (README 3.9).
       pattern: '^-?(0|[1-9][0-9]*)(\.[0-9]+)?$'
+      maxLength: 1000
       examples: ['1004.567891', '0.142512']
     Code:
       type: string
