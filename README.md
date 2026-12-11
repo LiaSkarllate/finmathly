@@ -188,14 +188,14 @@ Three (3) rules make this README the authority on finmathly, for people and for 
 
 ## 2. Business domain: fixed-income mathematics
 
-This section describes the business domain: the fixed-income concepts finmathly works with and the formulas it applies. finmathly aims to follow the conventions of the Brazilian fixed-income market, but it has its own model, which may differ from the market and differs from it significantly in four (4) points:
+This chapter describes the business domain: the fixed-income concepts finmathly works with and the formulas it applies. finmathly aims to follow the conventions of the Brazilian fixed-income market, but it has its own model, which may differ from the market and differs from it significantly in four (4) points:
 
-1. the [index percentage](#216-index-its-values-and-index-factor), which finmathly accepts for any index, the IPCA included, and applies to the variation of each index period, as detailed in [2.1.6](#216-index-its-values-and-index-factor);
-2. the [categories](#2111-categories), a classification specific to finmathly, as detailed in [2.1.11](#2111-categories);
+1. the [index percentage](#216-index-its-values-and-index-factor), which the market applies to the DI rate and finmathly accepts for any index, the IPCA included, as detailed in [2.1.6](#216-index-its-values-and-index-factor);
+2. the [categories](#2111-categories), which take the names of the market but draw the line between them in another place, as detailed in [2.1.11](#2111-categories);
 3. the [monthly index numbers](#216-index-its-values-and-index-factor), such as the IPCA, which the market prorates over a partial month and finmathly does not, so it accepts only whole months, as detailed in [2.1.6](#216-index-its-values-and-index-factor);
-4. the [input limit and the cut rules](#253-cut-rules), for which finmathly has only three (3) stages of a calculation, with one (1) rule for each, while the market sets a rule for each value, as detailed in [2.5.3](#253-cut-rules).
+4. the [input limit and the cut rules](#253-cut-rules), for which finmathly has only three (3) stages of a calculation, with at most one (1) rule for each, while the market sets a rule for each value, as detailed in [2.5.3](#253-cut-rules).
 
-Several names in this section, such as PU or VNE, are abbreviations of the Portuguese names that the Brazilian market uses, listed in the [glossary](#26-glossary). In every formula and every calculation, each rate and percentage is written as a decimal, so $100$ per cent is written as $1.00$, as explained in [2.5](#25-rate-and-time-conventions).
+Several names in this chapter, such as PU or VNE, are abbreviations of the Portuguese names that the Brazilian market uses, listed in the [glossary](#26-glossary). In every formula and every calculation, each rate and percentage is written as a decimal, so $100$ per cent is written as $1.00$, as explained in [2.5](#25-rate-and-time-conventions).
 
 For consistency, each concept has exactly one (1) entry in the [glossary](#26-glossary) and is always called by the names of that entry, as detailed in [2.6](#26-glossary).
 
