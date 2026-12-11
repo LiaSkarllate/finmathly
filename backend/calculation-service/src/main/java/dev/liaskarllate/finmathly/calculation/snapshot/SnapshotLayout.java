@@ -16,21 +16,21 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.module.SimpleModule;
 
 /**
- * The format of the two snapshots, the contract that the two services share
- * (README 4.5.2): each field under its name, a decimal and a date as a text,
+ * The layout of the two snapshots, which the two services share (README
+ * 4.5.2): each field under its name, a decimal and a date as a text,
  * and a field that does not apply as null. A field that this service does
  * not know is ignored, so that a newer registry service can add one. A
  * snapshot without a field that every security or index value has is
  * rejected, as a text that is not a snapshot.
  */
 @Component
-public class SnapshotFormat {
+public class SnapshotLayout {
 
     private static final TypeReference<Map<String, Object>> FIELDS = new TypeReference<>() {
     };
     private static final String SECURITY_ID = "securityId";
 
-    // A mapper of its own, so that a setting of the JSON of the API never changes the contract of the snapshots.
+    // A mapper of its own, so that a setting of the JSON of the API never changes the JSON of the snapshots.
     private final JsonMapper json = JsonMapper.builder()
             .addModule(new SimpleModule()
                     .addSerializer(BigDecimal.class, new DecimalJson.Writer())
@@ -64,7 +64,7 @@ public class SnapshotFormat {
     }
 
     /**
-     * Returns the fields of a snapshot under their names in the contract,
+     * Returns the fields of a snapshot under their names in the layout,
      * each as a text, a whole number, a boolean, a list, a map or null.
      */
     public Map<String, Object> fieldsOf(Object snapshot) {

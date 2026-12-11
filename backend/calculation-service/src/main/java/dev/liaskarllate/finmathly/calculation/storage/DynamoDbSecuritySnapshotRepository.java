@@ -11,7 +11,7 @@ import dev.liaskarllate.finmathly.calculation.security.SecuritySnapshot;
 import dev.liaskarllate.finmathly.calculation.security.SecuritySnapshotLister;
 import dev.liaskarllate.finmathly.calculation.security.SecuritySnapshotReader;
 import dev.liaskarllate.finmathly.calculation.security.SecuritySnapshotWriter;
-import dev.liaskarllate.finmathly.calculation.snapshot.SnapshotFormat;
+import dev.liaskarllate.finmathly.calculation.snapshot.SnapshotLayout;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 
 @Repository
@@ -20,11 +20,11 @@ class DynamoDbSecuritySnapshotRepository implements SecuritySnapshotReader, Secu
     private static final String SECURITY_ID = "securityId";
 
     private final SnapshotTable table;
-    private final SnapshotFormat format;
+    private final SnapshotLayout layout;
 
-    DynamoDbSecuritySnapshotRepository(SnapshotTables tables, SnapshotFormat format) {
+    DynamoDbSecuritySnapshotRepository(SnapshotTables tables, SnapshotLayout layout) {
         this.table = tables.table("security_snapshot", SECURITY_ID, null);
-        this.format = format;
+        this.layout = layout;
     }
 
     SnapshotTable table() {
@@ -43,10 +43,10 @@ class DynamoDbSecuritySnapshotRepository implements SecuritySnapshotReader, Secu
 
     @Override
     public void saveIfNewer(SecuritySnapshot snapshot) {
-        table.putIfNewer(SnapshotItems.itemOf(format.fieldsOf(snapshot)));
+        table.putIfNewer(SnapshotItems.itemOf(layout.fieldsOf(snapshot)));
     }
 
     private SecuritySnapshot snapshotOf(Map<String, AttributeValue> item) {
-        return format.fromFields(SnapshotItems.fieldsOf(item), SecuritySnapshot.class);
+        return layout.fromFields(SnapshotItems.fieldsOf(item), SecuritySnapshot.class);
     }
 }

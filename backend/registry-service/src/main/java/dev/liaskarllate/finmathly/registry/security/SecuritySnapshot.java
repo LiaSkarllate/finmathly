@@ -19,7 +19,7 @@ import dev.liaskarllate.finmathly.registry.modality.ModalityRules;
 /**
  * The security snapshot: the copy of a security at one version, with what
  * the calculation needs from it, from its modality, from its index and from
- * its event schedule. Its components are the fields of the contract that the
+ * its event schedule. Its components are the fields of the layout that the
  * two services share, so a change to them must stay backward compatible. A
  * component that does not apply is null.
  */

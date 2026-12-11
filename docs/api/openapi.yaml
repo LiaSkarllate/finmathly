@@ -5,7 +5,7 @@ info:
   summary: The API of the registry service and of the calculation service of finmathly.
   description: |
     The contract of the API of finmathly, designed consumer first, from what the frontend needs, before any
-    code of the services (README 3.8.4). One (1) document covers both services: a rule of the load balancer sends every path that
+    code of the services (README 3.8.4). One (1) document covers both services: a rule of the load balancer, or of Traefik, sends every path that
     starts with `/registry` to the registry service and every path that starts with `/calculation` to the
     calculation service (README 3.4.2).
 
@@ -15,13 +15,13 @@ info:
     Every decimal is a JSON string holding a plain decimal number, every rate and percentage is a decimal,
     every date is a `full-date` and every date with a time is a `date-time` in UTC (README 3.9). Every
     error that a service returns is a Problem Details object (RFC 9457) whose values each come in a field of
-    their own (README 5.3.6); a 502, 503 or 504 of the load balancer is not (README 3.8.8).
+    their own (README 5.3.6); a 502, 503 or 504 of the load balancer or of Traefik is not (README 3.8.8).
   license:
     name: Apache 2.0
     identifier: Apache-2.0
 servers:
   - url: /
-    description: The address of the API in each environment, behind its load balancer.
+    description: The address of the API in each environment, behind its load balancer or Traefik.
 tags:
   - name: Modalities
     description: The rules of each kind of security (README 2.1.12 and 4.4.1).
@@ -40,7 +40,7 @@ paths:
       tags: [Modalities]
       operationId: listModalities
       summary: List the modalities
-      description: A page of the modalities in the order of their code (README 3.2.2).
+      description: A page of the modalities in the order of their code (README 3.8.6).
       security:
         - accessToken: ['registry:read']
       parameters:
@@ -167,7 +167,7 @@ paths:
       tags: [Indexes]
       operationId: listIndexes
       summary: List the indexes
-      description: A page of the indexes in the order of their code (README 3.2.2).
+      description: A page of the indexes in the order of their code (README 3.8.6).
       security:
         - accessToken: ['registry:read']
       parameters:
@@ -296,7 +296,7 @@ paths:
       summary: List the values of an index
       description: |
         A page of the values of an index, from the most recent reference date backwards. With
-        `referenceDate`, the page holds only the value of that date, or nothing (README 3.2.2).
+        `referenceDate`, the page holds only the value of that date, or nothing (README 3.8.6).
       security:
         - accessToken: ['registry:read']
       parameters:
@@ -430,7 +430,7 @@ paths:
       summary: List the securities
       description: |
         A page of the securities in the order of their code, filtered by modality and by index, alone or
-        together with the search (README 3.2.2).
+        together with the search (README 3.8.6).
       security:
         - accessToken: ['registry:read']
       parameters:
@@ -607,8 +607,8 @@ paths:
       summary: List the securities that the calculation service can calculate
       description: |
         Every security whose snapshot has reached the calculation service, in the order of its code, each
-        with the rules of its modality and with its index (README 3.2.3). The list is read with a scan of
-        a table of a few thousand items, so it comes whole, without pages (README 4.5.1).
+        with the rules of its modality and with its index (README 3.2.3). The list comes whole, without
+        pages, so that the user can choose a security by typing (README 3.2.5).
       security:
         - accessToken: ['calculation:read']
       responses:
@@ -800,7 +800,7 @@ components:
           schema: { $ref: '#/components/schemas/InternalErrorProblem' }
     ServerError:
       description: |
-        The service could not answer, such as a 502, 503 or 504 from the load balancer (README 3.8.8). Its body
+        The service could not answer, such as a 502, 503 or 504 from the load balancer or from Traefik (README 3.8.8). Its body
         is not Problem Details, so a client reads only the status.
     RuleBroken:
       description: The data breaks a rule that the registry service validates (README 4.6).
@@ -822,8 +822,10 @@ components:
         and is refused when it has more places than the input limit of the modality. A value of the
         intermediate stage or of the output comes with all the places of its cut rule, completed with zeros,
         such as `"1004.570000"` under an output cut rule of six (6) places. An index value is accepted with any
-        number of places, and a value left uncut keeps its working precision (README 2.5.3).
+        number of places, and a value left uncut keeps its working precision (README 2.5.3). A decimal has at
+        most 1000 characters, the most that the reading of JSON accepts in a number (README 3.9).
       pattern: '^-?(0|[1-9][0-9]*)(\.[0-9]+)?$'
+      maxLength: 1000
       examples: ['1004.567891', '0.142512']
     Code:
       type: string
@@ -831,7 +833,7 @@ components:
         The code of a security, a modality or an index (README 4.6): one (1) to 30 characters, each a capital
         letter from A to Z, a digit or a hyphen, with no hyphen at its start or its end and never two (2) in a
         row. It holds no lowercase letter, so its uniqueness ignores case, as the search by code does
-        (README 3.2.2). A code that breaks this makes the request malformed (README 3.8.8).
+        (README 3.8.6). A code that breaks this makes the request malformed (README 3.8.8).
       minLength: 1
       maxLength: 30
       pattern: '^[A-Z0-9]+(-[A-Z0-9]+)*$'
@@ -1315,8 +1317,11 @@ components:
     PriceResult:
       type: object
       description: |
-        The prices of a security on a calculation date, every value already cut by the output cut rule of its
-        modality when it has one (README 3.9). The frontend calculates nothing.
+        The prices of a security on a calculation date, every value already cut by its cut rule when it has one: a
+        value of the intermediate stage, such as a payment of the payment schedule, its present value or a component
+        of the par unit price (PU par), by the intermediate cut rule, and a price by the output cut rule (README 2.5.3
+        and 3.9).
+        The frontend calculates nothing.
       required:
         - securityId
         - securityCode
@@ -1514,7 +1519,7 @@ components:
             - `/problems/date-not-monthly-anniversary`: `date`, `monthCountStartDate`, the date from which the months are counted (README 2.1.6), `indexCode`;
             - `/problems/interest-period-not-semiannual`: `interestPeriodStartDate`, `interestPeriodEndDate`, `modalityCode`;
             - `/problems/snapshot-too-large`;
-            - `/problems/modality-rule-inconsistent`, one (1) type for every rule of a modality in README 4.6, whose fields the frontend offers only in valid combinations: `field`, the field that breaks the rule;
+            - `/problems/modality-rule-inconsistent`, one (1) type for every contradiction between the rules of a modality in README 4.6, whose fields the frontend offers only in valid combinations: `field`, the field that breaks the rule;
             - `/problems/reference-date-not-first-of-month`: `referenceDate`, `indexCode`;
             - `/problems/reference-date-not-business-day`: `referenceDate`, `indexCode`;
             - `/problems/reference-date-in-future`, the value cannot be published yet: `referenceDate`, `indexCode`, `latestAllowedReferenceDate`, today for a daily rate or the first day of the previous month for a monthly index number, in the time of Brasília;

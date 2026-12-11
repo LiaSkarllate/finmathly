@@ -20,15 +20,15 @@
     <name>finmathly</name>
     <description>A reference system for Brazilian fixed-income securities</description>
 
-    <!-- The two services share no code, only the contract of the snapshots,
-         so no module holds code for both. -->
+    <!-- The two services share no code, so no module holds code for both.
+         What they share is listed in README 3.2.4. -->
     <modules>
         <module>registry-service</module>
         <module>calculation-service</module>
     </modules>
 
     <properties>
-        <!-- A placeholder for builds on the machine of a developer. The
+        <!-- A placeholder for builds on the machine of the developer. The
              CI/CD passes the number of each build and release with
              -Drevision, so no file of the repository holds a version. -->
         <revision>0.0.0</revision>

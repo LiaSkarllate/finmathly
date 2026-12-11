@@ -11,7 +11,7 @@ import dev.liaskarllate.finmathly.calculation.index.IndexValue;
 import dev.liaskarllate.finmathly.calculation.security.SecuritySnapshot;
 import dev.liaskarllate.finmathly.calculation.security.SecuritySnapshotWriter;
 import dev.liaskarllate.finmathly.calculation.snapshot.SnapshotExamples;
-import dev.liaskarllate.finmathly.calculation.snapshot.SnapshotFormat;
+import dev.liaskarllate.finmathly.calculation.snapshot.SnapshotLayout;
 
 class QueueConsumerTest {
 
@@ -19,13 +19,13 @@ class QueueConsumerTest {
     private static final ReceivedMessage INDEX_VALUE = new ReceivedMessage(SnapshotExamples.indexValueSnapshot(), "receipt of the index value");
     private static final ReceivedMessage NO_SNAPSHOT = new ReceivedMessage("not a snapshot", "receipt of no snapshot");
 
-    private final SnapshotFormat format = new SnapshotFormat();
+    private final SnapshotLayout layout = new SnapshotLayout();
     private final List<SecuritySnapshot> storedSecuritySnapshots = new ArrayList<>();
     private final List<IndexValue> storedIndexValues = new ArrayList<>();
     private final InMemoryQueue queue = new InMemoryQueue();
 
     private QueueConsumer consumerWritingTo(SecuritySnapshotWriter securitySnapshots) {
-        return new QueueConsumer(queue, format, securitySnapshots, storedIndexValues::add);
+        return new QueueConsumer(queue, layout, securitySnapshots, storedIndexValues::add);
     }
 
     private QueueConsumer consumer() {
@@ -38,7 +38,7 @@ class QueueConsumerTest {
 
         consumer().round();
 
-        assertThat(storedSecuritySnapshots).containsExactly(format.readSecuritySnapshot(SECURITY.body()));
+        assertThat(storedSecuritySnapshots).containsExactly(layout.readSecuritySnapshot(SECURITY.body()));
         assertThat(storedIndexValues).isEmpty();
         assertThat(queue.deleted).containsExactly(SECURITY);
     }
@@ -49,7 +49,7 @@ class QueueConsumerTest {
 
         consumer().round();
 
-        assertThat(storedIndexValues).containsExactly(format.readIndexValue(INDEX_VALUE.body()));
+        assertThat(storedIndexValues).containsExactly(layout.readIndexValue(INDEX_VALUE.body()));
         assertThat(storedSecuritySnapshots).isEmpty();
         assertThat(queue.deleted).containsExactly(INDEX_VALUE);
     }

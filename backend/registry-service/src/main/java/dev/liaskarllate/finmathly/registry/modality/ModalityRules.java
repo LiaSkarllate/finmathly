@@ -47,6 +47,9 @@ public record ModalityRules(
                 "A modality without a source of interest has no interest to pay");
         require(hasSourceOfInterest || !allowsInterestCapitalization, "allowsInterestCapitalization",
                 "A modality without a source of interest has no interest to capitalize");
+        require(!fixedRate || hasContractualRate || !allowsAmortization, "allowsAmortization",
+                "A fixed-rate modality without a contractual rate has no contractual remuneration, "
+                        + "so its securities repay their face value at issue only at maturity");
     }
 
     private static void require(boolean consistent, String field, String reason) {
