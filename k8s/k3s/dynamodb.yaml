@@ -1,0 +1,57 @@
+# DynamoDB local, in place of DynamoDB (README 3.5.4). It keeps its data on the
+# disk of the machine, in a volume that outlives its pod.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: dynamodb-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dynamodb
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: dynamodb
+  template:
+    metadata:
+      labels:
+        app: dynamodb
+    spec:
+      containers:
+        - name: dynamodb
+          image: amazon/dynamodb-local:3.3.2
+          args: ["-jar", "DynamoDBLocal.jar", "-sharedDb", "-dbPath", "/data"]
+          # The user of the image cannot write to the volume.
+          securityContext:
+            runAsUser: 0
+          ports:
+            - containerPort: 8000
+          resources:
+            requests: { memory: 256Mi }
+            limits: { memory: 256Mi }
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: dynamodb-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dynamodb
+spec:
+  selector:
+    app: dynamodb
+  ports:
+    - port: 8000

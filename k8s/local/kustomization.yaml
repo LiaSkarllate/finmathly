@@ -1,0 +1,40 @@
+# The local environment (README 3.6): what staging runs, plus Keycloak, which
+# staging does not run, and the settings of the machine of a developer.
+#
+#   kubectl apply -k k8s/local
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: finmathly
+resources:
+  - ../k3s
+  - keycloak.yaml
+patches:
+  - path: built-images.yaml
+  - path: ports.yaml
+  - path: test-database.yaml
+images:
+  - name: finmathly/registry-service
+    newTag: local
+  - name: finmathly/calculation-service
+    newTag: local
+  - name: finmathly/frontend
+    newTag: local
+configMapGenerator:
+  # The services read the public key of Keycloak by its name inside the
+  # cluster, while a token names the issuer by the address at which the
+  # browser signed in.
+  - name: identity-provider
+    literals:
+      - OAUTH_JWK_SET_URI=http://keycloak:8080/realms/finmathly/protocol/openid-connect/certs
+      - OAUTH_ISSUER_URI=http://localhost:8090/realms/finmathly
+      - OAUTH_AUDIENCE=finmathly-api
+  - name: frontend-settings
+    files: [config.js]
+  - name: keycloak-realm
+    files: [finmathly-realm.json]
+  - name: postgres-test-database
+    files: [create-test-database.sql]
+secretGenerator:
+  # The passwords that the developer chose, in a file that stays out of git.
+  - name: passwords
+    envs: [.env]

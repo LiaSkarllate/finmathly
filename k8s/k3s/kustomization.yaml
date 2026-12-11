@@ -1,0 +1,31 @@
+# What staging and the local environment, which run on k3s, add to the two
+# services (README 3.5.4): the frontend in a pod, what stands in place of RDS,
+# DynamoDB and SQS, and the routes of Traefik.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: finmathly
+resources:
+  - ../base
+  - frontend.yaml
+  - postgres.yaml
+  - dynamodb.yaml
+  - elasticmq.yaml
+  - ingress.yaml
+patches:
+  - path: one-replica.yaml
+configMapGenerator:
+  # The services reach each stand-in by the name of its Service.
+  - name: registry-service
+    literals:
+      - JDBC_DATABASE_URL=jdbc:postgresql://postgres:5432/finmathly
+      - SQS_ENDPOINT=http://elasticmq:9324
+      - SQS_QUEUE_URL=http://elasticmq:9324/000000000000/finmathly-snapshots
+  - name: calculation-service
+    literals:
+      - DYNAMODB_ENDPOINT=http://dynamodb:8000
+      # Nothing else creates the tables of DynamoDB local.
+      - DYNAMODB_CREATE_TABLES=true
+      - SQS_ENDPOINT=http://elasticmq:9324
+      - SQS_QUEUE_URL=http://elasticmq:9324/000000000000/finmathly-snapshots
+  - name: elasticmq
+    files: [elasticmq.conf]
