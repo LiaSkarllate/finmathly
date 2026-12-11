@@ -521,18 +521,18 @@ Under the same condition, at a market rate of $0$ its unit price (PU) equals its
 
 ### 2.4 What finmathly calculates and what it doesn't
 
-The [calculation service](#323-read-side-the-calculation-service) currently offers two (2) calculations: (i) the [par unit price](#224-par-unit-price-pu-par) (PU par) of every security with a contractual remuneration (a [contractual rate](#219-contractual-rate-and-rate-factor), an index, or both), using historical [index values](#216-index-its-values-and-index-factor); and (ii) the [unit price](#225-unit-price-pu) (PU) of [fixed-rate](#2111-categories) securities, with or without a contractual rate, at a [market rate](#225-unit-price-pu) supplied by the user. New calculations will be added to the same service, and the two of this version are a decision of scope, not a limit of the service.
-
-For now, finmathly does not calculate the unit price (PU) of securities with an [index](#216-index-its-values-and-index-factor). This is a decision of scope, not a limit of the domain, as explained in [2.2.5](#225-unit-price-pu).
+For now, the [calculation service](#323-read-side-the-calculation-service) offers two (2) calculations: (i) the [par unit price](#224-par-unit-price-pu-par) (PU par) of every security with a contractual remuneration (a [contractual rate](#219-contractual-rate-and-rate-factor), an [index](#216-index-its-values-and-index-factor), or both), from the [index values](#216-index-its-values-and-index-factor) registered up to the [calculation date](#212-dates) when it has an index; and (ii) the [unit price](#225-unit-price-pu) (PU) of [fixed-rate](#2111-categories) securities, at a [market rate](#225-unit-price-pu) supplied by the user. It does not calculate the unit price (PU) of securities with an index, which is a decision of scope, not a limit of the domain, as explained in [2.2.5](#225-unit-price-pu). More calculations can join the same service as finmathly grows.
 
 finmathly also does not:
 
-1. model the operations of the primary market, where new securities are issued, or of the secondary market, where existing ones are traded, or broker fees, which fall outside its purpose as a reference system;
-2. model contract changes such as rate renegotiation, which would require knowing from which date each version of a contract applies;
-3. prorate a partial month of a [monthly index number](#216-index-its-values-and-index-factor), unlike the market, so it accepts only whole months and calculates the par unit price (PU par) of a security indexed to a monthly index number only on monthly anniversaries, as explained in [2.1.6](#216-index-its-values-and-index-factor);
-4. calculate simple interest, because every calculation uses compound interest, as explained in [2.2.1](#221-compound-interest);
-5. support the 30/360 [day count convention](#252-day-count-conventions), which counts every month as 30 days and has its own end-of-month rules;
-6. set more than one (1) [cut rule](#253-cut-rules) for the intermediate stage, so it may not reproduce down to the last decimal place the official price of a security whose methodology cuts each value with a rule of its own.
+1. model the primary market, where new securities are issued, the secondary market, where existing ones are traded, or broker fees, because it calculates, as a reference, the price that the contract of a security implies on a date and, when it applies, at a market rate that the user supplies, and records no trade, market rate or fee, as explained in [2.2.5](#225-unit-price-pu);
+2. model contract changes such as a rate renegotiation, which would need to know from which date each version of a contract applies. Correcting a security in the [registry service](#322-write-side-the-registry-service) is not such a change: the corrected contract replaces the old one for every date, as if it had always been the contract;
+3. prorate a partial month of a [monthly index number](#216-index-its-values-and-index-factor), unlike the market. finmathly therefore accepts only whole months, as explained in [2.1.6](#216-index-its-values-and-index-factor), and calculates the par unit price (PU par) of a security indexed to a monthly index number only on the [monthly anniversaries](#216-index-its-values-and-index-factor) of the date from which its months are counted;
+4. calculate simple interest, in which interest accrues on the present value alone and never on interest already accrued, $FV = PV \cdot (1 + i \cdot n)$, because the Brazilian fixed-income market that it follows uses compound interest, as explained in [2.2.1](#221-compound-interest);
+5. support the 30/360 [day count convention](#252-day-count-conventions), which counts every month as 30 days and has its own end-of-month rules, unlike the four (4) conventions that finmathly supports, which count the actual calendar days or business days between two (2) dates, as explained in [2.5.2](#252-day-count-conventions);
+6. set more than one (1) [cut rule](#253-cut-rules) for the intermediate stage, so it may not reproduce, down to the last decimal place, the official price of a security whose methodology cuts each value with its own rule, such as the [NTN-F](#252-day-count-conventions), as explained in [2.5.3](#253-cut-rules).
+
+Items 2 and 5 follow the principle of [simplicity](#538-simplicity): finmathly builds no feature before it is needed. For 30/360, the code is already ready to receive it, as explained in [5.3.8](#538-simplicity).
 
 ### 2.5 Rate and time conventions
 
