@@ -47,7 +47,7 @@ AI tends to commit as it programs: it finishes a request and records everything 
 4. the [principle](#4-principles) that removes the cause;
 5. the [convention](#5-conventional-commits) that offers a proven way to apply the principle, such as Conventional Commits for the messages and a [stack of pull requests](#63-stacked-pull-requests) for a change too large for one (1) review.
 
-The person behind the AI stays in control. The AI makes a commit, opens, closes, reopens or merges a pull request, renames or deletes a branch, and force pushes only when that person asks, under the git identity configured by the environment, which is never changed.
+The person behind the AI stays in control. The AI commits on its working branch as the work goes, as set in [4.9](#49-how-to-divide-the-work-in-practice), and pushes nothing from it. It divides the work, pushes a branch, opens, closes, reopens or merges a pull request, and renames or deletes a branch only when that person asks. One (1) push needs no new request: after the AI rewrites a short branch whose pull request is open, as set in [6.2](#62-rewriting-a-short-branch), it pushes that branch with `--force-with-lease`. It works under the git identity configured by the environment, which is never changed.
 
 Everything in the repository is written in English: code, comments, commit messages, pull requests and documentation, even when the user talks in another language.
 
@@ -137,20 +137,22 @@ This principle removes the cause of piled changes. A change is what one (1) pull
 1. one (1) sentence: the title of its pull request, as set in [6.4](#64-title), describes it without "and" joining two (2) unrelated things;
 2. refused alone: the person who decides could refuse it and still merge the rest of the work.
 
-Each change has its own short branch and its own pull request, or one (1) of each for every part when it is above the limit of [4.7](#47-small-pull-requests). A change needs another when it edits lines that the other wrote or uses code that the other adds. The branch of a change starts from `dev`, unless the change needs another whose pull request is not yet merged: it then starts from the branch of that change, in a [stack](#63-stacked-pull-requests). A change that needs nothing unmerged never starts from another short branch, so that the person who decides can merge or refuse it on its own.
+Each change has its own short branch and its own pull request, or one (1) of each for every part when it is above the limit of [4.7](#47-small-pull-requests). A change needs another when it edits lines that the other wrote or uses code that the other adds. The branch of a change starts from `dev`, so that the person who decides can merge or refuse it on its own. When the change needs another whose pull request is not yet merged, it starts from the branch of that change, in a [stack](#63-stacked-pull-requests). The only other case is the stack of [4.9](#49-how-to-divide-the-work-in-practice), in which a third change needs two (2) that do not need each other.
 
 ### 4.9 How to divide the work in practice
 
-The work follows these steps, before the author creates any branch:
+The work follows these steps, before the author creates any short branch:
 
 1. list the changes of the work, with the two (2) tests of [4.8](#48-independent-changes);
 2. measure each change, as set in [4.7](#47-small-pull-requests). A change within the limit takes one (1) branch and one (1) pull request, and a change above it is split into parts, as set in [6.3](#63-stacked-pull-requests);
 3. find, for each change, the changes that it needs and that are not yet merged;
 4. start from `dev` each change that needs none of them, and each other change from the branch of the change that it needs. The first line of each description then gives the order of the merges, as set in [6.5](#65-description).
 
-A branch has one (1) base. A change that needs two (2) others therefore sits on a line that holds both, one (1) on top of the other, even when the two (2) do not need each other.
+A branch has one (1) base. A change that needs two (2) others therefore sits on top of a stack that holds both, one (1) on top of the other, even though the two (2) do not need each other.
 
-When the work is already done, in commits that follow each other, as when an AI finishes several changes in one (1) session before any review, the author divides it by the same steps. The author first reorders the commits so that those of each change come together and no change sits on one that it does not need, and builds and tests each state that the new order creates. When that cost is out of proportion, as for a change of many commits that would each need a new build, the change stays where it is, on top of one that it does not need.
+An AI does not divide the work while it makes it, because the person behind it may change a decision during the session, and a division made before that would be made again. It works on one (1) working branch, created from `dev` and kept on the machine, without a pull request. It commits there one (1) logical change at a time, as set in [4.1](#41-one-logical-change-per-commit), so that the division later moves whole commits.
+
+When that person asks for the division, the AI divides the finished work by the same steps. It first folds each correction into the commit that it corrects and reorders the commits so that those of each change come together and no change sits on one that it does not need, and it builds and tests each state that the new order creates. It then creates the short branches at those commits and deletes the working branch. When the cost of a new order is out of proportion, as for a change of many commits that would each need a new build, the change stays where it is, on top of one that it does not need.
 
 When the division changes after pull requests are open, the author keeps each pull request whose branch still holds one (1) change or one (1) part, and corrects its base, its title and its description. The author closes a pull request whose commits another now carries, with a comment that links that pull request, and deletes its branch.
 
@@ -197,7 +199,7 @@ The scope names the part of finmathly that changed:
 | `backend` | The backend code: the registry service (write side) and the calculation service (read side) |
 | `frontend` | The React frontend |
 | `database` | Changes made only of database migrations, with no change to the code that uses them |
-| `infra` | Terraform and AWS configuration |
+| `infra` | AWS configuration |
 | `contract` | The formats of the security snapshot and of the index value snapshot, the contract shared by both services. A change to the contract of the API takes the scope of the code that implements it |
 | `skills` | The skills in `.claude/skills/` |
 
@@ -285,15 +287,16 @@ of unitPrice.
 
 ## 6. Branches and pull requests
 
-A short branch holds one (1) change, or one (1) part of a change in a [stack](#63-stacked-pull-requests), while its author, the AI or a person, makes it, and its pull request summarizes its commits for the person who decides whether to merge it.
+A short branch holds one (1) change, or one (1) part of a change in a [stack](#63-stacked-pull-requests), and its pull request summarizes its commits for the person who decides whether to merge it.
 
 ### 6.1 Branches
 
-finmathly follows a simplified [Git Flow↗](https://nvie.com/posts/a-successful-git-branching-model/), as explained in [README 3.7](../../../README.md#37-cicd), with three (3) kinds of branch:
+finmathly follows a simplified [Git Flow↗](https://nvie.com/posts/a-successful-git-branching-model/), as explained in [README 3.7](../../../README.md#37-cicd), with four (4) kinds of branch:
 
 1. `dev`, the branch of development, which receives every change through a pull request. A merge into `dev` that changes the code becomes a build, which runs in staging;
 2. `main`, the branch of releases, which receives only `dev`. A merge into `main` that brings new builds becomes a release, which runs in production;
-3. a short branch, which the author creates from `dev` for one (1) change, or from another short branch in a [stack](#63-stacked-pull-requests). It reaches `dev` through a pull request and is deleted after the merge, as set in [6.6](#66-merge).
+3. a short branch, which the author creates from `dev` for one (1) change, or from another short branch in a [stack](#63-stacked-pull-requests). It reaches `dev` through a pull request and is deleted after the merge, as set in [6.6](#66-merge);
+4. a working branch, on which an AI makes the work of a session before the work is divided, as set in [4.9](#49-how-to-divide-the-work-in-practice). The AI creates it from `dev`, names it `work/` followed by the subject, as in `work/kubernetes-environments`, keeps it on the machine and never opens a pull request from it.
 
 `dev` and `main` are protected branches: nobody commits on them directly, and GitHub lets a person merge a pull request into them only after the continuous integration passes.
 
@@ -312,7 +315,7 @@ Nobody rewrites `dev` or `main`, for three (3) reasons: every short branch start
 
 ### 6.3 Stacked pull requests
 
-A stack of pull requests is a line of short branches, each created from the one below it, which the person who decides merges from the bottom. It has two (2) uses: (i) it splits one (1) change above the limit of [4.7](#47-small-pull-requests) into parts that build on each other, such as a first version of the frontend, whose screens need its components, which need its styles; and (ii) it places a change on top of another that it needs and that is not yet merged, as set in [4.8](#48-independent-changes). In both, each pull request has one (1) review. The parts of a change make sense together, because they are pieces of the pull request that the change would be if size did not matter. A change within the limit is never split into parts.
+A stack of pull requests is a line of pull requests in which each one depends on the one below it. The branch of each is created from the branch below, and the person who decides merges them from the bottom. The dependence has two (2) origins: (i) the pull requests are the parts of one (1) change above the limit of [4.7](#47-small-pull-requests), which build on each other, such as a first version of the frontend, whose screens need its components, which need its styles; or (ii) they are different changes, and one needs another that is not yet merged, as set in [4.8](#48-independent-changes). In both, each pull request has one (1) review. The parts of a change make sense together, because they are pieces of the pull request that the change would be if size did not matter. A change within the limit is never split into parts.
 
 Each part has its own short branch, with a name that says the part. The author creates the branch of the lowest part from `dev`, and the branch of each other part from the branch of the part below it, as in:
 
