@@ -1158,9 +1158,9 @@ The local environment runs k3s, with [Traefik](#355-traefik) as its ingress cont
 
 1. the frontend, in [nginx](#354-pods), with its React files;
 2. the [registry service](#322-write-side-the-registry-service) and the [calculation service](#323-read-side-the-calculation-service), with one (1) pod each;
-3. PostgreSQL, in place of RDS;
-4. DynamoDB local, in place of DynamoDB;
-5. ElasticMQ, in place of SQS.
+3. PostgreSQL, the database of the registry service;
+4. DynamoDB local, the database of the calculation service;
+5. ElasticMQ, the queue between the two (2) services.
 
 These pods come from manifests that the two (2) environments share, as detailed in [3.6.4](#364-manifests-and-kubectl), so the local environment gives them what staging gives them: the routes of Traefik, the [probes](#342-load-balancing) of the services and the memory of each pod. PostgreSQL, DynamoDB local and ElasticMQ run from the same images as in staging. The images of the services and of the frontend are built from the same [Dockerfiles](#364-manifests-and-kubectl), but on the machine and from the code being changed, as detailed in [3.6.2](#362-what-differs-from-staging).
 
