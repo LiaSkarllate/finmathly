@@ -21,6 +21,8 @@ spec:
                 name: calculation-service
             - configMapRef:
                 name: identity-provider
+            - configMapRef:
+                name: cors
           ports:
             - containerPort: 8082
           # The three probes ask the health check of the service (README

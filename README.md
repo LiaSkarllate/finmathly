@@ -72,7 +72,7 @@ This document explains, in five (5) chapters, the approach behind finmathly, the
     - [3.5.3 Instance and network](#353-instance-and-network)
     - [3.5.4 Pods](#354-pods)
     - [3.5.5 Traefik](#355-traefik)
-    - [3.5.6 Frontend settings and HTTPS](#356-frontend-settings-and-https)
+    - [3.5.6 Frontend settings, CORS and HTTPS](#356-frontend-settings-cors-and-https)
   - [3.6 Local environment](#36-local-environment)
     - [3.6.1 What it shares with staging](#361-what-it-shares-with-staging)
     - [3.6.2 What differs from staging](#362-what-differs-from-staging)
@@ -1038,7 +1038,7 @@ Staging and production also run that code in the same way. Staging runs [k3s↗]
 
 The deployment of each service sets in staging what it sets in production: its [probes](#342-load-balancing), its [memory request](#341-containers-on-kubernetes) and an image named by its digest, as explained in [3.7.6](#376-updates-of-production-and-staging). Staging also changes its number of replicas and how an update replaces its pods, as listed in [3.5.2](#352-what-differs-from-production), and leaves out what production adds for its scaling and its load balancer: the processor request and the topology spread constraint of [3.4.3](#343-scaling), and the pod readiness gate and the wait before a pod stops of [3.4.2](#342-load-balancing).
 
-Production and staging also share the registry of the images of finmathly, ECR, and the [realm](#3108-keycloak) of their identity provider, as explained in [3](#3-system-design), and both are served over HTTPS, as explained in [3.5.6](#356-frontend-settings-and-https).
+Production and staging also share the registry of the images of finmathly, ECR, and the [realm](#3108-keycloak) of their identity provider, as explained in [3](#3-system-design), and both are served over HTTPS, as explained in [3.5.6](#356-frontend-settings-cors-and-https).
 
 #### 3.5.2 What differs from production
 
@@ -1092,19 +1092,39 @@ PostgreSQL and DynamoDB local keep their data on the disk of the instance. Elast
 
 #### 3.5.5 Traefik
 
-In k3s, a pod has an address only inside the cluster, so a call from outside cannot reach it by itself. Giving the pods an entry is the work of an [ingress controller](#342-load-balancing), which in production does it with a load balancer. [Traefik↗](https://docs.k3s.io/networking/networking-services), the ingress controller that comes with k3s, receives the calls itself, at the public IP address of the instance. It sends each call, by its URL path, to the frontend, the registry service or the calculation service, as an [Ingress](#342-load-balancing) describes.
+In k3s, a pod has an address only inside the cluster, so a call from outside cannot reach it by itself. In production, the entry of the pods has two (2) parts, as explained in [3.4.2](#342-load-balancing): the ingress controller reads the Ingress and creates the load balancer, and the load balancer receives the calls. [Traefik↗](https://docs.k3s.io/networking/networking-services), the ingress controller that comes with k3s, plays both parts: it reads the Ingress and also receives the calls, at the public IP address of the instance.
 
-Traefik is a [reverse proxy↗](https://en.wikipedia.org/wiki/Reverse_proxy), a server that passes a call on to another server and returns its answer. Because the frontend is itself a pod behind Traefik, the frontend and the API share one (1) address in staging: the browser asks that address for the files of the frontend and calls the API there, and only the URL path tells the three (3) destinations apart.
+Traefik is a [reverse proxy↗](https://en.wikipedia.org/wiki/Reverse_proxy), a server that passes a call on to another server and returns its answer. It picks that server in two (2) steps: (i) the domain of the call tells the frontend from the API; and (ii) in a call to the API, the URL path tells the registry service from the calculation service, as it does in production.
+
+The frontend and the API have a domain each, in staging as in production. The browser finds the server of a domain through the [DNS↗](https://developer.mozilla.org/en-US/docs/Glossary/DNS) (Domain Name System), which translates a domain into an IP address. In production, the two (2) domains lead to two (2) different places, CloudFront and the load balancer. In staging, both lead to the IP address of the instance, so the DNS does not separate them. Traefik does, because every call carries the domain that it is for, in the [`Host`↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Host) [header](#381-what-an-api-is).
 
 Traefik and the frontend are two (2) pods because each does one (1) thing. Traefik routes the calls and ends HTTPS: it receives each call encrypted and passes it on to its pod without encryption, over HTTP. It holds no file, and it is the entry of the frontend and of both services. The pod of the frontend only serves its files. Its web server, nginx, could also route, but k3s brings Traefik ready, and Traefik reads its routes from an Ingress, so the routes of staging are described as those of production are.
 
-#### 3.5.6 Frontend settings and HTTPS
+#### 3.5.6 Frontend settings, CORS and HTTPS
 
 The frontend reads its settings, listed in [3.6.5](#365-settings), such as the address of its API, from a small configuration file that each environment serves next to its files. The files of the frontend that [Vite](#366-build-tools) builds include such a file, for the development server of Vite, and each environment replaces it with its own, so the other files hold nothing of an environment and the same files can run in staging and in production, as a [build promotion](#377-rollback-and-build-promotion) needs when it takes the files of staging to production. That file belongs to its environment: it is not copied with the files of a [release](#371-version-numbers), and it is served without cache, so a change takes effect at once.
 
-In staging, the frontend and the API share one (1) address, through Traefik, as explained in [3.5.5](#355-traefik), so a browser needs no permission to call the API. In production, where the frontend and the API have different addresses, the API allows the calls of the frontend ([CORS↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)): from the address of the frontend, the registry service accepts the `Authorization`, `Content-Type`, `If-Match` and `If-None-Match` [headers](#381-what-an-api-is), and the calculation service, which answers only `GET` calls, accepts `Authorization` alone. The registry service also exposes the `ETag` and `Location` headers of its responses, which a browser hides from the code of another address unless the API exposes them. Without the `ETag` header, the frontend could not read the version of a record, as explained in [3.8.7](#387-changes-and-concurrent-edits).
+The frontend calls the API from another origin. An origin is the protocol, the domain and the port of an address, taken together, and the domains of the frontend and of the API differ, as explained in [3.5.5](#355-traefik). By a rule of the browser, the [same-origin policy↗](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy), the code of a page cannot read the response to a call to another origin. The rule protects the user: without it, the page of a malicious site could call the site of a bank, with the session that the user has open there, and read the balance of the user.
 
-Production and staging are served over HTTPS, each at a domain of its own, because the cryptography that [PKCE](#3103-authorization-code-flow) needs exists only on a [secure page↗](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts), a page that the browser received over HTTPS or from the machine itself. In production, where the API has an address of its own, the API is also served over HTTPS, because a browser does not let a secure page call an insecure API. In production, CloudFront and the load balancer end the HTTPS connection, and in staging, Traefik does.
+A server lifts that rule for the origins that it chooses through [CORS↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS) (cross-origin resource sharing), a set of headers in its responses that tell the browser what it allows. The API of finmathly allows one (1) origin in each environment, that of its frontend, and the local environment allows one (1) more, that of the development server of Vite, as explained in [3.6.7](#367-how-to-run-it). Only a browser applies the same-origin policy, so CORS does not protect the API from other programs. What protects the API is the access token, as explained in [3.10.5](#3105-check-of-a-call).
+
+The browser sends a [simple request↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS#simple_requests) straight to the API: a `GET`, a `HEAD` or a `POST` that carries only a few basic headers, such as `Accept`, and whose body, if it has one, is in a format that an HTML form sends, which JSON is not. Before any other call, it asks the API first, in a [preflight request↗](https://developer.mozilla.org/en-US/docs/Glossary/Preflight_request), a call with the method `OPTIONS` that names the origin of the page and the method and the headers of the call to come. The browser makes that call only when the API allows all three (3). No call of the frontend to the API is a simple request, not even a `GET`, because every one carries the `Authorization` header.
+
+The calculation service allows one (1) method, `GET`, and one (1) header, `Authorization`, which carries the access token. The registry service allows the methods `GET`, `POST`, `PUT` and `DELETE`, and four (4) headers:
+
+1. `Authorization`, as in the calculation service;
+2. `Content-Type`, which says that the body of a `POST` or a `PUT` is JSON;
+3. `If-Match`, which carries the version of the record that a change expects, as explained in [3.8.7](#387-changes-and-concurrent-edits);
+4. `If-None-Match`, whose value `*` adds an index value only when none exists yet for its date, as explained in [3.8.7](#387-changes-and-concurrent-edits).
+
+The registry service also exposes two (2) headers of its responses, which the browser would otherwise hide from the code of another origin:
+
+1. `ETag`, which carries the version of a record, as explained in [3.8.7](#387-changes-and-concurrent-edits);
+2. `Location`, which carries the path of the record that a `POST` created.
+
+In production and in staging, both the frontend and the API are served over HTTPS, each for a reason of its own. The frontend needs it for the sign-in: [PKCE](#3103-authorization-code-flow), the part of the sign-in that proves that whoever finishes it is whoever started it, uses cryptography that a browser offers only to a [secure page↗](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts), a page received over HTTPS or from the machine itself. The API needs it because a browser does not let a page received over HTTPS call an API without HTTPS.
+
+The piece that receives the calls ends the HTTPS connection, which means that it decrypts them. In production, that piece is CloudFront for the frontend and the load balancer for the API. In staging, it is Traefik for both, as explained in [3.5.5](#355-traefik).
 
 ### 3.6 Local environment
 
@@ -1114,7 +1134,7 @@ It is staging brought to the machine of the developer: it runs [k3s](#351-what-i
 
 The [manifests](#341-containers-on-kubernetes) of the repository describe the pieces, and each piece receives its [settings](#365-settings) when it starts. Two (2) [build tools](#366-build-tools), Maven, for the services, and Yarn with Vite, for the frontend, turn the code into what the containers run. The commands that use them are in [3.6.7](#367-how-to-run-it).
 
-The diagram below shows the local environment on the machine of the developer: the seven (7) pods that the manifests of finmathly describe and the calls between them, except the call in which each service fetches the public key of Keycloak, explained in [3.10.5](#3105-check-of-a-call). The developer signs in as a [test user](#363-test-users), in the browser, or obtains a token as the [bank system for tests](#363-test-users), with an API client. As in staging, [Traefik](#355-traefik) receives the calls of the browser and of the API client and sends each one, by its URL path, to the frontend or to a service.
+The diagram below shows the local environment on the machine of the developer: the seven (7) pods that the manifests of finmathly describe and the calls between them, except the call in which each service fetches the public key of Keycloak, explained in [3.10.5](#3105-check-of-a-call). The developer signs in as a [test user](#363-test-users), in the browser, or obtains a token as the [bank system for tests](#363-test-users), with an API client. As in staging, [Traefik](#355-traefik) receives the calls of the browser and of the API client and sends each one, by its domain and its URL path, to the frontend or to a service.
 
 A dashed arrow, a delivery of the software as in [3.4](#34-production-on-aws), marks where the image of a pod comes from: Docker builds the images of finmathly on the machine, from the [jars](#366-build-tools) and the files that the [build tools](#366-build-tools) produce, and the machine, as the node of the cluster, downloads the others from public registries, as explained in [3.6.4](#364-manifests-and-kubectl).
 
@@ -1153,12 +1173,12 @@ Seven (7) things differ from the staging of [3.5](#35-staging):
 1. the only node of the cluster is the machine of the developer, in place of an EC2 instance;
 2. k3s runs its containers with the Docker of the machine, in place of containerd, the program that k3s brings to run containers, called a container runtime. containerd keeps its images apart from those of Docker, so k3s would not find the images that Docker builds, as shown in [3.6.7](#367-how-to-run-it);
 3. Docker builds the images of the services and of the frontend on the machine itself, from the code that is there and for the processor of that machine. The images of finmathly do not come from ECR, and neither the [CI/CD](#37-cicd) nor Systems Manager takes part: the developer hands the manifests to the cluster, as explained in [3.6.4](#364-manifests-and-kubectl);
-4. there is no HTTPS. Traefik answers at `http://localhost`, where `localhost` is the name by which a machine calls itself;
+4. there is no HTTPS, and the domains are `finmathly.localhost`, of the frontend, and `api.finmathly.localhost`, of the API. `localhost` is the name by which a machine calls itself, and a name that ends in `.localhost` leads to that machine too, so these two (2) domains need no DNS;
 5. [Keycloak](#3108-keycloak), the identity provider, runs on the machine too, in a pod, with three (3) test users, as detailed in [3.6.3](#363-test-users). In staging, a third party hosts it, so it is the only piece that staging does not run;
 6. four (4) pods also answer at a port of the machine, at `localhost`, and only to that machine: PostgreSQL, DynamoDB local and ElasticMQ, where the [integration tests](#552-integration-tests) reach them, and Keycloak, where the browser signs in. Traefik, by contrast, answers at every address of the machine, as it does on the instance of staging;
 7. PostgreSQL also creates, on its first start, a database of its own for the [integration tests](#552-integration-tests), as explained in [3.6.5](#365-settings).
 
-The local environment needs no HTTPS because a browser treats a page at `localhost` as a [secure page](#356-frontend-settings-and-https), where the cryptography that [PKCE](#3103-authorization-code-flow) needs exists, so the sign-in works without it.
+The local environment needs no HTTPS because a browser treats a page at `localhost`, or at a name that ends in `.localhost`, as a [secure page](#356-frontend-settings-cors-and-https), where the cryptography that [PKCE](#3103-authorization-code-flow) needs exists, so the sign-in works without it.
 
 #### 3.6.3 Test users
 
@@ -1185,7 +1205,7 @@ curl -d grant_type=client_credentials -d client_id=finmathly-bank-system -d clie
 The answer holds the access token, in its field `access_token`. A call to the API then carries that token in the `Authorization` header, as explained in [3.10.5](#3105-check-of-a-call). The command below lists the securities of the calculation service, with the token in place of `<access token>`:
 
 ```sh
-curl -H "Authorization: Bearer <access token>" http://localhost/calculation/securities
+curl -H "Authorization: Bearer <access token>" http://api.finmathly.localhost/calculation/securities
 ```
 
 The services check a token of this Keycloak as they check a token of any provider, as explained in [3.10.5](#3105-check-of-a-call). Only their settings differ: the address of the public key and the token issuer name this Keycloak, and the audience names the API of the local environment.
@@ -1200,12 +1220,12 @@ A [manifest](#341-containers-on-kubernetes) describes an object that the cluster
 
 1. a [deployment](#341-containers-on-kubernetes) for each piece, with its image, its memory, its settings and, for the two (2) services, PostgreSQL and Keycloak, its [probes](#342-load-balancing);
 2. a [Service](#341-containers-on-kubernetes) for each piece, which gives its pod a name inside the cluster. The registry service therefore calls PostgreSQL at the name `postgres`, because `localhost`, inside a pod, is that pod alone;
-3. one (1) [Ingress](#342-load-balancing), with the three (3) routes of Traefik;
+3. one (1) [Ingress](#342-load-balancing), with the three (3) routes of Traefik: one (1) for the domain of the frontend and two (2) for that of the API;
 4. the [ConfigMaps and the Secret](#365-settings) that hold the settings;
 5. a [PersistentVolumeClaim](#361-what-it-shares-with-staging) each for PostgreSQL and DynamoDB local;
 6. one (1) [namespace↗](https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/), `finmathly`, a name that groups all the objects above and keeps them apart from what k3s runs for itself, such as Traefik.
 
-The folder has three (3) layers, each built on the one before: (i) `k8s/base` holds what every environment runs: the two (2) services and the namespace `finmathly`; (ii) `k8s/k3s` adds what staging and the local environment run on k3s: the frontend, PostgreSQL, DynamoDB local, ElasticMQ and the routes of Traefik; and (iii) `k8s/local` adds what only the local environment has: Keycloak, the ports of the machine and its settings.
+The folder has three (3) layers, each built on the one before: (i) `k8s/base` holds what every environment runs: the two (2) services and the namespace `finmathly`; (ii) `k8s/k3s` adds what staging and the local environment run on k3s: the frontend, PostgreSQL, DynamoDB local, ElasticMQ and the routes of Traefik; and (iii) `k8s/local` adds what only the local environment has: Keycloak, its domains, the ports of the machine and its settings.
 
 [Kustomize↗](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/) is the tool that joins the layers. Each of the three (3) folders holds a file named `kustomization.yaml`, which lists the manifests of the folder, names, above `k8s/base`, the folder that it builds on, and says what to change in what that folder brings, such as the [tag](#373-tags) of an image. A manifest therefore exists once, in the lowest layer that uses it, and no environment copies the manifest of another.
 
@@ -1230,9 +1250,9 @@ A setting reaches a service as an [environment variable↗](https://en.wikipedia
 
 Whoever starts a container sets its variables. In the three (3) environments, that is a [deployment](#341-containers-on-kubernetes), which takes the values from two (2) kinds of object that it names: (i) a [ConfigMap↗](https://kubernetes.io/docs/concepts/configuration/configmap/), a list of names and values that are not secret, such as the address of a database; and (ii) a [Secret↗](https://kubernetes.io/docs/concepts/configuration/secret/), the same kind of list for the values that are, such as a password. The deployments of the two (2) services, in `k8s/base`, hold no setting of any environment, only the names of the ConfigMaps and of the Secret that each environment provides.
 
-In the local environment, the manifests set three (3) groups of variables for the two (2) services: (i) the address and the credentials of PostgreSQL; (ii) the addresses of the queue and of DynamoDB local; and (iii) the three (3) values with which a service checks a token, which are the address of the public key of the provider, the token issuer and the audience, as explained in [3.10.5](#3105-check-of-a-call).
+In the local environment, the manifests set four (4) groups of variables for the two (2) services: (i) the address and the credentials of PostgreSQL; (ii) the addresses of the queue and of DynamoDB local; (iii) the three (3) values with which a service checks a token, which are the address of the public key of the provider, the token issuer and the audience, as explained in [3.10.5](#3105-check-of-a-call); and (iv) the origins of the frontend that the API allows, as explained in [3.5.6](#356-frontend-settings-cors-and-https).
 
-The addresses of the first two (2) groups name the pods that stand in place of the services of AWS, so they are in `k8s/k3s`, which staging shares. The credentials of PostgreSQL come from the Secret of the local environment, explained below. The third group names the Keycloak of the machine and the API of the local environment, so it is in `k8s/local`.
+The addresses of the first two (2) groups name the pods that stand in place of the services of AWS, so they are in `k8s/k3s`, which staging shares. The credentials of PostgreSQL come from the Secret of the local environment, explained below. The last two (2) groups name the Keycloak of the machine and the API and the frontend of the local environment, so they are in `k8s/local`.
 
 For the calculation service, the manifests set one (1) more variable, with which the service creates its two (2) [tables](#451-keys-and-items) when it starts, if they are not there yet. Only the two (2) environments that run DynamoDB local set it, because nothing else creates the tables there.
 
@@ -1244,7 +1264,7 @@ Kustomize ends the name of each ConfigMap and Secret that it builds with a code 
 
 PostgreSQL is the exception. It reads its user and its password only when it creates its data, on its first start, and keeps them in that data, which its PersistentVolumeClaim keeps. A new user or password in `.env` then reaches the registry service and the integration tests, but not PostgreSQL, so neither can connect to it. To change them, the developer either changes them inside PostgreSQL too, or removes its data, with the namespace, as shown in [3.6.7](#367-how-to-run-it).
 
-The frontend runs in the browser, where no environment variable reaches it, so its settings come in the configuration file that its web server serves next to its files, as explained in [3.5.6](#356-frontend-settings-and-https). That file holds three (3) values, none of them a secret: the address of the API, the address of the identity provider and the [client ID](#3101-user-and-machine-access) of the frontend. In the local environment, it is `k8s/local/config.js`, which a ConfigMap hands to the pod of the frontend. Its address of the API is the address of the frontend itself, as in staging, because Traefik receives the calls of both, as explained in [3.5.5](#355-traefik). The repository holds one (1) more such file, `frontend/public/config.js`, whose address of the API is that of the development server of Vite, shown in [3.6.7](#367-how-to-run-it).
+The frontend runs in the browser, where no environment variable reaches it, so its settings come in the configuration file that its web server serves next to its files, as explained in [3.5.6](#356-frontend-settings-cors-and-https). That file holds three (3) values, none of them a secret: the address of the API, the address of the identity provider and the [client ID](#3101-user-and-machine-access) of the frontend. In the local environment, it is `k8s/local/config.js`, which a ConfigMap hands to the pod of the frontend. The repository holds one (1) more such file, `frontend/public/config.js`, which the development server of Vite serves, as shown in [3.6.7](#367-how-to-run-it).
 
 Three (3) other pieces also take settings from files that the manifests hand to their pods, through ConfigMaps: (i) the realm of Keycloak, with its [test users](#363-test-users), in `k8s/local`; (ii) the queues that ElasticMQ creates when it starts, in `k8s/k3s`; and (iii) the database of the integration tests, which PostgreSQL creates on its first start, in `k8s/local`. One (1) more file of `k8s/local` sets, in a terminal, the environment variables that the integration tests read, as shown in [3.6.7](#367-how-to-run-it).
 
@@ -1329,7 +1349,7 @@ kubectl apply -k k8s/local
 kubectl -n finmathly get pods
 ```
 
-The frontend then opens at `http://localhost`, and its sign-in page is that of Keycloak, where a [test user](#363-test-users) signs in with its name and the password chosen in `.env`.
+The frontend then opens at `http://finmathly.localhost`, and its sign-in page is that of Keycloak, where a [test user](#363-test-users) signs in with its name and the password chosen in `.env`.
 
 After a change to the code of a service or of the frontend, the commands above build its image again, and one (1) more replaces its pod, which starts from the new image. The example below names the registry service, and the name of another deployment, such as `calculation-service` or `frontend`, takes its place for another piece:
 
@@ -1343,14 +1363,14 @@ After a change to a manifest or to a setting, the command that started the envir
 kubectl apply -k k8s/local
 ```
 
-While its code changes, the frontend runs from the [development server of Vite](#366-build-tools), which shows each change on the screen as soon as the file is saved. That server answers at `http://localhost:3000`, beside the pod of the frontend, and passes the calls of the API on to Traefik, which sends each one to its service:
+While its code changes, the frontend runs from the [development server of Vite](#366-build-tools), which shows each change on the screen as soon as the file is saved. That server answers at `http://localhost:3000`, beside the pod of the frontend, and only delivers the files of the frontend. The browser then calls the API at `http://api.finmathly.localhost`, through Traefik, from a page whose origin is `http://localhost:3000`, so the API of the local environment allows that origin too, as explained in [3.5.6](#356-frontend-settings-cors-and-https):
 
 ```sh
 cd frontend
 yarn dev
 ```
 
-Each piece answers at an address of the machine: (i) the frontend and the API, at `http://localhost`, through Traefik; (ii) Keycloak, at `http://localhost:8090`; and (iii) PostgreSQL, DynamoDB local and ElasticMQ, at the ports 5432, 8000 and 9324.
+Each piece answers at an address of the machine: (i) the frontend, at `http://finmathly.localhost`, and the API, at `http://api.finmathly.localhost`, both through Traefik; (ii) Keycloak, at `http://localhost:8090`; and (iii) PostgreSQL, DynamoDB local and ElasticMQ, at the ports 5432, 8000 and 9324.
 
 Three (3) commands show the state of each pod, the memory that each uses and what a service wrote while it ran:
 
@@ -1499,7 +1519,7 @@ Each step of the flow starts with something that happens in the repository:
 2. a merge into `dev` that changes `backend/`, `frontend/` or the contract of the API produces the next build, as explained in [3.7.1](#371-version-numbers). It builds the jar of each service and the files of the frontend, and from them one (1) image per service and one (1) image of the frontend for staging. It publishes the images to ECR with the tag of the version and the tag `staging`, adds the git tag to the commit, and attaches the jars and the files of the frontend to a [pre-release of GitHub↗](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) with that version;
 3. the same workflow updates staging: it asks AWS Systems Manager to start a rollout of the deployments of the services and of the frontend, as explained in [3.5.3](#353-instance-and-network). Each rollout stops the old pod before it starts the new one, which downloads the new image, as explained in [3.7.6](#376-updates-of-production-and-staging);
 4. a merge of `dev` into `main` that brings at least one (1) build since the latest release produces a release, as explained in [3.7.1](#371-version-numbers). It runs the tests again and builds, from the code of `main`, the jar of each service, the files of the frontend and one (1) image per service. It publishes the images to ECR with the tag of the version and the tag `production`, adds the git tag to the commit, and attaches the jars and the files of the frontend to a release of GitHub with that version;
-5. the same workflow updates production. It starts a rollout of the deployment of each service, a rolling update detailed in [3.7.6](#376-updates-of-production-and-staging), whose new pods download the new images. Once every deployment runs the new version, the workflow copies the files of the frontend to S3, leaving in place the configuration file of production, explained in [3.5.6](#356-frontend-settings-and-https), and tells CloudFront to drop the files it keeps from the previous version, through an [invalidation↗](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html).
+5. the same workflow updates production. It starts a rollout of the deployment of each service, a rolling update detailed in [3.7.6](#376-updates-of-production-and-staging), whose new pods download the new images. Once every deployment runs the new version, the workflow copies the files of the frontend to S3, leaving in place the configuration file of production, explained in [3.5.6](#356-frontend-settings-cors-and-https), and tells CloudFront to drop the files it keeps from the previous version, through an [invalidation↗](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html).
 
 #### 3.7.6 Updates of production and staging
 

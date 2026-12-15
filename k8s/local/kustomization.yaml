@@ -12,6 +12,8 @@ patches:
   - path: built-images.yaml
   - path: ports.yaml
   - path: test-database.yaml
+  - path: domains.yaml
+    target: { kind: Ingress, name: finmathly }
 images:
   - name: finmathly/registry-service
     newTag: local
@@ -28,6 +30,11 @@ configMapGenerator:
       - OAUTH_JWK_SET_URI=http://keycloak:8080/realms/finmathly/protocol/openid-connect/certs
       - OAUTH_ISSUER_URI=http://localhost:8090/realms/finmathly
       - OAUTH_AUDIENCE=finmathly-api
+  # The frontend of the cluster and that of the development server of Vite
+  # may call the API from a browser.
+  - name: cors
+    literals:
+      - CORS_ALLOWED_ORIGINS=http://finmathly.localhost,http://localhost:3000
   - name: frontend-settings
     files: [config.js]
   - name: keycloak-realm
