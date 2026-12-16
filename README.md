@@ -2254,7 +2254,9 @@ After a promotion, production runs images that were not built again, unlike thos
 
 ### 3.8 API
 
-This section explains what an API is, how the API of finmathly is described in a contract, how that contract was written, and the conventions that every operation follows. The contract itself is the document [`docs/api/openapi.yaml`](docs/api/openapi.yaml), and this section explains its decisions. Who may call the API, and how a call proves it, is explained in [3.10](#310-authentication-and-authorization).
+This section explains what an API is, how the API of finmathly is described in a contract, how that contract was written, and the conventions that every operation follows. The contract is the document [`docs/api/openapi.yaml`](docs/api/openapi.yaml), which describes each operation, and this section explains its decisions.
+
+The section holds for the three (3) environments, which run the same code. What changes is the piece that receives the calls in front of the services, as explained in [3.8.2](#382-status-codes). Who may call the API, and how a call proves it, is explained in [3.10](#310-authentication-and-authorization).
 
 #### 3.8.1 What an API is
 
@@ -2265,10 +2267,12 @@ The API works over [HTTP↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/G
 1. a method, the verb that says what the call does, such as `GET`, which reads, or `PUT`, which replaces;
 2. a path, which names what the call acts on, such as `/registry/securities/{securityId}`, in which `{securityId}` stands for the id of one (1) security;
 3. a query string, an optional part after the path that starts with `?` and carries named values, the query parameters, such as `?calculationDate=2026-11-30`;
-4. headers, named values that travel with the request, such as `Authorization`, which carries the [access token](#3102-oauth-20-and-openid-connect), as explained in [3.10.5](#3105-check-of-a-call);
+4. headers, named values that travel with the request, such as `Authorization`, which carries the [access token](#3102-oauth-20-and-openid-connect), the proof of who calls and of what that caller may do, as explained in [3.10.5](#3105-check-of-a-call);
 5. a body, when the call sends data, such as the security that it saves.
 
-A response has a [status↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status), a number of three (3) digits that says how the call ended, such as 200 when it succeeded and 404 when nothing exists at that path, as listed in [3.8.2](#382-status-codes). It also has headers and, most of the time, a body. Every body of the API is written in [JSON↗](https://www.rfc-editor.org/rfc/rfc8259), a text format for data, following the formats of [3.9](#39-formats), and a header names the format of each body by its media type, such as `application/json`.
+A response has a [status↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status), a number of three (3) digits that says how the call ended, such as 200 when it succeeded and 404 when nothing exists at that path, as listed in [3.8.2](#382-status-codes). It also has headers and, most of the time, a body.
+
+Every body of the API, in a request or in a response, is written in [JSON↗](https://www.rfc-editor.org/rfc/rfc8259), a text format for data, following the formats of [3.9](#39-formats). A header names the format of each body by its media type, such as `application/json`.
 
 A method on a path, such as `GET /registry/securities`, which lists the securities, is an operation, also called an endpoint.
 
@@ -2286,14 +2290,20 @@ The contract lists twelve (12) statuses, which the two (2) services answer:
 6. [403 Forbidden↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403), the service knows who calls, and that caller may not do this: the access token lacks the [scope](#3105-check-of-a-call) of the operation;
 7. [404 Not Found↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/404), nothing exists at that path, such as a security with an id that no record has;
 8. [409 Conflict↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/409), the change conflicts with the data that the service holds, such as a code that another record already has;
-9. [412 Precondition Failed↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/412), the request carried a condition, and the condition did not hold. In finmathly the condition is the version that the user read, or, when an index value is added, that no value exists yet for its date, and it fails when someone else saved the record in the meantime, as explained in [3.8.7](#387-changes-and-concurrent-edits);
+9. [412 Precondition Failed↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/412), the request carried a condition, and the condition did not hold. In finmathly, the condition is that the record is still at the version that the user read, or, when an index value is added, that no value exists yet for its date. It fails when someone else saved the record in the meantime, as explained in [3.8.7](#387-changes-and-concurrent-edits);
 10. [422 Unprocessable Content↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422), the request is well formed, and the service understood it, but it breaks a rule of the domain, such as an event after the maturity date;
 11. [428 Precondition Required↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/428), the service demands a condition, and the request carried none. It answers a `PUT` that carries no condition, as explained in [3.8.7](#387-changes-and-concurrent-edits);
 12. [500 Internal Server Error↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/500), the service failed for a reason that the request did not cause, such as a defect.
 
-A client may also receive [502 Bad Gateway↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/502), [503 Service Unavailable↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/503) or [504 Gateway Timeout↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/504). These three come from what receives the calls in front of the services, the [load balancer](#342-load-balancing) in production and [Traefik](#355-traefik) in staging and in the local environment, when a service does not answer, and the contract describes them together as `5XX`, with no format for their body.
+A client may also receive [502 Bad Gateway↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/502), [503 Service Unavailable↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/503) or [504 Gateway Timeout↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/504), when a service does not answer. These three do not come from the services, but from what receives the calls in front of them: the [load balancer](#342-load-balancing) in production, and [Traefik](#355-traefik) in staging and in the local environment. The contract describes them together as `5XX`, with no format for their body.
 
-A call that the contract does not describe may receive three (3) more statuses, which [Spring Boot](#341-containers-on-kubernetes), the framework of the services, answers on its own: (i) [405 Method Not Allowed↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/405), the path exists and does not take that method; (ii) [406 Not Acceptable↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/406), the client accepts only a media type other than JSON; and (iii) [415 Unsupported Media Type↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/415), the body of the request is not JSON. The body of each is a [Problem Details](#388-errors) object without a `type`, so the status alone names the error. The contract leaves these three out, because a client that follows it never receives them.
+A call that the contract does not describe may receive three (3) more statuses, which [Spring Boot](#341-containers-on-kubernetes), the framework of the services, answers on its own:
+
+1. [405 Method Not Allowed↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/405), the path exists and does not take that method;
+2. [406 Not Acceptable↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/406), the client accepts only a media type other than JSON;
+3. [415 Unsupported Media Type↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/415), the body of the request is not JSON.
+
+The body of each is a [Problem Details](#388-errors) object, the format of the errors of the API, without a `type`, the field that names the error, so the status alone names it. The contract leaves these three out, because a client that follows it never receives them.
 
 The statuses of a change, with its condition, are detailed in [3.8.7](#387-changes-and-concurrent-edits), and the statuses of an error, with the body that comes with each, in [3.8.8](#388-errors).
 
@@ -2301,135 +2311,230 @@ The statuses of a change, with its condition, are detailed in [3.8.7](#387-chang
 
 The contract of an API is the document that describes each operation exactly: its method and its path, its parameters, its bodies, its responses, its errors and the permission that it needs. It is the agreement between the services, which answer the calls, and the clients, which make them: while both follow it, each side can change its own code without breaking the other.
 
-[OpenAPI↗](https://spec.openapis.org/oas/v3.1.0.html) is the specification of a format for such a contract, written in YAML or in JSON, which both people and tools read. Swagger is the name that the same specification had up to its version 2.0, and today names a family of tools that read OpenAPI documents, such as [Swagger UI↗](https://swagger.io/tools/swagger-ui/), which turns a document into a page where each operation can be tried. OpenAPI is therefore the format, and Swagger is its former name and a set of tools. finmathly writes its contract in OpenAPI 3.1, whose schemas, the parts that describe the data, are written in [JSON Schema↗](https://json-schema.org/).
+[OpenAPI↗](https://spec.openapis.org/oas/v3.1.0.html) is the specification of a format for such a contract, written in YAML or in JSON, which both people and tools read. finmathly writes its contract in OpenAPI 3.1, whose schemas, the parts that describe the data, are written in [JSON Schema↗](https://json-schema.org/).
 
-The code follows the contract through generators: the backend generates the Java interfaces of its controllers and the classes of their bodies with [OpenAPI Generator↗](https://openapi-generator.tech/docs/generators/spring/), and the frontend generates its TypeScript types with [openapi-typescript↗](https://openapi-ts.dev/). A controller whose methods do not match the operations of the contract therefore does not compile, although the compiler does not check what it answers, such as its status or its headers. The generated code is not committed, because the build produces it again from the contract.
+Swagger is the name that the same specification had up to its version 2.0, and today names a family of tools that read OpenAPI documents, such as [Swagger UI↗](https://swagger.io/tools/swagger-ui/), which turns a document into a page where each operation can be tried. OpenAPI is therefore the format, and Swagger is its former name and a set of tools.
 
-One (1) document covers the two (2) services, and its paths carry no version number, because the API has one (1) version, the version of the system, as explained in [3.7.1](#371-version-numbers): a release that breaks the API raises the major version of the system. Each path starts with the name of the service that answers it: `/registry` or `/calculation`. The rule of the load balancer that picks the target group of each service reads that first part of the path, as explained in [3.4.2](#342-load-balancing).
+The code follows the contract through generators, programs that write code from it:
+
+1. the backend generates, with [OpenAPI Generator↗](https://openapi-generator.tech/docs/generators/spring/), the Java interfaces of its controllers, which are the classes that receive the calls, and the classes of the bodies of those calls;
+2. the frontend generates its TypeScript types with [openapi-typescript↗](https://openapi-ts.dev/).
+
+A controller whose methods do not match the operations of the contract therefore does not compile. The compiler does not check what the controller answers, such as its status or its headers. The generated code is not committed, because the build produces it again from the contract.
+
+One (1) document covers the two (2) services. Its paths carry no version number, because the API has one (1) version, the version of the system, as explained in [3.7.1](#371-version-numbers): a release that breaks the API raises the major version of the system.
+
+Each path starts with the name of the service that answers it: `/registry` or `/calculation`. What receives the calls reads that first part of the path to know which service each call is for. In production, a rule of the load balancer picks by it the target group of the service, the list of its pods, as explained in [3.4.2](#342-load-balancing). In staging and in the local environment, Traefik picks by it the service, as explained in [3.5.5](#355-traefik).
 
 #### 3.8.4 Consumer first
 
-An API can be designed in one (1) of three (3) ways. In code first, the services are written first, and a tool generates the contract from their code. In contract first, also called design first, the contract is written before any code, and the code of the services and of the clients then follows it. In consumer first, a client of the API comes first, and the contract is designed from what that client needs, before the code of the services.
+An API can be designed in one (1) of three (3) ways, which differ in what comes first:
 
-finmathly designed its API consumer first. Its frontend came first, and each of its screens set the data that the contract delivers: an item of a list of securities, modalities or indexes holds only the fields that the list shows, as explained in [3.8.6](#386-lists), and a price carries the index factor application and the day count convention of the market rate that its calculation used, so that the landing page of the frontend, the page that opens before the sign-in, can show a price saved from an earlier response without its modality, as explained in [3.8.5](#385-resources).
+1. in code first, the services are written first, and a tool generates the contract from their code;
+2. in contract first, also called design first, the contract is written before any code, and the code of the services and of the clients then follows it;
+3. in consumer first, a client of the API comes first, and the contract is designed from what that client needs, before the code of the services.
+
+finmathly designed its API consumer first. Its frontend came first, and each of its screens set the data that the contract delivers. Two (2) examples show it:
+
+1. an item of a list of securities, modalities or indexes holds only the fields that the list shows, as explained in [3.8.6](#386-lists);
+2. a price carries two (2) rules of the [modality](#2112-modalities) of its security that its calculation used: the [index factor application](#216-index-its-values-and-index-factor), which says where the index enters the calculation, and the [day count convention](#252-day-count-conventions) of the market rate. The landing page of the frontend, the page that opens before the sign-in, can therefore show a price saved from an earlier response without its modality, as explained in [3.8.5](#385-resources).
 
 The contract is written before the code of the services for two (2) reasons:
 
-1. once the contract exists, the two (2) services can be built at the same time, each against it, while the frontend, which already follows it, keeps changing, so that none waits for another;
+1. once the contract exists, the two (2) services can be built at the same time, each against it, while the frontend, which already follows it, keeps changing. None of them waits for another;
 2. a change to the API is reviewed as a change to the contract, in a small diff that shows what the clients will see, before the code of the services is written.
 
 The contract must also always describe the API exactly, because the release compares it with the contract of the latest release to decide the major version, as explained in [3.7.1](#371-version-numbers).
 
 #### 3.8.5 Resources
 
-The API follows [REST↗](https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm), a style of API in which the paths name things and the methods of HTTP say what to do with them: each kind of record is a resource with its own path, read with `GET`, created with `POST`, replaced as a whole with `PUT` and deleted with `DELETE`. A path names the resource with a plural noun and its id, never with a verb, and a JSON field takes the names of the [glossary](#26-glossary) and of the attributes of [4.4](#44-registry-tables). A field that no attribute of [4.4](#44-registry-tables) holds also takes its name from the glossary and those attributes, in one (1) of four (4) ways:
+The API follows [REST↗](https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm), a style of API in which the paths name things and the methods of HTTP say what to do with them. Each kind of record is a resource with its own path, read with `GET`, created with `POST`, replaced as a whole with `PUT` and deleted with `DELETE`. A path names the resource with a plural noun and its id, never with a verb.
 
-1. a field that refers to another record takes the name of that record followed by `Id`, such as `modalityId`, the id of the `modality` of a [security](#211-loan-and-security), stored in its column `modality_id`;
-2. a field copied from another record takes the name of that record before its own when it describes only that record, such as `modalityCode`, the `code` of the modality of a security, and `indexValueType`, the `valueType` of its index, and keeps its own name when it also describes the record that receives it, such as the `category` of the modality in a [security snapshot](#452-versioning-and-the-snapshots), which is also the category of the security, and the `valueType` of the index in an index value snapshot, which is also the type of that value;
-3. the fields of the modality and of the index of each security that the calculation service lists form an object named after that record, `modality` and `index`, whose fields keep their own names. A price and a security snapshot instead carry the fields of another record side by side, named as in items 1 and 2, such as `securityId`, `securityCode` and `securityVersion` in a price;
-4. a field that the service computes is named after what it computes, in the words of the README, such as `latestReferenceDate`, the most recent `referenceDate` among the values of an index, and `locked`, explained below.
+This section explains four (4) things, in this order:
 
-Whatever its origin, a name in the API never takes the `snake_case` of a column: a field and a query parameter are written in `camelCase`, a value of an enumeration keeps its name in code in `UPPER_SNAKE_CASE`, such as `FIXED_RATE`, and the `type` of an error joins lowercase words with hyphens, such as `/problems/version-conflict`. The scopes of [3.10.5](#3105-check-of-a-call) are the one (1) exception, since each is named after the service it opens and what it allows there, such as `registry:read`.
+1. the paths of the two (2) services, and how a price, an index value and an event schedule fit them;
+2. how the fields of the API are named;
+3. what a resource of the registry service returns besides its data;
+4. the permission that each operation needs.
 
 The registry service answers these paths:
 
 1. `/registry/modalities` and `/registry/modalities/{modalityId}`, the [modalities](#2112-modalities);
 2. `/registry/indexes` and `/registry/indexes/{indexId}`, the [indexes](#216-index-its-values-and-index-factor);
-3. `/registry/indexes/{indexId}/values` and `/registry/indexes/{indexId}/values/{referenceDate}`, the [index values](#216-index-its-values-and-index-factor), and `/registry/indexes/{indexId}/values/{referenceDate}/versions`, the history of each value;
-4. `/registry/securities` and `/registry/securities/{securityId}`, the [securities](#211-loan-and-security) with their [event schedule](#2110-events), and `/registry/securities/{securityId}/versions` and `/registry/securities/{securityId}/versions/{version}`, the history of each security.
+3. `/registry/indexes/{indexId}/values` and `/registry/indexes/{indexId}/values/{referenceDate}`, the [index values](#216-index-its-values-and-index-factor);
+4. `/registry/indexes/{indexId}/values/{referenceDate}/versions`, the history of each index value;
+5. `/registry/securities` and `/registry/securities/{securityId}`, the [securities](#211-loan-and-security) with their [event schedule](#2110-events);
+6. `/registry/securities/{securityId}/versions` and `/registry/securities/{securityId}/versions/{version}`, the history of each security.
 
-The calculation service answers two (2) paths: (i) `/calculation/securities`, the securities it can calculate, as explained in [3.2.3](#323-read-side-the-calculation-service); and (ii) `/calculation/securities/{securityId}/prices`, the [par unit price](#224-par-unit-price-pu-par) (PU par) and the [unit price](#225-unit-price-pu) (PU) of a security on a date. A price carries the [index factor application](#216-index-its-values-and-index-factor) and the [day count convention](#252-day-count-conventions) of the market rate that the calculation used, so that a price can be read without its modality, as the landing page of the frontend reads a price saved from an earlier response.
+The calculation service answers two (2) paths: (i) `/calculation/securities`, the securities it can calculate, as explained in [3.2.3](#323-read-side-the-calculation-service); and (ii) `/calculation/securities/{securityId}/prices`, the [par unit price](#224-par-unit-price-pu-par) (PU par) and the [unit price](#225-unit-price-pu) (PU) of a security on a date.
 
 A price is a query, which changes nothing and stores nothing, so it is a `GET`, a [safe↗](https://www.rfc-editor.org/rfc/rfc9110#name-safe-methods) method, with the calculation date and the market rate in its query string. A client can therefore repeat it at will, and the address of a price names that price, so it can be shared.
 
-The market rate is optional, and it is accepted only for a [fixed-rate](#2111-categories) security: without it, the request asks only for the par unit price (PU par), and with it, also for the unit price (PU). So a fixed-rate security without a [contractual rate](#219-contractual-rate-and-rate-factor), which has no par unit price (PU par), needs the market rate, as listed in [4.6](#46-validations).
+The market rate is optional. Without it, the request asks only for the par unit price (PU par), and with it, also for the unit price (PU). The market rate is accepted only for a [fixed-rate](#2111-categories) security. A fixed-rate security without a [contractual rate](#219-contractual-rate-and-rate-factor) has no par unit price (PU par), so its request needs the market rate, as listed in [4.6](#46-validations).
 
-An index value has no id of its own in the API: the pair of index and reference date identifies it, as it does in PostgreSQL and in DynamoDB, as explained in [4.5.1](#451-keys-and-items), so that pair forms its path. The same `PUT` both adds a value and corrects it, as explained in [3.8.7](#387-changes-and-concurrent-edits).
+A price also carries two (2) rules of the modality that its calculation used: (i) the [index factor application](#216-index-its-values-and-index-factor), which says what the index factor multiplies; and (ii) the [day count convention](#252-day-count-conventions) of the market rate, which says how its days become years. A price can therefore be read without its modality, as the landing page of the frontend, the page that opens before the sign-in, reads a price saved from an earlier response.
+
+An index value has no id of its own in the API. The pair of its index and its reference date identifies it, as it does in PostgreSQL and in DynamoDB, as explained in [4.5.1](#451-keys-and-items), so that pair forms its path. The same `PUT` both adds a value and corrects it, as explained in [3.8.7](#387-changes-and-concurrent-edits).
 
 The event schedule belongs to its security: it is versioned with the security, as explained in [4.5.2](#452-versioning-and-the-snapshots), so it travels inside the body of the security and has no path of its own. A change to an event is a `PUT` of the whole security.
 
-A resource of the registry service returns its four (4) audit attributes, as explained in [4.2](#42-conventions). A modality and an index also return `locked`, which tells the frontend whether the record can still be changed or deleted, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value). A version in a version history returns only two (2) of the four, `createdAt` and `createdBy`, when and by whom the version was saved, since its `updatedAt` and `updatedBy` record the change that fills its `publishedAt`, as explained in [4.4.4](#444-security_history) and [4.4.6](#446-index_value_history). Every version also returns its `publishedAt`, the time at which it was sent to the queue, and one (1) version of a security, read on its own, also returns its [security snapshot](#452-versioning-and-the-snapshots).
+The fields of a JSON body take their names from two (2) sources: (i) the [glossary](#26-glossary); and (ii) the attributes of the tables of the registry service, described in [4.4](#44-registry-tables). Some fields match no attribute of those tables, such as a field copied from another record. Their names are built from the same two (2) sources, in one (1) of five (5) ways:
 
-Every operation needs one (1) of the three (3) scopes of [3.10.5](#3105-check-of-a-call), which the contract lists in the security requirement of the operation, the part of the operation that names how a call proves who makes it: `registry:read` for every `GET` of the registry service, `registry:write` for every `POST`, `PUT` and `DELETE`, and `calculation:read` for both paths of the calculation service. The contract describes that proof as a bearer token, an access token sent after the word `Bearer` in the `Authorization` header, as explained in [3.10.5](#3105-check-of-a-call), and not as an [OAuth 2.0](#3102-oauth-20-and-openid-connect) security scheme, another way in which OpenAPI describes such a proof, because an OAuth 2.0 scheme names the addresses of the [identity provider](#310-authentication-and-authorization), which are not the same in every environment. OpenAPI 3.1 still lets each operation list, under the bearer token, the scopes that it needs.
+1. a field that refers to another record takes the name of that record followed by `Id`. The `modalityId` of a security, for example, is the id of its modality, stored in the column `modality_id`;
+2. a field copied from another record, and that describes only that record, takes the name of that record before its own. Examples are `modalityCode`, the `code` of the modality of a security, and `indexValueType`, the `valueType` of its index;
+3. a field copied from another record, and that also describes the record that receives it, keeps its own name. An example is the `category` of the modality in a [security snapshot](#452-versioning-and-the-snapshots), the complete copy of a security at one (1) version, because it is also the category of the security. Another is the `valueType` of the index in an index value snapshot, because it is also the type of that value;
+4. the list of securities of the calculation service groups the fields of the modality of each security in an object named `modality`, and those of its index in an object named `index`. Inside each object, the fields keep their own names. A price and a security snapshot instead carry the fields of another record side by side, named as in items 1 to 3, such as `securityId`, `securityCode` and `securityVersion` in a price;
+5. a field that the service computes is named after what it computes, in the words of the README. Examples are `latestReferenceDate`, the most recent `referenceDate` among the values of an index, and `locked`, explained below.
+
+Whatever its origin, a name in the API never takes the `snake_case` of a column, such as `modality_id`. Its form depends on what it names: (i) a field or a query parameter is written in `camelCase`; (ii) a value of an enumeration keeps its name in code, in `UPPER_SNAKE_CASE`, such as `FIXED_RATE`; and (iii) the `type` of an [error](#388-errors) joins lowercase words with hyphens, such as `/problems/version-conflict`. The [scopes](#3105-check-of-a-call), the permissions that an access token carries, are the one (1) exception: each is named after the service it opens and what it allows there, such as `registry:read`.
+
+A resource of the registry service returns, besides its data, its four (4) [audit attributes](#42-conventions), which say when and by whom it was created and last changed. The lists of modalities, of indexes and of securities are shorter: each item returns only the two (2) of the last change, `updatedAt` and `updatedBy`.
+
+Outside those lists, a modality and an index also return `locked`, which tells the frontend whether the record can still be changed or deleted: it cannot while other records refer to it, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value).
+
+A version in the history of a security or of an index value returns its `publishedAt`, the time at which it was sent to the [queue](#324-synchronization) that leads to the calculation service, or `null` while it waits to be sent. It returns only two (2) of the four (4) audit attributes, `createdAt` and `createdBy`, which say when and by whom the version was saved. The other two (2), `updatedAt` and `updatedBy`, are left out because they record the change that fills its `publishedAt`, as explained in [4.4.4](#444-security_history) and [4.4.6](#446-index_value_history). One (1) version of a security, read on its own, also returns its security snapshot.
+
+Every operation needs one (1) of three (3) [scopes](#3105-check-of-a-call): (i) `registry:read`, for every `GET` of the registry service; (ii) `registry:write`, for every `POST`, `PUT` and `DELETE`; or (iii) `calculation:read`, for both paths of the calculation service. The contract lists that scope in the security requirement of the operation, the part of the operation that names how a call proves who makes it.
+
+The contract describes that proof as a bearer token, an access token sent after the word `Bearer` in the `Authorization` header, as explained in [3.10.5](#3105-check-of-a-call). OpenAPI has another way to describe it, the security scheme of [OAuth 2.0](#3102-oauth-20-and-openid-connect), the standard by which a client obtains the token. The contract does not use it, because that scheme names the addresses of the [identity provider](#310-authentication-and-authorization), which are not the same in every environment. OpenAPI 3.1 still lets each operation list, under the bearer token, the scopes that it needs.
 
 #### 3.8.6 Lists
 
-The lists of securities, modalities and indexes of the registry service, and the values of an index, come in pages of at most fifty (50) records, and `limit` can ask for fewer. The frontend asks for the next page when the user scrolls near the end of the list. An item of a list of securities, modalities or indexes holds only the fields that the list shows, such as the code, the name and the last change of the record, so that a page stays small, and the whole record comes from its own path. An item of a list of index values is the whole value.
+This section explains three (3) things, in this order: (i) how four (4) lists of the registry service come in pages; (ii) how a list is searched and filtered; and (iii) which lists come whole instead.
 
-The lists of securities, modalities and indexes come in the order of the code. Each page starts after the code of the last record of the previous one, a method called [keyset pagination↗](https://use-the-index-luke.com/no-offset), in place of an offset, which would skip a number of records to reach the page. The registry service then reads only the rows of the page, and one (1) more, which tells whether another page follows, through the database index of the unique code, as explained in [4.3](#43-database-indexes), and a page never repeats or skips a record when another one is added or deleted between two (2) pages. The cost is that a client cannot jump to a page by its number, which the frontend never needs, since it loads the pages as the user scrolls.
+The lists of securities, modalities and indexes of the registry service, and the values of an index, come in pages of at most fifty (50) records, and the parameter `limit` can ask for fewer. The frontend asks for the next page when the user scrolls near the end of the list.
 
-There is one (1) exception: a record whose code changes between two (2) pages. In the order of the list, it may move to the other side of the point where the page already read ended, so it may appear twice or not at all. A new search corrects it.
+An item of a list of securities, modalities or indexes holds only the fields that the list shows, such as the code, the name and the last change of the record, so that a page stays small. The whole record comes from its own path. An item of a list of index values is the whole value.
 
-The values of an index come from the most recent reference date backwards: each page starts before the reference date of the last value of the previous one. The parameter `referenceDate` finds the value of that date. Both use the database index of the unique combination of index and reference date, as explained in [4.3](#43-database-indexes).
+The lists of securities, modalities and indexes come in the order of the code. Each page starts after the code of the last record of the previous one, a method called [keyset pagination↗](https://use-the-index-luke.com/no-offset). It takes the place of an offset, which would skip a number of records to reach the page, and it has two (2) advantages:
 
-Each page holds `items` and the cursor of the next page, which is: (i) `nextAfter`, the code of the last record, in a list of securities, modalities or indexes; or (ii) `nextBefore`, the reference date of the last value, in a list of index values. The client passes that cursor back as `after` or `before` to read the next page, and the cursor is `null` on the last page.
+1. the registry service reads only the rows of the page, and one (1) more, which tells whether another page follows. It finds them through the database index of the unique code, a structure with which PostgreSQL finds rows without reading the whole table, as explained in [4.3](#43-database-indexes);
+2. a page never repeats or skips a record when another one is added or deleted between two (2) pages.
 
-A search, the parameter `search`, finds the records whose code starts with the text typed, without regard to case. The registry service searches the code alone: the code is unique and short and follows the way the market writes it, such as NTN-B, while a name is free text that two (2) users may write differently. It applies the search before it splits the list into pages, so that it also finds the records of pages not yet loaded.
+There is one (1) exception to the second advantage: a record whose code changes between two (2) pages. In the order of the list, it may move to the other side of the point where the page already read ended, so it may appear twice or not at all. A new search corrects it.
 
-A code holds only capital letters, digits and hyphens, as listed in [4.6](#46-validations), so the registry service puts the text typed in capital letters and compares it with the code as stored, through a second database index on the code, apart from the unique one, as explained in [4.3](#43-database-indexes). For the same reason, the uniqueness of the code already ignores case: two (2) codes that differ only in case cannot both exist, because one (1) of them would hold a lowercase letter.
+The cost of the method is that a client cannot jump to a page by its number. The frontend never needs to, since it loads the pages as the user scrolls.
+
+The values of an index come from the most recent reference date backwards: each page starts before the reference date of the last value of the previous one. The parameter `referenceDate` finds the value of one (1) date. Both use the database index of the unique combination of index and reference date, as explained in [4.3](#43-database-indexes).
+
+Each page holds its records, in `items`, and a cursor, the point from which the next page starts. The cursor is: (i) `nextAfter`, the code of the last record, in a list of securities, modalities or indexes; or (ii) `nextBefore`, the reference date of the last value, in a list of index values. The client passes that cursor back as `after` or `before` to read the next page, and the cursor is `null` on the last page.
+
+The lists of securities, modalities and indexes also take a search. The parameter `search` finds the records whose code starts with the text typed, without regard to case. The registry service searches the code alone: the code is unique and short and follows the way the market writes it, such as NTN-B, while a name is free text that two (2) users may write differently. It applies the search before it splits the list into pages, so that it also finds the records of pages not yet loaded.
+
+A code holds only capital letters, digits and hyphens, as listed in [4.6](#46-validations). The registry service therefore puts the text typed in capital letters and compares it with the code as stored, through a second database index on the code, apart from the unique one, as explained in [4.3](#43-database-indexes). For the same reason, the uniqueness of the code already ignores case: two (2) codes that differ only in case cannot both exist, because one (1) of them would hold a lowercase letter.
 
 Apart from the capital letters, the text typed is matched as it is. A search by the start of a text in PostgreSQL reads `%` and `_` as wildcards and `\` as the escape character, so the registry service escapes these three (3) characters.
 
-The list of securities can also be filtered by modality and by index, with the parameters `modalityId` and `indexId`, alone or together with the search. The filters use the database indexes on the modality and on the index of a security, the same ones that check the locks, as explained in [4.3](#43-database-indexes).
+The list of securities can also be filtered by modality and by index, with the parameters `modalityId` and `indexId`, alone or together with the search. The filters use the database indexes on the modality and on the index of a security. The check of whether a modality or an index is [locked](#441-modality) uses the same ones, as explained in [4.3](#43-database-indexes).
 
 A search or a filter that finds nothing returns an empty page with the status 200, not an error.
 
-The list of the calculation service comes whole, without pages, because the price calculation screen loads it whole, so that the user can choose a security by typing, and finmathly takes that list to be small enough to come whole, as explained in [3.2.5](#325-why). The two (2) version histories of [3.8.5](#385-resources), of a security and of an index value, come whole too, with the latest version first, because a history gains one (1) version only when a user saves a change, so it stays short, and each of its items holds only the fields that the history shows.
+Three (3) lists come whole, without pages. The first is the list of the calculation service. It comes whole because the price calculation screen loads it whole, so that the user can choose a security by typing, and finmathly takes that list to be small enough to come whole, as explained in [3.2.5](#325-why).
+
+The other two (2) are the version histories of [3.8.5](#385-resources), of a security and of an index value, which come with the latest version first. They come whole because a history gains one (1) version only when a user saves a change, so it stays short. Each item of a history holds only the fields that the history shows.
 
 #### 3.8.7 Changes and concurrent edits
 
+This section explains five (5) things, in this order:
+
+1. what the service answers to each kind of change;
+2. how finmathly keeps one (1) user from overwriting the change of another;
+3. how the headers of HTTP carry that protection;
+4. the order in which the service checks a change;
+5. what happens when a client sends the same change again.
+
 A `POST` creates a record and answers with the status 201, the record created and its path in the `Location` header. A `PUT` replaces the whole record with the body it carries, and a field that does not apply is sent as `null`, never omitted, as in the tables of [4.2](#42-conventions). A `DELETE` answers with the status 204 and no body.
 
-A change that changes nothing makes no new version of the record, explained below and in [4.5.2](#452-versioning-and-the-snapshots), so a `PUT` with the values already stored answers with the status 200 and the same version, and the client tells the user that nothing changed.
+A `PUT` may carry the values already stored, and so change nothing. It then makes no new version of the record, explained below and in [4.5.2](#452-versioning-and-the-snapshots). It answers with the status 200 and the same version, and the client tells the user that nothing changed.
 
 Two (2) users can open the same record at the same time, change it on their own screens and save it. Since a `PUT` replaces the whole record, the second save would undo the first without anyone noticing, a problem called a lost update. finmathly prevents it with [optimistic locking↗](https://martinfowler.com/eaaCatalog/optimisticOfflineLock.html).
 
-Every record that a `PUT` changes, which is a security, an index value, a modality or an index, has a version, a number that starts at $1$ and increases by $1$ with each change saved. A change is accepted only while the record is still at the version that the user read. Otherwise it is refused, and the user decides what to do. The locking is called optimistic because it locks nothing while the user edits: it assumes that two (2) users rarely change the same record at once, and it only checks, when the change arrives, whether that happened.
+Every record that a `PUT` changes, which is a security, an index value, a [modality](#2112-modalities) or an index, has a version, a number that starts at $1$ and increases by $1$ with each change saved. A change is accepted only while the record is still at the version that the user read. Otherwise it is refused, and the user decides what to do.
 
-The check uses the conditional requests of HTTP, requests that carry in a header a condition that the service checks before it applies the change, as set in [RFC 9110↗](https://www.rfc-editor.org/rfc/rfc9110#name-conditional-requests):
+The locking is called optimistic because it locks nothing while the user edits. It assumes that two (2) users rarely change the same record at once, and it only checks, when the change arrives, whether that happened.
 
-1. every response that carries a record sends its version, written between quotes, such as `"3"`, in the `ETag` header, the entity tag, which is the name that HTTP gives to the version of what it sends;
-2. the `PUT` that changes the record sends that version back in the `If-Match` header, which means "apply this change only if the record is still at version 3". The header carries exactly one (1) version: HTTP also allows `*`, which matches any version, and a list of versions, but either would let a change skip the check, so the service refuses both as a malformed request, with the status 400 of [3.8.8](#388-errors);
-3. when the stored version is different, because someone saved the record after the user read it, the service refuses the change with the status 412, Precondition Failed, and the body of the error names the version that the user read, the current version, and who saved it and when, so that the frontend can tell the user what happened.
+The check uses the conditional requests of HTTP, requests that carry in a header a condition that the service checks before it applies the change, as set in [RFC 9110↗](https://www.rfc-editor.org/rfc/rfc9110#name-conditional-requests). It takes three (3) steps:
 
-After the [check of the access token](#3105-check-of-a-call), which answers 401 or 403, the service checks a change in this order, which the steps of [4.7.1](#471-the-transaction-of-a-call) follow:
+1. every response that carries a single record sends its version in the `ETag` header, written between quotes, such as `"3"`. The name is short for entity tag, which is what HTTP calls the version of what it sends. The list of the values of an index carries many records, so each value brings its version in a field, `version`;
+2. the `PUT` that changes the record sends that version back in the `If-Match` header, which means "apply this change only if the record is still at version 3";
+3. when the stored version is different, because someone saved the record after the user read it, the service refuses the change with the status 412, Precondition Failed. The body of the error names the version that the user read, the current version, and who saved it and when, so that the frontend can tell the user what happened.
 
-1. a malformed body or header, with the status 400 of [3.8.8](#388-errors), because the service checks the body and the headers against the contract as it reads them;
-2. a missing condition, with the status 428, explained below;
-3. a record that does not exist, with the status 404;
-4. a [modality](#2112-modalities) or an index that is locked, with the status 409, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value);
-5. the condition, with the status 412;
-6. the rules of [4.6](#46-validations) that the contract does not carry, with the status 422, and a code already taken, with the status 409.
+The `If-Match` header carries exactly one (1) version. HTTP also allows `*`, which matches any version, and a list of versions, but either would let a change skip the check. The service therefore refuses both as a malformed request, with the status 400 of [3.8.8](#388-errors).
 
-A change to a locked modality therefore answers with the status 409 even when it carries an old version, and a change that carries an old version answers with the status 412 even when its body breaks one (1) of the rules of the last step. RFC 9110 puts [before the condition↗](https://www.rfc-editor.org/rfc/rfc9110#name-when-to-evaluate) a failure that does not depend on the content of the request, such as a locked record. finmathly departs from it only in the first step: a request that breaks the contract is refused before anything else.
+An index value is added with the same `PUT` that corrects it, as explained in [3.8.5](#385-resources). A value that does not exist yet has no version to send, so adding one carries another condition, the header `If-None-Match: *`, which means "apply this change only if no value exists yet for this date". When one already exists, because someone added it after the user looked, the service refuses the change with the status 412 as well, and the body names no version read, because the user read none.
 
-An index value is added with the same `PUT` that corrects it, as explained in [3.8.5](#385-resources), so adding one carries another condition, the header `If-None-Match: *`, which means "apply this change only if no value exists yet for this date". When one already exists, because someone added it after the user looked, the service refuses the change with the status 412 as well, and the body names no version read, because the user read none. As RFC 9110 defines, an `If-Match` for a value that does not exist fails with 412 too, with no current version. Only a defect of the client can cause it, since a value is never deleted, as explained in [4.2](#42-conventions).
+A correction fails in the opposite case: as RFC 9110 defines, an `If-Match` for a value that does not exist gets the status 412 too, and the body names no current version. Only a defect of the client can cause it, since a value is never deleted, as explained in [4.2](#42-conventions).
 
 A `PUT` without its condition is refused with the status 428, Precondition Required, so that no change can skip the check by accident.
 
-A modality and an index have a version only for this check. A locked one cannot be changed at all, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value), but while one is not locked, two (2) users can change it at the same time. Their version keeps no history and produces no snapshot, because a modality and an index reach the calculation service only as copies inside the snapshots of other records, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value). The frontend therefore never shows their version, and it tells the user of a conflict on one (1) of them by who saved the record and when.
+A modality and an index have a version only for this check. A locked one, which other records refer to, cannot be changed at all, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value), but while one is not locked, two (2) users can change it at the same time.
 
-A change sent again, such as after its response was lost on the way, is never applied twice, so every change of the API is idempotent, the principle that [3.1.3](#313-consistency) applies to the messages of the queue: doing it twice leaves the records as doing it once. [RFC 9110↗](https://www.rfc-editor.org/rfc/rfc9110#name-idempotent-methods) defines `PUT` and `DELETE` as idempotent, but not `POST`, and finmathly refuses the repeat of a change that was applied, instead of answering it as the first try, so that the client learns that the first try went through.
+The version of a modality or of an index keeps no history and produces no [snapshot](#452-versioning-and-the-snapshots), the copy of a record that the registry service sends to the calculation service. A modality and an index reach that service only as copies inside the snapshots of other records, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value). The frontend therefore never shows their version, and it tells the user of a conflict on one (1) of them by who saved the record and when.
 
-A `PUT` sent again carries the same condition, and one (1) of three (3) things happens: (i) if the first one was saved, the version has grown, so the second one is refused with 412, and its error names the user as the one who saved, so that the user recognizes the first try; (ii) if the first one changed nothing, the second one changes nothing either; or (iii) an index value added again finds the value that the first try added, so it is refused with 412 as well. A `POST` sent again is refused because the code is already taken, and a `DELETE` sent again finds no record and is refused with 404, as explained in [3.8.8](#388-errors).
+A change can fail for more than one (1) reason, and the order of the checks decides which error it gets. After the [check of the access token](#3105-check-of-a-call), which answers 401 or 403, the service checks a change in this order, which the steps of [4.7.1](#471-the-transaction-of-a-call) follow:
 
-The discarded alternative was the `Idempotency-Key` header of an [IETF draft↗](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/): the client sends a new key with each change, and the service stores the key with its answer, so that a repeat gets the first answer again. finmathly does not need it, because the unique code of a record and the version of a `PUT` already tell a repeat apart, while the key would add a table, and a time to discard its rows, to the registry service.
+1. a malformed body or header, with the status 400 of [3.8.8](#388-errors), because the service checks the body and the headers against the contract as it reads them;
+2. a missing condition, with the status 428;
+3. a record that does not exist, with the status 404;
+4. a modality or an index that is locked, with the status 409;
+5. a condition that does not hold, with the status 412;
+6. the rules of [4.6](#46-validations) that the contract does not carry, with the status 422, and a code already taken, with the status 409.
+
+A change to a locked modality therefore answers with the status 409 even when it carries an old version. A change that carries an old version answers with the status 412 even when its body breaks one (1) of the rules of the last step.
+
+RFC 9110 puts [before the condition↗](https://www.rfc-editor.org/rfc/rfc9110#name-when-to-evaluate) a failure that does not depend on the content of the request, such as a locked record. finmathly departs from it only in the first step: a request that breaks the contract, in its content or in its headers, is refused before the other checks.
+
+A client may send a change again, such as after its response was lost on the way. No change is ever applied twice, so every change of the API is idempotent, the principle that [3.1.3](#313-consistency) applies to the messages of the queue: doing it twice leaves the records as doing it once. [RFC 9110↗](https://www.rfc-editor.org/rfc/rfc9110#name-idempotent-methods) defines `PUT` and `DELETE` as idempotent, but not `POST`.
+
+When the first try was applied, finmathly refuses the repeat, instead of answering it as the first try, so that the client learns that the first try went through. What happens to the repeat depends on the change:
+
+1. a `PUT` that was saved raised the version of the record, and its repeat carries the same condition, so the repeat is refused with the status 412. The error names the user as the one who saved, so that the user recognizes the first try;
+2. a `PUT` that changed nothing changes nothing again;
+3. a `PUT` that added an index value is refused with the status 412 too, because its repeat finds the value that the first try added;
+4. a `POST` is refused because the code is already taken, with the status 409;
+5. a `DELETE` finds no record and is refused with the status 404, as explained in [3.8.8](#388-errors).
+
+The discarded alternative was the `Idempotency-Key` header of an [IETF draft↗](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/). With it, the client sends a new key with each change, and the service stores the key with its answer, so that a repeat gets the first answer again. finmathly does not need it, because the unique code of a record and the version of a `PUT` already tell a repeat apart. The key would also add a table, and a time to discard its rows, to the registry service.
 
 #### 3.8.8 Errors
 
-Every error that a service returns is a [Problem Details↗](https://www.rfc-editor.org/rfc/rfc9457) object, as set in [3.9](#39-formats), with the media type `application/problem+json`. Its `type` names the error, such as `/problems/calculation-date-not-before-maturity`, and decides which other fields come with it, each holding one (1) value of the message, such as `maturityDate`. The frontend writes the message from these fields, in the language of the user and in three (3) parts, as explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure). The `title` and the `detail` of the object are in English and serve the logs and the bank systems, never the screen. The contract lists every `type` and its fields.
+Every error that a service returns is a [Problem Details↗](https://www.rfc-editor.org/rfc/rfc9457) object, a JSON object in the format that RFC 9457 sets for the errors of an API, with the media type `application/problem+json`. Its `type` names the error, such as `/problems/calculation-date-not-before-maturity`, and decides which other fields come with it. Each of these fields holds one (1) value of the message that the user reads, such as `maturityDate`. Only the errors with the status 405, 406 or 415 have no `type`, as explained in [3.8.2](#382-status-codes).
+
+The frontend writes that message from these fields, in the language of the user and in three (3) parts, as explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure). The `title` and the `detail` of the object are in English and serve the logs and the bank systems, never the screen. The contract lists every `type` and its fields.
+
+The errors of the services are the same in production, in staging and in the local environment. What changes is the piece in front of the services, which answers with errors of its own, as explained at the end of this section.
 
 The status of the response tells which kind of error it is:
 
-1. 400, `/problems/invalid-request`, the request is malformed, such as a missing field, a date in another format, a decimal written as a JSON number, or a value that breaks a rule of [4.6](#46-validations) that the contract also carries, such as a code in lowercase or an [input limit](#253-cut-rules) below two (2) places. The body lists each wrong field and why. A missing field, a date in another format or a decimal written as a JSON number stops the reading of the request, so the body then lists that field alone;
+1. 400, `/problems/invalid-request`, the request is malformed, such as one with a missing field;
 2. 401, `/problems/unauthenticated`, and 403, `/problems/forbidden`, the access token is missing or invalid, or it lacks the scope of the operation, as explained in [3.10.5](#3105-check-of-a-call);
 3. 404, `/problems/not-found`, no record has that id, no index value has that reference date, no version has that number, or no resource has that path;
-4. 409, the change conflicts with another record: `/problems/code-taken`, the code is already taken, and the body names the record that holds it, and who saved that record last and when, or `/problems/locked`, the modality or the index is locked;
+4. 409, the change conflicts with another record. With `/problems/code-taken`, the code is already taken, and the body names the record that holds it, and who saved that record last and when. With `/problems/locked`, the modality or the index is locked;
 5. 412, `/problems/version-conflict`, the condition of the change failed, such as when the version that the user read is not the current one, and 428, `/problems/precondition-required`, the `PUT` carries no condition, as explained in [3.8.7](#387-changes-and-concurrent-edits);
-6. 422, the request is well formed but breaks a rule of [4.6](#46-validations) that the contract does not carry, other than the two (2) conflicts of item 4, and its `type` names that rule: a rule of the registry service, such as `/problems/event-out-of-term` for an event after the maturity date, or a reason for which the calculation service rejects a calculation, such as `/problems/calculation-date-not-monthly-anniversary`. The contradictions between the rules of a modality, such as a [floating-rate](#2111-categories) modality with a [contractual rate](#219-contractual-rate-and-rate-factor), are the exception: they all share one (1) `type`, `/problems/modality-rule-inconsistent`, and the body names the field in which the rules contradict each other. Both services apply the rule of the [holiday calendar](#252-day-count-conventions), so its `type`, `/problems/date-outside-holiday-calendar`, can come from either;
-7. 5xx, the server failed for a reason that the request did not cause. A 500, `/problems/internal-error`, comes from the service, such as from a defect, and says nothing of the cause, which goes only to the logs, so that the response never shows the inside of the service. A 502, 503 or 504 comes from the [load balancer](#342-load-balancing) in production, or from [Traefik](#355-traefik) in staging and in the local environment, when a service does not answer, and its body is not Problem Details, so a client reads only the status. A client may send a `GET` again, because it changes nothing, and a change sent again is never applied twice, as explained in [3.8.7](#387-changes-and-concurrent-edits).
+6. 422, the request is well formed but breaks a rule of [4.6](#46-validations) that the contract does not carry, other than the two (2) conflicts of item 4. Its `type` names that rule;
+7. 5xx, the server failed for a reason that the request did not cause.
 
-The difference between 400 and 422 follows whether the contract carries the rule: a 400 breaks the contract, a mistake that a correct client never makes, because the contract tells it every rule that a 400 checks, while a 422 breaks a rule of [4.6](#46-validations) that the contract does not carry, such as an event after the maturity date, which compares two (2) fields, and the data must change before the call can succeed.
+The difference between 400 and 422 follows whether the contract carries the rule. A 400 breaks the contract, a mistake that a correct client never makes, because the contract tells it every rule that a 400 checks. A 422 breaks a rule of [4.6](#46-validations) that the contract does not carry, such as an event after the maturity date, which compares two (2) fields, and the data must change before the call can succeed.
+
+The causes of a 400 include:
+
+1. a missing field;
+2. a date in another format;
+3. a decimal written as a JSON number;
+4. a value that breaks a rule of [4.6](#46-validations) that the contract also carries, such as a code in lowercase. Another example is an [input limit](#253-cut-rules) below two (2) places, since that limit, the most decimal places that a modality accepts in a typed value, is at least two (2).
+
+The body of a 400 lists each wrong field and why. Any of the first three (3) causes stops the reading of the request, so the body then lists that field alone.
+
+The `type` of a 422 names one (1) of two (2) things: (i) a rule of the registry service, such as `/problems/event-out-of-term` for an event after the maturity date; or (ii) a reason for which the calculation service rejects a calculation, such as `/problems/calculation-date-not-monthly-anniversary`. One (1) `type` can come from either service, `/problems/date-outside-holiday-calendar`, because both apply the rule of the [holiday calendar](#252-day-count-conventions), the list of holidays by which they count business days.
+
+The contradictions between the rules of a modality, such as a [floating-rate](#2111-categories) modality with a [contractual rate](#219-contractual-rate-and-rate-factor), are the exception: they all share one (1) `type`, `/problems/modality-rule-inconsistent`, and the body names the field in which the rules contradict each other.
+
+A 5xx comes from one (1) of two (2) places:
+
+1. a 500, `/problems/internal-error`, comes from the service, such as from a defect. It says nothing of the cause, which goes only to the logs, so that the response never shows the inside of the service;
+2. a 502, 503 or 504 comes from what receives the calls in front of the service, when the service does not answer: the [load balancer](#342-load-balancing) in production, or [Traefik](#355-traefik) in staging and in the local environment. Its body is not Problem Details, so a client reads only the status.
+
+After a 5xx, a client may send a `GET` again, because it changes nothing, and a change sent again is never applied twice, as explained in [3.8.7](#387-changes-and-concurrent-edits).
 
 ### 3.9 Formats
 
