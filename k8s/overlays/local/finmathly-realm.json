@@ -120,10 +120,10 @@
       ]
     },
     {
-      "clientId": "finmathly-bank-system",
-      "description": "A bank system for tests, a confidential client that uses the client credentials flow",
+      "clientId": "finmathly-test-client",
+      "description": "The test client, a confidential client that stands for a bank system and uses the client credentials flow",
       "publicClient": false,
-      "secret": "${KEYCLOAK_CLIENT_SECRET}",
+      "secret": "${KEYCLOAK_TEST_CLIENT_SECRET}",
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
@@ -152,7 +152,7 @@
       "lastName": "Test",
       "email": "calculator@finmathly.test",
       "realmRoles": ["calculator"],
-      "credentials": [{ "type": "password", "value": "${KEYCLOAK_USER_PASSWORD}", "temporary": false }]
+      "credentials": [{ "type": "password", "value": "${KEYCLOAK_TEST_USERS_PASSWORD}", "temporary": false }]
     },
     {
       "username": "reader",
@@ -161,7 +161,7 @@
       "lastName": "Test",
       "email": "reader@finmathly.test",
       "realmRoles": ["reader"],
-      "credentials": [{ "type": "password", "value": "${KEYCLOAK_USER_PASSWORD}", "temporary": false }]
+      "credentials": [{ "type": "password", "value": "${KEYCLOAK_TEST_USERS_PASSWORD}", "temporary": false }]
     },
     {
       "username": "registrar",
@@ -170,12 +170,12 @@
       "lastName": "Test",
       "email": "registrar@finmathly.test",
       "realmRoles": ["registrar"],
-      "credentials": [{ "type": "password", "value": "${KEYCLOAK_USER_PASSWORD}", "temporary": false }]
+      "credentials": [{ "type": "password", "value": "${KEYCLOAK_TEST_USERS_PASSWORD}", "temporary": false }]
     },
     {
-      "username": "service-account-finmathly-bank-system",
+      "username": "service-account-finmathly-test-client",
       "enabled": true,
-      "serviceAccountClientId": "finmathly-bank-system",
+      "serviceAccountClientId": "finmathly-test-client",
       "realmRoles": ["registrar"]
     }
   ]
