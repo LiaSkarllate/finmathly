@@ -872,143 +872,274 @@ A dash in Name in code means that the backend gives the concept no name of its o
 
 ## 3. System design
 
-System design deals with how finmathly runs as a whole: on which machines, databases and networks, and how its two (2) services, the [registry service](#322-write-side-the-registry-service) and the [calculation service](#323-read-side-the-calculation-service), communicate. Its [quality requirements](#31-quality-requirements) are [availability](#311-availability), [scalability](#312-scalability) and [consistency](#313-consistency), and it applies two (2) architecture patterns: (i) [CQRS](#32-cqrs); and (ii) [transactional outbox](#33-transactional-outbox). The contract of its API is detailed in [3.8](#38-api), the formats in which each value is written, such as a decimal or a date, in [3.9](#39-formats), and how each call is authenticated and authorized, in [3.10](#310-authentication-and-authorization).
+System design deals with how finmathly runs as a whole: on which machines, databases and networks, and how its two (2) services communicate. The [registry service](#322-write-side-the-registry-service) receives every change to the data, and the [calculation service](#323-read-side-the-calculation-service) calculates the prices from its own copy of the part of that data that it needs.
 
-finmathly runs in three (3) environments. Production runs on [Amazon Web Services (AWS)↗](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html), the cloud of Amazon, as detailed in [3.4](#34-production-on-aws). Staging also runs on AWS and it is where each change is tried before it reaches production, as detailed in [3.5](#35-staging). The [CI/CD](#37-cicd) builds each change to the code for staging and builds each release again for production.
+This chapter has four (4) parts, in this order:
 
-The local environment is finmathly on the machine of the developer, where a change runs first, before staging, as detailed in [3.6](#36-local-environment).
+1. what the system must guarantee, its three (3) [quality requirements](#31-quality-requirements), and the two (2) architecture patterns that help to meet them, [CQRS](#32-cqrs) and the [transactional outbox](#33-transactional-outbox);
+2. the three (3) environments in which finmathly runs: [production](#34-production-on-aws), [staging](#35-staging) and the [local environment](#36-local-environment);
+3. the [CI/CD](#37-cicd), the automation that tests every change, builds each change to the code for staging, and builds each release again for production;
+4. the [API](#38-api), through which the frontend and other programs call the services: its [contract](#383-the-contract-openapi-and-swagger), the [formats](#39-formats) in which each value is written, such as a decimal or a date, and how each call is [authenticated and authorized](#310-authentication-and-authorization).
 
-Each environment is complete: its frontend calls its own API, and its services use their own databases and queue. The frontend of staging never calls the API of production, and the other way round. Production and staging share two (2) things: (i) the registry of images, [Amazon ECR↗](https://docs.aws.amazon.com/AmazonECR/latest/userguide/what-is-ecr.html) (Amazon Elastic Container Registry), from which both download the [images](#341-containers-on-kubernetes) of finmathly; and (ii) the [realm](#3108-keycloak) of their [identity provider](#310-authentication-and-authorization), in which each has its own [clients](#3101-user-and-machine-access).
+Production runs on [Amazon Web Services (AWS)↗](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html), the cloud of Amazon, as detailed in [3.4](#34-production-on-aws). Staging also runs on AWS, and is where each change is tried before it reaches production, as detailed in [3.5](#35-staging). The local environment is finmathly on the machine of the developer, where a change runs first, before staging, as detailed in [3.6](#36-local-environment).
 
-The three (3) environments run the same code. The two (2) services run in containers that [Kubernetes](#341-containers-on-kubernetes), a container orchestrator, starts and keeps running in each of them. The frontend runs in a container in staging and in the local environment, and from [Amazon S3↗](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html) (Amazon Simple Storage Service) and [Amazon CloudFront↗](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html) in production, as detailed in [3.5.2](#352-what-differs-from-production). The code of the services holds no address and no password of any environment: each environment hands its services their [settings](#364-settings), values such as the address of a database, when it starts them.
+Three (3) things hold for all of them:
 
-The quality requirements of [3.1](#31-quality-requirements) refer to the components of production, which are detailed in [3.4](#34-production-on-aws). The machines, the databases and the queue of production are named here. In production, each service runs in [containers](#341-containers-on-kubernetes) on [Amazon EC2 instances↗](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Instances.html), virtual machines rented from AWS, spread over two (2) [AWS Availability Zones↗](https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-availability-zones.html), separate data centers within the same [AWS Region↗](https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html).
+1. each environment is complete: its frontend calls its own API, and its services use their own databases and queue. The frontend of staging never calls the API of production, and the other way round;
+2. they run the same code. The code of the services holds no address and no password of any environment: each environment hands its services their [settings](#364-settings), values such as the address of a database, when it starts them;
+3. the two (2) services run in [containers](#341-containers-on-kubernetes), which [Kubernetes](#341-containers-on-kubernetes), a container orchestrator, starts and keeps running.
 
-There, the [registry service](#322-write-side-the-registry-service) stores its data in [Amazon RDS for PostgreSQL↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_PostgreSQL.html), a PostgreSQL database managed by [Amazon RDS↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html) (Amazon Relational Database Service), the relational database service of AWS. The [calculation service](#323-read-side-the-calculation-service) stores its data in [Amazon DynamoDB↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html), a key-value database fully managed by AWS. [Amazon SQS↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html) (Amazon Simple Queue Service), the queue service of AWS, which is also fully managed, carries data from one (1) service to the other in a standard SQS queue, as detailed in [3.2.4](#324-synchronization).
+Although each is complete, staging shares two (2) things with production:
+
+1. the registry of images, [Amazon ECR↗](https://docs.aws.amazon.com/AmazonECR/latest/userguide/what-is-ecr.html) (Amazon Elastic Container Registry), from which both download the [images](#341-containers-on-kubernetes) of finmathly, the packages of files from which its containers run;
+2. the [realm](#3108-keycloak) of their [identity provider](#310-authentication-and-authorization), the separate system that checks the credentials of whoever calls the API. In that realm, each of the two (2) environments has its own [clients](#3101-user-and-machine-access), the applications that call the API.
+
+In production, the containers of each service run on [Amazon EC2 instances↗](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Instances.html), virtual machines rented from AWS. These instances are spread over two (2) [AWS Availability Zones↗](https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/availability-zones.html), each a group of one (1) or more data centers with power and network of its own, within the same [AWS Region↗](https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html). The files of the frontend are stored in [Amazon S3↗](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html) (Amazon Simple Storage Service) and delivered by [Amazon CloudFront↗](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html), as detailed in [3.4](#34-production-on-aws).
+
+Three (3) other services of AWS store and carry the data of production:
+
+1. the registry service stores its data in [Amazon RDS for PostgreSQL↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_PostgreSQL.html), a PostgreSQL database managed by [Amazon RDS↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html) (Amazon Relational Database Service), the relational database service of AWS;
+2. the calculation service stores its data in [Amazon DynamoDB↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html), a key-value database fully managed by AWS;
+3. [Amazon SQS↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html) (Amazon Simple Queue Service), the queue service of AWS, which is also fully managed, carries data from the registry service to the calculation service in a standard SQS queue, as detailed in [3.2.4](#324-synchronization).
 
 ### 3.1 Quality requirements
 
-Each requirement below is described with the five (5) steps of the [approach](#1-approach-strategic-programming-with-ai): (i) the quality attribute that is wanted; (ii) the symptom of its absence; (iii) the cause of that symptom; (iv) the principle that removes the cause; and (v) the architecture pattern, [CQRS](#32-cqrs) or [transactional outbox](#33-transactional-outbox), named only where the principle is applied through one.
+finmathly has three (3) quality requirements for the system as a whole: [availability](#311-availability), [scalability](#312-scalability) and [consistency](#313-consistency). Each one is described below through the five (5) steps of the [approach](#1-approach-strategic-programming-with-ai):
 
-These requirements apply to production. Staging gives up all three (3), the first two (2) in full and consistency in part. It can, because it serves only to try a change, and it does, because one (1) machine costs much less than the structure of production, as explained in [3.5.2](#352-what-differs-from-production).
+1. the quality attribute that is wanted;
+2. the symptom of its absence;
+3. the cause of that symptom;
+4. the principle that removes the cause;
+5. the architecture pattern, [CQRS](#32-cqrs) or [transactional outbox](#33-transactional-outbox), named only where the principle is applied through one.
+
+These requirements apply to production. Staging gives up the first two (2) in full and consistency in part. It can give them up because it serves only to try a change, and it does so because one (1) machine costs much less than the structure of production, as explained in [3.5.2](#352-what-differs-from-production). The local environment gives them up in the same way, as explained in [3.6.2](#362-what-differs-from-staging).
 
 #### 3.1.1 Availability
 
-Availability means that the system answers when someone needs it. Its absence shows as a system that is down, and the usual cause is a single point of failure: a component without a substitute, such as one (1) database running in a single availability zone on AWS. The principle that removes it is redundancy. The [pods](#341-containers-on-kubernetes) of both services, which are their running copies, and the [registry database](#344-databases) run in two (2) availability zones of a region of AWS, as detailed in [3.4](#34-production-on-aws).
+Availability means that the system answers when someone needs it. Its absence shows as a system that is down. The usual cause is a single point of failure: a component without a substitute, such as one (1) database running in a single availability zone, a group of data centers of AWS apart from the others.
 
-The registry database is a [Multi-AZ deployment↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html) of RDS, with a standby kept synchronized in the second zone, and DynamoDB keeps every table in several availability zones. [Amazon EKS↗](https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html) (Amazon Elastic Kubernetes Service), which runs the pods, as explained in [3.4.1](#341-containers-on-kubernetes), also keeps what controls them in three (3) availability zones. The [Application Load Balancer↗](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html), explained in [3.4.2](#342-load-balancing), has a node in each of the two (2) zones, each zone has its own [NAT Gateway↗](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html), explained in [3.4.5](#345-network), and SQS stores each message in several availability zones.
+The principle that removes this cause is redundancy, which gives each component a substitute. Production applies it in two (2) availability zones of a region of AWS, as detailed in [3.4](#34-production-on-aws):
 
-A new version of a service also replaces the running one without taking the system down, through a zero-downtime update, as detailed in [3.7.6](#376-updates-of-production-and-staging).
+1. the [pods](#341-containers-on-kubernetes) of both services, which are their running copies, run in both zones;
+2. the [registry database](#344-databases) is a [Multi-AZ deployment](#344-databases) of RDS: a standby, a second instance with a synchronized copy of the data, waits in the second zone;
+3. the [Application Load Balancer](#342-load-balancing), which spreads the calls of the API among the pods, has a node in each zone, as explained in [3.4.2](#342-load-balancing);
+4. each zone has its own [NAT Gateway](#345-network), through which its pods reach the Internet, as explained in [3.4.5](#345-network).
+
+Three (3) other components are services that AWS itself spreads over availability zones:
+
+1. DynamoDB keeps every table in several of them;
+2. SQS stores each message in several of them;
+3. [Amazon EKS](#341-containers-on-kubernetes) (Amazon Elastic Kubernetes Service), which runs the pods, keeps what controls them in three (3), as explained in [3.4.1](#341-containers-on-kubernetes).
+
+An update could also take the system down. In production, a new version of a service replaces the running one through a zero-downtime update, during which the service keeps answering, as detailed in [3.7.6](#376-updates-of-production-and-staging).
 
 #### 3.1.2 Scalability
 
-Scalability means handling more load without worse answers. finmathly expects many more [price queries](#347-path-of-a-price-query), from analysts and from [bank systems](#3101-user-and-machine-access), than changes to its data, which only those who register securities, modalities and indexes make. The absence of scalability shows as slow answers or errors when the price queries grow, and its cause is fixed capacity: resources that cannot grow with the load. The principle that removes it is elasticity.
+Scalability means handling more load without worse answers. In finmathly, the load that is expected to grow is that of the [price queries](#347-path-of-a-price-query), the calls that ask for a price, made by analysts and by [bank systems](#3101-user-and-machine-access). finmathly expects many more of them than changes to its data, which only those who register securities, modalities and indexes make.
 
-Each service runs between a minimum and a maximum number of [pods](#341-containers-on-kubernetes), adding pods as its load grows: the [registry service](#322-write-side-the-registry-service), from two (2) to four (4), and the [calculation service](#323-read-side-the-calculation-service), from four (4) to eight (8). The calculation service has twice as many because finmathly expects more load on it. The numbers themselves are a choice. The pods run on EC2 instances, and an instance is added when a pod no longer fits in the existing ones, as detailed in [3.4.3](#343-scaling). DynamoDB runs in [on-demand mode↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html) and scales by itself.
+The absence of scalability shows as slow answers or errors when the price queries grow. Its cause is fixed capacity: resources that cannot grow with the load. The principle that removes this cause is elasticity, by which the resources follow the load.
 
-The price queries and the changes are also handled by different services, each with its own database ([CQRS](#32-cqrs)), so the price queries never reach the registry service and its database, whose size is fixed, as explained in [3.2.5](#325-why).
+Production applies it to three (3) resources:
+
+1. the [pods](#341-containers-on-kubernetes) of each service, its running copies, which go from a minimum to a maximum number as the load of the service grows. The [registry service](#322-write-side-the-registry-service) has from two (2) to four (4) and the [calculation service](#323-read-side-the-calculation-service) from four (4) to eight (8), twice as many, because finmathly expects more load on it;
+2. the EC2 instances, the machines on which the pods run. An instance is added when a pod no longer fits in the existing ones, as detailed in [3.4.3](#343-scaling);
+3. DynamoDB, the database of the calculation service, which runs in [on-demand mode↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html) and scales by itself.
+
+The database of the registry service is not elastic: it is an instance of fixed size, as explained in [3.2.5](#325-why). The price queries must therefore stay away from it, and the pattern that keeps them away is [CQRS](#32-cqrs). The price queries and the changes are handled by different services, each with its own database, so the price queries never reach the registry service and its database.
 
 #### 3.1.3 Consistency
 
-Since the [calculation service](#323-read-side-the-calculation-service) stores a copy of the data it needs from the [registry service](#322-write-side-the-registry-service), as detailed in [3.2.4](#324-synchronization), consistency means that the two (2) services agree on that data. Its absence can show in three (3) ways: (i) a change confirmed in the registry service never reaches the calculation service; (ii) a change that was rolled back reaches it anyway; or (iii) the calculation service applies an old or repeated [snapshot](#452-versioning-and-the-snapshots), a complete copy of a security or of an index value at one (1) version.
+The [calculation service](#323-read-side-the-calculation-service) does not read the database of the [registry service](#322-write-side-the-registry-service). It stores a copy of the data that it needs from there, as detailed in [3.2.4](#324-synchronization). Consistency means that the two (2) services agree on that data.
 
-There are two (2) causes: (i) a [dual write](#331-problem), which writes to the database and publishes to the queue as two (2) separate steps, so that one can fail without the other, and which causes the first two (2) symptoms; and (ii) messages that are processed more than once or out of order, which cause the third. Three (3) sources lead to such processing: (i) the queue, which delivers each message at least once and without ordering guarantees; (ii) the relays, which may publish a message again, as explained in [3.3.2](#332-solution); and (iii) the pods of the calculation service, which process messages in parallel, as explained in [3.2.4](#324-synchronization).
+Each change reaches the copy as a message in a queue, which carries a [snapshot](#452-versioning-and-the-snapshots): a complete copy of a security or of an index value at one (1) version. The absence of consistency can show in three (3) ways:
 
-Three (3) principles answer these causes:
+1. a change confirmed in the registry service never reaches the calculation service;
+2. a change that was rolled back, that is, undone before it was confirmed, reaches it anyway;
+3. the calculation service applies an old or repeated snapshot.
 
-1. atomicity, applied through the [transactional outbox](#33-transactional-outbox), records the change and its message in one (1) [transaction](#47-transactions), so either both are recorded or neither is, and the [relay](#332-solution) publishes each recorded message until the queue accepts it;
-2. idempotency makes applying the same [snapshot](#452-versioning-and-the-snapshots) twice give the same result as applying it once;
-3. ordering by version keeps an old snapshot from replacing a newer one: a snapshot is written only if none is stored or its version is higher than the stored one, the same condition that gives the idempotency of the second principle, as detailed in [3.2.4](#324-synchronization).
+There are two (2) causes:
 
-The consistency obtained is [eventual↗](https://en.wikipedia.org/wiki/Eventual_consistency): once the messages of a change are delivered, the calculation service catches up. A message that keeps failing goes to a dead-letter queue, where a person handles it, as detailed in [3.2.4](#324-synchronization).
+1. a [dual write](#331-problem), which writes to the database and publishes to the queue as two (2) separate steps, so that one can fail without the other. It causes the first two (2) symptoms;
+2. messages that are processed more than once or out of order, which cause the third.
+
+Three (3) sources lead to the second cause:
+
+1. the queue, which delivers each message at least once and without ordering guarantees;
+2. the [relays](#332-solution), the parts of the registry service that publish the messages, which may publish a message again, as explained in [3.3.2](#332-solution);
+3. the [pods](#341-containers-on-kubernetes) of the calculation service, its running copies, which process messages in parallel, as explained in [3.2.4](#324-synchronization).
+
+Three (3) principles answer these causes, the first for the dual write and the other two (2) for the messages:
+
+1. atomicity, applied through the [transactional outbox](#33-transactional-outbox), records the change and its message in one (1) [transaction](#47-transactions), so either both are recorded or neither is. The relay then publishes each recorded message until the queue accepts it;
+2. idempotency makes applying the same snapshot twice give the same result as applying it once;
+3. ordering by version keeps an old snapshot from replacing a newer one.
+
+One (1) condition gives both idempotency and ordering by version: a snapshot is written only if none is stored or its version is higher than the stored one, as detailed in [3.2.4](#324-synchronization).
+
+The consistency obtained is [eventual↗](https://en.wikipedia.org/wiki/Eventual_consistency): the two (2) services may disagree right after a change, and the calculation service catches up once the messages of that change are delivered. A message that keeps failing goes to a dead-letter queue, where a person handles it, as detailed in [3.2.4](#324-synchronization).
 
 ### 3.2 CQRS
 
-CQRS is the first of the two (2) architecture patterns of finmathly. This section explains what it is, the role of each service in it, how the copy of the calculation service is kept in step with the registry service, and why finmathly uses it.
+CQRS is the first of the two (2) architecture patterns of finmathly. It divides the work between the two (2) services: one receives the changes, and the other answers the price queries from a copy of the data. This section explains what CQRS is, the role of each service in it, how each change reaches that copy, and why finmathly uses it.
+
+It holds for the three (3) environments, because they run the same code. The text names the queue and the databases of production, which are services of AWS. In staging, pods take their place, as explained in [3.5.2](#352-what-differs-from-production), and the local environment runs the same pods, as explained in [3.6.1](#361-what-it-shares-with-staging).
 
 #### 3.2.1 What it is
 
-[CQRS↗](https://martinfowler.com/bliki/CQRS.html), or Command Query Responsibility Segregation, separates the model that changes data from the model that reads it. A command changes data, and a query reads it. In finmathly, each of these models is a service with its own database, and what CQRS separates are the price queries from the changes: the registry service, which receives the changes, also answers the reads of the registry screens, as explained in [3.2.2](#322-write-side-the-registry-service). finmathly uses CQRS so that the price queries, which it expects to far outnumber the changes, never reach the registry service, as explained in [3.2.5](#325-why).
+A call to a system either changes data, and is then a command, or reads it, and is then a query. [CQRS↗](https://martinfowler.com/bliki/CQRS.html), or Command Query Responsibility Segregation, separates the model that changes data from the model that reads it. In finmathly, each of these models is a service with its own database.
+
+What finmathly separates from the changes are the price queries, and not every read. The registry service, which receives the changes, also answers the reads of the registry screens, as explained in [3.2.2](#322-write-side-the-registry-service). finmathly expects the price queries to far outnumber the changes, and uses CQRS so that they never reach the registry service, as explained in [3.2.5](#325-why).
 
 #### 3.2.2 Write side: the registry service
 
-The registry service is the write side. It receives the commands: (i) creating and changing [securities](#211-loan-and-security), with their [event schedules](#2110-events); (ii) creating and changing [modalities](#2112-modalities), [indexes](#216-index-its-values-and-index-factor) and [index values](#216-index-its-values-and-index-factor); and (iii) deleting a modality or an index. It validates the data it receives, as listed in [4.6](#46-validations), and stores it in a [relational database](#344-databases), in normalized form, with each fact stored once in the tables of its records. Its history tables also keep a [snapshot](#452-versioning-and-the-snapshots) of each version of a security and of an index value, which repeats data of those tables, as explained in [3.3.2](#332-solution). It is the source of truth of the system.
+The registry service is the write side. It receives the commands: (i) creating and changing [securities](#211-loan-and-security), with their [event schedules](#2110-events); (ii) creating and changing [modalities](#2112-modalities), [indexes](#216-index-its-values-and-index-factor) and [index values](#216-index-its-values-and-index-factor); and (iii) deleting a modality or an index. It validates the data it receives, as listed in [4.6](#46-validations), and stores it in a [relational database](#344-databases). It is the source of truth of the system: the copy of the calculation service is made from its data.
 
-It also answers the reads of the registry screens of the frontend: a record, the version history of a security or of an index value, the lists of securities, modalities and indexes, and the values of an index. These reads stay with the registry service because they need what only it has: the history of every version, the modalities and indexes as records of their own, and the data just saved, which the calculation service receives only later. How a list comes in pages, and how it is searched and filtered, is explained in [3.8.6](#386-lists).
+The tables of the records are in normalized form: each fact is stored once in them. The history tables repeat data of those tables: they keep a [snapshot](#452-versioning-and-the-snapshots), a complete copy, of each version of a security and of an index value, as explained in [3.3.2](#332-solution).
+
+The registry service also answers the reads of the registry screens of the frontend: a record, the version history of a security or of an index value, the lists of securities, modalities and indexes, and the values of an index. How a list comes in pages, and how it is searched and filtered, is explained in [3.8.6](#386-lists).
+
+These reads stay with the registry service because they need three (3) things that only it has: (i) the history of every version; (ii) the modalities and indexes as records of their own; and (iii) the data just saved, which the calculation service receives only later.
 
 #### 3.2.3 Read side: the calculation service
 
-The calculation service is the read side. It answers the queries: (i) the [par unit price](#224-par-unit-price-pu-par) (PU par) and the [unit price](#225-unit-price-pu) (PU) of a [security](#211-loan-and-security) on a given date; and (ii) the list of the securities it can calculate, each with the rules of its [modality](#2112-modalities) and with its [index](#216-index-its-values-and-index-factor), which the price calculation screen of the frontend shows. A newly saved security enters that list only once its snapshot arrives, as explained in [3.2.4](#324-synchronization). It reads only [its own database](#344-databases), where the data is already shaped for these queries, in the form of the latest [snapshot](#452-versioning-and-the-snapshots) of each security and of each [index value](#216-index-its-values-and-index-factor). It never reads the registry database and never calls the registry API.
+The calculation service is the read side. It answers two (2) kinds of query:
+
+1. the [par unit price](#224-par-unit-price-pu-par) (PU par) and the [unit price](#225-unit-price-pu) (PU) of a [security](#211-loan-and-security) on a given date;
+2. the list of the securities it can calculate, each with the rules of its [modality](#2112-modalities) and with its [index](#216-index-its-values-and-index-factor), which the price calculation screen of the frontend shows. A newly saved security enters that list only once its snapshot arrives, as explained in [3.2.4](#324-synchronization).
+
+It reads only [its own database](#344-databases), and never reads the registry database or calls the registry API. There the data is already shaped for these queries, in the form of the latest [snapshot](#452-versioning-and-the-snapshots), a complete copy, of each security and of each [index value](#216-index-its-values-and-index-factor).
 
 Prices are not stored. Each price is calculated and returned on request, so no stored price can become outdated.
 
 #### 3.2.4 Synchronization
 
-The [calculation service](#323-read-side-the-calculation-service) keeps a copy of part of the data of the [registry service](#322-write-side-the-registry-service), as two (2) kinds of [snapshot](#452-versioning-and-the-snapshots): a complete copy of a security or of an index value at one (1) version, with everything the calculation needs from it, as detailed in [4.5.2](#452-versioning-and-the-snapshots). Only two (2) kinds of change therefore produce a snapshot: (i) the creation or change of a [security](#211-loan-and-security), which includes its [event schedule](#2110-events); and (ii) the creation or correction of an [index value](#216-index-its-values-and-index-factor). A change to a modality or to an index produces none: a modality that a security uses, and an index that a security or a value uses, are locked and cannot change, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value).
+The [calculation service](#323-read-side-the-calculation-service) keeps a copy of part of the data of the [registry service](#322-write-side-the-registry-service), so each change to that data must reach the copy too. This section explains four (4) things, in this order:
 
-The registry service saves each snapshot in the same transaction as its change and publishes it as one (1) message to an SQS queue, through the [transactional outbox](#33-transactional-outbox). The calculation service reads the queue and stores the snapshot in DynamoDB.
+1. what is sent, and the path that it takes;
+2. how the calculation service reads the queue, and how the copy stays right when a message is repeated, late or failing;
+3. for how long the copy is behind;
+4. what the two (2) services share.
 
-The calculation service keeps only the latest snapshot of each security and of each index value: when it receives a newer one, it replaces the stored one. The history of the versions stays in the registry service, in the history tables, as detailed in [3.3.2](#332-solution).
+What is sent is a [snapshot](#452-versioning-and-the-snapshots): a complete copy of a security or of an index value at one (1) version, with everything the calculation needs from it, as detailed in [4.5.2](#452-versioning-and-the-snapshots). Only two (2) kinds of change produce a snapshot: (i) the creation or change of a [security](#211-loan-and-security), which includes its [event schedule](#2110-events); and (ii) the creation or correction of an [index value](#216-index-its-values-and-index-factor). A change to a modality or to an index produces none: a modality that a security uses, and an index that a security or a value uses, are locked and cannot change, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value).
 
-The two (2) services share no code. Apart from the build files in the folder `backend/`, which are the `pom.xml` and the Maven Wrapper, explained in [3.6.5](#365-build-tools), they share only: (i) the [layout of the snapshots](#452-versioning-and-the-snapshots), the fields that one (1) sends to the other; (ii) the [contract of the API](#383-the-contract-openapi-and-swagger), from which the build of each service generates the interfaces of its controllers and the classes of its bodies; and (iii) the list of national holidays of the [holiday calendar](#252-day-count-conventions), one (1) file that the build copies into both.
+A snapshot reaches the copy in three (3) steps:
 
-Between the write in the registry service and the arrival of the message in the calculation service there is a short interval, usually under a second. It is longer after a failure, such as a [pod](#341-containers-on-kubernetes) of the calculation service that stops while it holds a message, as explained below. During this interval, the calculation service still uses the previous copy: if the [contractual rate](#219-contractual-rate-and-rate-factor) of a [security](#211-loan-and-security) has just been corrected, a price requested at that instant still uses the old contractual rate. Both sides agree again shortly after the message is processed. This is eventual consistency, as explained in [3.1.3](#313-consistency), and it is part of the cost of keeping the two (2) databases separate, as explained in [3.2.5](#325-why).
+1. the registry service saves the snapshot in the same transaction as its change;
+2. the registry service publishes the snapshot as one (1) message to an SQS queue;
+3. the calculation service reads the queue and stores the snapshot in DynamoDB, its database.
 
-SQS is a message queue: each message exists to be processed once and then deleted, and the consumers compete for the messages, in the [competing consumers↗](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CompetingConsumers.html) pattern. It differs from an event streaming platform, such as [Apache Kafka↗](https://kafka.apache.org/intro), which keeps the messages in a log after they are read, so that every group of consumers reads all of them. finmathly needs only a queue: the calculation service is the only consumer, and the history of the versions already stays in the registry service.
+The first two (2) steps are the [transactional outbox](#33-transactional-outbox), the second architecture pattern of finmathly. In the third, a newer snapshot replaces the stored one, so the calculation service keeps only the latest snapshot of each security and of each index value. The history of the versions stays in the registry service, in the history tables, as detailed in [3.3.2](#332-solution).
 
-The queue consumer, the part of the calculation service that reads the queue, runs in every pod of the calculation service. The queue hands each message to one (1) pod at a time and hides it from the others until that pod deletes it after processing it. If its [visibility timeout↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html) expires first, the message becomes visible again for another pod. While a message is hidden, the other messages stay visible, so the pods process different messages in parallel and the queue never waits for a hidden message. Two (2) pods may still handle the same security or index value at the same time, with a repeated message or with two (2) of its versions.
+SQS is a message queue: each message exists to be processed once and then deleted, and the consumers, the programs that read the queue, compete for the messages, in the [competing consumers↗](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CompetingConsumers.html) pattern. It differs from an event streaming platform, such as [Apache Kafka↗](https://kafka.apache.org/intro), which keeps the messages in a log after they are read, so that every group of consumers reads all of them. finmathly needs only a queue: no service other than the calculation service reads the messages, and the history of the versions already stays in the registry service.
 
-Every snapshot carries a [version](#452-versioning-and-the-snapshots), which starts at $1$ and increases by $1$ on every change: the version of a security snapshot numbers the versions of its security, and the version of an index value snapshot numbers the versions of its index value. The queue consumer writes a snapshot only if none is stored or its version is higher than the stored one, which is enforced by a [DynamoDB conditional write↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/WorkingWithItems.html#WorkingWithItems.ConditionalUpdate). A repeated message fails the condition, so repeating it changes nothing, which is idempotency. An older, delayed message fails it too, so it never replaces a newer snapshot, which is ordering by version. Both principles are explained in [3.1.3](#313-consistency).
+The queue consumer is the part of the calculation service that reads the queue. It runs in every [pod](#341-containers-on-kubernetes), that is, in every running copy of the service. The queue hands each message to one (1) pod at a time and hides it from the others, and the pod deletes the message after processing it. If its [visibility timeout↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html), the time for which it stays hidden, expires first, as when the pod stops, the message becomes visible again for another pod.
 
-The condition is evaluated by DynamoDB, and not by an `if` in the code, because the queue consumer runs in every pod of the calculation service: two (2) pods holding two (2) versions of the same security could both read the stored version, both pass the check, and the older one could be written last, replacing the newer. DynamoDB evaluates the condition and the write as one (1) atomic operation, sent by `saveIfNewer`, shown in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients). When the condition fails, the message is an old or a repeated one, so it is discarded and not treated as an error.
+While a message is hidden, the other messages stay visible, so the pods process different messages in parallel and the queue never waits for a hidden message. Two (2) pods may still handle the same security or index value at the same time, with a repeated message or with two (2) of its versions.
 
-An [SQS standard queue↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues.html) may deliver a message more than once, or out of order, and the version of each snapshot makes both harmless. An [SQS FIFO queue↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-fifo-queues.html), which keeps the order of the messages of each group, such as the versions of one (1) security, would not make the version unnecessary, because two (2) relays may publish two (2) versions of one (1) record at the same time, and a republished version leaves after newer ones. It would only add a limit: each group is processed one (1) message at a time and waits behind a message that fails. finmathly therefore uses a standard queue.
+The order of the messages is not guaranteed either. The queue of finmathly is an [SQS standard queue↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues.html), which may deliver a message more than once, or out of order. Without a check, an old snapshot could therefore replace a newer one.
 
-SQS deletes a message after a retention period, so a message that keeps failing is moved to a [dead-letter queue↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html) with a longer retention, where alarms watch the number of its messages and the age of its oldest one. A record whose latest version never reached the calculation service is republished by clearing the publication date of that version in the history table, after which the [relay](#332-solution) publishes it again, as detailed in [3.3.2](#332-solution).
+The version of each snapshot makes repeated and late messages harmless. The [version](#452-versioning-and-the-snapshots) starts at $1$ and increases by $1$ on every change: that of a security snapshot numbers the versions of its security, and that of an index value snapshot numbers the versions of its index value. The queue consumer writes a snapshot only if none is stored or its version is higher than the stored one. This condition applies two (2) of the principles of [3.1.3](#313-consistency):
+
+1. idempotency: a repeated message fails the condition, so repeating it changes nothing;
+2. ordering by version: an older, delayed message fails it too, so it never replaces a newer snapshot.
+
+A message that fails the condition is therefore an old or a repeated one, so it is discarded and not treated as an error.
+
+The condition is evaluated by DynamoDB, and not by an `if` in the code, because the queue consumer runs in every pod. Two (2) pods holding two (2) versions of the same security could both read the stored version and both pass the check, and the older version could be written last, replacing the newer. In a [DynamoDB conditional write↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/WorkingWithItems.html#WorkingWithItems.ConditionalUpdate), DynamoDB evaluates the condition and writes as one (1) atomic operation, so no other write comes between the two. The method `saveIfNewer`, shown in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients), sends it.
+
+SQS also offers a queue that keeps the order of the messages of each group, such as the versions of one (1) security: the [SQS FIFO queue↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-fifo-queues.html). It would not make the version unnecessary, because the messages may already enter the queue out of order. Two (2) [relays](#332-solution), the parts of the registry service that publish the snapshots, may publish two (2) versions of one (1) record at the same time, and a republished version leaves after newer ones. A FIFO queue would only add a limit: each group is processed one (1) message at a time and waits behind a message that fails. finmathly therefore uses a standard queue.
+
+A message may also fail every time it is delivered, and SQS deletes any message after a retention period, which is four (4) days in the queue of finmathly. A message that keeps failing is therefore moved to a [dead-letter queue↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html), a second queue, where alarms watch the number of its messages and the age of its oldest one.
+
+The dead-letter queue has a retention period of fourteen (14) days, the [longest that SQS allows↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_SetQueueAttributes.html). SQS counts that period from the moment when the message entered the first queue, so a person has at least ten (10) days to handle it in the second.
+
+A record whose latest version never reached the calculation service is published again: a person clears the publication date of that version, kept in the history table, and the relay then publishes it once more, as detailed in [3.3.2](#332-solution).
+
+Even when nothing fails, there is a short interval, usually under a second, between the write in the registry service and the arrival of the message in the calculation service. It is longer after a failure, such as a pod of the calculation service that stops while it holds a message, as explained above. During this interval, the calculation service still uses the previous copy: if the [contractual rate](#219-contractual-rate-and-rate-factor) of a security has just been corrected, a price requested at that instant still uses the old contractual rate. Both sides agree again shortly after the message is processed.
+
+This is eventual consistency, as explained in [3.1.3](#313-consistency), and it is part of the cost of keeping the two (2) databases separate, as explained in [3.2.5](#325-why).
+
+The two (2) services share no code. Apart from the build files in the folder `backend/`, which are the `pom.xml` and the Maven Wrapper, explained in [3.6.5](#365-build-tools), they share only three (3) things:
+
+1. the [layout of the snapshots](#452-versioning-and-the-snapshots), the fields that one (1) sends to the other;
+2. the [contract of the API](#383-the-contract-openapi-and-swagger), from which the build of each service generates the interfaces of its controllers and the classes of its bodies;
+3. the list of national holidays of the [holiday calendar](#252-day-count-conventions), one (1) file that the build copies into both.
 
 #### 3.2.5 Why
 
 finmathly uses CQRS for [scalability](#312-scalability). It expects many more [price queries](#347-path-of-a-price-query), from analysts and from bank systems, than changes, which only those who register securities, modalities and indexes make, as explained in [3.1.2](#312-scalability). With one (1) model for both, every price query would read the [registry database](#344-databases), an instance of fixed size that does not grow with the load. With CQRS, a price query reads only the database of the [calculation service](#323-read-side-the-calculation-service), so each service grows with its own load, and the price queries never reach the [registry service](#322-write-side-the-registry-service).
 
-[Amazon RDS read replicas↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html), read-only copies of the registry database, would also keep the price queries away from it, but each replica is an instance of fixed size, as the registry database is, and it keeps the data in normalized form, so a price would still join four (4) tables, as explained below. The calculation service instead keeps its own copy in DynamoDB, which in on-demand mode, as explained in [3.1.2](#312-scalability), grows with each request.
+Another way to keep the price queries away from the registry database would be [Amazon RDS read replicas↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html), read-only copies of it. They would leave two (2) problems:
 
-That copy also has the shape of the queries. The registry service keeps the data of its records in normalized form, as explained in [3.2.2](#322-write-side-the-registry-service). The calculation service keeps it as [snapshots](#452-versioning-and-the-snapshots): a security snapshot holds, in one (1) [item](#451-keys-and-items), what the calculation needs from four (4) tables of the registry service, [`security`](#442-security), [`event`](#443-event), [`modality`](#441-modality) and [`index`](#445-index-and-index_value). A price query reads that item and then, for a security with an index, the [index values](#216-index-its-values-and-index-factor) that the calculation needs.
+1. each replica is an instance of fixed size, as the registry database is. The calculation service instead keeps its copy in DynamoDB, which in on-demand mode, as explained in [3.1.2](#312-scalability), grows with each request;
+2. each replica keeps the data in normalized form, with each fact stored once, as explained in [3.2.2](#322-write-side-the-registry-service), so a price would still join four (4) tables: [`security`](#442-security), [`event`](#443-event), [`modality`](#441-modality) and [`index`](#445-index-and-index_value).
+
+The copy of the calculation service has the shape of the queries instead. It is made of [snapshots](#452-versioning-and-the-snapshots), and a security snapshot holds, in one (1) [item](#451-keys-and-items), the record of DynamoDB, what the calculation needs from those four (4) tables. A price query reads that item and then, for a security with an index, the [index values](#216-index-its-values-and-index-factor) that the calculation needs.
 
 Each side also uses the database that fits it. The registry service needs integrity across tables, [transactions](#47-transactions) and varied queries, such as the search and the filters of its [lists](#386-lists), which call for a relational database. The calculation service needs none of the three (3): each snapshot is a complete copy, written as one (1) item, and its reads are few and always the same, as detailed in [4.5.1](#451-keys-and-items).
 
-In exchange for growing by itself, DynamoDB reads an item by its key and joins nothing, and the tables of the calculation service are read by anything else only by going through a whole table. The calculation service accepts that limit: three (3) of its four (4) reads go by a key, and the fourth reads a whole table, the list of the securities it can calculate. The price calculation screen loads that list whole, so that the user can choose a security by typing, and finmathly takes the list to be small enough to come whole. If the list grows much larger, it will need pages, as the lists of the registry service have.
+DynamoDB grows by itself, but in exchange it limits how data is read. It reads an item by its key and joins nothing, and any other read of the tables of the calculation service goes through a whole table. The calculation service accepts that limit, because three (3) of its four (4) reads go by a key.
 
-The cost is a second copy of the data, which must agree with the first. It agrees only after a short interval, as explained in [3.2.4](#324-synchronization). Keeping the two (2) in agreement is the [consistency](#313-consistency) requirement, met through the [transactional outbox](#33-transactional-outbox) and the version of each snapshot, and it brings pieces of its own: the queue, the dead-letter queue and its alarms, the outbox and its relay, and the republication of the snapshots after the registry database is restored, as explained in [3.4.4](#344-databases).
+The fourth read, the list of the securities it can calculate, goes through a whole table. The price calculation screen loads that list whole, so that the user can choose a security by typing, and finmathly takes the list to be small enough to come whole. If the list grows much larger, it will need pages, as the lists of the registry service have.
+
+The cost of CQRS is a second copy of the data, which must agree with the first, and which agrees only after a short interval, as explained in [3.2.4](#324-synchronization). Keeping the two (2) in agreement is the [consistency](#313-consistency) requirement, met through the [transactional outbox](#33-transactional-outbox) and the version of each snapshot. It brings four (4) pieces of its own:
+
+1. the queue;
+2. the dead-letter queue and its alarms;
+3. the outbox and its relay;
+4. the republication of the snapshots after the registry database is restored, as explained in [3.4.4](#344-databases).
 
 ### 3.3 Transactional outbox
 
-The transactional outbox is the second of the two (2) architecture patterns of finmathly. This section explains the problem that it solves in the [registry service](#322-write-side-the-registry-service) and how finmathly applies it.
+The transactional outbox is the second of the two (2) architecture patterns of finmathly. It makes sure that every change saved in the [registry service](#322-write-side-the-registry-service) that the [calculation service](#323-read-side-the-calculation-service) needs is also sent to it. This section explains the problem that the pattern solves and how finmathly applies it. It holds for the three (3) environments and names the queue and the databases of production, as [3.2](#32-cqrs) does.
 
 #### 3.3.1 Problem
 
-The registry service must both write to its database and publish a message to the SQS queue that carries the snapshots to the [calculation service](#323-read-side-the-calculation-service), as explained in [3.2.4](#324-synchronization). This is a dual write, and no [transaction](#47-transactions) spans the two: a transaction of PostgreSQL covers only its own database, and SQS takes part in none. If the registry service publishes before committing and the commit then fails, the calculation service receives a [version](#452-versioning-and-the-snapshots) that never existed. If it publishes after committing and the publication then fails, the calculation service never learns about the new version.
+For each change that the calculation service needs, the registry service must do two (2) things: write to its database, and publish a message to the SQS queue that carries the snapshots to the calculation service, as explained in [3.2.4](#324-synchronization). This is a dual write, and no [transaction](#47-transactions), the group of operations that a database applies as a whole or not at all, spans the two. A transaction of PostgreSQL covers only its own database, and SQS takes part in none.
+
+Either of the two writes can therefore fail without the other, whatever their order:
+
+1. if the registry service publishes before committing and the commit then fails, the calculation service receives a [version](#452-versioning-and-the-snapshots) that never existed;
+2. if it publishes after committing and the publication then fails, the calculation service never learns about the new version.
 
 #### 3.3.2 Solution
 
-The [transactional outbox↗](https://microservices.io/patterns/data/transactional-outbox) writes the message into the database itself, in an outbox table, in the same transaction as the change, and publishes it later. It meets the requirement of [3.1.3](#313-consistency) in both cases of [3.3.1](#331-problem): (i) a change that is rolled back takes its message with it, so the message is never published; and (ii) a message whose publication fails stays in the outbox and is published in a later attempt. Every change that the calculation service needs, once committed, is therefore published at least once, and no rolled-back change is.
+The [transactional outbox↗](https://microservices.io/patterns/data/transactional-outbox) writes the message into the database itself, in an outbox table, in the same [transaction](#47-transactions) as the change, and publishes it later. It meets the requirement of [3.1.3](#313-consistency) in both cases of [3.3.1](#331-problem):
 
-In finmathly, the outboxes are the two (2) history tables, which keep one (1) row per version: (i) [`security_history`](#444-security_history), which holds the [security snapshot](#452-versioning-and-the-snapshots) of each version of each [security](#211-loan-and-security); and (ii) [`index_value_history`](#446-index_value_history), which holds the [index value snapshot](#452-versioning-and-the-snapshots) of each version of each [index value](#216-index-its-values-and-index-factor). Each has a column for the publication date, empty when a row is written and filled once the row is published. Each history row already holds the snapshot that the message carries, and it is written in the same transaction as the change, so a separate outbox table would only repeat it.
+1. a change that is rolled back takes its message with it, so the message is never published;
+2. a message whose publication fails stays in the outbox and is published in a later attempt.
 
-The relay is the part of the registry service that publishes the rows. It runs in every [pod](#341-containers-on-kubernetes) and works in rounds: a round is one (1) transaction in which the relay selects up to fifty (50) pending rows of each outbox, oldest first, publishes each one to the queue and marks it as published. The relay starts a new round half a second after the previous one ends.
+Every change that the calculation service needs, once committed, is therefore published at least once, and no rolled-back change is.
 
-The flow has three (3) steps:
+In finmathly, the outboxes are the two (2) history tables, which keep one (1) row per version:
 
-1. in one (1) transaction, the registry service writes the change and inserts a new row, without a publication date, in the matching history table: a row in `security_history` for each new [version](#452-versioning-and-the-snapshots) of a security, and a row in `index_value_history` for each new version of an index value;
+1. [`security_history`](#444-security_history) holds the [security snapshot](#452-versioning-and-the-snapshots) of each version of each [security](#211-loan-and-security);
+2. [`index_value_history`](#446-index_value_history) holds the [index value snapshot](#452-versioning-and-the-snapshots) of each version of each [index value](#216-index-its-values-and-index-factor).
+
+Each history row already holds the snapshot that the message carries, and it is written in the same transaction as the change, so a separate outbox table would only repeat it. To serve as outboxes, the two (2) tables have a column for the publication date, empty when a row is written and filled once the row is published. A row without that date is pending.
+
+The relay is the part of the registry service that publishes the rows. It works in rounds: a round is one (1) transaction in which the relay selects up to fifty (50) pending rows of each outbox, oldest first, publishes each one to the queue and marks it as published. The relay starts a new round half a second after the previous one ends.
+
+A change therefore reaches the calculation service in three (3) steps:
+
+1. in one (1) transaction, the registry service writes the change and inserts a row for the new version, without a publication date, in the history table of the security or of the index value;
 2. the relay, in a round, publishes the row to the queue and fills its publication date;
-3. the queue delivers each message to the calculation service at least once and without ordering, and the calculation service writes it to DynamoDB only if none is stored or its version is higher than the stored one, as explained in [3.2.4](#324-synchronization).
+3. the queue delivers each message to the calculation service at least once and without ordering, and the calculation service writes its snapshot to DynamoDB only if none is stored or its version is higher than the stored one, as explained in [3.2.4](#324-synchronization).
 
-Since the relay runs in every pod, the relays split the pending rows among themselves: each one takes a [row lock](#472-row-locks) on the rows it selects, and the others skip them, through [`FOR UPDATE SKIP LOCKED`↗](https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE) of PostgreSQL. Like the queue, which hides a message from the other consumers while one (1) processes it, as explained in [3.2.4](#324-synchronization), the lock keeps two (2) relays from taking the same row at the same time.
+The relay runs in every [pod](#341-containers-on-kubernetes) of the registry service, that is, in every running copy of it, so the relays split the pending rows among themselves. Each one takes a [row lock](#472-row-locks), a hold that lasts until its transaction ends, on the rows it selects, and the others skip them, through [`FOR UPDATE SKIP LOCKED`↗](https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE) of PostgreSQL. The lock keeps two (2) relays from taking the same row at the same time, as the queue hides a message from the other pods of the calculation service while one (1) processes it, as explained in [3.2.4](#324-synchronization).
 
-To find the pending rows quickly, each outbox has a [partial index](#43-database-indexes) that contains only the rows without a publication date, ordered by their creation date. The relay reads the pending rows from it without going through the published ones, and the partial index stays small, because almost every row has already been published.
+To find the pending rows quickly, each outbox has a [partial index](#43-database-indexes), a database index that contains only some of the rows of a table: here, those without a publication date, ordered by their creation date. The relay reads the pending rows from it without going through the published ones, and the partial index stays small, because almost every row has already been published.
 
-The outbox can publish a message more than once, in two (2) ways: (i) a publication fails, and the round is undone, so the rows that it had already published, of both outboxes, stay pending and are published again in a later round; and (ii) the relay publishes a message, and its round ends without committing the publication date, because the pod stops or the commit fails, so the row stays pending in the same way. The calculation service tolerates repeated messages through the version of each snapshot, as explained in [3.2.4](#324-synchronization).
+The outbox can publish a message more than once, in two (2) ways:
 
-A published message can still fail to reach the calculation service, such as one lost when the pod of ElasticMQ restarts in staging, as explained in [3.5.4](#354-pods), or one that expired in the [dead-letter queue](#324-synchronization) before a person handled it. A person then runs the republishing routine, kept in the repository, which clears the publication date of the latest version of every security and index value, since the calculation service holds only the latest one. Those rows become pending again, and the relay publishes them in a later round. The routine also runs after the registry database is restored, as explained in [3.4.4](#344-databases).
+1. a publication fails, and the round is undone. The rows that it had already published, of both outboxes, stay pending and are published again in a later round;
+2. the relay publishes a message, and its round ends without committing the publication date, because the pod stops or the commit fails. The row stays pending in the same way.
+
+The calculation service tolerates repeated messages through the version of each snapshot, as explained in [3.2.4](#324-synchronization).
+
+A published message can still fail to reach the calculation service, such as one lost when the pod of ElasticMQ, the queue of staging, restarts, as explained in [3.5.4](#354-pods), or one that expired in the [dead-letter queue](#324-synchronization), where the messages that keep failing go, before a person handled it. The relay does not publish such a message again by itself, because its row has a publication date.
+
+A person then runs the republishing routine, kept in the repository, which clears the publication date of the latest version of every security and index value, since the calculation service holds only the latest one. Those rows become pending again, and the relay publishes them in a later round. The routine also runs after the registry database is restored, as explained in [3.4.4](#344-databases).
 
 ### 3.4 Production on AWS
 
