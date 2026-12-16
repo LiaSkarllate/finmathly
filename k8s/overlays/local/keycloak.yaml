@@ -1,4 +1,4 @@
-# The identity provider of the local environment (README 3.6.3). When it
+# The identity provider of the local environment (README 3.6.2). When it
 # starts with no data, it reads the realm of this folder: the frontend and a
 # test client as clients, the three scopes and three test users. It
 # keeps its data inside its container, so a new container reads the file
