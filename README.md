@@ -195,18 +195,20 @@ Three (3) rules make this README the authority on finmathly, for people and for 
 
 This chapter describes the business domain: the fixed-income concepts finmathly works with and the formulas it applies. finmathly aims to follow the conventions of the Brazilian fixed-income market, but it has its own model, which may differ from the market and differs from it significantly in four (4) points:
 
-1. the [index percentage](#216-index-its-values-and-index-factor), which the market applies to the DI rate and finmathly accepts for any index, the IPCA included, as detailed in [2.1.6](#216-index-its-values-and-index-factor);
-2. the [categories](#2111-categories), which take the names of the market but draw the line between them in another place, as detailed in [2.1.11](#2111-categories);
-3. the [monthly index numbers](#216-index-its-values-and-index-factor), such as the IPCA, which the market prorates over a partial month and finmathly does not, so it accepts only whole months, as detailed in [2.1.6](#216-index-its-values-and-index-factor);
-4. the [input limit and the cut rules](#253-cut-rules), for which finmathly has only three (3) stages of a calculation, with at most one (1) rule for each, while the market sets a rule for each value, as detailed in [2.5.3](#253-cut-rules).
+1. the [index percentage](#216-index-its-values-and-index-factor), the percentage of an index that remunerates a security. The market applies it to the DI interbank rate, and finmathly accepts it for any index, the IPCA consumer price index included, as detailed in [2.1.6](#216-index-its-values-and-index-factor);
+2. the [categories](#2111-categories), which group securities by how they are remunerated. They take the names of the market but draw the line between them in another place, as detailed in [2.1.11](#2111-categories);
+3. the [monthly index numbers](#216-index-its-values-and-index-factor), the values of an index, such as the IPCA, that has one (1) value per month. The market prorates them over a partial month and finmathly does not, so it accepts only whole months, as detailed in [2.1.6](#216-index-its-values-and-index-factor);
+4. the [input limit and the cut rules](#253-cut-rules), which set how many decimal places a value may have. finmathly has only three (3) stages of a calculation, with at most one (1) rule for each, while the market sets a rule for each value, as detailed in [2.5.3](#253-cut-rules).
 
-Several names in this chapter, such as PU or VNE, are abbreviations of the Portuguese names that the Brazilian market uses, listed in the [glossary](#26-glossary). In every formula and every calculation, each rate and percentage is written as a decimal, so $100$ per cent is written as $1.00$, as explained in [2.5](#25-rate-and-time-conventions).
+For consistency, each concept has exactly one (1) entry in the [glossary](#26-glossary) and is always called by the names of that entry, as detailed in [2.6](#26-glossary). Several of these names, such as PU or VNE, are abbreviations of the Portuguese names that the Brazilian market uses, which the glossary also lists.
 
-For consistency, each concept has exactly one (1) entry in the [glossary](#26-glossary) and is always called by the names of that entry, as detailed in [2.6](#26-glossary).
+In every formula and every calculation, each rate and percentage is written as a decimal, so $100$ per cent is written as $1.00$, as explained in [2.5](#25-rate-and-time-conventions).
 
 ### 2.1 Securities
 
-A security is described by its contract: its dates, its face value, how that value is repaid and adjusted, how the security earns interest and what happens on each date. This section defines these concepts one (1) at a time, links a concept that it needs before the subsection that defines it, and ends with the [categories](#2111-categories), which group securities by how they are remunerated, and the [modalities](#2112-modalities), which hold the rules shared by a kind of security.
+A security, such as a government bond, is described by its contract: its dates, its face value, how that value is repaid and adjusted, how the security earns interest and what happens on each date. This section defines these concepts one (1) at a time. When a concept needs another that is defined only later, the text links to the subsection that defines it.
+
+The section ends with two (2) ways of grouping securities: the [categories](#2111-categories), which group them by how they are remunerated, and the [modalities](#2112-modalities), which hold the rules shared by a kind of security.
 
 #### 2.1.1 Loan and security
 
@@ -219,38 +221,45 @@ A security is a loan divided into equal units that can be traded separately. The
 Four (4) dates of the contract frame the life of a [security](#211-loan-and-security), and a fifth, the calculation date, is chosen for each calculation:
 
 1. the issue date, the date the security is created;
-2. the compounding start date, the date from which [interest](#221-compound-interest) starts to accrue, which is usually the issue date, although the contract may set another one, before or after it;
-3. the adjustment start date, the date from which [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment) starts to accrue, which exists only in a security with monetary adjustment, as detailed in [2.1.7](#217-adjustment-factor-and-monetary-adjustment), and is usually the compounding start date, never after it;
-4. the maturity date, the last date of the contract, on which the [issuer](#211-loan-and-security) pays the interest accrued and not yet paid, and then repays the remaining [principal](#211-loan-and-security) of each [unit](#211-loan-and-security) with its monetary adjustment, that is, its [adjusted face value](#218-adjusted-face-value-vna) (VNA);
-5. the calculation date, the date for which [prices](#22-calculations) are calculated, which is never before the issue date or the compounding start date, and always before the maturity date, because nothing remains on that date after its payments: the [unit price](#225-unit-price-pu) (PU) would be $0$, and so would the [par unit price](#224-par-unit-price-pu-par) (PU par), which is the value after the events of its date, as explained in [2.2.4](#224-par-unit-price-pu-par).
+2. the compounding start date, the date from which [interest](#221-compound-interest) starts to accrue. It is usually the issue date, although the contract may set another one, before or after it;
+3. the adjustment start date, the date from which [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment), the correction of the principal by an index, starts to accrue. It exists only in a security with monetary adjustment, as detailed in [2.1.7](#217-adjustment-factor-and-monetary-adjustment). It is usually the compounding start date, and never after it;
+4. the maturity date, the last date of the contract. On it, the [issuer](#211-loan-and-security) pays the interest accrued and not yet paid, and then repays the remaining [principal](#211-loan-and-security) of each [unit](#211-loan-and-security) with its monetary adjustment, that is, its [adjusted face value](#218-adjusted-face-value-vna) (VNA);
+5. the calculation date, the date for which [prices](#22-calculations) are calculated. It is never before the issue date or the compounding start date, and always before the maturity date.
 
-The issue date and the two (2) start dates can all differ. The monetary adjustment of a security may run from a date years before its issue. Its interest may run from the last date of its [coupon payment](#2110-events) calendar before issue, a date on which this security itself paid nothing.
+The calculation date cannot be the maturity date because nothing remains on that date after its payments, so both prices that finmathly calculates would be $0$. The first is the [unit price](#225-unit-price-pu) (PU), the value of one (1) unit at a given market rate. The second is the [par unit price](#224-par-unit-price-pu-par) (PU par), the value of one (1) unit under the rules of its contract. It would be $0$ too because it is the value after the [events](#2110-events) of its date, such as those payments, as explained in [2.2.4](#224-par-unit-price-pu-par).
+
+The issue date and the two (2) start dates can all differ. The monetary adjustment of a security may run from a date years before its issue. Its interest may run from the last date before issue in its calendar of [coupon payments](#2110-events), the payments of interest, although this security itself paid nothing on that date.
 
 The NTN-B is a concrete example. It is a bond of the National Treasury (Tesouro Nacional), which issues the debt of the Brazilian federal government, and it is indexed to the [IPCA](#216-index-its-values-and-index-factor), the official consumer price index. The monetary adjustment of every NTN-B runs from the same date, 15 July 2000, whatever its issue date. The NTN-B maturing on 15 May 2031, issued on 14 January 2026, therefore has 15 July 2000 as its adjustment start date, and 15 November 2025, the last coupon date before issue, as its compounding start date.
 
-Every NTN-B pays its coupons every six (6) months, on one (1) of two (2) calendars set by the year of its maturity: (i) every 15 May and 15 November when it matures in an odd year, as the one of 2031 does; and (ii) every 15 February and 15 August when it matures in an even year. Each coupon pays the interest of a whole semester. A buyer on the issue date therefore pays, in the price, the interest accrued from 15 November 2025 to the purchase, and receives it back in the first coupon, so no interest is paid on money not yet lent.
+That last coupon date comes from a calendar. Every NTN-B pays its coupons every six (6) months, on one (1) of two (2) calendars set by the year of its maturity: (i) every 15 May and 15 November when it matures in an odd year, as the one of 2031 does; and (ii) every 15 February and 15 August when it matures in an even year.
 
-The two (2) start dates may also fall after the issue date, when the money of the [investors](#211-loan-and-security) comes in later than the issue date. Interest and monetary adjustment then usually run from the day that money comes in, for the same reason: no interest is paid on money not yet lent.
+Each coupon pays the interest of a whole semester, even when the security is issued in the middle of one. A buyer on the issue date therefore pays, in the price, the interest accrued from 15 November 2025 to the purchase, and receives it back in the first coupon, so no interest is paid on money not yet lent.
 
-A debenture, a bond issued by a company, is a concrete example: its contract may start both its interest and its monetary adjustment on the first date the investors pay for it, days or weeks after its issue date.
+The two (2) start dates may also fall after the issue date, when the money of the [investors](#211-loan-and-security) comes in later than the issue date. Interest and monetary adjustment then usually run from the day that money comes in, for the same reason: no interest is paid on money not yet lent. A debenture, a bond issued by a company, is a concrete example: its contract may start both its interest and its monetary adjustment on the first date the investors pay for it, days or weeks after its issue date.
 
 #### 2.1.3 Face value and face value at issue (VNE)
 
-The face value is the principal of one (1) [unit](#211-loan-and-security). The face value at issue (VNE) is the face value set in the contract, and it never changes. It is stated without [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment): in a security with monetary adjustment, it is the face value on the [adjustment start date](#212-dates), such as R$ 1,000.00 on 15 July 2000 for every [NTN-B](#212-dates), and otherwise on the [issue date](#212-dates).
+The face value is the principal of one (1) [unit](#211-loan-and-security). The face value at issue (VNE) is the face value set in the contract, and it never changes. It is stated without [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment), the correction of the principal by an index. In a security with monetary adjustment, it is the face value on the [adjustment start date](#212-dates), such as R$ 1,000.00 on 15 July 2000 for every [NTN-B](#212-dates). In any other security, it is the face value on the [issue date](#212-dates).
 
-The face value itself changes over the life of a security, and finmathly measures it in two (2) ways: (i) the [outstanding face value](#215-outstanding-face-value-vne) (VNe), without monetary adjustment; and (ii) the [adjusted face value](#218-adjusted-face-value-vna) (VNA), with it. The abbreviations VNE and VNe differ only in the case of their last letter. The market does not keep the two apart, and either abbreviation can mean the face value at issue (VNE) or the outstanding face value (VNe), so this distinction is a convention of finmathly.
+The face value itself changes over the life of a security, and finmathly measures it in two (2) ways: (i) the [outstanding face value](#215-outstanding-face-value-vne) (VNe), without monetary adjustment; and (ii) the [adjusted face value](#218-adjusted-face-value-vna) (VNA), with it.
+
+The abbreviations VNE and VNe differ only in the case of their last letter. The market does not keep the two apart, and either abbreviation can mean the face value at issue (VNE) or the outstanding face value (VNe), so this distinction is a convention of finmathly.
 
 #### 2.1.4 Amortizations
 
-The [face value](#213-face-value-and-face-value-at-issue-vne) is repaid through amortizations: each intermediate amortization repays part of it, and the final amortization repays what remains. The contract defines the amortization fraction, the fraction repaid on each date, and the amortization base that the fraction applies to, which is either the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) or the [outstanding face value](#215-outstanding-face-value-vne) (VNe).
+The [face value](#213-face-value-and-face-value-at-issue-vne) is repaid through amortizations: each intermediate amortization repays part of it, and the final amortization repays what remains. The contract defines two (2) things about the intermediate ones: (i) the amortization fraction, the fraction repaid on each date; and (ii) the amortization base, the value that the fraction applies to, which is either the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) or the [outstanding face value](#215-outstanding-face-value-vne) (VNe).
 
-An amortization in the [event schedule](#2110-events), before maturity, is an intermediate amortization. The final amortization, on the [maturity date](#212-dates), is implicit, as explained in [2.1.10](#2110-events).
+An amortization in the [event schedule](#2110-events), the list of what happens to the security on each date, comes before maturity and is an intermediate amortization. The final amortization, on the [maturity date](#212-dates), is implicit: the schedule does not list it, as explained in [2.1.10](#2110-events).
 
 #### 2.1.5 Outstanding face value (VNe)
 
-The outstanding face value (VNe) is the [face value](#213-face-value-and-face-value-at-issue-vne) on a given date, without [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment). It starts equal to the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) and, before maturity, changes in two (2) ways: (i) each [interest capitalization](#2110-events) adds the capitalized interest divided by the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment); and (ii) each [intermediate amortization](#214-amortizations) subtracts the [amortization fraction](#214-amortizations) of its [amortization base](#214-amortizations).
+The outstanding face value (VNe) is the [face value](#213-face-value-and-face-value-at-issue-vne) on a given date, without [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment). It starts equal to the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) and, before maturity, changes in two (2) ways:
 
-The capitalized interest is calculated on the [adjusted face value](#218-adjusted-face-value-vna) (VNA), which includes monetary adjustment, so the interest includes it too. It is divided by the adjustment factor to remove it, because the outstanding face value (VNe) is kept without monetary adjustment, and the adjustment factor adds it back on every date.
+1. each [interest capitalization](#2110-events), in which the interest accrued is added to the face value instead of being paid, adds that interest divided by the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment), the multiplier that applies the monetary adjustment;
+2. each [intermediate amortization](#214-amortizations) subtracts the [amortization fraction](#214-amortizations) of its [amortization base](#214-amortizations).
+
+The division removes the monetary adjustment from the capitalized interest. That interest is calculated on the [adjusted face value](#218-adjusted-face-value-vna) (VNA), which includes monetary adjustment, so the interest includes it too. The outstanding face value (VNe) is kept without it, and the adjustment factor adds it back on every date.
 
 #### 2.1.6 Index, its values and index factor
 
@@ -258,29 +267,48 @@ Many [securities](#211-loan-and-security) are tied to an index. In finmathly, an
 
 The DI and the Selic are, by nature, rates published for each business day, which the market also uses as indexes. finmathly treats them as indexes too, like the IPCA, because their values meet both conditions: no contract sets them, and they are known only when published.
 
-The index factor is the multiplier that an index contributes to a calculation between two (2) dates. It is built from the values of the index and from the index percentage, as explained below. With an index percentage of $100$ per cent, it is how much the index grew: an index factor of $1.05$ means a growth of $5$ per cent.
+The index factor is the multiplier that an index contributes to a calculation between two (2) dates. It is built from the values of the index and from the index percentage, the percentage of the index that remunerates the security. With an index percentage of $100$ per cent, the index factor is how much the index grew: an index factor of $1.05$ means a growth of $5$ per cent.
 
-The index factor enters the calculation in one (1) of two (2) places. Which one depends not on the index but on the [modality](#2112-modalities), through its index factor application. The index factor either: (i) multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe), which is how inflation indexes such as the IPCA usually work and how the [Treasury](#212-dates) applies the Selic rate in the LFT, its bond indexed to that rate, which makes no payment before maturity; or (ii) multiplies the [rate factor](#219-contractual-rate-and-rate-factor), which is how the DI rate usually works.
+The index factor enters the calculation in one (1) of two (2) places. Which one depends not on the index but on the [modality](#2112-modalities), the set of rules shared by a kind of security, through its index factor application:
 
-Each value of an index, published for a reference date, is an index value. The index value type of an index is one (1) of two (2): (i) a monthly index number, as for the IPCA and the IGP-M, which is one (1) index number per month, with the first day of that month as its reference date; or (ii) a daily rate, as for the DI and the Selic, which is one (1) annual rate per [business day](#252-day-count-conventions), written as a decimal, with that business day as its reference date. A monthly index number is a level that accumulates every variation since the index began, so that the index value of a month divided by that of an earlier month, minus $1$, gives the variation between the two (2) months.
+1. it multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe). Inflation indexes such as the IPCA usually work this way. The [Treasury](#212-dates) also applies the Selic rate this way in the LFT, its bond indexed to that rate, which makes no payment before maturity;
+2. it multiplies the [rate factor](#219-contractual-rate-and-rate-factor), the multiplier that comes from the rate set in the contract. The DI rate usually works this way.
 
-The index value type determines how the index factor is calculated from the index values between two (2) dates. In both types, the index factor is calculated one (1) index period at a time, with each index period immediately following the previous one. Of the two (2) dates between which the index factor is calculated, the start date is included, and the end date is excluded, following the same rule used by the [day count conventions](#252-day-count-conventions), as explained in [2.5.2](#252-day-count-conventions). An index period belongs to the index, and is not the [interest period](#222-compounding-factor-of-a-security) of a security. Its length depends on the type: (i) for a monthly index number, each index period consists of one (1) month; and (ii) for a daily rate, each index period consists of one (1) business day.
+The rest of this section builds the index factor in four (4) steps, in this order:
 
-The place where the index factor enters also sets the date from which the months of a monthly index number, such as the IPCA, are counted: the [adjustment start date](#212-dates) when the index factor multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe), and the [compounding start date](#212-dates) when it multiplies the [rate factor](#219-contractual-rate-and-rate-factor).
+1. the index values, which are published;
+2. the variation of each index period, how much the index grew in one (1) month or in one (1) business day;
+3. the period factor of each index period, which applies the index percentage to the variation;
+4. the index factor, the product of the period factors.
 
-A monthly index period ends in the following month, on the same day of the month as the date from which the months are counted, as set above, or on the last day of that month if that day does not exist. Each date on which a monthly index period ends is a monthly anniversary of the date from which the months are counted.
+Each value of an index, published for a reference date, is an index value. The index value type of an index is one (1) of two (2):
 
-The variation of an index period is how much the index grew in it, written as a decimal: (i) for a monthly index number, the index value of a month divided by that of the month before it, minus $1$, where the lag explained below sets which months an index period uses; and (ii) for a daily rate, the index value, an annual rate, converted into one (1) business day, out of the $252$ in a year:
+1. a monthly index number, as for the IPCA and the IGP-M, is one (1) index number per month, with the first day of that month as its reference date;
+2. a daily rate, as for the DI and the Selic, is one (1) annual rate per [business day](#252-day-count-conventions), written as a decimal, with that business day as its reference date.
+
+A monthly index number is a level that accumulates every variation since the index began. The index value of a month divided by that of an earlier month, minus $1$, therefore gives the variation between the two (2) months.
+
+Between two (2) dates, the index factor is calculated one (1) index period at a time, with each index period immediately following the previous one. The index value type sets the length of an index period: (i) one (1) month for a monthly index number; and (ii) one (1) business day for a daily rate. An index period belongs to the index, and is not the [interest period](#222-compounding-factor-of-a-security), which belongs to the security.
+
+Of the two (2) dates between which the index factor is calculated, the start date is included, and the end date is excluded. The [day count conventions](#252-day-count-conventions), which turn the days between two (2) dates into years, use the same rule, as explained in [2.5.2](#252-day-count-conventions).
+
+The months of a monthly index number are counted from a date of the security, which depends on the place where the index factor enters: (i) the [adjustment start date](#212-dates) when the index factor multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe); and (ii) the [compounding start date](#212-dates) when it multiplies the [rate factor](#219-contractual-rate-and-rate-factor).
+
+A monthly index period ends in the following month, on the same day of the month as the date from which the months are counted, or on the last day of that month if that day does not exist. The dates that start or end these periods are the monthly anniversaries of the date from which the months are counted, and that date is the first of them.
+
+The variation of an index period is how much the index grew in it, written as a decimal. For a monthly index number, it is the index value of a month divided by that of the month before it, minus $1$. The lag explained below sets which months an index period uses:
 
 $$\text{monthly variation} = \frac{\text{index value of the month}}{\text{index value of the previous month}} - 1$$
 
+For a daily rate, the index value is an annual rate, and the variation is that rate converted into one (1) business day, out of the $252$ in a year:
+
 $$\text{daily variation} = (1 + \text{index value})^{1/252} - 1$$
 
-finmathly applies to every monthly index number the lag that the Treasury uses for the [NTN-B](#212-dates): each date uses the index value of the month before its own, so the index factor between two (2) dates uses the index values of the months before them. For example, the month from 15 January to 15 February uses the index values of December and January, so its variation is the index value of January divided by that of December, minus $1$.
+The lag is the distance between a date and the month whose index value it uses. finmathly applies to every monthly index number the lag that the Treasury uses for the [NTN-B](#212-dates): each date uses the index value of the month before its own, so the index factor between two (2) dates uses the index values of the months before them. For example, the month from 15 January to 15 February uses the index values of December and January, so its variation is the index value of January divided by that of December, minus $1$.
 
-[Floating-rate](#2111-categories) and [hybrid](#2111-categories) securities are remunerated by a percentage of their index, often $100$ per cent, the index percentage. The market applies such a percentage to the DI rate, to the variation of each business day, and finmathly applies it in the same way to the variation of each index period of any index, the IPCA included. It enters the index factor through the period factor of each index period.
+The third step applies the index percentage to each variation. This percentage remunerates the [floating-rate](#2111-categories) and the [hybrid](#2111-categories) securities, the two (2) categories of securities with an index, and is often $100$ per cent. The market applies such a percentage to the DI rate, to the variation of each business day, and finmathly applies it in the same way to the variation of each index period of any index, the IPCA included.
 
-Each index period has a period factor: $1$ plus the variation multiplied by the index percentage. The index percentage is therefore applied to each variation, before $1$ is added:
+The index percentage enters the index factor through the period factor of each index period, which is $1$ plus the variation multiplied by the index percentage. The index percentage is therefore applied to the variation, before $1$ is added:
 
 $$\text{period factor} = 1 + \text{index percentage} \cdot \text{variation}$$
 
@@ -296,17 +324,19 @@ $$\text{index factor} = \prod \text{period factor}$$
 
 A [fixed-rate](#2111-categories) security is a security without an index, so its index factor is $1$.
 
-For a partial month, the market prorates the index exponentially: it raises $1$ plus the variation of the month to the fraction of the month elapsed and, while that variation is not yet published, uses a projection of it. finmathly does not prorate a partial month, so only whole months are accepted: both the start and the end of every index factor must fall on a monthly anniversary of the date from which the months are counted, and any other date is rejected. A security indexed to a monthly index number therefore has a [par unit price](#224-par-unit-price-pu-par) (PU par) only on those anniversaries, as explained in [2.2.4](#224-par-unit-price-pu-par).
+With a monthly index number, two (2) dates may have a partial month between them. For a partial month, the market prorates the index exponentially: it raises $1$ plus the variation of the month to the fraction of the month elapsed. While that variation is not yet published, the market uses a projection of it.
+
+finmathly does not prorate a partial month, so only whole months are accepted: both the start and the end of every index factor must fall on a monthly anniversary of the date from which the months are counted, and any other date is rejected. A security indexed to a monthly index number therefore has a [par unit price](#224-par-unit-price-pu-par) (PU par), the value of one (1) unit under the rules of its contract, only on those anniversaries, as explained in [2.2.4](#224-par-unit-price-pu-par).
 
 #### 2.1.7 Adjustment factor and monetary adjustment
 
 Monetary adjustment corrects the [principal](#211-loan-and-security) by an index. With an inflation index, such as the [IPCA](#216-index-its-values-and-index-factor), it keeps the value of the principal over time. With the [Selic rate](#216-index-its-values-and-index-factor), as in the [LFT](#216-index-its-values-and-index-factor), it is the remuneration itself.
 
-When the [index factor](#216-index-its-values-and-index-factor) multiplies the [rate factor](#219-contractual-rate-and-rate-factor), it keeps its name and becomes part of the [compounding factor of the security](#222-compounding-factor-of-a-security). When it multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe) instead, it is called the adjustment factor, measured from the [adjustment start date](#212-dates) to the date being calculated.
+The correction is made by the [index factor](#216-index-its-values-and-index-factor), the multiplier that the index contributes, when it multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe). The index factor is then called the adjustment factor, measured from the [adjustment start date](#212-dates) to the date being calculated. The change that the adjustment factor makes to the outstanding face value (VNe) is the monetary adjustment.
 
-The date being calculated is the date for which a factor or a value is wanted: (i) the [calculation date](#212-dates), for a [price](#22-calculations); or (ii) in the [payment schedule](#223-payment-schedule), the date of each [event](#2110-events) and the [maturity date](#212-dates).
+The date being calculated is the date for which a factor or a value is wanted: (i) the [calculation date](#212-dates), for a [price](#22-calculations); or (ii) in the [payment schedule](#223-payment-schedule), the list of the payments of a security, the date of each [event](#2110-events) and the [maturity date](#212-dates).
 
-The change that the adjustment factor makes to the outstanding face value (VNe) is the monetary adjustment. Only a security whose index factor multiplies the outstanding face value (VNe) has monetary adjustment, and only such a security has an adjustment start date.
+When the index factor multiplies the [rate factor](#219-contractual-rate-and-rate-factor) instead, it keeps its name and becomes part of the [compounding factor of the security](#222-compounding-factor-of-a-security), the multiplier from which its interest comes. Only a security whose index factor multiplies the outstanding face value (VNe) has monetary adjustment, and only such a security has an adjustment start date.
 
 The adjustment factor is $1$, and there is no monetary adjustment, in two (2) cases: (i) in a [fixed-rate](#2111-categories) security, whose index factor is $1$, as explained in [2.1.6](#216-index-its-values-and-index-factor); and (ii) when the index factor multiplies the rate factor instead of the outstanding face value (VNe).
 
@@ -316,9 +346,11 @@ The adjusted face value (VNA) is the [face value](#213-face-value-and-face-value
 
 #### 2.1.9 Contractual rate and rate factor
 
-The contractual rate is the [interest](#221-compound-interest) rate set in the contract, and it does not change with the market. The rate factor is the part of the [compounding factor of a security](#222-compounding-factor-of-a-security) that comes from the contractual rate. The other part is the [index factor](#216-index-its-values-and-index-factor), when it multiplies the rate factor. Otherwise, the compounding factor is the rate factor alone.
+The contractual rate is the [interest](#221-compound-interest) rate set in the contract, and it does not change with the market.
 
-The rate factor uses the [term in years](#221-compound-interest) $n$ from the start of the current [interest period](#222-compounding-factor-of-a-security) to the [date being calculated](#217-adjustment-factor-and-monetary-adjustment), given by the [day count convention](#252-day-count-conventions) of the contractual rate:
+The [compounding factor of a security](#222-compounding-factor-of-a-security) is the multiplier from which its interest comes. The rate factor is the part of it that comes from the contractual rate. The other part is the [index factor](#216-index-its-values-and-index-factor), when it multiplies the rate factor. Otherwise, the compounding factor is the rate factor alone.
+
+The rate factor depends on the [term in years](#221-compound-interest) $n$. The term runs from the start of the current [interest period](#222-compounding-factor-of-a-security) to the [date being calculated](#217-adjustment-factor-and-monetary-adjustment), and the [day count convention](#252-day-count-conventions) of the contractual rate turns its days into years:
 
 $$\text{rate factor} = (1 + \text{contractual rate})^n$$
 
@@ -332,17 +364,24 @@ What happens to a [security](#211-loan-and-security) over its life is described 
 2. an [intermediate amortization](#214-amortizations), in which part of the [face value](#213-face-value-and-face-value-at-issue-vne) is repaid before maturity. The event schedule calls it an amortization;
 3. an interest capitalization, in which the accrued interest is not paid but added to the [outstanding face value](#215-outstanding-face-value-vne) (VNe).
 
-finmathly does not list maturity in the schedule, because the same two (2) implicit events always happen on the [maturity date](#212-dates), in this order, as explained in [2.1.2](#212-dates): (i) an interest payment, in which the [issuer](#211-loan-and-security) pays all the interest accrued and not yet paid, the [kept interest](#223-payment-schedule) included; and (ii) a final amortization, which repays the whole outstanding face value (VNe) that remains, with its [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment), that is, the [adjusted face value](#218-adjusted-face-value-vna) (VNA). In a security whose modality has no [source of interest](#2112-modalities), there is no interest, and the implicit interest payment pays nothing.
+finmathly does not list maturity in the schedule, because the same two (2) implicit events always happen on the [maturity date](#212-dates), in this order, as explained in [2.1.2](#212-dates):
 
-A grace period, an initial stretch of the schedule without interest payments, without amortizations, or without both, needs no rule of its own: it is a stretch of the event schedule without those events.
+1. an interest payment, in which the [issuer](#211-loan-and-security) pays all the interest accrued and not yet paid. That includes the [kept interest](#223-payment-schedule), the interest, not yet settled, of the parts of the face value already amortized;
+2. a final amortization, which repays the whole outstanding face value (VNe) that remains, with its [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment), that is, the [adjusted face value](#218-adjusted-face-value-vna) (VNA).
 
-The payment on a date is the amount paid per [unit](#211-loan-and-security) on that date: the interest paid plus the [adjusted amortized face value](#223-payment-schedule) repaid. The list of payments is the [payment schedule](#223-payment-schedule), which differs from the event schedule: the event schedule comes from the contract and says what happens on each date, while the payment schedule is calculated from the event schedule and says how much is paid on each date, including the payment at maturity. How each payment is calculated is detailed in [2.2.3](#223-payment-schedule).
+In a security whose modality has no [source of interest](#2112-modalities), there is no interest, and the implicit interest payment pays nothing.
+
+A grace period is an initial stretch of the schedule without interest payments, without amortizations, or without both. It needs no rule of its own: it is a stretch of the event schedule without those events.
+
+The payment on a date is the amount paid per [unit](#211-loan-and-security) on that date: the interest paid plus the [adjusted amortized face value](#223-payment-schedule), the part of the face value repaid, with its monetary adjustment.
+
+The list of payments is the [payment schedule](#223-payment-schedule), which differs from the event schedule. The event schedule comes from the contract and says what happens on each date. The payment schedule is calculated from the event schedule and says how much is paid on each date, including the payment at maturity. How each payment is calculated is detailed in [2.2.3](#223-payment-schedule).
 
 #### 2.1.11 Categories
 
-finmathly classifies securities into three (3) categories by how they are remunerated. The category of a security is set by its [modality](#2112-modalities):
+finmathly classifies securities into three (3) categories by how they are remunerated. The category of a security is set by its [modality](#2112-modalities), the set of rules that it shares with the securities of the same kind:
 
-1. a fixed-rate security is a security without an [index](#216-index-its-values-and-index-factor): it is remunerated only by its [contractual rate](#219-contractual-rate-and-rate-factor), if it has one, or by the difference between its [price](#22-calculations) and the [face value](#213-face-value-and-face-value-at-issue-vne) it repays, so all its [payments](#2110-events) are known at issue;
+1. a fixed-rate security is a security without an [index](#216-index-its-values-and-index-factor), so all its [payments](#2110-events) are known at issue. It is remunerated only by its [contractual rate](#219-contractual-rate-and-rate-factor), if it has one, or by the difference between its [price](#22-calculations) and the [face value](#213-face-value-and-face-value-at-issue-vne) it repays;
 2. a floating-rate security is remunerated by a percentage of an index, often $100$ per cent, without a contractual rate;
 3. a hybrid security is remunerated by a percentage of an index, often $100$ per cent, and by a contractual rate, whose factors multiply, as explained in [2.2.2](#222-compounding-factor-of-a-security).
 
@@ -350,28 +389,38 @@ The names follow those of the Brazilian market, prefixado, pós-fixado and híbr
 
 #### 2.1.12 Modalities
 
-The rules shared by a kind of [security](#211-loan-and-security) are held by a modality. A modality defines: (i) the [category](#2111-categories); (ii) the [index factor application](#216-index-its-values-and-index-factor), that is, where the index factor applies; (iii) whether there is a [contractual rate](#219-contractual-rate-and-rate-factor); (iv) the [day count conventions](#252-day-count-conventions) of the contractual rate and of the [market rate](#225-unit-price-pu); (v) the [input limit and the cut rules](#253-cut-rules); and (vi) which [event types](#2110-events) are allowed.
+A modality holds the rules shared by a kind of [security](#211-loan-and-security). For example, every [NTN-B](#212-dates) follows the same modality, and each NTN-B, such as the one maturing in 2031, is a security of that modality. A modality defines six (6) things:
 
-For example, every [NTN-B](#212-dates) follows the same modality, and each NTN-B, such as the one maturing in 2031, is a security of that modality.
+1. the [category](#2111-categories);
+2. the [index factor application](#216-index-its-values-and-index-factor), that is, where the index factor applies;
+3. whether there is a [contractual rate](#219-contractual-rate-and-rate-factor);
+4. the [day count conventions](#252-day-count-conventions), the rules that turn days into years, of the contractual rate and of the [market rate](#225-unit-price-pu), the rate that a buyer requires;
+5. the [input limit and the cut rules](#253-cut-rules), which set how many decimal places a value may have;
+6. which [event types](#2110-events) are allowed.
 
-A source of interest is what can make the [compounding factor](#222-compounding-factor-of-a-security) of a security differ from $1$, so that interest accrues. There are two (2) sources of interest: (i) a [contractual rate](#219-contractual-rate-and-rate-factor); and (ii) an [index factor](#216-index-its-values-and-index-factor) that multiplies the [rate factor](#219-contractual-rate-and-rate-factor).
+The event types that a modality allows depend on whether its securities accrue interest. A source of interest is what can make the [compounding factor](#222-compounding-factor-of-a-security) of a security differ from $1$, so that interest accrues. There are two (2) sources of interest: (i) a [contractual rate](#219-contractual-rate-and-rate-factor); and (ii) an [index factor](#216-index-its-values-and-index-factor) that multiplies the [rate factor](#219-contractual-rate-and-rate-factor).
 
-A modality without a source of interest has a compounding factor of $1$, so no interest accrues, and it allows no [interest payment](#2110-events) and no [interest capitalization](#2110-events), because there is no interest to pay or to add. Two (2) kinds of modality have no source of interest:
+A modality without a source of interest has a compounding factor of $1$, so no interest accrues. It allows no [interest payment](#2110-events) and no [interest capitalization](#2110-events), because there is no interest to pay or to add. Two (2) kinds of modality have no source of interest:
 
-1. a [fixed-rate](#2111-categories) modality without a contractual rate, which is also without an index, so its securities earn only the difference between their price and the [face value](#213-face-value-and-face-value-at-issue-vne) they repay, such as the LTN, a [Treasury](#212-dates) bill that makes no payment before maturity, explained in [2.2.4](#224-par-unit-price-pu-par);
-2. a [floating-rate](#2111-categories) modality whose index factor multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe), such as the [LFT](#216-index-its-values-and-index-factor), whose index factor is therefore the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment), so the growth of its index is monetary adjustment, not interest, and the LFT is remunerated entirely through its [adjusted face value](#218-adjusted-face-value-vna) (VNA).
+1. a [fixed-rate](#2111-categories) modality without a contractual rate, which is also without an index. Its securities earn only the difference between their price and the [face value](#213-face-value-and-face-value-at-issue-vne) they repay. An example is the LTN, a [Treasury](#212-dates) bill that makes no payment before maturity, explained in [2.2.4](#224-par-unit-price-pu-par);
+2. a [floating-rate](#2111-categories) modality whose index factor multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe). The index factor is then the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment), so the growth of the index is monetary adjustment, not interest. An example is the [LFT](#216-index-its-values-and-index-factor), which is remunerated entirely through its [adjusted face value](#218-adjusted-face-value-vna) (VNA).
 
 Being without a contractual rate is therefore not the same as being without a source of interest. A floating-rate modality whose index factor multiplies the rate factor, as the [DI](#216-index-its-values-and-index-factor) usually does, is without a contractual rate, but its index factor is a source of interest: multiplied by the rate factor of $1$, it makes the variation of the index accrue as interest.
 
-A fixed-rate modality without a contractual rate is without a [contractual remuneration](#224-par-unit-price-pu-par), neither a contractual rate nor an index, and it also allows no [intermediate amortization](#214-amortizations): its securities repay their [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) whole at maturity, as the LTN does.
+A fixed-rate modality without a contractual rate is also without a [contractual remuneration](#224-par-unit-price-pu-par), which is a contractual rate, an index or both. Such a modality allows no [intermediate amortization](#214-amortizations) either: its securities repay their [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) whole at maturity, as the LTN does.
 
 ### 2.2 Calculations
 
-This section builds, step by step, the two (2) prices that finmathly calculates for now: the [par unit price](#224-par-unit-price-pu-par) (PU par) and the [unit price](#225-unit-price-pu) (PU). It starts from [compound interest](#221-compound-interest), applies it to the [factors of a security](#222-compounding-factor-of-a-security), uses those factors to [turn the events into payments](#223-payment-schedule), and ends with the prices.
+finmathly calculates, for now, two (2) prices of one (1) [unit](#211-loan-and-security) of a [security](#211-loan-and-security): (i) the [par unit price](#224-par-unit-price-pu-par) (PU par), its value under the rules of its contract; and (ii) the [unit price](#225-unit-price-pu) (PU), its value at the rate that a buyer requires. This section builds them step by step, in this order:
+
+1. [compound interest](#221-compound-interest), which says how a value grows over time at a rate;
+2. the [compounding factor of a security](#222-compounding-factor-of-a-security), which applies compound interest to what the contract sets;
+3. the [payment schedule](#223-payment-schedule), which uses the factors of the security to turn its events into payments;
+4. the two (2) prices.
 
 #### 2.2.1 Compound interest
 
-The present value ($PV$) is the value at the start of a term, and the future value ($FV$) is the value at the end of it, the present value plus interest, so the interest is $FV - PV$. Over a term $n$ at a rate $i$:
+Interest is what a value earns over a term, the time between two (2) dates. The present value ($PV$) is the value at the start of the term, and the future value ($FV$) is the value at the end of it, the present value plus the interest, so the interest is $FV - PV$. Interest is compound when it accrues on the present value and also on the interest already accrued. Over a term $n$ at a rate $i$:
 
 $$FV = PV \cdot (1+i)^n \qquad PV = \frac{FV}{(1+i)^n}$$
 
@@ -379,15 +428,21 @@ Compounding carries a value forward in time by multiplying it by the compounding
 
 $$\text{compounding factor} = (1+i)^n \qquad \text{discounting factor} = \frac{1}{(1+i)^n}$$
 
-In finmathly, $i$ is always an [effective annual rate](#251-effective-annual-rates), as explained in [2.5.1](#251-effective-annual-rates), and $n$ is the term in years: the days of the term converted into years by the [day count convention](#252-day-count-conventions) of the rate, the rule that defines which days are counted and how many of them make a year, as explained in [2.5.2](#252-day-count-conventions). When several factors carry a value over the same term, the compounding factor is their product.
+In finmathly, $i$ is always an [effective annual rate](#251-effective-annual-rates), a rate quoted for one (1) year and compounded once in that year, as explained in [2.5.1](#251-effective-annual-rates). The term $n$ is the term in years: the days of the term converted into years by the [day count convention](#252-day-count-conventions) of the rate. That convention is the rule that defines which days are counted and how many of them make a year, as explained in [2.5.2](#252-day-count-conventions).
 
-finmathly calculates all interest as compound interest, because the Brazilian fixed-income market that it follows does so, as do the [Treasury](#212-dates), in the methodology cited in [2.2.5](#225-unit-price-pu), and ANBIMA, the Brazilian Financial and Capital Markets Association, in the guide cited in [2.5.3](#253-cut-rules).
+When several factors carry a value over the same term, the compounding factor is their product. The compounding factor of a security, explained in [2.2.2](#222-compounding-factor-of-a-security), can be such a product.
+
+finmathly calculates all interest as compound interest, because the Brazilian fixed-income market that it follows does so. So do the [Treasury](#212-dates), in the methodology cited in [2.2.5](#225-unit-price-pu), and ANBIMA, the Brazilian Financial and Capital Markets Association, in the guide cited in [2.5.3](#253-cut-rules).
 
 #### 2.2.2 Compounding factor of a security
 
-The [compounding factor](#221-compound-interest) of a [security](#211-loan-and-security) is its [rate factor](#219-contractual-rate-and-rate-factor), multiplied by the [index factor](#216-index-its-values-and-index-factor) only when the [index factor application](#216-index-its-values-and-index-factor) of its [modality](#2112-modalities) is the rate factor. The index factor already includes the [index percentage](#216-index-its-values-and-index-factor), and [2.1.6](#216-index-its-values-and-index-factor) explains both the index percentage and the index factor application. The compounding factor therefore has two (2) forms:
+The [compounding factor](#221-compound-interest) of a [security](#211-loan-and-security) is the number that multiplies a value to add to it the [interest](#221-compound-interest) of that security. It always includes the [rate factor](#219-contractual-rate-and-rate-factor), the part that comes from the [contractual rate](#219-contractual-rate-and-rate-factor). In a security without a contractual rate, the rate factor is $1$.
 
-1. for a security without an index, or whose index factor application is the [outstanding face value](#215-outstanding-face-value-vne) (VNe), the compounding factor is the rate factor alone;
+It includes the [index factor](#216-index-its-values-and-index-factor), the part that comes from the [index](#216-index-its-values-and-index-factor), only in some securities. An index factor multiplies either the rate factor or the [outstanding face value](#215-outstanding-face-value-vne) (VNe), the face value without monetary adjustment. Which of the two it multiplies is the [index factor application](#216-index-its-values-and-index-factor), set by the [modality](#2112-modalities) of the security. The index factor already includes the [index percentage](#216-index-its-values-and-index-factor), and [2.1.6](#216-index-its-values-and-index-factor) explains both the index percentage and the index factor application.
+
+The compounding factor therefore has two (2) forms:
+
+1. for a security without an index, or whose index factor application is the outstanding face value (VNe), the compounding factor is the rate factor alone;
 2. for a security whose index factor application is the rate factor, the compounding factor is the rate factor multiplied by the index factor.
 
 The first form, as a formula:
@@ -398,17 +453,27 @@ The second form, as a formula:
 
 $$\text{compounding factor} = \text{rate factor} \cdot \text{index factor}$$
 
-In the first form, the index of a security is not lost. When the index factor application is the outstanding face value (VNe), the index factor is the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment), and it enters the [adjusted face value](#218-adjusted-face-value-vna) (VNA), the outstanding face value (VNe) multiplied by it, as explained in [2.1.8](#218-adjusted-face-value-vna). In every other case, the adjustment factor is $1$, as explained in [2.1.7](#217-adjustment-factor-and-monetary-adjustment).
+In the first form, the index of a security is not lost. When the index factor application is the outstanding face value (VNe), the index factor is called the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment). It enters the [adjusted face value](#218-adjusted-face-value-vna) (VNA), which is the outstanding face value (VNe) multiplied by it, as explained in [2.1.8](#218-adjusted-face-value-vna). In every other case, the adjustment factor is $1$, as explained in [2.1.7](#217-adjustment-factor-and-monetary-adjustment).
 
-An interest period starts on the [compounding start date](#212-dates) or on an [interest payment](#2110-events) or [interest capitalization](#2110-events), and it ends on the next interest payment or interest capitalization, or on the [maturity date](#212-dates).
+Each factor is measured between two (2) dates, and those of the compounding factor depend on the interest period, the stretch of time over which interest accrues until it is paid or capitalized. An interest period starts on the [compounding start date](#212-dates) or on an [interest payment](#2110-events) or [interest capitalization](#2110-events), and it ends on the next interest payment or interest capitalization, or on the [maturity date](#212-dates).
 
-The rate factor and the index factor in the compounding factor run from the start of the current interest period to the [date being calculated](#217-adjustment-factor-and-monetary-adjustment). The adjustment factor runs from the [adjustment start date](#212-dates) to that date, as explained in [2.1.7](#217-adjustment-factor-and-monetary-adjustment).
+The rate factor and the index factor in the compounding factor run from the start of the current interest period to the [date being calculated](#217-adjustment-factor-and-monetary-adjustment), the date for which a factor or a value is wanted. The adjustment factor does not follow the interest periods: it runs from the [adjustment start date](#212-dates) to the date being calculated, as explained in [2.1.7](#217-adjustment-factor-and-monetary-adjustment).
 
 #### 2.2.3 Payment schedule
 
-The payment schedule is the list of the [payments](#2110-events) of a [security](#211-loan-and-security), calculated by processing its [events](#2110-events) in date order. Each event starts from the [outstanding face value](#215-outstanding-face-value-vne) (VNe) left by the previous one.
+The payment schedule is the list of the [payments](#2110-events) of a [security](#211-loan-and-security), which says how much one (1) unit pays on each date. The contract does not give these amounts: its [event schedule](#2110-events) only says what happens on each date. finmathly calculates the payments by processing the [events](#2110-events) in date order, and each event starts from the [outstanding face value](#215-outstanding-face-value-vne) (VNe), the face value without monetary adjustment, left by the previous one.
 
-The interest accrued up to the event is the [future value](#221-compound-interest) ($FV$) minus the [present value](#221-compound-interest) ($PV$), as explained in [2.2.1](#221-compound-interest). Here, the present value is not the value at the start of the interest period but the value on which the interest accrues: the outstanding face value (VNe) left by the previous event, with its [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment) up to the date of this event, which is the [adjusted face value](#218-adjusted-face-value-vna) (VNA) on that date, as explained in [2.1.8](#218-adjusted-face-value-vna). The monetary adjustment is in that value, and not in the interest, because it corrects the principal and is not interest, as explained in [2.1.7](#217-adjustment-factor-and-monetary-adjustment). Only the [compounding factor of the security](#222-compounding-factor-of-a-security), which runs from the start of the interest period, as explained in [2.2.2](#222-compounding-factor-of-a-security), makes interest, so the future value is the present value multiplied by it:
+This section follows that calculation in five (5) parts:
+
+1. the interest accrued up to an event;
+2. the part of the face value that an amortization repays;
+3. the interest of that part, when the amortization falls on a date that neither pays nor capitalizes interest;
+4. the payment of a date, and the outstanding face value (VNe) that each event leaves, up to maturity;
+5. the cases in which the interest is negative or the calculation is rejected.
+
+The first part is the interest accrued up to the event. It is the [future value](#221-compound-interest) ($FV$) minus the [present value](#221-compound-interest) ($PV$), as explained in [2.2.1](#221-compound-interest). Here, the present value is not the value at the start of the interest period but the value on which the interest accrues: the outstanding face value (VNe) left by the previous event, with its [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment) up to the date of this event. That is the [adjusted face value](#218-adjusted-face-value-vna) (VNA) on that date, as explained in [2.1.8](#218-adjusted-face-value-vna).
+
+The monetary adjustment is in the present value, and not in the interest, because it corrects the principal and is not interest, as explained in [2.1.7](#217-adjustment-factor-and-monetary-adjustment). Only the [compounding factor of the security](#222-compounding-factor-of-a-security), which runs from the start of the interest period, as explained in [2.2.2](#222-compounding-factor-of-a-security), makes interest. The future value is therefore the present value multiplied by the compounding factor, and each line below follows from the one before:
 
 $$\text{interest} = FV - PV$$
 
@@ -418,80 +483,103 @@ $$\text{interest} = PV \cdot (\text{compounding factor} - 1)$$
 
 $$\text{interest} = \text{adjusted face value} \cdot (\text{compounding factor} - 1)$$
 
-If the event is an [interest payment](#2110-events), the interest is paid. If it is an [interest capitalization](#2110-events), it is added to the outstanding face value (VNe), without its monetary adjustment, as shown below. Otherwise, the interest keeps accruing until the end of its [interest period](#222-compounding-factor-of-a-security).
+What happens to this interest depends on the event:
 
-The amortized face value is the part of the face value that an intermediate or the [final amortization](#214-amortizations) subtracts from the outstanding face value (VNe). In an intermediate amortization, it is the [amortization fraction](#214-amortizations) of the [amortization base](#214-amortizations). The adjusted amortized face value is the amortized face value with its [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment):
+1. an [interest payment](#2110-events) pays it;
+2. an [interest capitalization](#2110-events) adds it to the outstanding face value (VNe), without its monetary adjustment, as shown below;
+3. an [intermediate amortization](#214-amortizations) does neither, so the interest keeps accruing until the end of its [interest period](#222-compounding-factor-of-a-security).
+
+The second part is what an amortization repays. The amortized face value is the part of the face value that an intermediate or the [final amortization](#214-amortizations) subtracts from the outstanding face value (VNe). In an intermediate amortization, it is the [amortization fraction](#214-amortizations) of the [amortization base](#214-amortizations), which is either the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) or the outstanding face value (VNe). The adjusted amortized face value is the amortized face value with its [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment), and it is the amount that the amortization pays:
 
 $$\text{amortized face value} = \text{amortization fraction} \cdot \text{amortization base}$$
 
 $$\text{adjusted amortized face value} = \text{amortized face value} \cdot \text{adjustment factor}$$
 
-The [final amortization](#214-amortizations) has no amortization fraction, because it repays all that remains: its amortized face value is the whole outstanding face value (VNe), and its adjusted amortized face value is the adjusted face value (VNA).
+The final amortization has no amortization fraction, because it repays all that remains: its amortized face value is the whole outstanding face value (VNe), and its adjusted amortized face value is the adjusted face value (VNA).
 
-An [amortization](#214-amortizations) may fall on a date without an interest payment or interest capitalization. finmathly then splits the interest of the interest period in two (2) parts, a rule of its own:
+The third part is a problem that an intermediate amortization creates when it falls on a date without an interest payment or interest capitalization. The amortization repays only the adjusted amortized face value, without its interest, and nothing else on that date pays that interest or adds it to the outstanding face value (VNe). The interest of the next interest payment or interest capitalization, or of the maturity date, is calculated on the adjusted face value (VNA) of the outstanding face value (VNe) that remains, which no longer includes the amortized part. The interest of that part would then be lost.
+
+finmathly solves this with a rule of its own. On the amortization date, it splits the interest of the interest period in two (2) parts:
 
 1. the kept interest, the interest that the amortized face value accrued from the start of the interest period up to the amortization date;
 2. the interest on the adjusted face value (VNA) of the outstanding face value (VNe) that remains, which keeps accruing from the start of the interest period, as before.
-
-The first part is kept because, on the amortization date, there is neither an interest payment, which would pay it, nor an interest capitalization, which would add it to the outstanding face value (VNe). The amortization repays only the adjusted amortized face value, without its interest. The interest of the next interest payment or interest capitalization, or of the maturity date, is calculated on the adjusted face value (VNA) of the outstanding face value (VNe) that remains, which no longer includes the amortized part. Without being kept, the interest of that part would be lost.
 
 The kept interest belongs to the amortized face value: it is the interest that this part of the face value earned while it was still owed. Like all interest, it is calculated on a value with monetary adjustment, as explained in [2.1.8](#218-adjusted-face-value-vna). Here, that value is the adjusted amortized face value, so on the amortization date the kept interest is:
 
 $$\text{kept interest} = \text{adjusted amortized face value} \cdot (\text{compounding factor} - 1)$$
 
-The debt is what the [issuer](#211-loan-and-security) still owes: the adjusted face value (VNA) plus the interest accrued and not yet paid, the kept interest included. Until the next interest payment or interest capitalization, or the maturity date, the kept interest grows like the rest of the debt: it is multiplied by the growth of the compounding factor and of the adjustment factor since the amortization date. The growth of a factor is its value on the [date being calculated](#217-adjustment-factor-and-monetary-adjustment) divided by its value on the amortization date.
+The kept interest remains part of the debt, which is what the [issuer](#211-loan-and-security) still owes: the adjusted face value (VNA) plus the interest accrued and not yet paid, the kept interest included. Until the next interest payment or interest capitalization, or the maturity date, the kept interest grows like the rest of the debt: it is multiplied by the growth of the compounding factor and by that of the adjustment factor since the amortization date. The growth of a factor is its value on the [date being calculated](#217-adjustment-factor-and-monetary-adjustment) divided by its value on the amortization date.
 
-When several amortizations fall in the same interest period, each one keeps its own interest, grown from its own date, and the kept interest is their sum. The interest on the next interest payment or interest capitalization date, or on the maturity date, is then:
+When several amortizations fall in the same interest period, each one keeps its own interest, grown from its own date, and the kept interest is their sum. The interest on the next interest payment or interest capitalization date, or on the maturity date, is then the interest on the adjusted face value (VNA) plus the kept interest:
 
 $$\text{interest paid or capitalized} = \text{adjusted face value} \cdot (\text{compounding factor} - 1) + \text{kept interest}$$
 
-What an event $k$ of a date pays ($p_k$) is the interest paid, if any, plus the adjusted amortized face value, if any, as explained in [2.1.10](#2110-events):
+When an amortization falls on the same date as an interest payment or an interest capitalization, no interest is kept. The interest payment or interest capitalization is processed first, and the amortization after it. The interest of that date therefore accrues on the adjusted face value (VNA) of the outstanding face value (VNe) before the amortization, and all of it is paid or capitalized, that of the amortized part included.
+
+finmathly does not accept an interest payment and an interest capitalization on the same date, as listed in [4.6](#46-validations). Each one settles all the accrued interest and starts a new interest period, so the two (2) would give opposite instructions for the same interest, and the second would find none to settle.
+
+The fourth part is the payment of a date. What an event $k$ of that date pays ($p_k$) is the interest paid, if any, plus the adjusted amortized face value, if any, as explained in [2.1.10](#2110-events):
 
 $$p_k = \text{interest paid} + \text{adjusted amortized face value}$$
-
-When an amortization falls on the same date as an interest payment or an interest capitalization, the interest event is processed first, and the amortization after it. The interest of that date therefore accrues on the adjusted face value (VNA) of the outstanding face value (VNe) before the amortization. The interest event pays or capitalizes all the interest accrued, that of the amortized part included, so no interest is kept.
-
-finmathly does not accept an interest payment and an interest capitalization on the same date, as listed in [4.6](#46-validations): each one settles all the accrued interest and starts a new interest period, so the two (2) would give opposite instructions for the same interest, and the second would find none to settle.
 
 Together, the events of a date form a single payment ($p$), the sum of what each event of that date pays:
 
 $$p = \sum_k p_k$$
 
-Each event then leaves a new outstanding face value (VNe) for the next one, with the capitalized interest added without its monetary adjustment, as explained in [2.1.5](#215-outstanding-face-value-vne):
+Each event also leaves a new outstanding face value (VNe) for the next one. The capitalized interest is added to it without its monetary adjustment, that is, divided by the adjustment factor, as explained in [2.1.5](#215-outstanding-face-value-vne):
 
 $$\text{new outstanding face value} = \text{outstanding face value} + \frac{\text{capitalized interest}}{\text{adjustment factor}} - \text{amortized face value}$$
 
-A date that has only an interest capitalization pays nothing, so it is not in the payment schedule, although its event is processed and changes the outstanding face value (VNe) for the events after it, raising it when the interest is positive and lowering it when the interest is negative.
+A date that has only an interest capitalization pays nothing, so it is not in the payment schedule. Its event is still processed, and it changes the outstanding face value (VNe) for the events after it, raising it when the interest is positive and lowering it when the interest is negative.
 
-At maturity, the two (2) implicit events of [2.1.10](#2110-events) settle the whole debt: the interest accrued and not yet paid, the kept interest included, is paid, and the final amortization repays the [adjusted face value](#218-adjusted-face-value-vna) (VNA), so the outstanding face value (VNe) reaches zero.
+At maturity, the two (2) implicit events of [2.1.10](#2110-events), which the event schedule does not list, settle the whole debt: the interest payment pays the interest accrued and not yet paid, the kept interest included, and the final amortization repays the [adjusted face value](#218-adjusted-face-value-vna) (VNA). The outstanding face value (VNe) then reaches zero.
 
-The contractual rate may be negative. A contractual rate less than or equal to $-1$ is rejected when the security is registered, as listed in [4.6](#46-validations), because the [rate factor](#219-contractual-rate-and-rate-factor), $(1 + \text{contractual rate})^n$, is a real number greater than $0$ for every term $n$ only when $1 + \text{contractual rate}$ is greater than $0$.
+The fifth part starts with negative interest. When the [compounding factor](#222-compounding-factor-of-a-security) is less than $1$, the interest of the [interest period](#222-compounding-factor-of-a-security) is negative, and a negative interest payment means that the [investor](#211-loan-and-security) pays the [issuer](#211-loan-and-security). Two (2) things can bring the compounding factor below $1$:
 
-When the [compounding factor](#222-compounding-factor-of-a-security) is less than $1$, the interest of the [interest period](#222-compounding-factor-of-a-security) is negative, and a negative interest payment means that the [investor](#211-loan-and-security) pays the [issuer](#211-loan-and-security). Two (2) things can bring the compounding factor below $1$: (i) a negative contractual rate, which makes the rate factor less than $1$; and (ii) an [index factor](#216-index-its-values-and-index-factor) less than $1$ that multiplies the rate factor, since a [daily rate](#216-index-its-values-and-index-factor) may be negative, as long as it is greater than $-1$, and a [monthly index number](#216-index-its-values-and-index-factor) may fall. In a security with both a contractual rate and an index factor that multiplies the rate factor, a negative contractual rate gives negative interest only when the index factor does not make up for it.
+1. a negative contractual rate, which makes the rate factor less than $1$;
+2. an [index factor](#216-index-its-values-and-index-factor) less than $1$ that multiplies the rate factor, since a [daily rate](#216-index-its-values-and-index-factor) may be negative, as long as it is greater than $-1$, and a [monthly index number](#216-index-its-values-and-index-factor) may fall.
 
-A compounding factor less than $1$ or an [interest capitalization](#2110-events) can make an [intermediate amortization](#214-amortizations) leave a zero or negative [outstanding face value](#215-outstanding-face-value-vne) (VNe), or a negative debt, in two (2) ways: (i) in a schedule with an interest capitalization, an amortization may repay all that remains, or more; and (ii) when the compounding factor is less than $1$, the kept interest of an amortization is negative, and its absolute value may exceed the rest of the debt.
+In a security with both a contractual rate and an index factor that multiplies the rate factor, a negative contractual rate gives negative interest only when the index factor does not make up for it.
 
-The first way comes from the [amortization base](#214-amortizations). An amortization on the outstanding face value (VNe) repays a fraction less than $1$ of it, so, before its amortized face value is cut, it never repays all of it. An amortization on the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) repays a fixed part of it, while an interest capitalization changes the outstanding face value (VNe) from which that part is subtracted: positive interest raises it, and negative interest lowers it. Because positive interest can raise it, the amortization fractions on the face value at issue (VNE) may add up to $1$ or more in a schedule with an interest capitalization, so their sum has no limit there, as listed in [4.6](#46-validations). Whether such an amortization finds enough outstanding face value (VNe) left then depends on the interest capitalized before it.
+The contractual rate may be negative, but not without limit. A contractual rate less than or equal to $-1$ is rejected when the security is registered, as listed in [4.6](#46-validations), because the [rate factor](#219-contractual-rate-and-rate-factor), $(1 + \text{contractual rate})^n$, is a real number greater than $0$ for every term $n$ only when $1 + \text{contractual rate}$ is greater than $0$.
 
-The [intermediate cut rule](#253-cut-rules) can also make an intermediate amortization leave a zero or negative outstanding face value (VNe), with any compounding factor and without an interest capitalization, because it cuts each amortized face value and each outstanding face value (VNe). In an amortization on the outstanding face value (VNe), the cut can bring the amortized face value up to all that remains: a fraction of $0.999996$ of an outstanding face value (VNe) of $1000.00$ gives $999.996$, which rounding at two (2) places makes $1000.00$. In amortizations on the face value at issue (VNE), it can also bring the amortized face values above all that remains: fractions of $0.333335$, $0.333335$ and $0.333329$ of a face value at issue (VNE) of $1000$ add up to less than $1$, but rounding at two (2) places makes their amortized face values $333.34$, $333.34$ and $333.33$, which leave an outstanding face value (VNe) of $-0.01$.
+Some schedules cannot be calculated. An [intermediate amortization](#214-amortizations) repays only part of the face value, but the values of a calculation can make it leave a zero or negative [outstanding face value](#215-outstanding-face-value-vne) (VNe), or a negative debt. Only the calculation has these values, so the calculation service rejects a calculation that processes such an amortization, as listed in [4.6](#46-validations). There are three (3) causes:
 
-These cases depend on values that only the calculation has, so the calculation service rejects a calculation that processes such an amortization, as listed in [4.6](#46-validations).
+1. an [interest capitalization](#2110-events) in the schedule, with which an amortization may repay all that remains, or more;
+2. a compounding factor less than $1$, with which the kept interest of an amortization is negative, and its absolute value may exceed the rest of the debt;
+3. the [intermediate cut rule](#253-cut-rules), the rule that cuts each value calculated on the way to a price to a number of decimal places, which can have this effect with any compounding factor and without an interest capitalization.
+
+The first cause depends on the [amortization base](#214-amortizations). An amortization on the outstanding face value (VNe) repays a fraction less than $1$ of it, so, before its amortized face value is cut, it never repays all of it. An amortization on the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) repays a fixed part of it, while an interest capitalization changes the outstanding face value (VNe) from which that part is subtracted: positive interest raises it, and negative interest lowers it.
+
+Because positive interest can raise the outstanding face value (VNe), the amortization fractions on the face value at issue (VNE) may add up to $1$ or more in a schedule with an interest capitalization, so their sum has no limit there, as listed in [4.6](#46-validations). Whether such an amortization finds enough outstanding face value (VNe) left then depends on the interest capitalized before it.
+
+The third cause comes from the cut of each amortized face value and of each outstanding face value (VNe), and its effect also depends on the amortization base:
+
+1. in an amortization on the outstanding face value (VNe), the cut can bring the amortized face value up to all that remains. A fraction of $0.999996$ of an outstanding face value (VNe) of $1000.00$ gives $999.996$, which rounding at two (2) places makes $1000.00$;
+2. in amortizations on the face value at issue (VNE), the cut can also bring the amortized face values above all that remains. Fractions of $0.333335$, $0.333335$ and $0.333329$ of a face value at issue (VNE) of $1000$ add up to less than $1$, but rounding at two (2) places makes their amortized face values $333.34$, $333.34$ and $333.33$, which leave an outstanding face value (VNe) of $-0.01$.
 
 #### 2.2.4 Par unit price (PU par)
 
-The par unit price (PU par) is the value of one (1) [unit](#211-loan-and-security) on the [calculation date](#212-dates) under its contractual rules. It equals the [adjusted face value](#218-adjusted-face-value-vna) (VNA) plus the [interest](#221-compound-interest) accrued since the start of the current [interest period](#222-compounding-factor-of-a-security), plus the kept interest of the amortizations in that period, which is $0$ when there is none, as explained in [2.2.3](#223-payment-schedule):
+The par unit price (PU par) is the value of one (1) [unit](#211-loan-and-security) on the [calculation date](#212-dates) under its contractual rules. It has two (2) parts:
+
+1. the [adjusted face value](#218-adjusted-face-value-vna) (VNA) plus the [interest](#221-compound-interest) that it accrued since the start of the current [interest period](#222-compounding-factor-of-a-security), which together are the adjusted face value (VNA) multiplied by the [compounding factor](#222-compounding-factor-of-a-security);
+2. the [kept interest](#223-payment-schedule) of the amortizations in that period, the interest of the parts already repaid, which is $0$ when there is none, as explained in [2.2.3](#223-payment-schedule).
+
+The par unit price (PU par) is their sum:
 
 $$PU_{par} = \text{adjusted face value} \cdot \text{compounding factor} + \text{kept interest}$$
 
-This formula holds for every [security](#211-loan-and-security) with a contractual remuneration (a [contractual rate](#219-contractual-rate-and-rate-factor), an [index](#216-index-its-values-and-index-factor), or both). The only security without one is a [fixed-rate](#2111-categories) security without a contractual rate, such as the LTN, a Treasury bill that makes no payment before maturity, because every security without an index is fixed-rate. Its contract only sets the [face value](#213-face-value-and-face-value-at-issue-vne) it repays, so it has no par unit price (PU par), and its unit price (PU) is compared with its face value at issue (VNE) instead, as explained in [2.3](#23-reading-a-price).
+This formula holds for every [security](#211-loan-and-security) with a contractual remuneration, that is, with a [contractual rate](#219-contractual-rate-and-rate-factor), an [index](#216-index-its-values-and-index-factor), or both. Every security without an index is [fixed-rate](#2111-categories), so the only security without a contractual remuneration is a fixed-rate security without a contractual rate, such as the LTN, a Treasury bill that makes no payment before maturity. The contract of such a security only sets the [face value](#213-face-value-and-face-value-at-issue-vne) it repays, so it has no par unit price (PU par). Its unit price (PU), explained in [2.2.5](#225-unit-price-pu), is compared with its face value at issue (VNE) instead, as explained in [2.3](#23-reading-a-price).
 
-The adjusted face value (VNA) comes from the [outstanding face value](#215-outstanding-face-value-vne) (VNe) left by the events up to the calculation date, as explained in [2.2.3](#223-payment-schedule). On an event date, the par unit price (PU par) is the value after the events of that date, just as the [unit price](#225-unit-price-pu) (PU) counts only the payments after the calculation date. On an [interest payment](#2110-events) date, for example, a new interest period starts, and the interest just paid is no longer in the price.
+The adjusted face value (VNA) comes from the [outstanding face value](#215-outstanding-face-value-vne) (VNe) left by the events up to the calculation date, those of that date included, as explained in [2.2.3](#223-payment-schedule). On an event date, the par unit price (PU par) is therefore the value after the events of that date, just as the [unit price](#225-unit-price-pu) (PU) counts only the payments after the calculation date. On an [interest payment](#2110-events) date, for example, a new interest period starts, and the interest just paid is no longer in the price.
 
-The formula needs only [index values](#216-index-its-values-and-index-factor) up to the calculation date. If one of them is not registered, because it is not yet published or because it is missing among the values registered, the calculation date is rejected, so that the index factor never leaves an [index period](#216-index-its-values-and-index-factor) out. For a security indexed to a [monthly index number](#216-index-its-values-and-index-factor), the calculation date must also fall on a monthly anniversary, because finmathly does not prorate a partial month, as explained in [2.1.6](#216-index-its-values-and-index-factor).
+The formula needs only [index values](#216-index-its-values-and-index-factor) up to the calculation date. If one of them is not registered, because it is not yet published or because it is missing among the values registered, the calculation date is rejected. The index factor therefore never leaves out an [index period](#216-index-its-values-and-index-factor), one of the months or business days from which it is built.
+
+For a security indexed to a [monthly index number](#216-index-its-values-and-index-factor), such as the IPCA, the calculation date must also fall on a [monthly anniversary](#216-index-its-values-and-index-factor), a date that starts or ends a whole month of the index, because finmathly does not prorate a partial month, as explained in [2.1.6](#216-index-its-values-and-index-factor).
 
 #### 2.2.5 Unit price (PU)
 
-The unit price (PU) is the value of one (1) [unit](#211-loan-and-security) on the [calculation date](#212-dates) at a given market rate, the rate that a buyer requires on the calculation date. The market rate is not part of the contract and may change from one trade to the next, so finmathly does not record it: the user supplies it with each calculation. Like every other rate, the market rate is an [effective annual rate](#251-effective-annual-rates), as explained in [2.5.1](#251-effective-annual-rates).
+The unit price (PU) is the value of one (1) [unit](#211-loan-and-security) on the [calculation date](#212-dates) at a given market rate, the rate that a buyer requires on the calculation date. The market rate is not part of the contract and may change from one trade to the next, so finmathly does not record it: the user supplies it with each calculation. Like every other rate, it is an [effective annual rate](#251-effective-annual-rates), as explained in [2.5.1](#251-effective-annual-rates).
 
 The unit price (PU) is the sum of the future [payments](#2110-events) ($p_j$), those after the calculation date, each discounted at the market rate ($i_m$) from the date of the payment back to the calculation date:
 
@@ -499,43 +587,61 @@ $$PU = \sum_j \frac{p_j}{(1+i_m)^{n_j}}$$
 
 Here, $n_j$ is the [term in years](#221-compound-interest) from the calculation date to payment $j$, given by the [day count convention](#252-day-count-conventions) of the market rate, which the [modality](#2112-modalities) sets, as explained in [2.5.2](#252-day-count-conventions).
 
-A [fixed-rate](#2111-categories) security without a contractual rate has a single payment, because its modality allows no interest payment and no [intermediate amortization](#214-amortizations), as explained in [2.1.12](#2112-modalities): the final amortization, which repays the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) at maturity. For such a security, before the maturity date, the formula reduces to the face value at issue (VNE) discounted to the calculation date, where $n$ is the [term in years](#221-compound-interest) to the [maturity date](#212-dates):
+A [fixed-rate](#2111-categories) security without a contractual rate has a single payment: the final amortization, which repays the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) at maturity. Its [modality](#2112-modalities) allows no interest payment and no [intermediate amortization](#214-amortizations), as explained in [2.1.12](#2112-modalities). For such a security, before the maturity date, the formula reduces to the face value at issue (VNE) discounted to the calculation date, where $n$ is the [term in years](#221-compound-interest) to the [maturity date](#212-dates):
 
 $$PU = \frac{\text{face value at issue}}{(1+i_m)^{n}}$$
 
-With an [index](#216-index-its-values-and-index-factor), the future payments depend on index values not yet published, so they cannot be calculated from the contract alone. Only fixed-rate securities have every future [payment](#2110-events) known in advance, as explained in [2.1.11](#2111-categories), and they are the only ones whose unit price (PU) finmathly calculates. The market prices a security with an index by rules that differ for each index: the [Treasury](#212-dates), in its [calculation methodology↗](https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/26310_1658601/Metodologia%20de%20Calculo%20-%20290424.pdf), for example, prices an [NTN-B](#212-dates) from a rate above the variation of the IPCA and an [LFT](#216-index-its-values-and-index-factor) from a rate over or under the Selic rate: it turns that rate into a quote, a percentage, and multiplies the quote by the [adjusted face value](#218-adjusted-face-value-vna) (VNA) on the calculation date. finmathly does not define these rules: leaving out the unit price (PU) of a security with an index is a decision of scope, which keeps the model small, as listed in [2.4](#24-what-finmathly-calculates-and-what-it-doesnt).
+With an [index](#216-index-its-values-and-index-factor), the future payments depend on index values not yet published, so they cannot be calculated from the contract alone. Only fixed-rate securities have every future [payment](#2110-events) known in advance, as explained in [2.1.11](#2111-categories), and they are the only ones whose unit price (PU) finmathly calculates.
+
+The market prices a security with an index by rules that differ for each index. The [Treasury](#212-dates), in its [calculation methodology↗](https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/26310_1658601/Metodologia%20de%20Calculo%20-%20290424.pdf), for example, prices an [NTN-B](#212-dates), its bond indexed to the IPCA, from a rate above the variation of that index, and an [LFT](#216-index-its-values-and-index-factor), its bond indexed to the Selic rate, from a rate over or under the Selic rate. It turns that rate into a quote, a percentage, and multiplies the quote by the [adjusted face value](#218-adjusted-face-value-vna) (VNA) on the calculation date.
+
+finmathly does not define these rules: leaving out the unit price (PU) of a security with an index is a decision of scope, which keeps the model small, as listed in [2.4](#24-what-finmathly-calculates-and-what-it-doesnt).
 
 The market rate may be negative. The calculation service rejects a market rate less than or equal to $-1$, as listed in [4.6](#46-validations), because the formula divides by $(1+i_m)^{n_j}$, which is a real number greater than $0$ for every term only when $1 + i_m$ is greater than $0$.
 
 ### 2.3 Reading a price
 
-A price alone does not say whether a security is priced above or below what its contract promises. finmathly therefore reads each [unit price](#225-unit-price-pu) (PU) against a reference and returns that reading with the price, as described in the [contract of the API](#383-the-contract-openapi-and-swagger). The security is priced: (i) at par, when the unit price (PU) equals the reference; (ii) at a premium, when it is higher; or (iii) at a discount, when it is lower.
+A price alone does not say whether a security is priced above or below what its contract promises. finmathly therefore reads each [unit price](#225-unit-price-pu) (PU) against a reference, a value with which it compares the price, and returns that reading with the price, as described in the [contract of the API](#383-the-contract-openapi-and-swagger). The security is priced: (i) at par, when the unit price (PU) equals the reference; (ii) at a premium, when it is higher; or (iii) at a discount, when it is lower.
 
-The reference is the [par unit price](#224-par-unit-price-pu-par) (PU par), the value of one (1) unit under its contractual rules, as explained in [2.2.4](#224-par-unit-price-pu-par), or, for a security without a par unit price (PU par), its face value at issue (VNE), as explained at the end of this section. finmathly calculates the unit price (PU) only for [fixed-rate](#2111-categories) securities, as explained in [2.2.5](#225-unit-price-pu), so only a fixed-rate security with a [contractual rate](#219-contractual-rate-and-rate-factor) has both prices.
+finmathly calculates the unit price (PU) only for [fixed-rate](#2111-categories) securities, as explained in [2.2.5](#225-unit-price-pu). The reference depends on which of two (2) kinds the security is:
 
-For such a security, a [market rate](#225-unit-price-pu) below the contractual rate usually means a premium, and one above it a discount. The interest of the payments comes from the contractual rate, and the unit price (PU) discounts the payments at the market rate, so a lower market rate gives a higher present value. Equal rates give equal prices only when the two (2) day count conventions turn the days from the calculation date to each payment into the same term in years. A security whose contractual rate uses business days over a semiannual period and whose market rate uses business days over $252$, such as the [NTN-F](#252-day-count-conventions), pays in each [coupon](#2110-events) the interest of exactly half a year, as explained in [2.5.2](#252-day-count-conventions), so the two (2) prices usually differ slightly even at equal rates.
+1. a fixed-rate security with a [contractual rate](#219-contractual-rate-and-rate-factor) is the only one with both prices, so its reference is its [par unit price](#224-par-unit-price-pu-par) (PU par), the value of one (1) unit under its contractual rules, as explained in [2.2.4](#224-par-unit-price-pu-par);
+2. a fixed-rate security without a contractual rate has no par unit price (PU par), as explained in [2.2.4](#224-par-unit-price-pu-par), so its reference is its [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE), which it repays whole at maturity, since its modality allows no intermediate amortization, as explained in [2.1.12](#2112-modalities).
 
-The [cut rules](#253-cut-rules) can also move the two (2) prices apart, in either direction, because the two (2) prices come from different calculations, each of which cuts its values on the way by the intermediate cut rule and its result by the output cut rule. The gap grows as the intermediate cut rule keeps fewer places, and it may be more than a small difference in the last decimal place even when the intermediate cut rule keeps more places than the output cut rule. A small premium or discount may therefore come from the cut rules, and not from the rates.
+For a security of the first kind, a [market rate](#225-unit-price-pu) below the contractual rate usually means a premium, and one above it a discount. The interest of the payments comes from the contractual rate, and the unit price (PU) discounts the payments at the market rate, so a lower market rate gives a higher present value.
 
-A fixed-rate security without a contractual rate has no par unit price (PU par), as explained in [2.2.4](#224-par-unit-price-pu-par), so its reference is its [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE), which it repays whole at maturity, since its modality allows no intermediate amortization, as explained in [2.1.12](#2112-modalities). When its face value at issue (VNE) has no more decimal places than the intermediate cut rule and the output cut rule each keep, its unit price (PU) reads against it as follows. At a positive market rate, its unit price (PU) is below its face value at issue (VNE), a discount, with two (2) exceptions, in which it equals it:
+Equal rates do not always give equal prices. They do only when the [day count conventions](#252-day-count-conventions) of the two (2) rates, the rules that turn days into years, turn the days from the calculation date to each payment into the same term in years. The [NTN-F](#252-day-count-conventions), a fixed-rate Treasury bond, shows the difference: its contractual rate uses business days over a semiannual period, and its market rate uses business days over $252$. It pays in each [coupon](#2110-events) the interest of exactly half a year, whatever the number of business days in the semester, as explained in [2.5.2](#252-day-count-conventions), so the two (2) prices usually differ slightly even at equal rates.
+
+The [cut rules](#253-cut-rules), which set how many decimal places each value keeps, can also move the two (2) prices apart, in either direction. The two (2) prices come from different calculations, each of which cuts its values on the way by the intermediate cut rule and its result by the output cut rule. The gap grows as the intermediate cut rule keeps fewer places, and it may be more than a small difference in the last decimal place even when the intermediate cut rule keeps more places than the output cut rule. A small premium or discount may therefore come from the cut rules, and not from the rates.
+
+For a security of the second kind, the reading follows the sign of the market rate, as long as the face value at issue (VNE) has no more decimal places than the intermediate cut rule and the output cut rule each keep:
+
+1. at a positive market rate, the unit price (PU) is below the face value at issue (VNE), a discount;
+2. at a market rate of $0$, the unit price (PU) equals the face value at issue (VNE);
+3. at a negative market rate, the unit price (PU) is above the face value at issue (VNE), a premium.
+
+Under the same condition, the first and the third readings have the same two (2) exceptions, in which the unit price (PU) equals the face value at issue (VNE):
 
 1. a [term in years](#221-compound-interest) of $0$, which happens under a [convention of business days](#252-day-count-conventions) when no business day is left before maturity;
-2. a term in years so small that the intermediate cut rule brings it to $0$, or a term in years and a market rate so small that the cut rules bring the [compounding factor](#221-compound-interest) to $1$ or the unit price (PU) to the face value at issue (VNE), such as a unit price (PU) of $999.999726$ rounded to $1000.00$.
-
-Under the same condition, at a market rate of $0$ its unit price (PU) equals its face value at issue (VNE), and at a negative market rate it is above it, a premium, with the same two (2) exceptions, in which it equals it.
+2. values so small that a cut removes them: a term in years that the intermediate cut rule brings to $0$, or a term in years and a market rate with which the cut rules bring the [compounding factor](#221-compound-interest) to $1$ or the unit price (PU) to the face value at issue (VNE), such as a unit price (PU) of $999.999726$ rounded to $1000.00$.
 
 ### 2.4 What finmathly calculates and what it doesn't
 
-For now, the [calculation service](#323-read-side-the-calculation-service) offers two (2) calculations: (i) the [par unit price](#224-par-unit-price-pu-par) (PU par) of every security with a contractual remuneration (a [contractual rate](#219-contractual-rate-and-rate-factor), an [index](#216-index-its-values-and-index-factor), or both), from the [index values](#216-index-its-values-and-index-factor) registered up to the [calculation date](#212-dates) when it has an index; and (ii) the [unit price](#225-unit-price-pu) (PU) of [fixed-rate](#2111-categories) securities, at a [market rate](#225-unit-price-pu) supplied by the user. It does not calculate the unit price (PU) of securities with an index, which is a decision of scope, not a limit of the domain, as explained in [2.2.5](#225-unit-price-pu). More calculations can join the same service as finmathly grows.
+For now, the [calculation service](#323-read-side-the-calculation-service) offers two (2) calculations:
+
+1. the [par unit price](#224-par-unit-price-pu-par) (PU par) of every security with a [contractual remuneration](#224-par-unit-price-pu-par), that is, with a [contractual rate](#219-contractual-rate-and-rate-factor), an [index](#216-index-its-values-and-index-factor), or both. With an index, the calculation uses the [index values](#216-index-its-values-and-index-factor) registered up to the [calculation date](#212-dates);
+2. the [unit price](#225-unit-price-pu) (PU) of [fixed-rate](#2111-categories) securities, at a [market rate](#225-unit-price-pu) supplied by the user.
+
+It does not calculate the unit price (PU) of securities with an index, which is a decision of scope, not a limit of the domain, as explained in [2.2.5](#225-unit-price-pu). More calculations can join the same service as finmathly grows.
 
 finmathly also does not:
 
-1. model the primary market, where new securities are issued, the secondary market, where existing ones are traded, or broker fees, because it calculates, as a reference, the price that the contract of a security implies on a date and, when it applies, at a market rate that the user supplies, and records no trade, market rate or fee, as explained in [2.2.5](#225-unit-price-pu);
+1. model the primary market, where new securities are issued, the secondary market, where existing ones are traded, or broker fees. The reason is that it calculates, as a reference, the price that the contract of a security implies on a date and, when it applies, at a market rate that the user supplies, and records no trade, market rate or fee, as explained in [2.2.5](#225-unit-price-pu);
 2. model contract changes such as a rate renegotiation, which would need to know from which date each version of a contract applies. Correcting a security in the [registry service](#322-write-side-the-registry-service) is not such a change: the corrected contract replaces the old one for every date, as if it had always been the contract;
-3. prorate a partial month of a [monthly index number](#216-index-its-values-and-index-factor), unlike the market. finmathly therefore accepts only whole months, as explained in [2.1.6](#216-index-its-values-and-index-factor), and calculates the par unit price (PU par) of a security indexed to a monthly index number only on the [monthly anniversaries](#216-index-its-values-and-index-factor) of the date from which its months are counted;
+3. prorate a partial month of a [monthly index number](#216-index-its-values-and-index-factor), such as the IPCA, unlike the market. finmathly therefore accepts only whole months, as explained in [2.1.6](#216-index-its-values-and-index-factor), and calculates the par unit price (PU par) of a security indexed to a monthly index number only on the [monthly anniversaries](#216-index-its-values-and-index-factor) of the date from which its months are counted;
 4. calculate simple interest, in which interest accrues on the present value alone and never on interest already accrued, $FV = PV \cdot (1 + i \cdot n)$, because the Brazilian fixed-income market that it follows uses compound interest, as explained in [2.2.1](#221-compound-interest);
-5. support the 30/360 [day count convention](#252-day-count-conventions), which counts every month as 30 days and has its own end-of-month rules, unlike the four (4) conventions that finmathly supports, which count the actual calendar days or business days between two (2) dates, as explained in [2.5.2](#252-day-count-conventions);
-6. set more than one (1) [cut rule](#253-cut-rules) for the intermediate stage, so it may not reproduce, down to the last decimal place, the official price of a security whose methodology cuts each value with its own rule, such as the [NTN-F](#252-day-count-conventions), as explained in [2.5.3](#253-cut-rules).
+5. support the 30/360 [day count convention](#252-day-count-conventions), which counts every month as 30 days and has its own end-of-month rules. The four (4) conventions that finmathly supports count instead the actual calendar days or business days between two (2) dates, as explained in [2.5.2](#252-day-count-conventions);
+6. set more than one (1) [cut rule](#253-cut-rules), the rule that sets how many decimal places a value keeps, for the values on the way to a price. It may therefore not reproduce, down to the last decimal place, the official price of a security whose methodology cuts each value with its own rule, such as the [NTN-F](#252-day-count-conventions), as explained in [2.5.3](#253-cut-rules).
 
 Items 2 and 5 follow the principle of [simplicity](#538-simplicity): finmathly builds no feature before it is needed. For 30/360, the code is already ready to receive it, as explained in [5.3.8](#538-simplicity).
 
@@ -545,83 +651,122 @@ This section sets the conventions that every calculation shares: how a rate is q
 
 #### 2.5.1 Effective annual rates
 
-Every rate in finmathly is an effective annual rate: it is quoted for one (1) year and compounded once in that year. This holds for the [contractual rate](#219-contractual-rate-and-rate-factor), for the [market rate](#225-unit-price-pu) and for the [daily rate](#216-index-its-values-and-index-factor) of an index, such as the DI, which is an annual rate published for each business day. So no rate needs to record whether it is quoted per month or per year. The contractual rate and the market rate turn the days of a term into years with their [day count convention](#252-day-count-conventions), and a daily rate follows the rule of its [index value type](#216-index-its-values-and-index-factor), as explained in [2.5.2](#252-day-count-conventions).
+Every rate in finmathly is an effective annual rate: it is quoted for one (1) year and compounded once in that year. This holds for the [contractual rate](#219-contractual-rate-and-rate-factor), for the [market rate](#225-unit-price-pu) and for the [daily rate](#216-index-its-values-and-index-factor) of an index, such as the DI, which is an annual rate published for each business day. So no rate needs to record whether it is quoted per month or per year.
+
+A rate quoted per year must still be applied to a term counted in days. The contractual rate and the market rate turn the days of a term into years with their [day count convention](#252-day-count-conventions), and a daily rate follows the rule of its [index value type](#216-index-its-values-and-index-factor), as explained in [2.5.2](#252-day-count-conventions).
 
 #### 2.5.2 Day count conventions
 
-Rates are quoted per year, but the terms between dates are counted in days, so every calculation needs a rule that turns days into years. That rule is the day count convention. It defines two (2) things together: (i) the type of day that is counted; and (ii) the base, the number of those days that make a year. The days can be business days ($bd$), which exclude weekends and holidays, or calendar days ($cd$), which count every day. In both cases the start date is counted and the end date is not. The [term in years](#221-compound-interest) is the number of days divided by the base:
+Rates are quoted per year, but the terms between dates are counted in days, so every calculation needs a rule that turns days into years. That rule is the day count convention. It defines two (2) things together: (i) the type of day that is counted; and (ii) the base, the number of those days that make a year.
+
+The days can be business days ($bd$), which exclude weekends and holidays, or calendar days ($cd$), which count every day. In both cases the start date is counted and the end date is not. The [term in years](#221-compound-interest) is the number of days divided by the base:
 
 $$n = \frac{\text{days}}{\text{base}}$$
 
 finmathly supports four (4) conventions. Three (3) of them have a fixed base, the same for every term: (i) business days over $252$, which gives $n = bd / 252$; (ii) calendar days over $365$, which gives $n = cd / 365$; and (iii) calendar days over $360$, which gives $n = cd / 360$.
 
-The fourth, business days over a semiannual period, has a period base: its base is taken from the current [interest period](#222-compounding-factor-of-a-security), as the business days of the whole period ($bd_{\text{period}}$) multiplied by the $2$ periods that make a year. The days are counted from the start of the interest period:
+The fourth, business days over a semiannual period, has a period base: its base is taken from the current [interest period](#222-compounding-factor-of-a-security), the stretch of time over which interest accrues until it is paid or capitalized. The base is the business days of the whole period ($bd_{\text{period}}$) multiplied by the $2$ periods that make a year, and the days are counted from the start of the interest period:
 
 $$n = \frac{bd}{bd_{\text{period}} \cdot 2}$$
 
-A whole interest period is therefore always exactly half a year, whatever its number of business days. This convention serves securities whose semiannual coupon always pays $(1 + i)^{1/2} - 1$ of the [adjusted face value](#218-adjusted-face-value-vna) (VNA), where $i$ is the contractual rate. With business days over $252$, a semester of $124$ business days would pay $(1 + i)^{124/252} - 1$ instead. The [NTN-B](#212-dates) and the NTN-F, a fixed-rate Treasury bond, are concrete examples.
+A whole interest period is therefore always exactly half a year, whatever its number of business days. This convention serves securities whose semiannual coupon always pays $(1 + i)^{1/2} - 1$ of the [adjusted face value](#218-adjusted-face-value-vna) (VNA), where $i$ is the contractual rate. With business days over $252$, a semester of $124$ business days would pay $(1 + i)^{124/252} - 1$ instead. The [NTN-B](#212-dates), the Treasury bond indexed to the IPCA, and the NTN-F, a fixed-rate Treasury bond, are concrete examples of such securities.
 
 The methodology of the [Treasury](#212-dates) defines only the coupon of a whole semester. The term inside a semester, which the [par unit price](#224-par-unit-price-pu-par) (PU par) needs on any date, is a choice of finmathly: it grows in proportion to the business days elapsed in the interest period and reaches exactly half a year on the date of the coupon.
 
 Because the convention takes every interest period as half a year, whatever its length, a period of three (3) months or of one (1) year would accrue the interest of half a year. Every interest period of a security with this convention must therefore last exactly six (6) months, a rule validated as listed in [4.6](#46-validations).
 
-Each [modality](#2112-modalities) sets up to two (2) conventions, as explained in [2.1.12](#2112-modalities): (i) the convention of the [contractual rate](#219-contractual-rate-and-rate-factor), which can be any of the four and exists only when the modality has a contractual rate; and (ii) the convention of the [market rate](#225-unit-price-pu), which always has a fixed base and exists only for [fixed-rate](#2111-categories) modalities, the only ones with a [unit price](#225-unit-price-pu) (PU), as explained in [2.2.5](#225-unit-price-pu).
+Each [modality](#2112-modalities) sets up to two (2) conventions, as explained in [2.1.12](#2112-modalities):
 
-The market rate always has a fixed base because it discounts each payment over the days until that payment, as explained in [2.2.5](#225-unit-price-pu), and a payment far ahead spans several interest periods, so no single interest period can give its base. A fixed-rate security with this semiannual coupon, such as the NTN-F, uses business days over a semiannual period for its contractual rate and business days over $252$ for its market rate.
+1. the convention of the [contractual rate](#219-contractual-rate-and-rate-factor), which can be any of the four and exists only when the modality has a contractual rate;
+2. the convention of the [market rate](#225-unit-price-pu), which can be any of the three with a fixed base and exists only for [fixed-rate](#2111-categories) modalities, the only ones with a [unit price](#225-unit-price-pu) (PU), as explained in [2.2.5](#225-unit-price-pu).
+
+The convention of the market rate always has a fixed base because the market rate discounts each payment over the days until that payment, as explained in [2.2.5](#225-unit-price-pu). A payment far ahead spans several interest periods, so no single interest period can give the base. A fixed-rate security with this semiannual coupon, such as the NTN-F, uses business days over a semiannual period for its contractual rate and business days over $252$ for its market rate.
 
 Neither convention applies to the [index factor](#216-index-its-values-and-index-factor), which is calculated by the rule of the [index value type](#216-index-its-values-and-index-factor) of the index, as explained in [2.1.6](#216-index-its-values-and-index-factor). A daily rate such as the DI rate, for example, always compounds per business day, out of the $252$ in a year, whatever the modality says.
 
-Every count of business days, by a convention or by the index factor of a daily rate, and every check of whether a date is a business day take the holidays from one (1) list, the holiday calendar. finmathly packages with its code the [list of national holidays of ANBIMA↗](https://www.anbima.com.br/feriados/), the Brazilian Financial and Capital Markets Association. The list covers the years from 2001 to 2099.
+To count business days, finmathly must know which days are holidays. Every count of business days, by a convention or by the index factor of a daily rate, and every check of whether a date is a business day take the holidays from one (1) list, the holiday calendar. finmathly packages with its code the [list of national holidays of ANBIMA↗](https://www.anbima.com.br/feriados/), the Brazilian Financial and Capital Markets Association. The list covers the years from 2001 to 2099, that is, from 1 January 2001 to 31 December 2099.
 
-Those years run from 1 January 2001 to 31 December 2099. Outside those years, finmathly cannot tell a business day from a holiday, and a holiday counted as a business day would change a price without any warning, so it refuses every count or check that needs a date outside them, as listed in [4.6](#46-validations). This is the early failure explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure).
+Outside those years, finmathly cannot tell a business day from a holiday, and a holiday counted as a business day would change a price without any warning. It therefore refuses every count or check that needs a date outside them, as listed in [4.6](#46-validations). This is the early failure explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure).
 
-A security may still be registered with a date before 2001, because its registration counts no business day, but a calculation that needs a business day before 2001 is refused. The [LFT](#216-index-its-values-and-index-factor) of the Treasury is the example: its monetary adjustment runs from 1 July 2000, so an LFT registered with that [adjustment start date](#212-dates) is stored, and no price of it is calculated.
+A security may still be registered with a date before 2001, because its registration counts no business day, but a calculation that needs a business day before 2001 is refused. The [LFT](#216-index-its-values-and-index-factor), the Treasury bond indexed to the Selic rate, is the example. Its monetary adjustment runs from 1 July 2000, and its index factor, that of a daily rate, counts the business days from that date on. An LFT registered with that [adjustment start date](#212-dates) is therefore stored, and no price of it is calculated.
 
 #### 2.5.3 Cut rules
 
-A calculation produces numbers with more decimal places than a price needs. Cutting a number to a fixed number of places is called the cut, and it is done in one (1) of two (2) ways: (i) rounding, which keeps the nearest value and, in a tie, the one farther from zero, so $2.6789$ becomes $2.68$ and the tie $2.675$ also becomes $2.68$ at two (2) places; or (ii) truncation, which drops the extra places, so $2.6789$ becomes $2.67$ at two (2) places. The official methodologies do not name the rule for a tie, so this one is a choice of finmathly. Cutting at every step and cutting only at the end give different results, so a cut rule says how a value is cut, rounded or truncated, at how many places, and where it applies.
+A calculation produces numbers with more decimal places than a price needs. Cutting a number to a fixed number of places is called the cut, and it is done in one (1) of two (2) ways:
 
-The market sets a cut rule for each value of each kind of security. The Treasury methodology cited in [2.2.5](#225-unit-price-pu), for example, truncates the term in years of an [LTN](#224-par-unit-price-pu-par), its business days divided by $252$, at fourteen (14) places, and its unit price (PU) at six (6). finmathly has its own model, with three (3) stages, each with at most one (1) rule, defined by the [modality](#2112-modalities): a limit for the input, when the modality sets one, and a cut rule for each of the other two.
+1. rounding, which keeps the nearest value and, in a tie, the one farther from zero. At two (2) places, $2.6789$ becomes $2.68$, and the tie $2.675$ also becomes $2.68$;
+2. truncation, which drops the extra places. At two (2) places, $2.6789$ becomes $2.67$.
 
-1. the input, every decimal of a security or of a price request that the user types, made of the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE), the [contractual rate](#219-contractual-rate-and-rate-factor), the [index percentage](#216-index-its-values-and-index-factor), the [amortization fraction](#214-amortizations) and the [market rate](#225-unit-price-pu), has an input limit when the modality sets one: a maximum number of decimal places, above which a value is refused. Without a limit, a value may have any number of places. The limit refuses a value instead of cutting it, so it is not a cut rule;
-2. the intermediate stage, made of every value calculated on the way to a price, such as the [term in years](#221-compound-interest), the [variations](#216-index-its-values-and-index-factor), the factors, the [outstanding face value](#215-outstanding-face-value-vne) (VNe), the [adjusted face value](#218-adjusted-face-value-vna) (VNA), the interest and the present values, all of which are cut by the same rule, the intermediate cut rule: rounded or truncated at a number of decimal places, or left uncut;
-3. the output, made of the [par unit price](#224-par-unit-price-pu-par) (PU par) and the [unit price](#225-unit-price-pu) (PU), both cut by the same rule, the output cut rule: rounded or truncated at a number of decimal places, or left uncut.
+The official methodologies do not name the rule for a tie, so this one is a choice of finmathly.
 
-The places are counted in the decimal form in which every rate, percentage and fraction is written, as explained in [2.5](#25-rate-and-time-conventions), so $0.135678$ has six (6) places. The input limit, when set, is at least two (2) places, because a whole percentage, such as $13\%$, has two (2) places in the decimal form, $0.13$, and a smaller limit would refuse it.
+Cutting at every step and cutting only at the end give different results, so it also matters at which point of the calculation a value is cut. A cut rule therefore says three (3) things: (i) how a value is cut, rounded or truncated; (ii) at how many places; and (iii) where the rule applies.
 
-A value of the input keeps the places that the user typed: the input limit only refuses a value with more places, and nothing completes it with zeros, so a market rate typed as $0.105$ under an input limit of six (6) places stays $0.105$. The zeros that the user types at the end count as places, so $0.1050000$ has seven (7) places and that limit refuses it.
+The market sets a cut rule for each value of each kind of security. The Treasury methodology cited in [2.2.5](#225-unit-price-pu), for example, truncates the term in years of an [LTN](#224-par-unit-price-pu-par), its business days divided by $252$, at fourteen (14) places, and its unit price (PU) at six (6).
 
-[Index values](#216-index-its-values-and-index-factor) are accepted as given, with any number of places, and keep them, because an index serves securities of many modalities, each with its own input limit, and its values come from the source that publishes them.
+finmathly has its own model, with three (3) stages, each with at most one (1) rule, defined by the [modality](#2112-modalities):
 
-The intermediate cut rule reaches every value on the way to the price, the payments and their present values included. A rule with few places can cut a small value to $0$, such as a factor of $0.98$ truncated at zero (0) places. A calculation that would then divide by that value is rejected, as listed in [4.6](#46-validations), because the calculation service never answers with a division by zero.
+1. the input is every decimal of a security or of a price request that the user types: the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE), the [contractual rate](#219-contractual-rate-and-rate-factor), the [index percentage](#216-index-its-values-and-index-factor), the [amortization fraction](#214-amortizations) and the [market rate](#225-unit-price-pu). Its rule is the input limit, a maximum number of decimal places, above which a value is refused. The limit refuses a value instead of cutting it, so it is not a cut rule. When the modality sets no limit, a value may have any number of places;
+2. the intermediate stage is every value calculated on the way to a price, such as the [term in years](#221-compound-interest), the [variations](#216-index-its-values-and-index-factor), the factors, the [outstanding face value](#215-outstanding-face-value-vne) (VNe), the [adjusted face value](#218-adjusted-face-value-vna) (VNA), the interest and the present values. All of them are cut by the same rule, the intermediate cut rule: rounded or truncated at a number of decimal places, or left uncut;
+3. the output is the [par unit price](#224-par-unit-price-pu-par) (PU par) and the [unit price](#225-unit-price-pu) (PU). Both are cut by the same rule, the output cut rule: rounded or truncated at a number of decimal places, or left uncut.
 
-A variation is one (1) value, the ratio of two (2) index values minus $1$ or $(1 + \text{index value})^{1/252}$ minus $1$, so it is cut once, after the $1$ is subtracted, and neither the ratio nor the power is cut on its own.
+The paragraphs below detail the three (3) stages in this order, and then the limits of this model.
+
+At every stage, the places are counted in the decimal form in which every rate, percentage and fraction is written, as explained in [2.5](#25-rate-and-time-conventions), so $0.135678$ has six (6) places. The input limit, when set, is at least two (2) places, because a whole percentage, such as $13\%$, has two (2) places in the decimal form, $0.13$, and a smaller limit would refuse it.
+
+A value of the input keeps the places that the user typed. The input limit only refuses a value with more places, and nothing completes it with zeros, so a market rate typed as $0.105$ under an input limit of six (6) places stays $0.105$. The zeros that the user types at the end count as places, so $0.1050000$ has seven (7) places and that limit refuses it.
+
+[Index values](#216-index-its-values-and-index-factor) are outside the input limit: they are accepted as given, with any number of places, and keep them. An index serves securities of many modalities, each with its own input limit, and its values come from the source that publishes them.
+
+At the intermediate stage, the cut rule reaches every value on the way to the price, the payments and their present values included. A rule with few places can cut a small value to $0$, such as a factor of $0.98$ truncated at zero (0) places. A calculation that would then divide by that value is rejected, as listed in [4.6](#46-validations), because the calculation service never answers with a division by zero.
+
+Some values of this stage take more than one (1) operation, so it matters at which point they are cut. A variation, how much an index grew in one (1) [index period](#216-index-its-values-and-index-factor), is one (1) value: the ratio of two (2) index values minus $1$, or $(1 + \text{index value})^{1/252}$ minus $1$. It is therefore cut once, after the $1$ is subtracted, and neither the ratio nor the power is cut on its own.
 
 The [index factor](#216-index-its-values-and-index-factor) is a product of [period factors](#216-index-its-values-and-index-factor), and the product is cut each time a period factor enters it, so the next period factor multiplies a value that already has the places of the rule. The [ANBIMA guide for debentures↗](https://www.anbima.com.br/data/files/D2/D4/4C/72/BE46D6100FB0C4D6192BA2A8/Guia_Padronizacao_Debentures.pdf) accumulates the daily factors of the DI in the same way.
 
 A price that is a sum, such as the unit price (PU) as the sum of the present values, adds the values already cut at the intermediate stage, and the sum is then cut by the output cut rule.
 
-A value of the intermediate stage or of the output is never typed: it is calculated and carries all the places of its cut rule, completed with zeros. A value of the intermediate stage under an intermediate cut rule of fourteen (14) places has fourteen (14) places, and a unit price (PU) under an output cut rule of six (6) places has six (6). The zeros keep the reader from taking $1004.57$ for a price cut at two (2) places when it was cut at six (6): $1004.570000$ says so.
+A value of the intermediate stage or of the output is never typed: it is calculated, and it carries all the places of its cut rule, completed with zeros. A value of the intermediate stage under an intermediate cut rule of fourteen (14) places has fourteen (14) places, and a unit price (PU) under an output cut rule of six (6) places has six (6). The zeros keep the reader from taking $1004.57$ for a price cut at two (2) places when it was cut at six (6): $1004.570000$ says so.
 
-A cut rule cuts at thirty-four (34) places at most. finmathly takes this limit from the working precision of every calculation, $34$ significant digits, the precision of the decimal128 format of the IEEE 754 standard, which Java offers ready, as explained in [5.1.3](#513-correctness). A value left uncut keeps the places that the calculation gives it.
+A cut rule cuts at thirty-four (34) places at most. finmathly takes this limit from the working precision, the number of digits that every calculation keeps: $34$ significant digits, the precision of the decimal128 format of the IEEE 754 standard, which Java offers ready, as explained in [5.1.3](#513-correctness). A value left uncut keeps the places that the calculation gives it.
 
-Three (3) stages with at most one (1) rule each is a decision of scope. The market sets a cut rule for each value, as the Treasury methodology above shows, and modeling that would give every modality a cut rule for each value of its calculation. One (1) cut rule for the whole intermediate stage keeps the model small.
+Having only three (3) stages, with at most one (1) rule each, is a decision of scope. Modeling a cut rule for each value, as the market does, would give every modality a cut rule for each value of its calculation. One (1) cut rule for the whole intermediate stage keeps the model small.
 
-Because the market uses a different cut rule for each value, a price calculated by finmathly may differ from the official price in its last decimal places. This is a limit of the model that this decision of scope accepts: finmathly does not promise the official price down to the last decimal place when the methodology of a security cuts each value with its own rule, and a divergence is an exception of the scope, not a defect of the calculation.
+This decision accepts a limit of the model: because the market uses a different cut rule for each value, a price calculated by finmathly may differ from the official price in its last decimal places. finmathly does not promise the official price down to the last decimal place when the methodology of a security cuts each value with its own rule. Such a divergence is an exception of the scope, not a defect of the calculation.
 
-Take a security that pays interest every six (6) months under business days over a semiannual period, so that the term in years of a whole interest period is exactly $0.5$, without monetary adjustment, with a face value of $1000$, a contractual rate of $10\%$ a year, an intermediate cut rule that truncates at fourteen (14) places and an output cut rule that truncates at six (6). The [rate factor](#219-contractual-rate-and-rate-factor) of a whole interest period is $1.04880884817015$, and the interest of the coupon itself, $1000 \cdot (1.04880884817015 - 1)$, is $48.80884817015000$, completed with zeros to fourteen (14) places, as explained above. The present value of each payment is cut at fourteen (14) places too, and the unit price (PU) at six (6).
+An example shows where that difference comes from. Take a security with these rules:
 
-The [NTN-F](#252-day-count-conventions) is an example of such a security. In its column of Table 3 of the Treasury methodology cited above, the Treasury rounds the semiannual interest at five (5) places, so the interest of a coupon at $10\%$ a year is $48.80885$ per $1000$, rounds the discounted payments at nine (9), truncates the exponent of its discounting factor, the business days divided by $252$, at fourteen (14) places and truncates the unit price (PU) at six (6). finmathly has one (1) cut rule for the whole intermediate stage, so it cannot round the coupon at five (5) places and cut the other values at fourteen (14), and the unit price (PU) of an NTN-F may differ from the official one in its last decimal places. Setting the intermediate cut rule to five (5) places would not close the gap, because it would also cut the factors and the present values at five (5) places, which moves the price far more than the coupon does.
+1. it pays interest every six (6) months, under business days over a semiannual period, so that the term in years of a whole interest period is exactly $0.5$;
+2. it is without monetary adjustment;
+3. its face value is $1000$, and its contractual rate is $10\%$ a year;
+4. its intermediate cut rule truncates at fourteen (14) places, and its output cut rule truncates at six (6).
+
+The [rate factor](#219-contractual-rate-and-rate-factor) of a whole interest period is $1.04880884817015$, and the interest of the coupon itself, $1000 \cdot (1.04880884817015 - 1)$, is $48.80884817015000$, completed with zeros to fourteen (14) places, as explained above. The present value of each payment is cut at fourteen (14) places too, and the unit price (PU) at six (6).
+
+The [NTN-F](#252-day-count-conventions), a fixed-rate Treasury bond, is an example of such a security, but the Treasury cuts its values by other rules. In the column of the NTN-F in Table 3 of the Treasury methodology cited above, the Treasury:
+
+1. rounds the semiannual interest at five (5) places, so the interest of a coupon at $10\%$ a year is $48.80885$ per $1000$;
+2. rounds the discounted payments at nine (9) places;
+3. truncates the exponent of its discounting factor, the business days divided by $252$, at fourteen (14) places;
+4. truncates the unit price (PU) at six (6) places.
+
+finmathly has one (1) cut rule for the whole intermediate stage, so it cannot round the coupon at five (5) places and cut the other values at fourteen (14), and the unit price (PU) of an NTN-F may differ from the official one in its last decimal places. Setting the intermediate cut rule to five (5) places would not close the gap, because it would also cut the factors and the present values at five (5) places, which moves the price far more than the coupon does.
 
 ### 2.6 Glossary
 
-Each concept of the domain has one (1) entry, with its English name and its Portuguese name, and each English and Portuguese name is used for that concept and for nothing else. When finmathly uses more than one (1) name for the same concept, all of them are listed in its entry. The English term links to the section that defines the concept.
+Each concept of the domain has one (1) entry in the table below, with its English name and its Portuguese name, and each English and Portuguese name is used for that concept and for nothing else. When finmathly uses more than one (1) name for the same concept, all of them are listed in its entry. The English term links to the section that defines the concept. The last two (2) columns say what the concept is called in the code and in the database.
 
-Name in code is the name that the backend gives the concept: a variable, field or method in `camelCase`, a type in `PascalCase`, or a value of an enumeration in `UPPER_SNAKE_CASE`. It is usually the English term, but a field or a type may name the concept together with what it applies to, such as `contractualRateDayCountConvention` or `DaysOverFixedBase`, and a value of an enumeration may name the concept where the enumeration holds it, such as `OUTSTANDING_FACE_VALUE`. The enumeration `CutRule` and the fields `intermediateCutRule` and `outputCutRule` hold the cut alone, and the decimal places are in fields of their own.
+Name in code is the name that the backend gives the concept: a variable, field or method in `camelCase`, a type in `PascalCase`, or a value of an enumeration in `UPPER_SNAKE_CASE`. It is usually the English term. A field or a type, however, may name the concept together with what it applies to, such as `contractualRateDayCountConvention` or `DaysOverFixedBase`, and a value of an enumeration may name the concept where the enumeration holds it, such as `OUTSTANDING_FACE_VALUE`.
+
+A [cut rule](#253-cut-rules) says both how a value is cut and at how many decimal places, and the code gives each of these a name of its own. The enumeration `CutRule` and the fields `intermediateCutRule` and `outputCutRule` hold the cut alone, and the decimal places are in fields of their own.
 
 Name in database is the table or column, in `snake_case`, where the registry service stores the concept, derived from the [class diagram](#41-class-diagram), as explained in [4.2](#42-conventions). A column may also hold the concept as one (1) of the values of the column, as `modality.category` holds `FIXED_RATE`.
 
-A dash in Name in code means that the backend gives the concept no name of its own. A dash in Name in database means that the registry service keeps the concept in no table or column: (i) the calculation service calculates it, as the unit price (PU); (ii) the [price query](#347-path-of-a-price-query) carries it, as the market rate; (iii) the code holds it, as the holiday calendar; or (iv) finmathly does not record it, as the issuer.
+A dash in Name in code means that the backend gives the concept no name of its own. A dash in Name in database means that the registry service keeps the concept in no table or column, for one (1) of four (4) reasons:
+
+1. the calculation service calculates it, as the unit price (PU);
+2. the [price query](#347-path-of-a-price-query), the call that asks for a price, carries it, as the market rate;
+3. the code holds it, as the holiday calendar;
+4. finmathly does not record it, as the issuer.
 
 | English term | Portuguese term | Name in code | Name in database |
 | --- | --- | --- | --- |
