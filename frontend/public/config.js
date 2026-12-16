@@ -4,5 +4,5 @@
 window.config = {
     VITE_FINMATHLY_APP_API_URL: 'http://api.finmathly.localhost',
     VITE_FINMATHLY_APP_OIDC_AUTHORITY: 'http://localhost:8090/realms/finmathly',
-    VITE_FINMATHLY_APP_OIDC_CLIENT_ID: 'finmathly-frontend'
+    VITE_FINMATHLY_APP_OIDC_CLIENT_ID: 'finmathly-local-frontend'
 };

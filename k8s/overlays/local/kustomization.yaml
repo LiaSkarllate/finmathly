@@ -29,7 +29,7 @@ configMapGenerator:
     literals:
       - OAUTH_JWK_SET_URI=http://keycloak:8080/realms/finmathly/protocol/openid-connect/certs
       - OAUTH_ISSUER_URI=http://localhost:8090/realms/finmathly
-      - OAUTH_AUDIENCE=finmathly-api
+      - OAUTH_AUDIENCE=finmathly-local-api
   # The frontend of the cluster and that of the development server of Vite
   # may call the API from a browser.
   - name: cors

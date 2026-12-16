@@ -93,7 +93,7 @@
 
   "clients": [
     {
-      "clientId": "finmathly-frontend",
+      "clientId": "finmathly-local-frontend",
       "description": "The frontend, a public client that signs in with the authorization code flow and PKCE",
       "publicClient": true,
       "standardFlowEnabled": true,
@@ -112,7 +112,7 @@
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
           "config": {
-            "included.custom.audience": "finmathly-api",
+            "included.custom.audience": "finmathly-local-api",
             "access.token.claim": "true",
             "id.token.claim": "false"
           }
@@ -135,7 +135,7 @@
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
           "config": {
-            "included.custom.audience": "finmathly-api",
+            "included.custom.audience": "finmathly-local-api",
             "access.token.claim": "true",
             "id.token.claim": "false"
           }
