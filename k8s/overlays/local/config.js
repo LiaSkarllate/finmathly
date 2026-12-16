@@ -1,4 +1,4 @@
-// The settings of the frontend in the local environment (README 3.6.5). The
+// The settings of the frontend in the local environment (README 3.6.4). The
 // API has a domain of its own there, as in staging and in production.
 window.config = {
     VITE_FINMATHLY_APP_API_URL: 'http://api.finmathly.localhost',
