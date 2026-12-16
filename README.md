@@ -1440,33 +1440,42 @@ To answer, the calculation service reads from DynamoDB, through the gateway endp
 
 ### 3.5 Staging
 
-Staging is the environment where each change to the code is tried before it reaches production. It runs on the orchestrator of production, as detailed in [3.5.1](#351-what-it-shares-with-production), in a structure reduced to one (1) machine, with pods in place of some services of AWS, as detailed in [3.5.2](#352-what-differs-from-production). That reduction gives up the three (3) [quality requirements](#31-quality-requirements) of production, availability and scalability in full and consistency in part, as detailed in [3.5.2](#352-what-differs-from-production).
+Staging is the environment where each change to the code is tried before it reaches production. It runs on Kubernetes, as production does, as detailed in [3.5.1](#351-what-it-shares-with-production), but on one (1) EC2 instance. There, pods take the place of what AWS provides in production for the databases, the queue, the load balancer, and the storage and delivery of the frontend. The instance, its network and the registry of the images remain services of AWS.
 
-The diagram below shows staging, with the two (2) kinds of arrow and of box of [3.4](#34-production-on-aws). A solid arrow is a request or a flow of data, and a dashed arrow is a delivery of the software. A box with a solid line is a resource, except the outer box, of the AWS Cloud, and a box with a dashed line is a place.
+On that instance, staging gives up the three (3) [quality requirements](#31-quality-requirements) of production, as detailed in [3.5.2](#352-what-differs-from-production): availability and scalability in full, since it has neither redundancy nor elasticity, and consistency in part, since its queue can lose messages.
+
+The diagram below shows staging. Its arrows and its boxes mean what they mean in the diagram of [3.4](#34-production-on-aws).
 
 ![Architecture of the staging environment of finmathly on AWS](docs/architecture-staging.svg)
 
 #### 3.5.1 What it shares with production
 
-Staging runs each [build](#371-version-numbers) of `dev`, the [branch](#37-cicd) that receives each change, and production runs a release, which is built again from the code of a build that staging ran, as explained in [3.7.4](#374-releases-rebuilt-from-builds). The images of the services and the React files of the frontend that reach production therefore come from code that staging tried.
+This section goes through what staging shares with production, in this order: (i) the code that both run; (ii) the Kubernetes that runs it; and (iii) what each service needs around it, from its manifest to the identity provider.
 
-Staging and production also run that code in the same way. Staging runs [k3s↗](https://docs.k3s.io/), a light distribution of [Kubernetes](#341-containers-on-kubernetes), the orchestrator of production. A distribution is Kubernetes packaged with what a cluster needs to run, and k3s packages it as one (1) program for a small machine. The names of [3.4.1](#341-containers-on-kubernetes) therefore mean in staging what they mean in production: a pod, a deployment, a rollout, a Service and a manifest.
+Staging runs each [build](#371-version-numbers), a version made from `dev`, the [branch](#37-cicd) that receives each change. Production runs a release, a version built again from the code of a build that staging ran, as explained in [3.7.4](#374-releases-rebuilt-from-builds). The images of the services and the React files of the frontend that reach production therefore come from code that staging tried.
 
-The deployment of each service sets in staging what it sets in production: its [probes](#342-load-balancing), its [memory request](#341-containers-on-kubernetes) and an image named by its digest, as explained in [3.7.6](#376-updates-of-production-and-staging). Staging also changes its number of replicas and how an update replaces its pods, as listed in [3.5.2](#352-what-differs-from-production), and leaves out what production adds for its scaling and its load balancer: the processor request and the topology spread constraint of [3.4.3](#343-scaling), and the pod readiness gate and the wait before a pod stops of [3.4.2](#342-load-balancing).
+Staging also runs that code on [Kubernetes](#341-containers-on-kubernetes), as production does, through [k3s↗](https://docs.k3s.io/), a light distribution of Kubernetes. A distribution is Kubernetes packaged with what a cluster needs to run, and k3s packages it as one (1) program for a small machine. The names of [3.4.1](#341-containers-on-kubernetes) therefore mean in staging what they mean in production: a pod, a deployment, a rollout, a Service and a manifest.
 
-Production and staging also share the registry of the images of finmathly, ECR, and the [realm](#3108-keycloak) of their identity provider, as explained in [3](#3-system-design), and both are served over HTTPS, as explained in [3.5.6](#356-frontend-settings-cors-and-https).
+k3s comes with its [container runtime](#341-containers-on-kubernetes), the program that runs the containers on a node, which is containerd, as in production. The instance of staging therefore needs no Docker: it downloads images that are already built, and containerd runs them.
+
+Staging and production describe the deployment of each service in the same [manifest](#341-containers-on-kubernetes), which every environment shares, as explained in [3.6.3](#363-manifests-and-kubectl). That manifest sets the [probes](#342-load-balancing) of the service, the checks that say whether its pod works, and its [memory request](#341-containers-on-kubernetes), the memory that the pod reserves.
+
+The services receive their [settings](#364-settings), the values that change from one environment to another, in the same way in both: the deployment hands them to the service when it starts, as explained in [3.6.4](#364-settings).
+
+Production and staging also share two (2) things outside the cluster, as explained in [3](#3-system-design): (i) ECR, the registry of the images of finmathly; and (ii) the [realm](#3108-keycloak) of their identity provider, which holds the accounts of the users. The two (2) environments are also served over HTTPS, as explained in [3.5.6](#356-frontend-settings-cors-and-https).
 
 #### 3.5.2 What differs from production
 
-Seven (7) things differ from the production of [3.4](#34-production-on-aws):
+Eight (8) things differ from the production of [3.4](#34-production-on-aws):
 
 1. the cluster has one (1) node, a single EC2 instance in one (1) availability zone, where production has nodes in two (2) zones. k3s also runs the control plane on that instance, while [EKS](#341-containers-on-kubernetes) keeps it apart from the nodes, in three (3) zones;
-2. each deployment keeps one (1) replica. Staging has no [HorizontalPodAutoscaler](#343-scaling), and k3s creates no node, so the number of pods and of nodes never changes;
+2. each deployment keeps one (1) replica. Staging has no [HorizontalPodAutoscaler](#343-scaling), and k3s creates no node, so the number of pods and of nodes never changes. The deployments therefore leave out what production adds for its scaling: the processor request and the topology spread constraint of [3.4.3](#343-scaling);
 3. PostgreSQL, DynamoDB local and ElasticMQ run as pods on the instance, in place of RDS, DynamoDB and SQS, as detailed in [3.5.4](#354-pods). PostgreSQL has no standby there, and ElasticMQ keeps its messages in memory;
-4. the frontend is a pod with a web server, in place of S3 and CloudFront, and [Traefik](#355-traefik), the ingress controller that comes with k3s, receives the calls in place of the Application Load Balancer;
+4. the frontend is a pod with a web server, in place of S3 and CloudFront, and [Traefik](#355-traefik), the ingress controller that comes with k3s, receives the calls in place of the Application Load Balancer. The deployments therefore leave out what production adds for its load balancer: the pod readiness gate and the wait before a pod stops of [3.4.2](#342-load-balancing);
 5. the network is one (1) public subnet, in a VPC apart from that of production, without a NAT Gateway, as detailed in [3.5.3](#353-instance-and-network);
 6. an update of a service stops its old pod before it starts the new one, where production replaces its pods a few at a time, as explained in [3.7.6](#376-updates-of-production-and-staging);
-7. the CI/CD starts each update through [AWS Systems Manager↗](https://docs.aws.amazon.com/systems-manager/latest/userguide/what-is-systems-manager.html), so that the control plane of k3s, inside the instance, need not be open to the Internet, as detailed in [3.5.3](#353-instance-and-network).
+7. the CI/CD starts each update through [AWS Systems Manager](#353-instance-and-network), so that the control plane of k3s, inside the instance, need not be open to the Internet, as detailed in [3.5.3](#353-instance-and-network);
+8. the [settings](#364-settings) have other values, such as the addresses of the pods of item 3 and the domains of staging, as detailed in [3.6.4](#364-settings).
 
 These differences give up the three (3) [quality requirements](#31-quality-requirements) of production, the first two (2) in full and the third in part:
 
@@ -1474,29 +1483,44 @@ These differences give up the three (3) [quality requirements](#31-quality-requi
 2. without elasticity, it does not meet the [scalability](#312-scalability) requirement. One (1) pod of each service answers every call, however many arrive;
 3. its [consistency](#313-consistency) depends on a queue that can lose messages, as explained in [3.5.4](#354-pods). The services apply the principles of [3.1.3](#313-consistency), since their code is the same, but a message lost with the pod of ElasticMQ leaves the copy of the calculation service behind until a person runs the republishing routine of [3.4.4](#344-databases).
 
-Staging can give them up because it only tries changes: a stop of staging interrupts a trial, and nothing in production, because each environment is complete, as explained in [3](#3-system-design). It gives them up because one (1) machine costs much less than the structure of production.
+Staging can give them up because it only tries changes. A stop of staging interrupts a trial, and nothing in production, because each environment is complete, with services, databases and a queue of its own, as explained in [3](#3-system-design). It gives them up because one (1) machine costs much less than the structure of production.
 
-What staging gives up in return is what it cannot show: (i) how the pieces behave with several pods, such as the relays splitting the rows of the outbox or two (2) consumers handling the same security; (ii) an update that replaces the pods a few at a time; (iii) the scaling; and (iv) the services of AWS that its pods replace, such as RDS, SQS, DynamoDB, the load balancer and CloudFront. The integration tests cover part of it, such as a relay that skips the rows that another relay holds, and production shows the rest.
+With one (1) pod of each service and pods in place of services of AWS, staging cannot show four (4) things:
+
+1. how the pieces behave with several pods, such as the [relays](#332-solution) splitting the rows of the outbox or two (2) consumers handling the same security;
+2. an update that replaces the pods a few at a time;
+3. the scaling;
+4. the services of AWS that its pods replace, such as RDS, SQS, DynamoDB, the load balancer and CloudFront.
+
+The [integration tests](#552-integration-tests) cover part of them, such as a relay that skips the rows that another relay holds, and production shows the rest.
 
 #### 3.5.3 Instance and network
 
-Staging runs on a single EC2 instance, a `t4g.medium`, the instance type of the nodes of production, as explained in [3.4.1](#341-containers-on-kubernetes). The instance runs in a VPC of its own, apart from the VPC of production, so that nothing in staging can reach the registry database of production. DynamoDB and SQS are outside any VPC, so what keeps staging away from them is the [AWS Identity and Access Management (IAM) role↗](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html) of the staging instance, the set of permissions that AWS gives it, which grants no access to the tables or the queue of production.
+This section explains three (3) things, in this order: (i) the instance of staging and its network; (ii) what keeps staging away from the data of production; and (iii) how the images and the updates reach the instance.
 
-The VPC of staging, 10.1.0.0/16, has one (1) public subnet, 10.1.1.0/24, and an Internet Gateway, and the instance has a public IP address. There is no NAT Gateway and no load balancer. The route table of the subnet has only the route `local` and a route to 0.0.0.0/0 whose target is the Internet Gateway, as explained in [3.4.5](#345-network).
+Staging runs on a single EC2 instance, a `t4g.medium`, the instance type of the nodes of production, as explained in [3.4.1](#341-containers-on-kubernetes). The instance has a public IP address and sits in the one (1) public subnet, 10.1.1.0/24, of a VPC of its own, 10.1.0.0/16. The route table of that subnet has only the route `local` and a route to 0.0.0.0/0 whose target is the Internet Gateway, so the instance reaches the Internet straight through the Internet Gateway, as explained in [3.4.5](#345-network).
 
-Through the Internet Gateway, the instance downloads the images of finmathly from ECR and fetches the commands of AWS Systems Manager, which the CI/CD uses to start the rollouts of the deployments of staging, as explained in [3.7.5](#375-from-a-pull-request-to-production). Systems Manager runs a command on the instance through an agent installed there, which fetches the commands over the Internet, so the instance needs no open port for the CI/CD.
+Staging therefore has no NAT Gateway, which serves only a private subnet. It has no load balancer either. [Traefik](#355-traefik), the ingress controller of k3s, receives the calls at the public IP address of the instance, and the pods keep addresses only inside the cluster, as explained in [3.5.5](#355-traefik).
 
-Production needs no such service, because EKS offers the control plane of its cluster as a service of AWS, which the CI/CD calls with its credentials of AWS. The control plane of k3s stays inside the instance, and calling it directly would need its port open to the Internet.
+Two (2) things keep staging away from the data of production:
 
-The credentials of ECR last twelve (12) hours, so k3s gets them through the [ECR credential provider↗](https://docs.k3s.io/cli/agent), a plugin installed on the instance, which asks for new ones, with the IAM role of the instance, whenever they are needed.
+1. the VPC of staging is apart from the VPC of production, so nothing in staging can reach the registry database of production;
+2. the [AWS Identity and Access Management (IAM) role↗](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html) of the instance, the set of permissions that AWS gives it, grants no access to the tables or the queue of production. It is what keeps staging away from them, because DynamoDB and SQS are outside any VPC.
 
-The images of PostgreSQL, DynamoDB local and ElasticMQ do not come from ECR. They are public images, which the instance downloads, also through the Internet Gateway, from [Docker Hub↗](https://hub.docker.com/), the public image registry of Docker.
+The instance downloads the images of its pods through the Internet Gateway, from two (2) registries:
+
+1. the images of finmathly come from ECR, whose credentials last twelve (12) hours. k3s therefore gets them through the [ECR credential provider↗](https://docs.k3s.io/cli/agent), a plugin installed on the instance, which asks for new credentials, with the IAM role of the instance, whenever they are needed;
+2. the images of PostgreSQL, DynamoDB local and ElasticMQ are public, and come from [Docker Hub↗](https://hub.docker.com/), the public image registry of Docker.
+
+The CI/CD updates staging by writing in each deployment the [digest](#374-releases-rebuilt-from-builds) of its new image, the fingerprint that names it, which starts a rollout, as explained in [3.7.6](#376-updates-of-production-and-staging). The control plane of k3s, which receives that change, stays inside the instance, and calling it directly would need its port open to the Internet.
+
+The CI/CD therefore sends that change as a command through [AWS Systems Manager↗](https://docs.aws.amazon.com/systems-manager/latest/userguide/what-is-systems-manager.html), a service of AWS. An agent, a program installed on the instance, fetches the command over the Internet and runs it, so the instance needs no open port for the CI/CD. Production needs no such service, because EKS offers the control plane of its cluster as a service of AWS, which the CI/CD calls with its credentials of AWS.
 
 #### 3.5.4 Pods
 
-Everything of finmathly runs as a pod on the instance, except the identity provider, which a third party hosts, as explained in [3.10.8](#3108-keycloak), and each pod has a deployment of its own:
+Everything of finmathly runs as a pod on the instance, except the identity provider, which a third party hosts, as explained in [3.10.8](#3108-keycloak). Each pod has a deployment of its own:
 
-1. the frontend, in a web server, with React files built from the code from which a release later builds again the files that production serves from S3, as explained in [3.7.4](#374-releases-rebuilt-from-builds);
+1. the frontend, in a web server, as detailed below;
 2. the [registry service](#322-write-side-the-registry-service) and the [calculation service](#323-read-side-the-calculation-service), with one (1) replica each;
 3. PostgreSQL, in place of RDS;
 4. [DynamoDB local↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.html), the version of DynamoDB that AWS distributes to run locally, in place of DynamoDB;
@@ -1504,27 +1528,46 @@ Everything of finmathly runs as a pod on the instance, except the identity provi
 
 The web server of the frontend is [nginx↗](https://nginx.org/en/), an open-source program that answers the requests of a browser with files. The frontend needs no other program on a server, because its React files run in the browser, which downloads them. The image of the frontend therefore starts from the image of nginx and adds only those files and the settings of nginx.
 
-PostgreSQL and DynamoDB local keep their data on the disk of the instance. ElasticMQ keeps its messages in memory, while SQS, in production, stores each message in several availability zones and keeps it for up to fourteen (14) days, as explained in [3.4](#34-production-on-aws). A message not yet consumed is therefore lost if the pod of ElasticMQ restarts. Nothing signals the loss, so a person who finds the copy of the calculation service behind rebuilds it with the republishing routine of [3.4.4](#344-databases).
+Each service reaches the pods of PostgreSQL, DynamoDB local and ElasticMQ that it uses by the name of the [Service](#341-containers-on-kubernetes) of each, such as `postgres`. The Service is the object that gives a pod a name that does not change inside the cluster. In production, by contrast, no part of finmathly calls the address of a Service, as explained in [3.4.2](#342-load-balancing).
+
+PostgreSQL and DynamoDB local keep their data on the disk of the instance. Each asks the cluster for that storage through a [PersistentVolumeClaim↗](https://kubernetes.io/docs/concepts/storage/persistent-volumes/), an object that outlives the pods that use it, so the data stays when a pod is replaced.
+
+ElasticMQ keeps its messages in memory, so a message not yet consumed is lost if the pod of ElasticMQ restarts. SQS, in production, stores each message in several availability zones, as explained in [3.1.1](#311-availability), and keeps it for up to four (4) days, as explained in [3.2.4](#324-synchronization). Nothing signals the loss in staging, so a person who finds the copy of the calculation service behind rebuilds it with the republishing routine of [3.4.4](#344-databases).
 
 #### 3.5.5 Traefik
 
-In k3s, a pod has an address only inside the cluster, so a call from outside cannot reach it by itself. In production, the entry of the pods has two (2) parts, as explained in [3.4.2](#342-load-balancing): the ingress controller reads the Ingress and creates the load balancer, and the load balancer receives the calls. [Traefik↗](https://docs.k3s.io/networking/networking-services), the ingress controller that comes with k3s, plays both parts: it reads the Ingress and also receives the calls, at the public IP address of the instance.
+In k3s, a pod has an address only inside the cluster, so a call from outside cannot reach it by itself: it needs an entry. In production, that entry has two (2) parts, as explained in [3.4.2](#342-load-balancing): (i) the ingress controller, which reads the [Ingress](#342-load-balancing), the object that says which Service receives each call, and creates the load balancer; and (ii) the load balancer, which receives the calls. [Traefik↗](https://docs.k3s.io/networking/networking-services), the ingress controller that comes with k3s, plays both parts: it reads the Ingress and also receives the calls, at the public IP address of the instance.
 
 Traefik is a [reverse proxy↗](https://en.wikipedia.org/wiki/Reverse_proxy), a server that passes a call on to another server and returns its answer. It picks that server in two (2) steps: (i) the domain of the call tells the frontend from the API; and (ii) in a call to the API, the URL path tells the registry service from the calculation service, as it does in production.
 
 The frontend and the API have a domain each, in staging as in production. The browser finds the server of a domain through the [DNS↗](https://developer.mozilla.org/en-US/docs/Glossary/DNS) (Domain Name System), which translates a domain into an IP address. In production, the two (2) domains lead to two (2) different places, CloudFront and the load balancer. In staging, both lead to the IP address of the instance, so the DNS does not separate them. Traefik does, because every call carries the domain that it is for, in the [`Host`↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Host) [header](#381-what-an-api-is).
 
-Traefik and the frontend are two (2) pods because each does one (1) thing. Traefik routes the calls and ends HTTPS: it receives each call encrypted and passes it on to its pod without encryption, over HTTP. It holds no file, and it is the entry of the frontend and of both services. The pod of the frontend only serves its files. Its web server, nginx, could also route, but k3s brings Traefik ready, and Traefik reads its routes from an Ingress, so the routes of staging are described as those of production are.
+Traefik and the frontend are two (2) pods because each does one (1) thing. Traefik routes the calls and ends HTTPS: it receives each call encrypted and passes it on to its pod without encryption, over HTTP. It holds no file, and it is the entry of the frontend and of both services. The pod of the frontend only serves its files.
+
+The web server of that pod, [nginx](#354-pods), could also route, but k3s brings Traefik ready, and Traefik reads its routes from an Ingress, so the routes of staging are described as those of production are.
+
+With these pieces, staging answers the same two (2) kinds of call that production does, by the steps of the [path of a registration](#346-path-of-a-registration) and of the [path of a price query](#347-path-of-a-price-query). What changes is the piece that takes each step:
+
+1. in a registration, Traefik passes the call to the only pod of the registry service, which writes to the pod of PostgreSQL. The [relay](#332-solution) then publishes the snapshot to ElasticMQ, and the calculation service consumes it and updates its copy in DynamoDB local;
+2. in a price query, Traefik passes the call to the only pod of the calculation service, which reads from DynamoDB local.
+
+After Traefik, every step stays inside the cluster, so none of them crosses the NAT Gateway or the gateway endpoint, which staging does not have.
 
 #### 3.5.6 Frontend settings, CORS and HTTPS
 
-The frontend reads its settings, listed in [3.6.4](#364-settings), such as the address of its API, from a small configuration file that each environment serves next to its files. The files of the frontend that [Vite](#365-build-tools) builds include such a file, for the development server of Vite, and each environment replaces it with its own, so the other files hold nothing of an environment and the same files can run in staging and in production, as a [build promotion](#377-rollback-and-build-promotion) needs when it takes the files of staging to production. That file belongs to its environment: it is not copied with the files of a [release](#371-version-numbers), and it is served without cache, so a change takes effect at once.
+The frontend runs in the browser, and calls the API from there. This section explains three (3) things that this requires, in this order: (i) how the frontend receives its settings; (ii) how the API allows calls from the page of the frontend; and (iii) why both are served over HTTPS. The first two (2) hold for the three (3) environments, each with values of its own. The third holds for production and staging, and the local environment needs no HTTPS, as explained in [3.6.2](#362-what-differs-from-staging).
+
+The frontend reads its settings, such as the address of its API, from a small configuration file that each environment serves next to the files of the frontend. The settings are listed in [3.6.4](#364-settings). Only that file belongs to an environment. The other files hold nothing of any environment, so the same files can run in staging and in production, as a [build promotion](#377-rollback-and-build-promotion) needs when it takes the files of staging to production.
+
+The files that [Vite](#365-build-tools), the build tool of the frontend, builds include a configuration file too, for the development server of Vite, and each environment replaces it with its own. Since that file belongs to its environment, it is not copied with the files of a [release](#371-version-numbers). It is also served without cache, so a change takes effect at once.
 
 The frontend calls the API from another origin. An origin is the protocol, the domain and the port of an address, taken together, and the domains of the frontend and of the API differ, as explained in [3.5.5](#355-traefik). By a rule of the browser, the [same-origin policy↗](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy), the code of a page cannot read the response to a call to another origin. The rule protects the user: without it, the page of a malicious site could call the site of a bank, with the session that the user has open there, and read the balance of the user.
 
 A server lifts that rule for the origins that it chooses through [CORS↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS) (cross-origin resource sharing), a set of headers in its responses that tell the browser what it allows. The API of finmathly allows one (1) origin in each environment, that of its frontend, and the local environment allows one (1) more, that of the development server of Vite, as explained in [3.6.6](#366-how-to-run-it). Only a browser applies the same-origin policy, so CORS does not protect the API from other programs. What protects the API is the access token, as explained in [3.10.5](#3105-check-of-a-call).
 
-The browser sends a [simple request↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS#simple_requests) straight to the API: a `GET`, a `HEAD` or a `POST` that carries only a few basic headers, such as `Accept`, and whose body, if it has one, is in a format that an HTML form sends, which JSON is not. Before any other call, it asks the API first, in a [preflight request↗](https://developer.mozilla.org/en-US/docs/Glossary/Preflight_request), a call with the method `OPTIONS` that names the origin of the page and the method and the headers of the call to come. The browser makes that call only when the API allows all three (3). No call of the frontend to the API is a simple request, not even a `GET`, because every one carries the `Authorization` header.
+Before a call to another origin, the browser asks the API whether it allows that call, unless it is a simple request, which goes straight to the API. A [simple request↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS#simple_requests) is a `GET`, a `HEAD` or a `POST` that carries only a few basic headers, such as `Accept`, and whose body, if it has one, is in a format that an HTML form sends, which JSON is not. No call of the frontend to the API is a simple request, not even a `GET`, because every one carries the `Authorization` header.
+
+The browser asks in a [preflight request↗](https://developer.mozilla.org/en-US/docs/Glossary/Preflight_request), a call with the method `OPTIONS` that names the origin of the page and the method and the headers of the call to come. The browser makes that call only when the API allows all three (3).
 
 The calculation service allows one (1) method, `GET`, and one (1) header, `Authorization`, which carries the access token. The registry service allows the methods `GET`, `POST`, `PUT` and `DELETE`, and four (4) headers:
 
@@ -1538,7 +1581,10 @@ The registry service also exposes two (2) headers of its responses, which the br
 1. `ETag`, which carries the version of a record, as explained in [3.8.7](#387-changes-and-concurrent-edits);
 2. `Location`, which carries the path of the record that a `POST` created.
 
-In production and in staging, both the frontend and the API are served over HTTPS, each for a reason of its own. The frontend needs it for the sign-in: [PKCE](#3103-authorization-code-flow), the part of the sign-in that proves that whoever finishes it is whoever started it, uses cryptography that a browser offers only to a [secure page↗](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts), a page received over HTTPS or from the machine itself. The API needs it because a browser does not let a page received over HTTPS call an API without HTTPS.
+In production and in staging, both the frontend and the API are served over HTTPS, each for a reason of its own:
+
+1. the frontend needs it for the sign-in. [PKCE](#3103-authorization-code-flow), the part of the sign-in that proves that whoever finishes it is whoever started it, uses cryptography that a browser offers only to a [secure page↗](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts), a page received over HTTPS or from the machine itself;
+2. the API needs it because a browser does not let a page received over HTTPS call an API without HTTPS.
 
 The piece that receives the calls ends the HTTPS connection, which means that it decrypts them. In production, that piece is CloudFront for the frontend and the load balancer for the API. In staging, it is Traefik for both, as explained in [3.5.5](#355-traefik).
 
