@@ -21,6 +21,8 @@ spec:
                 name: registry-service
             - configMapRef:
                 name: identity-provider
+            - configMapRef:
+                name: cors
           env:
             - name: JDBC_DATABASE_USERNAME
               valueFrom:

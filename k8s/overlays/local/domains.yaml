@@ -1,0 +1,8 @@
+# The domains of the frontend and of the API in the local environment (README
+# 3.6.2), in the order of the rules of k8s/k3s/ingress.yaml.
+- op: add
+  path: /spec/rules/0/host
+  value: finmathly.localhost
+- op: add
+  path: /spec/rules/1/host
+  value: api.finmathly.localhost

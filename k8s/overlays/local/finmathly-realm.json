@@ -10,8 +10,8 @@
   "roles": {
     "realm": [
       { "name": "calculator", "description": "A user who only calculates prices" },
-      { "name": "reader", "description": "A user who also reads the registry" },
-      { "name": "registrar", "description": "A user who also changes the registry" }
+      { "name": "reader", "description": "A user who calculates prices and reads the registry" },
+      { "name": "registrar", "description": "A user who calculates prices, and reads and changes the registry" }
     ]
   },
 
@@ -93,16 +93,16 @@
 
   "clients": [
     {
-      "clientId": "finmathly-frontend",
+      "clientId": "finmathly-local-frontend",
       "description": "The frontend, a public client that signs in with the authorization code flow and PKCE",
       "publicClient": true,
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
-      "redirectUris": ["http://localhost/signing-in", "http://localhost:3000/signing-in"],
-      "webOrigins": ["http://localhost", "http://localhost:3000"],
+      "redirectUris": ["http://finmathly.localhost/signing-in", "http://localhost:3000/signing-in"],
+      "webOrigins": ["http://finmathly.localhost", "http://localhost:3000"],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost/##http://localhost:3000/"
+        "post.logout.redirect.uris": "http://finmathly.localhost/##http://localhost:3000/"
       },
       "defaultClientScopes": ["basic", "profile"],
       "optionalClientScopes": ["calculation:read", "registry:read", "registry:write"],
@@ -112,7 +112,7 @@
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
           "config": {
-            "included.custom.audience": "finmathly-api",
+            "included.custom.audience": "finmathly-local-api",
             "access.token.claim": "true",
             "id.token.claim": "false"
           }
@@ -120,10 +120,10 @@
       ]
     },
     {
-      "clientId": "finmathly-bank-system",
-      "description": "A bank system for tests, a confidential client that uses the client credentials flow",
+      "clientId": "finmathly-test-client",
+      "description": "The test client, a confidential client that stands for a bank system and uses the client credentials flow",
       "publicClient": false,
-      "secret": "${KEYCLOAK_CLIENT_SECRET}",
+      "secret": "${KEYCLOAK_TEST_CLIENT_SECRET}",
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
@@ -135,7 +135,7 @@
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
           "config": {
-            "included.custom.audience": "finmathly-api",
+            "included.custom.audience": "finmathly-local-api",
             "access.token.claim": "true",
             "id.token.claim": "false"
           }
@@ -152,7 +152,7 @@
       "lastName": "Test",
       "email": "calculator@finmathly.test",
       "realmRoles": ["calculator"],
-      "credentials": [{ "type": "password", "value": "${KEYCLOAK_USER_PASSWORD}", "temporary": false }]
+      "credentials": [{ "type": "password", "value": "${KEYCLOAK_TEST_USERS_PASSWORD}", "temporary": false }]
     },
     {
       "username": "reader",
@@ -161,7 +161,7 @@
       "lastName": "Test",
       "email": "reader@finmathly.test",
       "realmRoles": ["reader"],
-      "credentials": [{ "type": "password", "value": "${KEYCLOAK_USER_PASSWORD}", "temporary": false }]
+      "credentials": [{ "type": "password", "value": "${KEYCLOAK_TEST_USERS_PASSWORD}", "temporary": false }]
     },
     {
       "username": "registrar",
@@ -170,12 +170,12 @@
       "lastName": "Test",
       "email": "registrar@finmathly.test",
       "realmRoles": ["registrar"],
-      "credentials": [{ "type": "password", "value": "${KEYCLOAK_USER_PASSWORD}", "temporary": false }]
+      "credentials": [{ "type": "password", "value": "${KEYCLOAK_TEST_USERS_PASSWORD}", "temporary": false }]
     },
     {
-      "username": "service-account-finmathly-bank-system",
+      "username": "service-account-finmathly-test-client",
       "enabled": true,
-      "serviceAccountClientId": "finmathly-bank-system",
+      "serviceAccountClientId": "finmathly-test-client",
       "realmRoles": ["registrar"]
     }
   ]

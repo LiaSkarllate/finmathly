@@ -1,8 +1,9 @@
 # The identity provider of the local environment (README 3.6.3). When it
 # starts with no data, it reads the realm of this folder: the frontend and a
-# bank system for tests as clients, the three scopes and three test users. It keeps its data inside its
-# pod, so a new pod reads the file again. It answers at a port of the machine,
-# and only to that machine, where the browser signs in.
+# test client as clients, the three scopes and three test users. It
+# keeps its data inside its container, so a new container reads the file
+# again. It answers at a port of the machine, and only to that machine, where
+# the browser signs in.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -32,14 +33,14 @@ spec:
                 secretKeyRef: { name: passwords, key: KEYCLOAK_ADMIN_PASSWORD }
             # The password of the three test users, which the file of the
             # realm names in place of a value.
-            - name: KEYCLOAK_USER_PASSWORD
+            - name: KEYCLOAK_TEST_USERS_PASSWORD
               valueFrom:
-                secretKeyRef: { name: passwords, key: KEYCLOAK_USER_PASSWORD }
-            # The client secret of the bank system for tests, named by the
+                secretKeyRef: { name: passwords, key: KEYCLOAK_TEST_USERS_PASSWORD }
+            # The client secret of the test client, named by the
             # file of the realm in the same way.
-            - name: KEYCLOAK_CLIENT_SECRET
+            - name: KEYCLOAK_TEST_CLIENT_SECRET
               valueFrom:
-                secretKeyRef: { name: passwords, key: KEYCLOAK_CLIENT_SECRET }
+                secretKeyRef: { name: passwords, key: KEYCLOAK_TEST_CLIENT_SECRET }
           ports:
             - containerPort: 8080
               hostPort: 8090
