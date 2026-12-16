@@ -10,8 +10,8 @@
   "roles": {
     "realm": [
       { "name": "calculator", "description": "A user who only calculates prices" },
-      { "name": "reader", "description": "A user who also reads the registry" },
-      { "name": "registrar", "description": "A user who also changes the registry" }
+      { "name": "reader", "description": "A user who calculates prices and reads the registry" },
+      { "name": "registrar", "description": "A user who calculates prices, and reads and changes the registry" }
     ]
   },
 
