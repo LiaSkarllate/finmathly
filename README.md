@@ -1182,7 +1182,7 @@ The local environment needs no HTTPS because a browser treats a page at `localho
 
 #### 3.6.3 Test users
 
-In the local environment, [Keycloak](#3108-keycloak) keeps the accounts of three (3) test users, which a file of the repository describes. When Keycloak starts with no data, it reads that file, `k8s/local/finmathly-realm.json`, and creates the [realm](#3108-keycloak) that it describes, named `finmathly`.
+In the local environment, [Keycloak](#3108-keycloak) keeps the accounts of three (3) test users, which a file of the repository describes. When Keycloak starts with no data, it reads that file, `k8s/overlays/local/finmathly-realm.json`, and creates the [realm](#3108-keycloak) that it describes, named `finmathly`.
 
 That realm holds what the realm of production and staging holds, as listed in [3.10.8](#3108-keycloak), with two (2) differences: (i) its [clients](#3101-user-and-machine-access) are the frontend and one (1) [bank system](#3101-user-and-machine-access) for tests, named `finmathly-bank-system`, because no real bank system calls the local environment, and that bank system may receive the three (3) scopes, as explained below; and (ii) its users are three (3) test users, one (1) for each [role](#3108-keycloak), each with the name of its role and the [scopes](#3105-check-of-a-call) of that role:
 
@@ -1225,13 +1225,13 @@ A [manifest](#341-containers-on-kubernetes) describes an object that the cluster
 5. a [PersistentVolumeClaim](#361-what-it-shares-with-staging) each for PostgreSQL and DynamoDB local;
 6. one (1) [namespace↗](https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/), `finmathly`, a name that groups all the objects above and keeps them apart from what k3s runs for itself, such as Traefik.
 
-The folder has three (3) layers, each built on the one before: (i) `k8s/base` holds what every environment runs: the two (2) services and the namespace `finmathly`; (ii) `k8s/k3s` adds what staging and the local environment run on k3s: the frontend, PostgreSQL, DynamoDB local, ElasticMQ and the routes of Traefik; and (iii) `k8s/local` adds what only the local environment has: Keycloak, its domains, the ports of the machine and its settings.
+The folder has three (3) layers, each built on the one before: (i) `k8s/base` holds what every environment runs: the two (2) services and the namespace `finmathly`; (ii) `k8s/k3s` adds what staging and the local environment run on k3s: the frontend, PostgreSQL, DynamoDB local, ElasticMQ and the routes of Traefik; and (iii) `k8s/overlays/local` adds what only the local environment has: Keycloak, its domains, the ports of the machine and its settings.
 
 [Kustomize↗](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/) is the tool that joins the layers. Each of the three (3) folders holds a file named `kustomization.yaml`, which lists the manifests of the folder, names, above `k8s/base`, the folder that it builds on, and says what to change in what that folder brings, such as the [tag](#373-tags) of an image. A manifest therefore exists once, in the lowest layer that uses it, and no environment copies the manifest of another.
 
 [kubectl↗](https://kubernetes.io/docs/reference/kubectl/) is the command-line program of Kubernetes: it hands manifests to the control plane of a cluster and shows the state of what the cluster runs. k3s installs it, and it has Kustomize built in. Four (4) commands cover the daily use:
 
-1. `kubectl apply -k k8s/local` hands the manifests of the local environment to the cluster, which creates what is missing and changes what differs. The same command therefore starts the environment and updates it;
+1. `kubectl apply -k k8s/overlays/local` hands the manifests of the local environment to the cluster, which creates what is missing and changes what differs. The same command therefore starts the environment and updates it;
 2. `kubectl -n finmathly get pods` lists the pods of the namespace `finmathly`, each with its state and the number of times that its container started again;
 3. `kubectl -n finmathly scale deployment --all --replicas=0` stops every pod, by asking each deployment for no replica. PostgreSQL and DynamoDB local keep their data, ElasticMQ loses the messages that it keeps in memory, as explained in [3.6.1](#361-what-it-shares-with-staging), and Keycloak goes back to the realm of its file, as explained in [3.6.3](#363-test-users). The first command starts the pods again;
 4. `kubectl delete namespace finmathly` removes everything, the data included.
@@ -1240,7 +1240,7 @@ Kubernetes starts the pods in no set order. When a service starts before its dat
 
 The machine, as the node of the cluster, downloads an image that it does not have yet from a [registry↗](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-registry/), a store of images, the role that ECR has for the images of finmathly in production and in staging, as explained in [3.4.1](#341-containers-on-kubernetes). The images that the local environment does not build come from [Docker Hub](#353-instance-and-network), the public registry of Docker, as in staging, except that of Keycloak, which comes from [Quay↗](https://quay.io/repository/keycloak/keycloak), the registry in which the Keycloak project publishes it.
 
-Docker builds each image of finmathly from a [`Dockerfile`↗](https://docs.docker.com/get-started/docker-concepts/building-images/writing-a-dockerfile/), the recipe of an image, kept in the folder of the service or of the frontend. The manifests of `k8s/local` name these three (3) images with the tag `local`, a name that marks one (1) image among those of the same name, as explained in [3.7.3](#373-tags), and tell k3s never to look for them in a registry.
+Docker builds each image of finmathly from a [`Dockerfile`↗](https://docs.docker.com/get-started/docker-concepts/building-images/writing-a-dockerfile/), the recipe of an image, kept in the folder of the service or of the frontend. The manifests of `k8s/overlays/local` name these three (3) images with the tag `local`, a name that marks one (1) image among those of the same name, as explained in [3.7.3](#373-tags), and tell k3s never to look for them in a registry.
 
 #### 3.6.5 Settings
 
@@ -1252,21 +1252,21 @@ Whoever starts a container sets its variables. In the three (3) environments, th
 
 In the local environment, the manifests set four (4) groups of variables for the two (2) services: (i) the address and the credentials of PostgreSQL; (ii) the addresses of the queue and of DynamoDB local; (iii) the three (3) values with which a service checks a token, which are the address of the public key of the provider, the token issuer and the audience, as explained in [3.10.5](#3105-check-of-a-call); and (iv) the origins of the frontend that the API allows, as explained in [3.5.6](#356-frontend-settings-cors-and-https).
 
-The addresses of the first two (2) groups name the pods that stand in place of the services of AWS, so they are in `k8s/k3s`, which staging shares. The credentials of PostgreSQL come from the Secret of the local environment, explained below. The last two (2) groups name the Keycloak of the machine and the API and the frontend of the local environment, so they are in `k8s/local`.
+The addresses of the first two (2) groups name the pods that stand in place of the services of AWS, so they are in `k8s/k3s`, which staging shares. The credentials of PostgreSQL come from the Secret of the local environment, explained below. The last two (2) groups name the Keycloak of the machine and the API and the frontend of the local environment, so they are in `k8s/overlays/local`.
 
 For the calculation service, the manifests set one (1) more variable, with which the service creates its two (2) [tables](#451-keys-and-items) when it starts, if they are not there yet. Only the two (2) environments that run DynamoDB local set it, because nothing else creates the tables there.
 
-The local environment keeps five (5) values out of the repository: the user and the password of the local PostgreSQL, the password of the administrator of the local Keycloak, the password that the [test users](#363-test-users) share and the client secret of the [bank system for tests](#363-test-users). The developer writes them in `k8s/local/.env`, a file of lines such as `NAME=value`, from which Kustomize [builds↗](https://kubernetes.io/docs/tasks/configmap-secret/managing-secret-using-kustomize/) the Secret of the local environment. The file takes its name from the environment variables that it holds, and not from the three (3) environments of finmathly. Git ignores it, so it exists only on the machine of the developer.
+The local environment keeps five (5) values out of the repository: the user and the password of the local PostgreSQL, the password of the administrator of the local Keycloak, the password that the [test users](#363-test-users) share and the client secret of the [bank system for tests](#363-test-users). The developer writes them in `k8s/overlays/local/.env`, a file of lines such as `NAME=value`, from which Kustomize [builds↗](https://kubernetes.io/docs/tasks/configmap-secret/managing-secret-using-kustomize/) the Secret of the local environment. The file takes its name from the environment variables that it holds, and not from the three (3) environments of finmathly. Git ignores it, so it exists only on the machine of the developer.
 
-The repository holds `k8s/local/.env.example` in its place, a model of that file. It lists the same variables, with a value to replace, so that a developer knows what `.env` must hold. The word example describes the file, and not an environment. Staging and production have no such file.
+The repository holds `k8s/overlays/local/.env.example` in its place, a model of that file. It lists the same variables, with a value to replace, so that a developer knows what `.env` must hold. The word example describes the file, and not an environment. Staging and production have no such file.
 
 Kustomize ends the name of each ConfigMap and Secret that it builds with a code calculated from the content. A change to a setting therefore gives its object a new name, which changes the deployments that name it, and Kubernetes replaces their pods. A new value reaches a piece with the command that hands the manifests to the cluster, and with no other.
 
 PostgreSQL is the exception. It reads its user and its password only when it creates its data, on its first start, and keeps them in that data, which its PersistentVolumeClaim keeps. A new user or password in `.env` then reaches the registry service and the integration tests, but not PostgreSQL, so neither can connect to it. To change them, the developer either changes them inside PostgreSQL too, or removes its data, with the namespace, as shown in [3.6.7](#367-how-to-run-it).
 
-The frontend runs in the browser, where no environment variable reaches it, so its settings come in the configuration file that its web server serves next to its files, as explained in [3.5.6](#356-frontend-settings-cors-and-https). That file holds three (3) values, none of them a secret: the address of the API, the address of the identity provider and the [client ID](#3101-user-and-machine-access) of the frontend. In the local environment, it is `k8s/local/config.js`, which a ConfigMap hands to the pod of the frontend. The repository holds one (1) more such file, `frontend/public/config.js`, which the development server of Vite serves, as shown in [3.6.7](#367-how-to-run-it).
+The frontend runs in the browser, where no environment variable reaches it, so its settings come in the configuration file that its web server serves next to its files, as explained in [3.5.6](#356-frontend-settings-cors-and-https). That file holds three (3) values, none of them a secret: the address of the API, the address of the identity provider and the [client ID](#3101-user-and-machine-access) of the frontend. In the local environment, it is `k8s/overlays/local/config.js`, which a ConfigMap hands to the pod of the frontend. The repository holds one (1) more such file, `frontend/public/config.js`, which the development server of Vite serves, as shown in [3.6.7](#367-how-to-run-it).
 
-Three (3) other pieces also take settings from files that the manifests hand to their pods, through ConfigMaps: (i) the realm of Keycloak, with its [test users](#363-test-users), in `k8s/local`; (ii) the queues that ElasticMQ creates when it starts, in `k8s/k3s`; and (iii) the database of the integration tests, which PostgreSQL creates on its first start, in `k8s/local`. One (1) more file of `k8s/local` sets, in a terminal, the environment variables that the integration tests read, as shown in [3.6.7](#367-how-to-run-it).
+Three (3) other pieces also take settings from files that the manifests hand to their pods, through ConfigMaps: (i) the realm of Keycloak, with its [test users](#363-test-users), in `k8s/overlays/local`; (ii) the queues that ElasticMQ creates when it starts, in `k8s/k3s`; and (iii) the database of the integration tests, which PostgreSQL creates on its first start, in `k8s/overlays/local`. One (1) more file of `k8s/overlays/local` sets, in a terminal, the environment variables that the integration tests read, as shown in [3.6.7](#367-how-to-run-it).
 
 #### 3.6.6 Build tools
 
@@ -1319,7 +1319,7 @@ sudo systemctl start k3s
 Before the first start, the developer copies the file that lists the passwords of the local environment, and chooses, in the copy, the user of PostgreSQL, the three (3) passwords and the client secret. The copy is named `.env` and stays out of the repository, as explained in [3.6.5](#365-settings):
 
 ```sh
-cp k8s/local/.env.example k8s/local/.env
+cp k8s/overlays/local/.env.example k8s/overlays/local/.env
 ```
 
 The image of a service holds its jar, as explained in [3.6.6](#366-build-tools), so Maven packages the jars first, and Docker then builds one (1) image for each service. In `docker build`, `-t` gives the image its name and its tag, and the last argument is the folder whose `Dockerfile` Docker reads:
@@ -1345,7 +1345,7 @@ docker build -t finmathly/frontend:local frontend
 One (1) command then starts the whole environment, and a second lists the pods. The environment is ready when each of the seven (7) pods shows `1/1` under `READY`:
 
 ```sh
-kubectl apply -k k8s/local
+kubectl apply -k k8s/overlays/local
 kubectl -n finmathly get pods
 ```
 
@@ -1360,7 +1360,7 @@ kubectl -n finmathly rollout restart deployment/registry-service
 After a change to a manifest or to a setting, the command that started the environment hands the manifests to the cluster again, and Kubernetes replaces only the pods that the change reaches, as explained in [3.6.5](#365-settings). Keycloak reads the file of its realm, and the password of the test users, only when it starts with no data, and a change to either reaches it the same way, in a new pod:
 
 ```sh
-kubectl apply -k k8s/local
+kubectl apply -k k8s/overlays/local
 ```
 
 While its code changes, the frontend runs from the [development server of Vite](#366-build-tools), which shows each change on the screen as soon as the file is saved. That server answers at `http://localhost:3000`, beside the pod of the frontend, and only delivers the files of the frontend. The browser then calls the API at `http://api.finmathly.localhost`, through Traefik, from a page whose origin is `http://localhost:3000`, so the API of the local environment allows that origin too, as explained in [3.5.6](#356-frontend-settings-cors-and-https):
@@ -1383,7 +1383,7 @@ kubectl -n finmathly logs deployment/registry-service
 Maven runs the tests in two (2) groups, as explained in [3.6.6](#366-build-tools): (i) the unit tests, which need nothing else running, with `./mvnw test`; and (ii) the integration tests, which also need the local PostgreSQL, the local ElasticMQ and DynamoDB local, with `./mvnw verify`. The integration tests use a database, queues and tables of their own there, apart from those of the services. They read the addresses of the three (3) pieces and the credentials of the database from [environment variables](#365-settings), which one (1) file sets. The `.` at the start of the command runs that file in the current terminal, so the variables last only in that terminal:
 
 ```sh
-. k8s/local/test-env.sh
+. k8s/overlays/local/test-env.sh
 cd backend
 ./mvnw verify
 ```
