@@ -1,5 +1,5 @@
 # The registry service, the write side (README 3.2.2). Its settings and its
-# passwords come from the environment, under the names below (README 3.6.5).
+# passwords come from the environment, under the names below (README 3.6.4).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -21,6 +21,8 @@ spec:
                 name: registry-service
             - configMapRef:
                 name: identity-provider
+            - configMapRef:
+                name: cors
           env:
             - name: JDBC_DATABASE_USERNAME
               valueFrom:

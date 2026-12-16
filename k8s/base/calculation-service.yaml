@@ -1,5 +1,5 @@
 # The calculation service, the read side (README 3.2.3). Its settings come
-# from the environment, under the names below (README 3.6.5).
+# from the environment, under the names below (README 3.6.4).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -21,6 +21,8 @@ spec:
                 name: calculation-service
             - configMapRef:
                 name: identity-provider
+            - configMapRef:
+                name: cors
           ports:
             - containerPort: 8082
           # The three probes ask the health check of the service (README
