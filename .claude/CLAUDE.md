@@ -8,6 +8,7 @@ A reference system for Brazilian fixed-income securities, made of a registry ser
 - `frontend/`: React, TypeScript and Vite (`yarn dev`, `yarn build`).
 - `k8s/`: the manifests of Kubernetes, in the three (3) layers of [README 3.6.3](../README.md#363-manifests-and-kubectl): `base/` holds what every environment runs, `k3s/` adds what staging and the local environment run on k3s, and `overlays/local/` adds what only the local environment of [README 3.6](../README.md#36-local-environment) has. That environment is staging on one (1) machine, with Keycloak, the identity provider, in a pod (`kubectl apply -k k8s/overlays/local`), and `k8s/overlays/local/.env.example` lists the variables to copy to `k8s/overlays/local/.env`.
 - `docs/`: the sources of the diagrams and their generated images, and the contract of the API in `docs/api/openapi.yaml`.
+- `.github/workflows/`: the workflows of the CI/CD of [README 3.7](../README.md#37-cicd), which GitHub Actions runs.
 - `.claude/`: these instructions, the project settings and the skills in `.claude/skills/`.
 
 ## How to work
