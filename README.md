@@ -2901,7 +2901,7 @@ The code of the registry service works with objects, and PostgreSQL with rows. [
 
 Each class of the [class diagram](#41-class-diagram) becomes a table, and each attribute becomes a column, both named in `snake_case`, so `publishedAt` becomes `published_at`. Each association or composition becomes a foreign key named after the table it references, such as `modality_id`.
 
-Hibernate does not create the tables. The migrations of the registry service do: they are numbered SQL scripts that [Flyway↗](https://documentation.red-gate.com/flyway) runs in the order of their numbers when the service starts. Hibernate only checks that the classes match the tables.
+Hibernate does not create the tables. The migrations of the registry service do: they are numbered SQL scripts that [Flyway↗](https://documentation.red-gate.com/flyway) runs in the order of their numbers when the service starts. Flyway records in the database each migration that it runs, so each start runs only the new ones. Hibernate only checks that the classes match the tables.
 
 In the prose of this chapter, a name in `PascalCase` is a class, a name in `camelCase` is an attribute, and a name in `snake_case` is the table or column it becomes, the form that constraints and database indexes use.
 
