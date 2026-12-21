@@ -10,8 +10,7 @@
     "preview": "vite preview",
     "generate": "openapi-typescript ../docs/api/openapi.yaml -o src/api/generated/openapi.ts",
     "predev": "yarn generate",
-    "prebuild": "yarn generate",
-    "prelint": "yarn generate"
+    "prebuild": "yarn generate"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.0.13",

@@ -1800,7 +1800,7 @@ Two (2) of these scripts run Vite:
 
 Two (2) other scripts help to keep the code correct:
 
-1. `yarn generate` writes the TypeScript types of the data of the API from its [contract](#383-the-contract-openapi-and-swagger), the document that describes the API. Yarn runs it by itself before `yarn dev`, `yarn build` and `yarn lint`, so the frontend always follows the contract of its own commit;
+1. `yarn generate` writes the TypeScript types of the data of the API from its [contract](#383-the-contract-openapi-and-swagger), the document that describes the API. Yarn runs it by itself before `yarn dev` and `yarn build`, so the frontend always follows the contract of its own commit;
 2. `yarn lint` runs [ESLint↗](https://eslint.org/docs/latest/use/core-concepts/), the linter of the frontend: a program that checks the code without running it and reports what its rules forbid, such as a variable that is never used.
 
 #### 3.6.6 How to run it
