@@ -1,7 +1,7 @@
 # The settings that the integration tests read (./mvnw verify), taken from
 # the .env of the local environment. Load them into the current shell with:
 #
-#   . k8s/overlays/local/test-env.sh
+#   . k8s/overlays/local/integration-test-variables.sh
 
 set -a
 . "$(dirname "${BASH_SOURCE[0]:-$0}")/.env"

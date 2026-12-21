@@ -2001,10 +2001,10 @@ The [integration tests](#552-integration-tests), which check a whole service, ne
 
 Each of these tests starts the service that it checks, and that service needs its settings: the addresses of the pieces that it uses and, for the registry service, the user and the password of PostgreSQL. In a pod, the deployment gives the service these settings in [environment variables](#364-settings), as explained in [3.6.4](#364-settings). The tests run in the terminal, and not in a pod, so no deployment does it.
 
-The script `test-env.sh` takes the place of the deployment: it sets the variables in the terminal, and the tests read them from there. It asks for no new value. The user and the password come from the same `.env` that the developer filled in the first part, and the addresses, which are not secret, are written in the script. The first command below runs the script, and the last runs the tests:
+The script `integration-test-variables.sh` takes the place of the deployment: it sets the variables in the terminal, and the tests read them from there. It asks for no new value. The user and the password come from the same `.env` that the developer filled in the first part, and the addresses, which are not secret, are written in the script. The first command below runs the script, and the last runs the tests:
 
 ```sh
-. k8s/overlays/local/test-env.sh
+. k8s/overlays/local/integration-test-variables.sh
 cd backend
 ./mvnw verify
 ```
