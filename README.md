@@ -1711,6 +1711,8 @@ This section follows the settings of the local environment, from the file in whi
 
 A setting reaches a service as an [environment variable↗](https://en.wikipedia.org/wiki/Environment_variable), a named value that a program receives from whoever starts it. The setting is the value, and the environment variable is the way in which the value arrives.
 
+Inside the service, [Spring Boot](#341-containers-on-kubernetes), the framework of the services, reads its settings from a file, `application.properties`, which travels in the image. That file holds the values that every environment shares, such as the port of the service. Where a value changes from one (1) environment to another, the file names an environment variable in its place, as in `spring.datasource.password=${JDBC_DATABASE_PASSWORD}`, and Spring Boot puts the value of that variable there when the service starts.
+
 Whoever starts a container sets its variables. In the three (3) environments, that is a [deployment](#341-containers-on-kubernetes), which takes the values from two (2) kinds of object that it names: (i) a [ConfigMap↗](https://kubernetes.io/docs/concepts/configuration/configmap/), a list of names and values that are not secret, such as the address of a database; and (ii) a [Secret↗](https://kubernetes.io/docs/concepts/configuration/secret/), the same kind of list for the values that are, such as a password. The deployments of the two (2) services, in `k8s/base`, hold no setting of any environment, only the names of the ConfigMaps and of the Secret that each environment provides.
 
 In the local environment, the two (2) services receive five (5) kinds of setting:
@@ -1800,7 +1802,7 @@ Two (2) of these scripts run Vite:
 
 Two (2) other scripts help to keep the code correct:
 
-1. `yarn generate` writes the TypeScript types of the data of the API from its [contract](#383-the-contract-openapi-and-swagger), the document that describes the API. Yarn runs it by itself before `yarn dev`, `yarn build` and `yarn lint`, so the frontend always follows the contract of its own commit;
+1. `yarn generate` writes the TypeScript types of the data of the API from its [contract](#383-the-contract-openapi-and-swagger), the document that describes the API. Yarn runs it by itself before `yarn dev` and `yarn build`, so the frontend always follows the contract of its own commit;
 2. `yarn lint` runs [ESLint↗](https://eslint.org/docs/latest/use/core-concepts/), the linter of the frontend: a program that checks the code without running it and reports what its rules forbid, such as a variable that is never used.
 
 #### 3.6.6 How to run it
