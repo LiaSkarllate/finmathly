@@ -1,0 +1,110 @@
+# The continuous integration (README 3.7.5): on each pull request to dev or
+# to main that changes the code, the contract of the API or a workflow, it
+# builds both services and runs their tests, and it builds the frontend and
+# runs its linter. The ruleset of dev and main requires its two jobs, backend
+# and frontend, to pass before the merge (README 3.7).
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+jobs:
+  # Whether the pull request changes the code, the contract of the API or a
+  # workflow. The checkout holds the merge that GitHub tests and, one commit
+  # before it, the base branch, so their difference is what the merge brings.
+  code-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - id: diff
+        # Git compares the paths itself, so no file name is parsed. Without
+        # rename detection, a file moved out of these paths counts as changed.
+        # The exit code is 1 when they changed, 0 when not, and any other code
+        # fails the step.
+        run: |
+          status=0
+          git diff --no-renames --quiet HEAD^1 HEAD -- backend frontend docs/api/openapi.yaml .github/workflows || status=$?
+          case "$status" in
+            0) echo "code=false" >> "$GITHUB_OUTPUT" ;;
+            1) echo "code=true" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$status" ;;
+          esac
+
+  # A skipped job counts as passed, so the two jobs below are skipped only when
+  # the job above answers that nothing of the code changed, and run otherwise,
+  # even when that job fails.
+  backend:
+    needs: code-changes
+    if: ${{ !cancelled() && needs.code-changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    # The pieces that the integration tests use (README 5.5.2), the same images
+    # as in the local environment. They live only as long as the job.
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: finmathly_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      elasticmq:
+        image: softwaremill/elasticmq-native:1.7.1
+        ports:
+          - 9324:9324
+      dynamodb:
+        image: amazon/dynamodb-local:3.3.2
+        ports:
+          - 8000:8000
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      # Verify runs the unit tests and then the integration tests, which read
+      # these addresses, as k8s/overlays/local/integration-test-variables.sh gives them locally.
+      - run: ./mvnw --batch-mode verify
+        env:
+          TEST_JDBC_DATABASE_URL: jdbc:postgresql://localhost:5432/finmathly_test
+          TEST_JDBC_DATABASE_USERNAME: test
+          TEST_JDBC_DATABASE_PASSWORD: test
+          TEST_SQS_ENDPOINT: http://localhost:9324
+          TEST_DYNAMODB_ENDPOINT: http://localhost:8000
+
+  frontend:
+    needs: code-changes
+    if: ${{ !cancelled() && needs.code-changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: yarn
+          cache-dependency-path: frontend/yarn.lock
+      - run: yarn install --frozen-lockfile
+      - run: yarn lint
+      # The build generates the types from the contract of the API first, and
+      # its type check fails when the code does not follow them.
+      - run: yarn build

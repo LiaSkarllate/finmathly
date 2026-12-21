@@ -1351,7 +1351,7 @@ DynamoDB holds only a copy of data that the registry service also has, so it doe
 
 The routine uses the two (2) [outboxes](#33-transactional-outbox), the history tables in which the registry service keeps the [snapshot](#452-versioning-and-the-snapshots) of each version of a [security](#211-loan-and-security) or of an [index value](#216-index-its-values-and-index-factor). The [relay](#332-solution), the part of the registry service that publishes to the queue, sends each snapshot whose [publication date](#332-solution) is empty. The routine clears that date in the latest version of each security and of each index value, and the relay then sends these snapshots again, as explained in [3.3.2](#332-solution).
 
-The routine is a SQL script that a person runs against the registry database. It is kept beside the [migrations](#42-conventions) of the registry service, in `backend/registry-service/src/main/resources/db/routine`. An integration test runs it, so a change to the outboxes that breaks it fails the integration tests, which the continuous integration runs on each pull request to `dev` or to `main`, as explained in [3.7.5](#375-from-a-pull-request-to-production).
+The routine is a SQL script that a person runs against the registry database. It is kept beside the [migrations](#42-conventions) of the registry service, in `backend/registry-service/src/main/resources/db/routine`. An integration test runs it, so a change to the outboxes that breaks it fails the integration tests, which the continuous integration runs on each pull request that changes the code, as explained in [3.7.5](#375-from-a-pull-request-to-production).
 
 After a restore of the registry database, the routine alone is not enough. The restore loses the versions written after the moment that it brings back, but DynamoDB may still hold them. Its [conditional write](#324-synchronization), which accepts a snapshot only when its version is higher than the stored one, would then refuse the restored versions as old. For example, if a security was at version 3 at that moment and reached version 5 afterwards, DynamoDB holds version 5. The next change of the security, which the restored database numbers 4, is refused.
 
@@ -1711,6 +1711,8 @@ This section follows the settings of the local environment, from the file in whi
 
 A setting reaches a service as an [environment variable↗](https://en.wikipedia.org/wiki/Environment_variable), a named value that a program receives from whoever starts it. The setting is the value, and the environment variable is the way in which the value arrives.
 
+Inside the service, [Spring Boot](#341-containers-on-kubernetes), the framework of the services, reads its settings from a file, `application.properties`, which travels in the image. That file holds the values that every environment shares, such as the port of the service. Where a value changes from one (1) environment to another, the file names an environment variable in its place, as in `spring.datasource.password=${JDBC_DATABASE_PASSWORD}`, and Spring Boot puts the value of that variable there when the service starts.
+
 Whoever starts a container sets its variables. In the three (3) environments, that is a [deployment](#341-containers-on-kubernetes), which takes the values from two (2) kinds of object that it names: (i) a [ConfigMap↗](https://kubernetes.io/docs/concepts/configuration/configmap/), a list of names and values that are not secret, such as the address of a database; and (ii) a [Secret↗](https://kubernetes.io/docs/concepts/configuration/secret/), the same kind of list for the values that are, such as a password. The deployments of the two (2) services, in `k8s/base`, hold no setting of any environment, only the names of the ConfigMaps and of the Secret that each environment provides.
 
 In the local environment, the two (2) services receive five (5) kinds of setting:
@@ -1800,7 +1802,7 @@ Two (2) of these scripts run Vite:
 
 Two (2) other scripts help to keep the code correct:
 
-1. `yarn generate` writes the TypeScript types of the data of the API from its [contract](#383-the-contract-openapi-and-swagger), the document that describes the API. Yarn runs it by itself before `yarn dev`, `yarn build` and `yarn lint`, so the frontend always follows the contract of its own commit;
+1. `yarn generate` writes the TypeScript types of the data of the API from its [contract](#383-the-contract-openapi-and-swagger), the document that describes the API. Yarn runs it by itself before `yarn dev` and `yarn build`, so the frontend always follows the contract of its own commit;
 2. `yarn lint` runs [ESLint↗](https://eslint.org/docs/latest/use/core-concepts/), the linter of the frontend: a program that checks the code without running it and reports what its rules forbid, such as a variable that is never used.
 
 #### 3.6.6 How to run it
@@ -2001,10 +2003,10 @@ The [integration tests](#552-integration-tests), which check a whole service, ne
 
 Each of these tests starts the service that it checks, and that service needs its settings: the addresses of the pieces that it uses and, for the registry service, the user and the password of PostgreSQL. In a pod, the deployment gives the service these settings in [environment variables](#364-settings), as explained in [3.6.4](#364-settings). The tests run in the terminal, and not in a pod, so no deployment does it.
 
-The script `test-env.sh` takes the place of the deployment: it sets the variables in the terminal, and the tests read them from there. It asks for no new value. The user and the password come from the same `.env` that the developer filled in the first part, and the addresses, which are not secret, are written in the script. The first command below runs the script, and the last runs the tests:
+The script `integration-test-variables.sh` takes the place of the deployment: it sets the variables in the terminal, and the tests read them from there. It asks for no new value. The user and the password come from the same `.env` that the developer filled in the first part, and the addresses, which are not secret, are written in the script. The first command below runs the script, and the last runs the tests:
 
 ```sh
-. k8s/overlays/local/test-env.sh
+. k8s/overlays/local/integration-test-variables.sh
 cd backend
 ./mvnw verify
 ```
@@ -2068,7 +2070,7 @@ A short branch is created from another short branch in one (1) case only: a stac
 The settings of the repository on GitHub hold this flow in place. `dev` and `main` are [protected branches↗](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches): a [ruleset↗](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets), a named set of rules for branches, protects them in five (5) ways:
 
 1. a change reaches them only through a pull request;
-2. the pull request is merged only after the checks of the continuous integration pass;
+2. the pull request is merged only after the checks of the continuous integration pass, and a pull request to `dev` only once its branch holds the latest commit of `dev`, so that those checks tested the result of the merge;
 3. a merge commit is the only method of merge;
 4. nobody can force push to them, that is, replace their history with one that drops commits already there;
 5. nobody can delete them.
@@ -2192,7 +2194,7 @@ The images of a release may also differ from those tried in staging in what does
 
 This section follows one (1) change from its pull request to production, through the branches of [3.7](#37-cicd). Three (3) events in the repository start the automation: a pull request, a merge into `dev` and a merge of `dev` into `main`. The change takes five (5) steps, of which the second and the third lead to staging, and the last two (2) to production:
 
-1. a pull request to `dev` or to `main` runs the continuous integration. It builds both services and runs their [tests](#55-tests), and it builds the frontend and runs its [linter](#365-build-tools), the program that checks the code without running it. A part of a stack runs it too, once its [base branch](#37-cicd) becomes `dev`, when the part below it is merged;
+1. a pull request to `dev` or to `main` runs the continuous integration when it changes `backend/`, `frontend/`, the contract of the API or a workflow. It builds both services and runs their [tests](#55-tests), and it builds the frontend and runs its [linter](#365-build-tools), the program that checks the code without running it. A pull request that changes none of them skips these checks, and GitHub counts a skipped check as passed. A pull request to `dev` runs it again whenever its branch receives the new commits of `dev`, which the [ruleset](#37-cicd) requires after each merge, and a part of a stack runs it for the first time then, once its base branch becomes `dev`;
 2. a merge into `dev` that changes `backend/`, `frontend/` or the contract of the API produces the next build, as explained in [3.7.1](#371-version-numbers). The workflow builds the jar of each service and the files of the frontend, and from them one (1) image per service and one (1) image of the frontend for staging. It publishes the images to ECR, the image registry, with the tag of the version and the tag `staging`, and adds the git tag to the commit. It also attaches the jars and the files of the frontend to a [pre-release of GitHub↗](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) with that version;
 3. the same workflow updates staging. It asks AWS Systems Manager, the service that runs commands on the instance of staging, to write the digest of each new image in the deployments of the services and of the frontend, as explained in [3.5.3](#353-instance-and-network). That change starts their rollouts. Each rollout stops the old pod before it starts the new one, which downloads the new image, as explained in [3.7.6](#376-updates-of-production-and-staging);
 4. a merge of `dev` into `main` that brings at least one (1) build since the latest release produces a release, as explained in [3.7.1](#371-version-numbers). The workflow runs the tests again and builds, from the code of `main`, the jar of each service, the files of the frontend and one (1) image per service. It publishes the images to ECR with the tag of the version and the tag `production`, and adds the git tag to the commit. It also attaches the jars and the files of the frontend to a release of GitHub with that version;
@@ -2901,7 +2903,7 @@ The code of the registry service works with objects, and PostgreSQL with rows. [
 
 Each class of the [class diagram](#41-class-diagram) becomes a table, and each attribute becomes a column, both named in `snake_case`, so `publishedAt` becomes `published_at`. Each association or composition becomes a foreign key named after the table it references, such as `modality_id`.
 
-Hibernate does not create the tables. The migrations of the registry service do: they are numbered SQL scripts that [Flyway↗](https://documentation.red-gate.com/flyway) runs in the order of their numbers when the service starts. Hibernate only checks that the classes match the tables.
+Hibernate does not create the tables. The migrations of the registry service do: they are numbered SQL scripts that [Flyway↗](https://documentation.red-gate.com/flyway) runs in the order of their numbers when the service starts. Flyway records in the database each migration that it runs, so each start runs only the new ones. Hibernate only checks that the classes match the tables.
 
 In the prose of this chapter, a name in `PascalCase` is a class, a name in `camelCase` is an attribute, and a name in `snake_case` is the table or column it becomes, the form that constraints and database indexes use.
 
@@ -4465,7 +4467,9 @@ The tests also include edge cases, such as:
 
 An integration test checks that the parts work together. It finds what a unit test cannot see, such as a query that the database refuses, or a column that does not match its class.
 
-To do so, the test starts a whole service and uses the pieces of the [local environment](#36-local-environment) that the service uses: PostgreSQL and ElasticMQ, which holds the queue, for the registry service, and DynamoDB local and ElasticMQ for the calculation service. The integration tests have a database, queues and tables of their own there, apart from those that the services use, as explained in [3.6.6](#366-how-to-run-it).
+To do so, the test starts a whole service and uses the pieces that the service uses: PostgreSQL and ElasticMQ, which holds the queue, for the registry service, and DynamoDB local and ElasticMQ for the calculation service. On the machine of the developer, these are the pieces of the [local environment](#36-local-environment), where the integration tests have a database, queues and tables of their own, apart from those that the services use, as explained in [3.6.6](#366-how-to-run-it). In the [continuous integration](#375-from-a-pull-request-to-production), the workflow starts the same pieces in containers that last only as long as its run.
+
+The service that a test starts prepares these pieces as it does in a pod of the local environment. The registry service runs its [migrations](#42-conventions) on the database of the tests, and the calculation service creates the [tables](#451-keys-and-items) of the tests, whose names start with `test_`. On the machine of the developer, the script `integration-test-variables.sh` gives the tests the addresses of the pieces and the user and the password of PostgreSQL, as explained in [3.6.6](#366-how-to-run-it). In the continuous integration, the pieces start empty on each run, so the services create those tables again, and the workflow itself gives the tests the same variables, with values of its own.
 
 A test of the API sends a request to the service in memory, through `MockMvc`, and checks each field of the response that it names against what the [contract of the API](#383-the-contract-openapi-and-swagger) says. It sends the request as a caller that has already passed the [check of the access token](#3105-check-of-a-call), so it needs no token.
 
