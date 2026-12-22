@@ -30,14 +30,14 @@ export const AUDIT = {
 
 export const STATUS: Record<'modality' | 'index', { locked: Pair; action: Pair; open: Pair; unused: Pair; link?: Pair }> = {
     modality: {
-        locked: ['Securities refer to this modality, so it cannot be changed or deleted.', 'Títulos se referem a esta modalidade, então ela não pode ser alterada nem excluída.'],
+        locked: ['Securities refer to this modality, so it cannot be changed or deleted. Each security is calculated with the copy of these rules made when it was saved, and a change here would not reach that copy.', 'Títulos se referem a esta modalidade, então ela não pode ser alterada nem excluída. Cada título é calculado com a cópia destas regras feita quando ele foi salvo, e uma mudança aqui não chegaria a essa cópia.'],
         action: [' To change its rules, please register a new modality and move the securities to it.', ' Para mudar suas regras, cadastre uma nova modalidade e mova os títulos para ela.'],
         open: ['No security refers to this modality yet, so it can be changed or deleted.', 'Nenhum título se refere a esta modalidade ainda, então ela pode ser alterada ou excluída.'],
         unused: ['No security refers to this modality yet.', 'Nenhum título se refere a esta modalidade ainda.'],
         link: ['Securities of this modality', 'Títulos desta modalidade'],
     },
     index: {
-        locked: ['Securities or values refer to this index, so it cannot be changed or deleted.', 'Títulos ou valores se referem a este indexador, então ele não pode ser alterado nem excluído.'],
+        locked: ['Securities or values refer to this index, so it cannot be changed or deleted. Each of them is used with the copy of the index value type made when it was saved, and a change here would not reach that copy.', 'Títulos ou valores se referem a este indexador, então ele não pode ser alterado nem excluído. Cada um deles é usado com a cópia do tipo de valor do indexador feita quando foi salvo, e uma mudança aqui não chegaria a essa cópia.'],
         action: [' Its values can still be added and corrected.', ' Seus valores ainda podem ser incluídos e corrigidos.'],
         open: ['No security or value refers to this index yet, so it can be changed or deleted.', 'Nenhum título nem valor se refere a este indexador ainda, então ele pode ser alterado ou excluído.'],
         unused: ['No security or value refers to this index yet.', 'Nenhum título nem valor se refere a este indexador ainda.'],
