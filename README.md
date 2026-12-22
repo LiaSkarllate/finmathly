@@ -4119,7 +4119,7 @@ class DynamoDbSecuritySnapshotRepository implements SecuritySnapshotReader, Secu
 
 With a single interface holding the three (3) operations, the price calculation would depend on `saveIfNewer` without ever calling it. It could write a snapshot by mistake, and every in-memory implementation used in its tests would have to implement a write and a list that it never needs.
 
-With three (3) interfaces, the price calculation sees only `find`, which is [least privilege↗](https://en.wikipedia.org/wiki/Principle_of_least_privilege) applied inside the code, and a test of the calculation needs an in-memory reader with a single method, as explained in [5.5.1](#551-unit-tests). The snapshots of the [index values](#216-index-its-values-and-index-factor) are split by their clients too, into `IndexValueReader`, shown in [5.4.2](#542-repository), and `IndexValueWriter`.
+With three (3) interfaces, the price calculation sees only `find`, which is [least privilege↗](https://en.wikipedia.org/wiki/Principle_of_least_privilege) applied inside the code, and a test of the calculation needs an in-memory reader with a single method, as explained in [5.5.1](#551-unit-tests). The snapshots of the [index values](#216-index-its-values-and-index-factor) are split by their clients too, into `IndexValueReader`, `LatestReferenceDateReader` and `IndexValueWriter`, as explained in [5.4.2](#542-repository).
 
 Interfaces are not split when there are no different clients, because that would only produce [shallow modules](#531-deep-modules-and-information-hiding), whose interface is almost as complex as what they do.
 
@@ -4327,13 +4327,16 @@ The pattern is used when each variant is a complete and different algorithm, as 
 
 #### 5.4.2 Repository
 
-The [Repository↗](https://martinfowler.com/eaaCatalog/repository.html) pattern solves the problem of business rules that need to find and store objects without knowing how they are stored. It offers an interface that looks like a collection of domain objects and speaks the language of the business. The one below speaks of index values and [reference dates](#216-index-its-values-and-index-factor), the dates for which they are published, and not of tables or keys:
+The [Repository↗](https://martinfowler.com/eaaCatalog/repository.html) pattern solves the problem of business rules that need to find and store objects without knowing how they are stored. It offers an interface that looks like a collection of domain objects and speaks the language of the business. The two (2) below speak of index values and [reference dates](#216-index-its-values-and-index-factor), the dates for which they are published, and not of tables or keys:
 
 ```java
-public interface IndexValueReader {
+public interface IndexValueReader extends LatestReferenceDateReader {
 
     /** Returns the values from start to end, in the order of their reference date: start is included, end is not. */
     List<IndexValue> findBetween(UUID indexId, LocalDate start, LocalDate end);
+}
+
+public interface LatestReferenceDateReader {
 
     Optional<LocalDate> findLatestReferenceDate(UUID indexId);
 }
@@ -4359,14 +4362,12 @@ final class IndexValuesNeeded {
 
 When a value is missing, the same class asks the repository for the latest reference date that it holds, so that the rejection can name it.
 
-The class that implements the interface with DynamoDB is an adapter, as explained in [5.4.3](#543-adapter).
+The class that implements these interfaces with DynamoDB is an adapter, as explained in [5.4.3](#543-adapter).
 
 The pattern applies two (2) principles:
 
-1. dependency inversion, since the interface belongs to the business side, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules);
-2. interface segregation, since reading and writing are separate interfaces, `IndexValueReader` for the calculation and `IndexValueWriter` for the [queue consumer](#324-synchronization), as explained in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients).
-
-The reader has a second client, the [list of the securities that the service can calculate](#323-read-side-the-calculation-service), which depends on the whole reader and uses only `findLatestReferenceDate`.
+1. dependency inversion, since the interfaces belong to the business side, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules);
+2. interface segregation, since each kind of client has an interface of its own: `IndexValueReader` for the calculation, `LatestReferenceDateReader` for the [list of the securities that the service can calculate](#323-read-side-the-calculation-service), which needs only the latest date, and `IndexValueWriter` for the [queue consumer](#324-synchronization). The first extends the second, because the calculation needs that date too, as explained in [5.3.7.4](#5374-interface-segregation-interfaces-shaped-by-their-clients).
 
 The pattern also lets the tests replace the storage with an in-memory reader, `InMemoryIndexValueReader`, as [5.5.1](#551-unit-tests) shows for the security snapshots.
 
