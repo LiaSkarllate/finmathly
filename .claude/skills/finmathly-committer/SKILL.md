@@ -210,7 +210,7 @@ The scope is omitted when the change spans the whole project or belongs to none 
 
 ### 5.3 Description
 
-The description says what changed, in the language of the domain, with the names of the [README](../../../README.md#26-glossary), such as `par unit price` or `day count convention`. It follows three (3) rules:
+The description says what changed, in the language of the domain, with the names of the [README](../../../README.md#28-glossary), such as `par unit price` or `day count convention`. It follows three (3) rules:
 
 1. it uses the imperative mood, as if completing "If applied, this commit will...": `add`, `fix`, `rename`, and not `added` or `adds`;
 2. it starts with a lowercase letter;
