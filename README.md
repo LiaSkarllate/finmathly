@@ -2,20 +2,26 @@
 
 > This document is the result of a partnership between its author and AI. It was built over many iterations, in which the two studied each topic, drafted the text and revised it together. The author reviewed the final version in full.
 
-> Each section of this document can be read on its own, because it explains what it needs or links to where it is explained, and the whole document can also be read from start to end. It builds knowledge in layers: it explains each concept before it uses it, and a section that relies on a concept explained in another section links to it. A reader who knows little of a topic can therefore read it, understand it and apply it. Its text aims to state the concepts of finmathly, and the decisions it takes on them, faithfully, precisely and clearly, in an order in which each part follows from the one before.
+> This document is a lesson and also a reference, written for a web developer who may know little of its other topics, such as fixed-income securities. It can be read from start to end, or one section at a time, because each section explains what it needs or links to where it is explained. It builds knowledge in layers: each concept is explained in one section, which comes after those that it builds on, and the other sections that use the concept link to it. Its text aims to state the concepts of finmathly, and the decisions it takes on them, faithfully and precisely, and to be understood in a single reading, because each part follows from the one before.
 
-finmathly is a reference system for Brazilian fixed-income securities. It records [securities](#211-loan-and-security), such as government bonds, debentures (bonds issued by companies) and bank deposit certificates, together with their contractual rules, and it calculates their [prices](#24-calculations): the price that the contract of a security implies on a [calculation date](#212-dates) and, when it applies, at a market rate. finmathly calculates it for fixed-income analysts and other professionals of the market to use as a reference in their decisions.
+finmathly is a reference system for Brazilian fixed-income securities. A [security](#211-loan-and-security) is a loan divided into units that can be traded, and it is of fixed income when the rules of what it pays are set when it is issued. Government bonds, debentures (bonds issued by companies) and bank deposit certificates are examples. finmathly records securities with their contractual rules and calculates their [prices](#24-calculations), for fixed-income analysts and other professionals of the market to use as a reference in their decisions.
 
-The system is made of two (2) services. The [registry service](#322-write-side-the-registry-service) receives every change to the data and keeps the source of truth: [securities](#211-loan-and-security), their [modalities](#232-modalities), their [events](#2110-events), [indexes](#216-index-its-values-and-index-factor) and [index values](#216-index-its-values-and-index-factor). The [calculation service](#323-read-side-the-calculation-service) answers [price queries](#347-path-of-a-price-query) from its own copy of the part of that data that it needs. A web frontend lets users work with both.
+The system is made of two (2) services and a web frontend, which lets users work with both. The [registry service](#322-write-side-the-registry-service) receives every change to the data and keeps the source of truth, which has three (3) parts:
 
-For now, the calculation service offers two (2) calculations: (i) the [par unit price](#242-par-unit-price-pu-par) (PU par), the value of one (1) [unit](#211-loan-and-security) under its contractual rules, calculated for every security with a contractual remuneration (a [contractual rate](#219-contractual-rate-and-rate-factor), an [index](#216-index-its-values-and-index-factor), or both); and (ii) the [unit price](#243-unit-price-pu) (PU), the value of one (1) unit at a [market rate](#243-unit-price-pu) supplied by the user, calculated for [fixed-rate](#231-categories) securities.
+1. the securities, with their [events](#215-events-and-interest-periods), such as a payment of interest;
+2. the [modalities](#232-modalities), each the set of rules shared by a kind of security;
+3. the [indexes](#225-index-its-values-and-index-factor) of the market that a security may follow, such as inflation, with the value of each on each date.
+
+The [calculation service](#323-read-side-the-calculation-service) answers the requests for prices from its own copy of the part of that data that it needs. For now, it calculates two (2) prices of one (1) unit of a security:
+
+1. the [par unit price](#242-par-unit-price-pu-par) (PU par), its value under the rules of the contract. It exists for every security whose contract sets how it earns, by a rate, an index or both;
+2. the [unit price](#243-unit-price-pu) (PU), its value for a buyer who requires a certain rate, the market rate, which the user supplies. It is calculated for the securities without an index, called [fixed-rate](#231-categories).
 
 More calculations can join the same service as finmathly grows, and what it does not calculate is listed in [2.7](#27-what-finmathly-calculates-and-what-it-doesnt).
 
 finmathly is open source, released under the [Apache License 2.0](LICENSE).
 
 This document explains, in five (5) chapters, the approach behind finmathly, the business domain it works with, how it was designed and why it was designed that way:
-
 - [1. Approach: strategic programming with AI](#1-approach-strategic-programming-with-ai)
 - [2. Business domain: fixed-income mathematics](#2-business-domain-fixed-income-mathematics)
   - [2.1 Securities](#21-securities)
@@ -23,17 +29,17 @@ This document explains, in five (5) chapters, the approach behind finmathly, the
     - [2.1.2 Dates](#212-dates)
     - [2.1.3 Face value and face value at issue (VNE)](#213-face-value-and-face-value-at-issue-vne)
     - [2.1.4 Amortizations](#214-amortizations)
-    - [2.1.5 Outstanding face value (VNe)](#215-outstanding-face-value-vne)
-    - [2.1.6 Index, its values and index factor](#216-index-its-values-and-index-factor)
-    - [2.1.7 Adjustment factor and monetary adjustment](#217-adjustment-factor-and-monetary-adjustment)
-    - [2.1.8 Adjusted face value (VNA)](#218-adjusted-face-value-vna)
-    - [2.1.9 Contractual rate and rate factor](#219-contractual-rate-and-rate-factor)
-    - [2.1.10 Events](#2110-events)
+    - [2.1.5 Events and interest periods](#215-events-and-interest-periods)
+    - [2.1.6 Outstanding face value (VNe)](#216-outstanding-face-value-vne)
   - [2.2 Interest, rates and indexes](#22-interest-rates-and-indexes)
     - [2.2.1 Compound interest](#221-compound-interest)
     - [2.2.2 Effective annual rates](#222-effective-annual-rates)
     - [2.2.3 Day count conventions](#223-day-count-conventions)
-    - [2.2.4 Compounding factor of a security](#224-compounding-factor-of-a-security)
+    - [2.2.4 Contractual rate and rate factor](#224-contractual-rate-and-rate-factor)
+    - [2.2.5 Index, its values and index factor](#225-index-its-values-and-index-factor)
+    - [2.2.6 Adjustment factor and monetary adjustment](#226-adjustment-factor-and-monetary-adjustment)
+    - [2.2.7 Adjusted face value (VNA)](#227-adjusted-face-value-vna)
+    - [2.2.8 Compounding factor of a security](#228-compounding-factor-of-a-security)
   - [2.3 Kinds of securities](#23-kinds-of-securities)
     - [2.3.1 Categories](#231-categories)
     - [2.3.2 Modalities](#232-modalities)
@@ -166,7 +172,7 @@ Every change made this way invests a little in the design, because complexity ac
 
 In this sense, good code keeps complexity low, so that it remains easy to understand and easy to change. finmathly reasons about its design, of the code and of the system as a whole, in five (5) steps:
 
-1. the quality attribute that is wanted, which finmathly states as a quality requirement;
+1. the quality attribute that is wanted, a property that the code or the system should have, such as being easy to change. finmathly states each one as a quality requirement;
 2. the symptom that shows the attribute is missing;
 3. the cause that produces the symptom;
 4. the principle that removes the cause;
@@ -180,89 +186,220 @@ The [system design](#3-system-design) deals with how finmathly runs as a whole, 
 
 The [software design](#5-software-design) deals with how the code inside each service is organized. Its [quality requirements](#51-quality-requirements) are [maintainability](#511-maintainability), [testability](#512-testability), [correctness](#513-correctness) and [efficiency](#514-efficiency). Maintainability is its central requirement, and the symptoms and causes of its absence are those of [complexity](#52-complexity). It is built on [principles](#53-principles) such as [information hiding](#531-deep-modules-and-information-hiding), [cohesion](#532-high-cohesion-low-coupling-and-behavior-with-its-data), [precise names](#533-precise-and-consistent-names), [SOLID](#537-solid) and [simple design](#538-simplicity), and on [design patterns](#54-design-patterns) such as [Strategy](#541-strategy), [Repository](#542-repository) and [Adapter](#543-adapter).
 
-The AI can be directed by written instructions kept in the repository, so that it works in the same way in every change. The instructions of this repository direct it to program strategically. Before a change, it does three (3) things: (i) it names the quality attribute that the change serves; (ii) it checks that the change adds no symptom of complexity; and (iii) it puts the behavior in the class that owns the data and the rules, as [behavior with its data](#532-high-cohesion-low-coupling-and-behavior-with-its-data) asks.
+The AI can be directed by written instructions kept in the repository, so that it works in the same way in every change. The instructions of this repository direct it to program strategically. Before it writes a change, for example, it does three (3) things:
 
-The main instructions are in [`.claude/CLAUDE.md`](.claude/CLAUDE.md), which the AI reads in every session. Skills are instructions that the AI loads only for a specific kind of task. For example, the skill [`finmathly-committer`](.claude/skills/finmathly-committer/SKILL.md) applies an adaptation of the same five (5) steps to the history of the repository, and sets how [branches](#37-cicd), commits and [pull requests](#37-cicd) are named and written.
+1. it names the quality attribute that the change serves;
+2. it checks that the change adds no symptom of complexity;
+3. it puts the behavior in the class that owns the data and the rules, as [behavior with its data](#532-high-cohesion-low-coupling-and-behavior-with-its-data) asks.
 
-The person behind the AI stays in control through code review. Every line of code is read and approved by that person before it is committed. Readable code is what makes this review possible, which is why analysability (readability), one (1) of the two (2) parts of [maintainability](#511-maintainability), is treated as a requirement rather than a preference.
+The main instructions are in [`.claude/CLAUDE.md`](.claude/CLAUDE.md), which the AI reads in every session. Skills are instructions that the AI loads only for a specific kind of task. For example, the skill [`finmathly-committer`](.claude/skills/finmathly-committer/SKILL.md) applies an adaptation of the same five (5) steps to the history of the repository: one quality attribute of a history, for example, is that a reader can find why something changed. The skill also sets how [branches, commits and pull requests](#37-cicd) are named and written.
+
+The person behind the AI stays in control through code review. Every line of code is read and approved by that person before it is merged into `dev`, the branch that receives every change. Readable code is what makes this review possible, which is why analysability (readability), one (1) of the two (2) parts of [maintainability](#511-maintainability), is treated as a requirement rather than a preference.
 
 Three (3) rules make this README the authority on finmathly, for people and for the AI alike:
 
-1. when the code and this README differ, the README wins, unless the person behind the AI decides otherwise;
+1. when the code and this README differ, the README wins, except in a detail of the implementation, and unless the person behind the AI decides otherwise;
 2. a business rule that this README does not settle is never invented: the person decides it, and the README records it;
-3. a change to the [data model](#4-data-model), to the [architecture](#3-system-design), [CI/CD](#37-cicd) included, to the [API](#38-api) or to the [layout of a snapshot](#452-versioning-and-the-snapshots) also updates, in the same commit, what describes it. A snapshot is the copy of a security or of an index value that the registry service sends to the calculation service. What describes these things is this README, the [contract of the API](#383-the-contract-openapi-and-swagger) in `docs/api/openapi.yaml`, and the sources of the diagrams of this README in `docs/`, together with the images that `docs/render.sh` generates from them.
+3. a change to the [data model](#4-data-model), to the [architecture](#3-system-design), [CI/CD](#37-cicd) included, to the [API](#38-api) or to the [layout of a snapshot](#452-versioning-and-the-snapshots) also updates, in the same commit, what describes it. A snapshot is the copy of a record that the service that registers the data sends to the service that calculates the prices. What describes these things is this README, the [contract of the API](#383-the-contract-openapi-and-swagger) in `docs/api/openapi.yaml`, and the sources of the diagrams of this README in `docs/`, together with the images that `docs/render.sh` generates from them.
 
 ## 2. Business domain: fixed-income mathematics
 
-This chapter describes the business domain: the fixed-income concepts finmathly works with and the formulas it applies. finmathly aims to follow the conventions of the Brazilian fixed-income market, but it has its own model, which may differ from the market and differs from it significantly in four (4) points:
+This chapter describes the business domain: the concepts of [fixed income](#211-loan-and-security), the market of loans that can be traded, and the formulas that finmathly applies to them. finmathly aims to follow the conventions of the Brazilian fixed-income market, but it has its own model, which may differ from the market and differs from it significantly in four (4) points:
 
-1. the [index percentage](#216-index-its-values-and-index-factor), the percentage of an index that remunerates a security. The market applies it to the DI interbank rate, and finmathly accepts it for any index, the IPCA consumer price index included, as detailed in [2.1.6](#216-index-its-values-and-index-factor);
-2. the [categories](#231-categories), which group securities by how they are remunerated. They take the names of the market but draw the line between them in another place, as detailed in [2.3.1](#231-categories);
-3. the [monthly index numbers](#216-index-its-values-and-index-factor), the values of an index, such as the IPCA, that has one (1) value per month. The market prorates them over a partial month and finmathly does not, so it accepts only whole months, as detailed in [2.1.6](#216-index-its-values-and-index-factor);
-4. the [input limit and the cut rules](#25-cut-rules), which set how many decimal places a value may have. finmathly has only three (3) stages of a calculation, with at most one (1) rule for each, while the market sets a rule for each value, as detailed in [2.5](#25-cut-rules).
+1. the [index percentage](#225-index-its-values-and-index-factor). Many [securities](#211-loan-and-security) follow an [index](#225-index-its-values-and-index-factor), such as inflation, and this is the percentage of it that they pay. The market applies such a percentage to the DI rate, the rate of loans between banks. finmathly accepts it for any index, even for the [IPCA](#225-index-its-values-and-index-factor), the official consumer price index;
+2. the [categories](#231-categories), which group securities by how they are remunerated. They take the names of the market but draw the line between them in another place;
+3. the [monthly index numbers](#225-index-its-values-and-index-factor), the values of an index, such as the IPCA, that has one (1) value per month. When a calculation needs the growth of the index over only a part of a month, the market estimates it from the whole month. finmathly does not, and calculates only between dates that are whole months apart, as explained in [2.2.5](#225-index-its-values-and-index-factor);
+4. the [input limit and the cut rules](#25-cut-rules), which set how many decimal places a value may have. finmathly has only three (3) stages of a calculation, with at most one (1) rule for each, while the market chooses, for each kind of security, which values are cut and how each one is.
 
-For consistency, each concept has exactly one (1) entry in the [glossary](#28-glossary) and is always called by the names of that entry, as detailed in [2.8](#28-glossary). Several of these names, such as PU or VNE, are abbreviations of the Portuguese names that the Brazilian market uses, which the glossary also lists.
+The chapter builds these concepts in layers. It starts with the security itself and what happens to it, then explains the [interest and the indexes](#22-interest-rates-and-indexes) that change what is owed, and the [kinds of securities](#23-kinds-of-securities) that finmathly knows. On them it builds the two (2) [prices](#24-calculations), the [rules that cut their decimal places](#25-cut-rules) and the [reading of a price](#26-reading-a-price). It then says what finmathly does not calculate, in [2.7](#27-what-finmathly-calculates-and-what-it-doesnt).
 
-In every formula and every calculation, each rate and percentage is written as a decimal, so $100$ per cent is written as $1.00$, as explained in [2.2](#22-interest-rates-and-indexes).
+For consistency, each concept of the [glossary](#28-glossary) has exactly one (1) entry and is called by the names of that entry, or by a short form of them where the context leaves one (1) meaning. Several of these names, such as PU or VNE, are abbreviations of the Portuguese names that the Brazilian market uses, which the glossary also lists.
+
+A rate, a percentage or a fraction that enters a calculation is written as a decimal, so $100$ per cent is written as $1.00$ and $10$ per cent as $0.10$.
 
 ### 2.1 Securities
 
-A security, such as a government bond, is described by its contract: its dates, its face value, how that value is repaid and adjusted, how the security earns interest and what happens on each date. This section defines these concepts one (1) at a time. When a concept needs another that is defined only later, the text links to the subsection that defines it.
-
-The section ends with two (2) ways of grouping securities: the [categories](#231-categories), which group them by how they are remunerated, and the [modalities](#232-modalities), which hold the rules shared by a kind of security.
+A [security](#211-loan-and-security), such as a government bond, is described by its contract. This section explains the part of the contract that sets its dates, its [face value](#213-face-value-and-face-value-at-issue-vne), how that value is repaid and what happens on each date. It defines these concepts one (1) at a time, and ends with how much of the face value remains after each event. How a security earns interest, and how an [index](#225-index-its-values-and-index-factor), such as inflation, corrects its value, are explained in [2.2](#22-interest-rates-and-indexes).
 
 #### 2.1.1 Loan and security
 
-A loan has a borrower, who received the money and must repay it, and a lender, who has the right to receive it back. The principal is the amount the borrower must repay, without [interest](#221-compound-interest). It belongs to the loan itself: it does not depend on who holds the loan or on the price paid for it.
+The securities of finmathly are loans made to be traded, so this section starts with the loan. A loan has a borrower, who received the money and must repay it, and a lender, who has the right to receive it back. The principal is the amount the borrower must repay, without [interest](#221-compound-interest), what the principal earns over time, which the borrower pays besides it.
 
-A security is a loan divided into equal units that can be traded separately. The borrower of a security is called the issuer, and the lender, who holds its units, is called the investor.
+A security is a loan divided into equal units that can be traded separately. The borrower of a security is called the issuer, and the lender, who holds its units, is called the investor. The investor may sell a unit to another investor, at a price that the two (2) agree on. The principal does not depend on that price or on who holds the unit.
+
+The securities of finmathly are of fixed income, which means that the rules of what they pay are set when they are issued. A share of a company, by contrast, promises no payment.
 
 #### 2.1.2 Dates
 
 Four (4) dates of the contract frame the life of a [security](#211-loan-and-security), and a fifth, the calculation date, is chosen for each calculation:
 
 1. the issue date, the date the security is created;
-2. the compounding start date, the date from which [interest](#221-compound-interest) starts to accrue. It is usually the issue date, although the contract may set another one, before or after it;
-3. the adjustment start date, the date from which [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment), the correction of the principal by an index, starts to accrue. It exists only in a security with monetary adjustment, as detailed in [2.1.7](#217-adjustment-factor-and-monetary-adjustment). It is usually the compounding start date, and never after it;
-4. the maturity date, the last date of the contract. On it, the [issuer](#211-loan-and-security) pays the interest accrued and not yet paid, and then repays the remaining [principal](#211-loan-and-security) of each [unit](#211-loan-and-security) with its monetary adjustment, that is, its [adjusted face value](#218-adjusted-face-value-vna) (VNA);
-5. the calculation date, the date for which [prices](#24-calculations) are calculated. It is never before the issue date or the compounding start date, and always before the maturity date.
+2. the compounding start date, the date from which [interest](#221-compound-interest) starts to accrue. It is usually the issue date, although the contract may set another one, before or after it. A security that earns no interest has this date too;
+3. the adjustment start date, the date from which an [index](#225-index-its-values-and-index-factor), such as one of inflation, starts to correct the principal. This correction is called [monetary adjustment](#226-adjustment-factor-and-monetary-adjustment), and only a security that has it has this date, as explained in [2.2.6](#226-adjustment-factor-and-monetary-adjustment). It is usually the compounding start date, and never after it;
+4. the maturity date, the last date of the contract. On it, the [issuer](#211-loan-and-security) pays the [accrued interest](#242-par-unit-price-pu-par) and repays what remains of the [principal](#211-loan-and-security), with its monetary adjustment, as explained in [2.1.5](#215-events-and-interest-periods);
+5. the calculation date, the date for which [prices](#24-calculations) are calculated. It is never before the issue date or the compounding start date. It is also always before the maturity date, for the reason explained in [2.4.2](#242-par-unit-price-pu-par).
 
-The calculation date cannot be the maturity date because nothing remains on that date after its payments, so both prices that finmathly calculates would be $0$. The first is the [unit price](#243-unit-price-pu) (PU), the value of one (1) unit at a given market rate. The second is the [par unit price](#242-par-unit-price-pu-par) (PU par), the value of one (1) unit under the rules of its contract. It would be $0$ too because it is the value after the [events](#2110-events) of its date, such as those payments, as explained in [2.4.2](#242-par-unit-price-pu-par).
+A calculation also needs values on other dates, because a price depends on what happens to the security on them. The date being calculated is the date for which a value is wanted at a given step. It is one (1) of two (2):
 
-The issue date and the two (2) start dates can all differ. The monetary adjustment of a security may run from a date years before its issue. Its interest may run from the last date before issue in its calendar of [coupon payments](#2110-events), the payments of interest, although this security itself paid nothing on that date.
+1. the calculation date, chosen by the user;
+2. the date of an [event](#215-events-and-interest-periods) of the security, such as a payment of interest, up to the maturity date.
 
-The NTN-B is a concrete example. It is a bond of the National Treasury (Tesouro Nacional), which issues the debt of the Brazilian federal government, and it is indexed to the [IPCA](#216-index-its-values-and-index-factor), the official consumer price index. The monetary adjustment of every NTN-B runs from the same date, 15 July 2000, whatever its issue date. The NTN-B maturing on 15 May 2031, issued on 14 January 2026, therefore has 15 July 2000 as its adjustment start date, and 15 November 2025, the last coupon date before issue, as its compounding start date.
+The issue date and the two (2) start dates can all differ. The monetary adjustment of a security may run from a date years before its issue. Its interest may run from the last [coupon date](#215-events-and-interest-periods) before issue, a date of payment of interest, although this security itself paid nothing on that date.
 
-That last coupon date comes from a calendar. Every NTN-B pays its coupons every six (6) months, on one (1) of two (2) calendars set by the year of its maturity: (i) every 15 May and 15 November when it matures in an odd year, as the one of 2031 does; and (ii) every 15 February and 15 August when it matures in an even year.
+The [NTN-B](#232-modalities) is a concrete example. It is a bond of the National Treasury (Tesouro Nacional), which issues the debt of the Brazilian federal government, and it is indexed to the [IPCA](#225-index-its-values-and-index-factor). The monetary adjustment of every NTN-B runs from the same date, 15 July 2000, whatever its issue date. The NTN-B maturing on 15 May 2031, issued on 14 January 2026, therefore has 15 July 2000 as its adjustment start date. It pays interest every 15 May and 15 November.
 
-Each coupon pays the interest of a whole semester, even when the security is issued in the middle of one. A buyer on the issue date therefore pays, in the price, the interest accrued from 15 November 2025 to the purchase, and receives it back in the first coupon, so no interest is paid on money not yet lent.
+The last of these dates before its issue, 15 November 2025, is its compounding start date, because its first coupon, like every other, pays the interest of a whole period of six (6) months. The buyer pays for the interest of the time before the issue in the price, as explained in [2.1.5](#215-events-and-interest-periods).
 
-The two (2) start dates may also fall after the issue date, when the money of the [investors](#211-loan-and-security) comes in later than the issue date. Interest and monetary adjustment then usually run from the day that money comes in, for the same reason: no interest is paid on money not yet lent. A debenture, a bond issued by a company, is a concrete example: its contract may start both its interest and its monetary adjustment on the first date the investors pay for it, days or weeks after its issue date.
+The two (2) start dates may also fall after the issue date, when the money of the [investors](#211-loan-and-security) comes in later than the issue date. Interest and monetary adjustment then usually run from the day that money comes in. A debenture, a bond issued by a company, is a concrete example: its contract may start both its interest and its monetary adjustment on the first date the investors pay for it, days or weeks after its issue date.
 
 #### 2.1.3 Face value and face value at issue (VNE)
 
-The face value is the principal of one (1) [unit](#211-loan-and-security). The face value at issue (VNE) is the face value set in the contract, and it never changes. It is stated without [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment), the correction of the principal by an index. In a security with monetary adjustment, it is the face value on the [adjustment start date](#212-dates), such as R$ 1,000.00 on 15 July 2000 for every [NTN-B](#212-dates). In any other security, it is the face value on the [issue date](#212-dates).
+The face value is the [principal](#211-loan-and-security) of one (1) [unit](#211-loan-and-security) of a [security](#211-loan-and-security), that is, the amount to be repaid for it. The interest and the prices of the security are calculated from it.
 
-The face value itself changes over the life of a security, and finmathly measures it in two (2) ways: (i) the [outstanding face value](#215-outstanding-face-value-vne) (VNe), without monetary adjustment; and (ii) the [adjusted face value](#218-adjusted-face-value-vna) (VNA), with it.
+The face value at issue (VNE) is the face value set in the contract, and it never changes. In some securities, an [index](#225-index-its-values-and-index-factor), such as one of inflation, corrects the face value over time, which is called [monetary adjustment](#226-adjustment-factor-and-monetary-adjustment). The face value at issue (VNE) is stated without that correction.
+
+In a security without monetary adjustment, the face value at issue (VNE) is the face value on the [issue date](#212-dates). In a security with it, the two (2) are equal on the [adjustment start date](#212-dates). From that date on, the correction changes the face value as the index grows or falls. For every [NTN-B](#232-modalities), for example, the face value at issue (VNE) is R$ 1,000.00, the face value on 15 July 2000, even when the bond is issued years later.
+
+The face value itself may change over the life of a security, and finmathly measures it in two (2) ways: (i) the [outstanding face value](#216-outstanding-face-value-vne) (VNe), without monetary adjustment; and (ii) the [adjusted face value](#227-adjusted-face-value-vna) (VNA), with it.
 
 The abbreviations VNE and VNe differ only in the case of their last letter. The market does not keep the two apart, and either abbreviation can mean the face value at issue (VNE) or the outstanding face value (VNe), so this distinction is a convention of finmathly.
 
 #### 2.1.4 Amortizations
 
-The [face value](#213-face-value-and-face-value-at-issue-vne) is repaid through amortizations: each intermediate amortization repays part of it, and the final amortization repays what remains. The contract defines two (2) things about the intermediate ones: (i) the amortization fraction, the fraction repaid on each date; and (ii) the amortization base, the value that the fraction applies to, which is either the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) or the [outstanding face value](#215-outstanding-face-value-vne) (VNe).
+The [face value](#213-face-value-and-face-value-at-issue-vne) is repaid through amortizations: each intermediate amortization repays part of it, and the final amortization repays what remains. The contract defines two (2) things about the intermediate ones:
 
-An amortization in the [event schedule](#2110-events), the list of what happens to the security on each date, comes before maturity and is an intermediate amortization. The final amortization, on the [maturity date](#212-dates), is implicit: the schedule does not list it, as explained in [2.1.10](#2110-events).
+1. the amortization fraction, the fraction repaid on each date;
+2. the amortization base, the value to which that fraction applies. It is one (1) of two (2) values. The [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) never changes. The [outstanding face value](#216-outstanding-face-value-vne) (VNe) is what remains to be repaid.
 
-#### 2.1.5 Outstanding face value (VNe)
+The amortized face value is the part of the face value that an amortization repays. In some [securities](#211-loan-and-security), an [index](#225-index-its-values-and-index-factor), such as one of inflation, corrects the face value over time, which is called [monetary adjustment](#226-adjustment-factor-and-monetary-adjustment). The amortized face value is stated without that correction. In an intermediate amortization, it is the amortization fraction of the amortization base:
 
-The outstanding face value (VNe) is the [face value](#213-face-value-and-face-value-at-issue-vne) on a given date, without [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment). It starts equal to the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) and, before maturity, changes in two (2) ways:
+$$\text{amortized face value} = \text{amortization fraction} \cdot \text{amortization base}$$
 
-1. each [interest capitalization](#2110-events), in which the interest accrued is added to the face value instead of being paid, adds that interest divided by the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment), the multiplier that applies the monetary adjustment;
-2. each [intermediate amortization](#214-amortizations) subtracts the [amortization fraction](#214-amortizations) of its [amortization base](#214-amortizations).
+For example, an amortization fraction of $0.20$ of a face value at issue (VNE) of $1000$ gives an amortized face value of $200$. The final amortization has no amortization fraction, because it repays all that remains: its amortized face value is the whole outstanding face value (VNe).
 
-The division removes the monetary adjustment from the capitalized interest. That interest is calculated on the [adjusted face value](#218-adjusted-face-value-vna) (VNA), which includes monetary adjustment, so the interest includes it too. The outstanding face value (VNe) is kept without it, and the adjustment factor adds it back on every date.
+An amortization in the [event schedule](#215-events-and-interest-periods) comes before maturity and is an intermediate amortization. The final amortization, on the [maturity date](#212-dates), is implicit: the schedule does not list it.
 
-#### 2.1.6 Index, its values and index factor
+#### 2.1.5 Events and interest periods
+
+The event schedule of a [security](#211-loan-and-security) lists what its contract sets to happen on certain dates: interest is paid, the [face value](#213-face-value-and-face-value-at-issue-vne) is repaid, or interest is added to the face value. The calculation of a price reads from it what the security pays and when. Each event has an event date and one (1) of three (3) event types:
+
+1. an interest payment, also called a coupon payment or a coupon, in which the [accrued interest](#242-par-unit-price-pu-par) is paid;
+2. an [intermediate amortization](#214-amortizations), in which part of the face value is repaid before maturity. The event schedule calls it an amortization;
+3. an interest capitalization, in which the accrued interest is not paid but added to the [outstanding face value](#216-outstanding-face-value-vne) (VNe), without its [monetary adjustment](#226-adjustment-factor-and-monetary-adjustment) when there is one.
+
+Some amounts below also carry a correction. In some securities, an [index](#225-index-its-values-and-index-factor), such as one of inflation, corrects the face value over time, which is called [monetary adjustment](#226-adjustment-factor-and-monetary-adjustment). It is not an event of the schedule, because it changes the face value over time, and not on the date of an event.
+
+finmathly does not list maturity in the schedule, because the same two (2) implicit events always happen on the [maturity date](#212-dates), in this order:
+
+1. an interest payment, in which the [issuer](#211-loan-and-security) pays all the accrued interest, if any;
+2. a [final amortization](#214-amortizations), which repays the whole outstanding face value (VNe) that remains, with its monetary adjustment, that is, the [adjusted face value](#227-adjusted-face-value-vna) (VNA).
+
+In a security without a [source of interest](#228-compounding-factor-of-a-security), there is no interest, and the implicit interest payment pays nothing.
+
+Each interest payment and each interest capitalization settles the interest accrued until then, and the next interest starts from zero. The stretch of time over which interest accrues until it is paid or capitalized is the interest period. It starts on the [compounding start date](#212-dates) or on an interest payment or interest capitalization, and it ends on the next interest payment or interest capitalization, or on the maturity date.
+
+The [NTN-B](#232-modalities) shows how the coupon dates set these periods. Every NTN-B pays its coupons every six (6) months. The year of its maturity sets the dates: 15 May and 15 November in an odd year, and 15 February and 15 August in an even year. The NTN-B that matures on 15 May 2031, issued on 14 January 2026, therefore pays every 15 May and 15 November.
+
+Each coupon pays the interest of a whole interest period, here six (6) months, even when the security is issued in the middle of one. The compounding start date of that NTN-B is therefore 15 November 2025, the last coupon date before its issue. A buyer on the [issue date](#212-dates) therefore pays, in the price, the interest accrued from 15 November 2025 to the purchase, and receives it back in the first coupon, so no interest is paid on money not yet lent.
+
+The payments of a schedule do not have to start soon after the issue. An initial stretch without interest payments, without amortizations, or without both, is called a grace period. It needs no rule of its own, because it is only a stretch of the event schedule without those events.
+
+The payment on a date is the amount paid per [unit](#211-loan-and-security) on that date: the interest paid plus the part of the face value repaid, with its monetary adjustment.
+
+The list of payments is the [payment schedule](#241-payment-schedule), which differs from the event schedule. The event schedule comes from the contract and says what happens on each date. The payment schedule is calculated from the event schedule and says how much is paid on each date, including the payment at maturity.
+
+#### 2.1.6 Outstanding face value (VNe)
+
+The outstanding face value (VNe) says how much of the [face value](#213-face-value-and-face-value-at-issue-vne) is still to be repaid on a given date, and the calculation of a price starts from it. In some [securities](#211-loan-and-security), an [index](#225-index-its-values-and-index-factor), such as one of inflation, corrects the face value over time, which is called [monetary adjustment](#226-adjustment-factor-and-monetary-adjustment). The outstanding face value (VNe) is stated without that correction.
+
+It starts equal to the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) and, before maturity, changes in two (2) ways:
+
+1. each [interest capitalization](#215-events-and-interest-periods) adds the [accrued interest](#242-par-unit-price-pu-par) to the face value instead of paying it. That interest was calculated on the corrected face value, so it carries the correction too. It is first divided by the [adjustment factor](#226-adjustment-factor-and-monetary-adjustment), which takes the correction out, as explained in [2.4.1](#241-payment-schedule);
+2. each [intermediate amortization](#214-amortizations) subtracts its [amortized face value](#214-amortizations), the part of the face value that it repays.
+
+For example, a face value at issue (VNE) of $1000$ with an amortized face value of $200$ leaves an outstanding face value (VNe) of $800$.
+
+### 2.2 Interest, rates and indexes
+
+What the issuer of a [security](#211-loan-and-security) owes can change with time even when nothing is paid. The security may earn interest, and an [index](#225-index-its-values-and-index-factor), such as an inflation index, may correct its [face value](#213-face-value-and-face-value-at-issue-vne). Both are calculated with factors, numbers that multiply a value to carry it from one date to another. This section builds these factors in an order in which none uses one that comes later:
+
+1. [compound interest](#221-compound-interest) gives the factor of any rate over any number of years;
+2. the [day count convention](#223-day-count-conventions) turns the days between two (2) dates into those years;
+3. the [rate factor](#224-contractual-rate-and-rate-factor) is the factor of the rate set in the contract;
+4. the index has a value published for each month or each business day, and the [index factor](#225-index-its-values-and-index-factor) turns these values into one (1) factor;
+5. the [adjustment factor](#226-adjustment-factor-and-monetary-adjustment) is the index factor when it corrects the face value, which gives the [adjusted face value](#227-adjusted-face-value-vna) (VNA);
+6. the [compounding factor of a security](#228-compounding-factor-of-a-security) is the rate factor, multiplied in some securities by the index factor, and gives the interest of that security.
+
+#### 2.2.1 Compound interest
+
+Interest is what a value earns over a term, the time between two (2) dates. The present value ($PV$) is the value at the start of the term, and the future value ($FV$) is the value at the end of it, the present value plus the interest, so the interest is $FV - PV$. Interest is compound when it accrues on the present value and also on the interest already accrued. Over a term $n$ at a rate $i$:
+
+$$FV = PV \cdot (1+i)^n \qquad PV = \frac{FV}{(1+i)^n}$$
+
+Compounding carries a value forward in time by multiplying it by the compounding factor. Discounting brings a value back in time by multiplying it by the discounting factor, which is the inverse of the compounding factor:
+
+$$\text{compounding factor} = (1+i)^n \qquad \text{discounting factor} = \frac{1}{(1+i)^n}$$
+
+In finmathly, $i$ is always an [effective annual rate](#222-effective-annual-rates), a rate quoted for one (1) year and compounded once in that year, as explained in [2.2.2](#222-effective-annual-rates). The term $n$ is the term in years: the days of the term converted into years by the [day count convention](#223-day-count-conventions) of the rate. That convention is the rule that defines which days are counted and how many of them make a year, as explained in [2.2.3](#223-day-count-conventions).
+
+When several factors carry a value over the same term, the compounding factor is their product. The compounding factor of a security, explained in [2.2.8](#228-compounding-factor-of-a-security), can be such a product.
+
+finmathly calculates all interest as compound interest, because the Brazilian fixed-income market that it follows does so. So do the [Treasury](#212-dates), in the methodology cited in [2.4.3](#243-unit-price-pu), and ANBIMA, the Brazilian Financial and Capital Markets Association, in the guide cited in [2.5](#25-cut-rules).
+
+#### 2.2.2 Effective annual rates
+
+Every rate in finmathly is an effective annual rate: it is quoted for one (1) year and compounded once in that year. This holds for the [contractual rate](#224-contractual-rate-and-rate-factor), for the [market rate](#243-unit-price-pu) and for the [daily rate](#225-index-its-values-and-index-factor) of an index, such as the DI, which is an annual rate published for each business day. So no rate needs to record whether it is quoted per month or per year.
+
+A rate quoted per year must still be applied to a term counted in days. The contractual rate and the market rate turn the days of a term into years with their [day count convention](#223-day-count-conventions), and a daily rate follows the rule of its [index value type](#225-index-its-values-and-index-factor), as explained in [2.2.3](#223-day-count-conventions).
+
+#### 2.2.3 Day count conventions
+
+Rates are quoted per year, but the terms between dates are counted in days, so every calculation needs a rule that turns days into years. That rule is the day count convention. It defines two (2) things together: (i) the type of day that is counted; and (ii) the base, the number of those days that make a year.
+
+The days can be business days ($bd$), which exclude weekends and holidays, or calendar days ($cd$), which count every day. In both cases the start date is counted and the end date is not. The [term in years](#221-compound-interest) is the number of days divided by the base:
+
+$$n = \frac{\text{days}}{\text{base}}$$
+
+finmathly supports four (4) conventions. Three (3) of them have a fixed base, the same for every term: (i) business days over $252$, which gives $n = bd / 252$; (ii) calendar days over $365$, which gives $n = cd / 365$; and (iii) calendar days over $360$, which gives $n = cd / 360$.
+
+The fourth, business days over a semiannual period, has a period base: its base is taken from the current [interest period](#228-compounding-factor-of-a-security), the stretch of time over which interest accrues until it is paid or capitalized. The base is the business days of the whole period ($bd_{\text{period}}$) multiplied by the $2$ periods that make a year, and the days are counted from the start of the interest period:
+
+$$n = \frac{bd}{bd_{\text{period}} \cdot 2}$$
+
+A whole interest period is therefore always exactly half a year, whatever its number of business days. This convention serves securities whose semiannual coupon always pays $(1 + i)^{1/2} - 1$ of the [adjusted face value](#227-adjusted-face-value-vna) (VNA), where $i$ is the contractual rate. With business days over $252$, a semester of $124$ business days would pay $(1 + i)^{124/252} - 1$ instead. The [NTN-B](#212-dates), the Treasury bond indexed to the IPCA, and the NTN-F, a fixed-rate Treasury bond, are concrete examples of such securities.
+
+The methodology of the [Treasury](#212-dates) defines only the coupon of a whole semester. The term inside a semester, which the [par unit price](#242-par-unit-price-pu-par) (PU par) needs on any date, is a choice of finmathly: it grows in proportion to the business days elapsed in the interest period and reaches exactly half a year on the date of the coupon.
+
+Because the convention takes every interest period as half a year, whatever its length, a period of three (3) months or of one (1) year would accrue the interest of half a year. Every interest period of a security with this convention must therefore last exactly six (6) months, a rule validated as listed in [4.6](#46-validations).
+
+Each [modality](#232-modalities) sets up to two (2) conventions, as explained in [2.3.2](#232-modalities):
+
+1. the convention of the [contractual rate](#224-contractual-rate-and-rate-factor), which can be any of the four and exists only when the modality has a contractual rate;
+2. the convention of the [market rate](#243-unit-price-pu), which can be any of the three with a fixed base and exists only for [fixed-rate](#231-categories) modalities, the only ones with a [unit price](#243-unit-price-pu) (PU), as explained in [2.4.3](#243-unit-price-pu).
+
+The convention of the market rate always has a fixed base because the market rate discounts each payment over the days until that payment, as explained in [2.4.3](#243-unit-price-pu). A payment far ahead spans several interest periods, so no single interest period can give the base. A fixed-rate security with this semiannual coupon, such as the NTN-F, uses business days over a semiannual period for its contractual rate and business days over $252$ for its market rate.
+
+Neither convention applies to the [index factor](#225-index-its-values-and-index-factor), which is calculated by the rule of the [index value type](#225-index-its-values-and-index-factor) of the index, as explained in [2.2.5](#225-index-its-values-and-index-factor). A daily rate such as the DI rate, for example, always compounds per business day, out of the $252$ in a year, whatever the modality says.
+
+To count business days, finmathly must know which days are holidays. Every count of business days, by a convention or by the index factor of a daily rate, and every check of whether a date is a business day take the holidays from one (1) list, the holiday calendar. finmathly packages with its code the [list of national holidays of ANBIMA↗](https://www.anbima.com.br/feriados/), the Brazilian Financial and Capital Markets Association. The list covers the years from 2001 to 2099, that is, from 1 January 2001 to 31 December 2099.
+
+Outside those years, finmathly cannot tell a business day from a holiday, and a holiday counted as a business day would change a price without any warning. It therefore refuses every count or check that needs a date outside them, as listed in [4.6](#46-validations). This is the early failure explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure).
+
+A security may still be registered with a date before 2001, because its registration counts no business day, but a calculation that needs a business day before 2001 is refused. The [LFT](#225-index-its-values-and-index-factor), the Treasury bond indexed to the Selic rate, is the example. Its monetary adjustment runs from 1 July 2000, and its index factor, that of a daily rate, counts the business days from that date on. An LFT registered with that [adjustment start date](#212-dates) is therefore stored, and no price of it is calculated.
+
+#### 2.2.4 Contractual rate and rate factor
+
+The contractual rate is the [interest](#221-compound-interest) rate set in the contract, and it does not change with the market.
+
+The [compounding factor of a security](#228-compounding-factor-of-a-security) is the multiplier from which its interest comes. The rate factor is the part of it that comes from the contractual rate. The other part is the [index factor](#225-index-its-values-and-index-factor), when it multiplies the rate factor. Otherwise, the compounding factor is the rate factor alone.
+
+The rate factor depends on the [term in years](#221-compound-interest) $n$. The term runs from the start of the current [interest period](#228-compounding-factor-of-a-security) to the [date being calculated](#226-adjustment-factor-and-monetary-adjustment), and the [day count convention](#223-day-count-conventions) of the contractual rate turns its days into years:
+
+$$\text{rate factor} = (1 + \text{contractual rate})^n$$
+
+A security without a contractual rate has a rate factor of $1$.
+
+#### 2.2.5 Index, its values and index factor
 
 Many [securities](#211-loan-and-security) are tied to an index. In finmathly, an index is a market reference indicator whose values meet two (2) conditions: (i) the contract of a security depends on them but does not set them, and neither does the [issuer](#211-loan-and-security); and (ii) they are known only later, when they are published, usually by a third party. Examples are the IPCA consumer price index, the IGP-M general price index, the DI interbank rate and the Selic rate, which is the average overnight rate of the Selic system of the Central Bank of Brazil.
 
@@ -272,8 +409,8 @@ The index factor is the multiplier that an index contributes to a calculation be
 
 The index factor enters the calculation in one (1) of two (2) places. Which one depends not on the index but on the [modality](#232-modalities), the set of rules shared by a kind of security, through its index factor application:
 
-1. it multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe). Inflation indexes such as the IPCA usually work this way. The [Treasury](#212-dates) also applies the Selic rate this way in the LFT, its bond indexed to that rate, which makes no payment before maturity;
-2. it multiplies the [rate factor](#219-contractual-rate-and-rate-factor), the multiplier that comes from the rate set in the contract. The DI rate usually works this way.
+1. it multiplies the [outstanding face value](#216-outstanding-face-value-vne) (VNe). Inflation indexes such as the IPCA usually work this way. The [Treasury](#212-dates) also applies the Selic rate this way in the LFT, its bond indexed to that rate, which makes no payment before maturity;
+2. it multiplies the [rate factor](#224-contractual-rate-and-rate-factor), the multiplier that comes from the rate set in the contract. The DI rate usually works this way.
 
 The rest of this section builds the index factor in four (4) steps, in this order:
 
@@ -289,11 +426,11 @@ Each value of an index, published for a reference date, is an index value. The i
 
 A monthly index number is a level that accumulates every variation since the index began. The index value of a month divided by that of an earlier month, minus $1$, therefore gives the variation between the two (2) months.
 
-Between two (2) dates, the index factor is calculated one (1) index period at a time, with each index period immediately following the previous one. The index value type sets the length of an index period: (i) one (1) month for a monthly index number; and (ii) one (1) business day for a daily rate. An index period belongs to the index, and is not the [interest period](#224-compounding-factor-of-a-security), which belongs to the security.
+Between two (2) dates, the index factor is calculated one (1) index period at a time, with each index period immediately following the previous one. The index value type sets the length of an index period: (i) one (1) month for a monthly index number; and (ii) one (1) business day for a daily rate. An index period belongs to the index, and is not the [interest period](#228-compounding-factor-of-a-security), which belongs to the security.
 
 Of the two (2) dates between which the index factor is calculated, the start date is included, and the end date is excluded. The [day count conventions](#223-day-count-conventions), which turn the days between two (2) dates into years, use the same rule, as explained in [2.2.3](#223-day-count-conventions).
 
-The months of a monthly index number are counted from a date of the security, which depends on the place where the index factor enters: (i) the [adjustment start date](#212-dates) when the index factor multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe); and (ii) the [compounding start date](#212-dates) when it multiplies the [rate factor](#219-contractual-rate-and-rate-factor).
+The months of a monthly index number are counted from a date of the security, which depends on the place where the index factor enters: (i) the [adjustment start date](#212-dates) when the index factor multiplies the [outstanding face value](#216-outstanding-face-value-vne) (VNe); and (ii) the [compounding start date](#212-dates) when it multiplies the [rate factor](#224-contractual-rate-and-rate-factor).
 
 A monthly index period ends in the following month, on the same day of the month as the date from which the months are counted, or on the last day of that month if that day does not exist. The dates that start or end these periods are the monthly anniversaries of the date from which the months are counted, and that date is the first of them.
 
@@ -329,121 +466,27 @@ With a monthly index number, two (2) dates may have a partial month between them
 
 finmathly does not prorate a partial month, so only whole months are accepted: both the start and the end of every index factor must fall on a monthly anniversary of the date from which the months are counted, and any other date is rejected. A security indexed to a monthly index number therefore has a [par unit price](#242-par-unit-price-pu-par) (PU par), the value of one (1) unit under the rules of its contract, only on those anniversaries, as explained in [2.4.2](#242-par-unit-price-pu-par).
 
-#### 2.1.7 Adjustment factor and monetary adjustment
+#### 2.2.6 Adjustment factor and monetary adjustment
 
-Monetary adjustment corrects the [principal](#211-loan-and-security) by an index. With an inflation index, such as the [IPCA](#216-index-its-values-and-index-factor), it keeps the value of the principal over time. With the [Selic rate](#216-index-its-values-and-index-factor), as in the [LFT](#216-index-its-values-and-index-factor), it is the remuneration itself.
+Monetary adjustment corrects the [principal](#211-loan-and-security) by an index. With an inflation index, such as the [IPCA](#225-index-its-values-and-index-factor), it keeps the value of the principal over time. With the [Selic rate](#225-index-its-values-and-index-factor), as in the [LFT](#225-index-its-values-and-index-factor), it is the remuneration itself.
 
-The correction is made by the [index factor](#216-index-its-values-and-index-factor), the multiplier that the index contributes, when it multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe). The index factor is then called the adjustment factor, measured from the [adjustment start date](#212-dates) to the date being calculated. The change that the adjustment factor makes to the outstanding face value (VNe) is the monetary adjustment.
+The correction is made by the [index factor](#225-index-its-values-and-index-factor), the multiplier that the index contributes, when it multiplies the [outstanding face value](#216-outstanding-face-value-vne) (VNe). The index factor is then called the adjustment factor, measured from the [adjustment start date](#212-dates) to the date being calculated. The change that the adjustment factor makes to the outstanding face value (VNe) is the monetary adjustment.
 
-The date being calculated is the date for which a factor or a value is wanted: (i) the [calculation date](#212-dates), for a [price](#24-calculations); or (ii) in the [payment schedule](#241-payment-schedule), the list of the payments of a security, the date of each [event](#2110-events) and the [maturity date](#212-dates).
+The date being calculated is the date for which a factor or a value is wanted: (i) the [calculation date](#212-dates), for a [price](#24-calculations); or (ii) in the [payment schedule](#241-payment-schedule), the list of the payments of a security, the date of each [event](#215-events-and-interest-periods) and the [maturity date](#212-dates).
 
-When the index factor multiplies the [rate factor](#219-contractual-rate-and-rate-factor) instead, it keeps its name and becomes part of the [compounding factor of the security](#224-compounding-factor-of-a-security), the multiplier from which its interest comes. Only a security whose index factor multiplies the outstanding face value (VNe) has monetary adjustment, and only such a security has an adjustment start date.
+When the index factor multiplies the [rate factor](#224-contractual-rate-and-rate-factor) instead, it keeps its name and becomes part of the [compounding factor of the security](#228-compounding-factor-of-a-security), the multiplier from which its interest comes. Only a security whose index factor multiplies the outstanding face value (VNe) has monetary adjustment, and only such a security has an adjustment start date.
 
-The adjustment factor is $1$, and there is no monetary adjustment, in two (2) cases: (i) in a [fixed-rate](#231-categories) security, whose index factor is $1$, as explained in [2.1.6](#216-index-its-values-and-index-factor); and (ii) when the index factor multiplies the rate factor instead of the outstanding face value (VNe).
+The adjustment factor is $1$, and there is no monetary adjustment, in two (2) cases: (i) in a [fixed-rate](#231-categories) security, whose index factor is $1$, as explained in [2.2.5](#225-index-its-values-and-index-factor); and (ii) when the index factor multiplies the rate factor instead of the outstanding face value (VNe).
 
-#### 2.1.8 Adjusted face value (VNA)
+#### 2.2.7 Adjusted face value (VNA)
 
-The adjusted face value (VNA) is the [face value](#213-face-value-and-face-value-at-issue-vne) on a given date, with its [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment), that is, the [outstanding face value](#215-outstanding-face-value-vne) (VNe) multiplied by the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment). It is the value on which [interest](#221-compound-interest) is calculated.
+The adjusted face value (VNA) is the [face value](#213-face-value-and-face-value-at-issue-vne) on a given date, with its [monetary adjustment](#226-adjustment-factor-and-monetary-adjustment), that is, the [outstanding face value](#216-outstanding-face-value-vne) (VNe) multiplied by the [adjustment factor](#226-adjustment-factor-and-monetary-adjustment). It is the value on which [interest](#221-compound-interest) is calculated.
 
-#### 2.1.9 Contractual rate and rate factor
+#### 2.2.8 Compounding factor of a security
 
-The contractual rate is the [interest](#221-compound-interest) rate set in the contract, and it does not change with the market.
+The [compounding factor](#221-compound-interest) of a [security](#211-loan-and-security) is the number that multiplies a value to add to it the [interest](#221-compound-interest) of that security. It always includes the [rate factor](#224-contractual-rate-and-rate-factor), the part that comes from the [contractual rate](#224-contractual-rate-and-rate-factor). In a security without a contractual rate, the rate factor is $1$.
 
-The [compounding factor of a security](#224-compounding-factor-of-a-security) is the multiplier from which its interest comes. The rate factor is the part of it that comes from the contractual rate. The other part is the [index factor](#216-index-its-values-and-index-factor), when it multiplies the rate factor. Otherwise, the compounding factor is the rate factor alone.
-
-The rate factor depends on the [term in years](#221-compound-interest) $n$. The term runs from the start of the current [interest period](#224-compounding-factor-of-a-security) to the [date being calculated](#217-adjustment-factor-and-monetary-adjustment), and the [day count convention](#223-day-count-conventions) of the contractual rate turns its days into years:
-
-$$\text{rate factor} = (1 + \text{contractual rate})^n$$
-
-A security without a contractual rate has a rate factor of $1$.
-
-#### 2.1.10 Events
-
-What happens to a [security](#211-loan-and-security) over its life is described by its event schedule. Each event has an event date and one (1) of three (3) event types:
-
-1. an interest payment, also called a coupon payment or a coupon, in which the accrued [interest](#221-compound-interest) is paid;
-2. an [intermediate amortization](#214-amortizations), in which part of the [face value](#213-face-value-and-face-value-at-issue-vne) is repaid before maturity. The event schedule calls it an amortization;
-3. an interest capitalization, in which the accrued interest is not paid but added to the [outstanding face value](#215-outstanding-face-value-vne) (VNe).
-
-finmathly does not list maturity in the schedule, because the same two (2) implicit events always happen on the [maturity date](#212-dates), in this order, as explained in [2.1.2](#212-dates):
-
-1. an interest payment, in which the [issuer](#211-loan-and-security) pays all the interest accrued and not yet paid. That includes the [kept interest](#241-payment-schedule), the interest, not yet settled, of the parts of the face value already amortized;
-2. a final amortization, which repays the whole outstanding face value (VNe) that remains, with its [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment), that is, the [adjusted face value](#218-adjusted-face-value-vna) (VNA).
-
-In a security whose modality has no [source of interest](#232-modalities), there is no interest, and the implicit interest payment pays nothing.
-
-A grace period is an initial stretch of the schedule without interest payments, without amortizations, or without both. It needs no rule of its own: it is a stretch of the event schedule without those events.
-
-The payment on a date is the amount paid per [unit](#211-loan-and-security) on that date: the interest paid plus the [adjusted amortized face value](#241-payment-schedule), the part of the face value repaid, with its monetary adjustment.
-
-The list of payments is the [payment schedule](#241-payment-schedule), which differs from the event schedule. The event schedule comes from the contract and says what happens on each date. The payment schedule is calculated from the event schedule and says how much is paid on each date, including the payment at maturity. How each payment is calculated is detailed in [2.4.1](#241-payment-schedule).
-
-### 2.2 Interest, rates and indexes
-
-This section sets the conventions that every calculation shares: how a rate is quoted and how the days between two (2) dates become years. All rates, percentages and fractions in finmathly are written as decimals, so, for example, $10$ per cent is written as $0.10$, in every formula and every calculation.
-
-#### 2.2.1 Compound interest
-
-Interest is what a value earns over a term, the time between two (2) dates. The present value ($PV$) is the value at the start of the term, and the future value ($FV$) is the value at the end of it, the present value plus the interest, so the interest is $FV - PV$. Interest is compound when it accrues on the present value and also on the interest already accrued. Over a term $n$ at a rate $i$:
-
-$$FV = PV \cdot (1+i)^n \qquad PV = \frac{FV}{(1+i)^n}$$
-
-Compounding carries a value forward in time by multiplying it by the compounding factor. Discounting brings a value back in time by multiplying it by the discounting factor, which is the inverse of the compounding factor:
-
-$$\text{compounding factor} = (1+i)^n \qquad \text{discounting factor} = \frac{1}{(1+i)^n}$$
-
-In finmathly, $i$ is always an [effective annual rate](#222-effective-annual-rates), a rate quoted for one (1) year and compounded once in that year, as explained in [2.2.2](#222-effective-annual-rates). The term $n$ is the term in years: the days of the term converted into years by the [day count convention](#223-day-count-conventions) of the rate. That convention is the rule that defines which days are counted and how many of them make a year, as explained in [2.2.3](#223-day-count-conventions).
-
-When several factors carry a value over the same term, the compounding factor is their product. The compounding factor of a security, explained in [2.2.4](#224-compounding-factor-of-a-security), can be such a product.
-
-finmathly calculates all interest as compound interest, because the Brazilian fixed-income market that it follows does so. So do the [Treasury](#212-dates), in the methodology cited in [2.4.3](#243-unit-price-pu), and ANBIMA, the Brazilian Financial and Capital Markets Association, in the guide cited in [2.5](#25-cut-rules).
-
-#### 2.2.2 Effective annual rates
-
-Every rate in finmathly is an effective annual rate: it is quoted for one (1) year and compounded once in that year. This holds for the [contractual rate](#219-contractual-rate-and-rate-factor), for the [market rate](#243-unit-price-pu) and for the [daily rate](#216-index-its-values-and-index-factor) of an index, such as the DI, which is an annual rate published for each business day. So no rate needs to record whether it is quoted per month or per year.
-
-A rate quoted per year must still be applied to a term counted in days. The contractual rate and the market rate turn the days of a term into years with their [day count convention](#223-day-count-conventions), and a daily rate follows the rule of its [index value type](#216-index-its-values-and-index-factor), as explained in [2.2.3](#223-day-count-conventions).
-
-#### 2.2.3 Day count conventions
-
-Rates are quoted per year, but the terms between dates are counted in days, so every calculation needs a rule that turns days into years. That rule is the day count convention. It defines two (2) things together: (i) the type of day that is counted; and (ii) the base, the number of those days that make a year.
-
-The days can be business days ($bd$), which exclude weekends and holidays, or calendar days ($cd$), which count every day. In both cases the start date is counted and the end date is not. The [term in years](#221-compound-interest) is the number of days divided by the base:
-
-$$n = \frac{\text{days}}{\text{base}}$$
-
-finmathly supports four (4) conventions. Three (3) of them have a fixed base, the same for every term: (i) business days over $252$, which gives $n = bd / 252$; (ii) calendar days over $365$, which gives $n = cd / 365$; and (iii) calendar days over $360$, which gives $n = cd / 360$.
-
-The fourth, business days over a semiannual period, has a period base: its base is taken from the current [interest period](#224-compounding-factor-of-a-security), the stretch of time over which interest accrues until it is paid or capitalized. The base is the business days of the whole period ($bd_{\text{period}}$) multiplied by the $2$ periods that make a year, and the days are counted from the start of the interest period:
-
-$$n = \frac{bd}{bd_{\text{period}} \cdot 2}$$
-
-A whole interest period is therefore always exactly half a year, whatever its number of business days. This convention serves securities whose semiannual coupon always pays $(1 + i)^{1/2} - 1$ of the [adjusted face value](#218-adjusted-face-value-vna) (VNA), where $i$ is the contractual rate. With business days over $252$, a semester of $124$ business days would pay $(1 + i)^{124/252} - 1$ instead. The [NTN-B](#212-dates), the Treasury bond indexed to the IPCA, and the NTN-F, a fixed-rate Treasury bond, are concrete examples of such securities.
-
-The methodology of the [Treasury](#212-dates) defines only the coupon of a whole semester. The term inside a semester, which the [par unit price](#242-par-unit-price-pu-par) (PU par) needs on any date, is a choice of finmathly: it grows in proportion to the business days elapsed in the interest period and reaches exactly half a year on the date of the coupon.
-
-Because the convention takes every interest period as half a year, whatever its length, a period of three (3) months or of one (1) year would accrue the interest of half a year. Every interest period of a security with this convention must therefore last exactly six (6) months, a rule validated as listed in [4.6](#46-validations).
-
-Each [modality](#232-modalities) sets up to two (2) conventions, as explained in [2.3.2](#232-modalities):
-
-1. the convention of the [contractual rate](#219-contractual-rate-and-rate-factor), which can be any of the four and exists only when the modality has a contractual rate;
-2. the convention of the [market rate](#243-unit-price-pu), which can be any of the three with a fixed base and exists only for [fixed-rate](#231-categories) modalities, the only ones with a [unit price](#243-unit-price-pu) (PU), as explained in [2.4.3](#243-unit-price-pu).
-
-The convention of the market rate always has a fixed base because the market rate discounts each payment over the days until that payment, as explained in [2.4.3](#243-unit-price-pu). A payment far ahead spans several interest periods, so no single interest period can give the base. A fixed-rate security with this semiannual coupon, such as the NTN-F, uses business days over a semiannual period for its contractual rate and business days over $252$ for its market rate.
-
-Neither convention applies to the [index factor](#216-index-its-values-and-index-factor), which is calculated by the rule of the [index value type](#216-index-its-values-and-index-factor) of the index, as explained in [2.1.6](#216-index-its-values-and-index-factor). A daily rate such as the DI rate, for example, always compounds per business day, out of the $252$ in a year, whatever the modality says.
-
-To count business days, finmathly must know which days are holidays. Every count of business days, by a convention or by the index factor of a daily rate, and every check of whether a date is a business day take the holidays from one (1) list, the holiday calendar. finmathly packages with its code the [list of national holidays of ANBIMA↗](https://www.anbima.com.br/feriados/), the Brazilian Financial and Capital Markets Association. The list covers the years from 2001 to 2099, that is, from 1 January 2001 to 31 December 2099.
-
-Outside those years, finmathly cannot tell a business day from a holiday, and a holiday counted as a business day would change a price without any warning. It therefore refuses every count or check that needs a date outside them, as listed in [4.6](#46-validations). This is the early failure explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure).
-
-A security may still be registered with a date before 2001, because its registration counts no business day, but a calculation that needs a business day before 2001 is refused. The [LFT](#216-index-its-values-and-index-factor), the Treasury bond indexed to the Selic rate, is the example. Its monetary adjustment runs from 1 July 2000, and its index factor, that of a daily rate, counts the business days from that date on. An LFT registered with that [adjustment start date](#212-dates) is therefore stored, and no price of it is calculated.
-
-#### 2.2.4 Compounding factor of a security
-
-The [compounding factor](#221-compound-interest) of a [security](#211-loan-and-security) is the number that multiplies a value to add to it the [interest](#221-compound-interest) of that security. It always includes the [rate factor](#219-contractual-rate-and-rate-factor), the part that comes from the [contractual rate](#219-contractual-rate-and-rate-factor). In a security without a contractual rate, the rate factor is $1$.
-
-It includes the [index factor](#216-index-its-values-and-index-factor), the part that comes from the [index](#216-index-its-values-and-index-factor), only in some securities. An index factor multiplies either the rate factor or the [outstanding face value](#215-outstanding-face-value-vne) (VNe), the face value without monetary adjustment. Which of the two it multiplies is the [index factor application](#216-index-its-values-and-index-factor), set by the [modality](#232-modalities) of the security. The index factor already includes the [index percentage](#216-index-its-values-and-index-factor), and [2.1.6](#216-index-its-values-and-index-factor) explains both the index percentage and the index factor application.
+It includes the [index factor](#225-index-its-values-and-index-factor), the part that comes from the [index](#225-index-its-values-and-index-factor), only in some securities. An index factor multiplies either the rate factor or the [outstanding face value](#216-outstanding-face-value-vne) (VNe), the face value without monetary adjustment. Which of the two it multiplies is the [index factor application](#225-index-its-values-and-index-factor), set by the [modality](#232-modalities) of the security. The index factor already includes the [index percentage](#225-index-its-values-and-index-factor), and [2.2.5](#225-index-its-values-and-index-factor) explains both the index percentage and the index factor application.
 
 The compounding factor therefore has two (2) forms:
 
@@ -458,11 +501,11 @@ The second form, as a formula:
 
 $$\text{compounding factor} = \text{rate factor} \cdot \text{index factor}$$
 
-In the first form, the index of a security is not lost. When the index factor application is the outstanding face value (VNe), the index factor is called the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment). It enters the [adjusted face value](#218-adjusted-face-value-vna) (VNA), which is the outstanding face value (VNe) multiplied by it, as explained in [2.1.8](#218-adjusted-face-value-vna). In every other case, the adjustment factor is $1$, as explained in [2.1.7](#217-adjustment-factor-and-monetary-adjustment).
+In the first form, the index of a security is not lost. When the index factor application is the outstanding face value (VNe), the index factor is called the [adjustment factor](#226-adjustment-factor-and-monetary-adjustment). It enters the [adjusted face value](#227-adjusted-face-value-vna) (VNA), which is the outstanding face value (VNe) multiplied by it, as explained in [2.2.7](#227-adjusted-face-value-vna). In every other case, the adjustment factor is $1$, as explained in [2.2.6](#226-adjustment-factor-and-monetary-adjustment).
 
-Each factor is measured between two (2) dates, and those of the compounding factor depend on the interest period, the stretch of time over which interest accrues until it is paid or capitalized. An interest period starts on the [compounding start date](#212-dates) or on an [interest payment](#2110-events) or [interest capitalization](#2110-events), and it ends on the next interest payment or interest capitalization, or on the [maturity date](#212-dates).
+Each factor is measured between two (2) dates, and those of the compounding factor depend on the interest period, the stretch of time over which interest accrues until it is paid or capitalized. An interest period starts on the [compounding start date](#212-dates) or on an [interest payment](#215-events-and-interest-periods) or [interest capitalization](#215-events-and-interest-periods), and it ends on the next interest payment or interest capitalization, or on the [maturity date](#212-dates).
 
-The rate factor and the index factor in the compounding factor run from the start of the current interest period to the [date being calculated](#217-adjustment-factor-and-monetary-adjustment), the date for which a factor or a value is wanted. The adjustment factor does not follow the interest periods: it runs from the [adjustment start date](#212-dates) to the date being calculated, as explained in [2.1.7](#217-adjustment-factor-and-monetary-adjustment).
+The rate factor and the index factor in the compounding factor run from the start of the current interest period to the [date being calculated](#226-adjustment-factor-and-monetary-adjustment), the date for which a factor or a value is wanted. The adjustment factor does not follow the interest periods: it runs from the [adjustment start date](#212-dates) to the date being calculated, as explained in [2.2.6](#226-adjustment-factor-and-monetary-adjustment).
 
 ### 2.3 Kinds of securities
 
@@ -472,31 +515,31 @@ finmathly groups [securities](#211-loan-and-security) in two (2) ways: the [cate
 
 finmathly classifies securities into three (3) categories by how they are remunerated. The category of a security is set by its [modality](#232-modalities), the set of rules that it shares with the securities of the same kind:
 
-1. a fixed-rate security is a security without an [index](#216-index-its-values-and-index-factor), so all its [payments](#2110-events) are known at issue. It is remunerated only by its [contractual rate](#219-contractual-rate-and-rate-factor), if it has one, or by the difference between its [price](#24-calculations) and the [face value](#213-face-value-and-face-value-at-issue-vne) it repays;
+1. a fixed-rate security is a security without an [index](#225-index-its-values-and-index-factor), so all its [payments](#215-events-and-interest-periods) are known at issue. It is remunerated only by its [contractual rate](#224-contractual-rate-and-rate-factor), if it has one, or by the difference between its [price](#24-calculations) and the [face value](#213-face-value-and-face-value-at-issue-vne) it repays;
 2. a floating-rate security is remunerated by a percentage of an index, often $100$ per cent, without a contractual rate;
-3. a hybrid security is remunerated by a percentage of an index, often $100$ per cent, and by a contractual rate, whose factors multiply, as explained in [2.2.4](#224-compounding-factor-of-a-security).
+3. a hybrid security is remunerated by a percentage of an index, often $100$ per cent, and by a contractual rate, whose factors multiply, as explained in [2.2.8](#228-compounding-factor-of-a-security).
 
-The names follow those of the Brazilian market, prefixado, pós-fixado and híbrido, but the line between them is a convention of finmathly. In the market, a hybrid security is usually one indexed to inflation plus a rate, and a security that pays the [DI rate](#216-index-its-values-and-index-factor) plus a rate is usually called a floating-rate security with a spread, the name of that added rate. finmathly calls hybrid every security with both an index and a contractual rate.
+The names follow those of the Brazilian market, prefixado, pós-fixado and híbrido, but the line between them is a convention of finmathly. In the market, a hybrid security is usually one indexed to inflation plus a rate, and a security that pays the [DI rate](#225-index-its-values-and-index-factor) plus a rate is usually called a floating-rate security with a spread, the name of that added rate. finmathly calls hybrid every security with both an index and a contractual rate.
 
 #### 2.3.2 Modalities
 
 A modality holds the rules shared by a kind of [security](#211-loan-and-security). For example, every [NTN-B](#212-dates) follows the same modality, and each NTN-B, such as the one maturing in 2031, is a security of that modality. A modality defines six (6) things:
 
 1. the [category](#231-categories);
-2. the [index factor application](#216-index-its-values-and-index-factor), that is, where the index factor applies;
-3. whether there is a [contractual rate](#219-contractual-rate-and-rate-factor);
+2. the [index factor application](#225-index-its-values-and-index-factor), that is, where the index factor applies;
+3. whether there is a [contractual rate](#224-contractual-rate-and-rate-factor);
 4. the [day count conventions](#223-day-count-conventions), the rules that turn days into years, of the contractual rate and of the [market rate](#243-unit-price-pu), the rate that a buyer requires;
 5. the [input limit and the cut rules](#25-cut-rules), which set how many decimal places a value may have;
-6. which [event types](#2110-events) are allowed.
+6. which [event types](#215-events-and-interest-periods) are allowed.
 
-The event types that a modality allows depend on whether its securities accrue interest. A source of interest is what can make the [compounding factor](#224-compounding-factor-of-a-security) of a security differ from $1$, so that interest accrues. There are two (2) sources of interest: (i) a [contractual rate](#219-contractual-rate-and-rate-factor); and (ii) an [index factor](#216-index-its-values-and-index-factor) that multiplies the [rate factor](#219-contractual-rate-and-rate-factor).
+The event types that a modality allows depend on whether its securities accrue interest. A source of interest is what can make the [compounding factor](#228-compounding-factor-of-a-security) of a security differ from $1$, so that interest accrues. There are two (2) sources of interest: (i) a [contractual rate](#224-contractual-rate-and-rate-factor); and (ii) an [index factor](#225-index-its-values-and-index-factor) that multiplies the [rate factor](#224-contractual-rate-and-rate-factor).
 
-A modality without a source of interest has a compounding factor of $1$, so no interest accrues. It allows no [interest payment](#2110-events) and no [interest capitalization](#2110-events), because there is no interest to pay or to add. Two (2) kinds of modality have no source of interest:
+A modality without a source of interest has a compounding factor of $1$, so no interest accrues. It allows no [interest payment](#215-events-and-interest-periods) and no [interest capitalization](#215-events-and-interest-periods), because there is no interest to pay or to add. Two (2) kinds of modality have no source of interest:
 
 1. a [fixed-rate](#231-categories) modality without a contractual rate, which is also without an index. Its securities earn only the difference between their price and the [face value](#213-face-value-and-face-value-at-issue-vne) they repay. An example is the LTN, a [Treasury](#212-dates) bill that makes no payment before maturity, explained in [2.4.2](#242-par-unit-price-pu-par);
-2. a [floating-rate](#231-categories) modality whose index factor multiplies the [outstanding face value](#215-outstanding-face-value-vne) (VNe). The index factor is then the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment), so the growth of the index is monetary adjustment, not interest. An example is the [LFT](#216-index-its-values-and-index-factor), which is remunerated entirely through its [adjusted face value](#218-adjusted-face-value-vna) (VNA).
+2. a [floating-rate](#231-categories) modality whose index factor multiplies the [outstanding face value](#216-outstanding-face-value-vne) (VNe). The index factor is then the [adjustment factor](#226-adjustment-factor-and-monetary-adjustment), so the growth of the index is monetary adjustment, not interest. An example is the [LFT](#225-index-its-values-and-index-factor), which is remunerated entirely through its [adjusted face value](#227-adjusted-face-value-vna) (VNA).
 
-Being without a contractual rate is therefore not the same as being without a source of interest. A floating-rate modality whose index factor multiplies the rate factor, as the [DI](#216-index-its-values-and-index-factor) usually does, is without a contractual rate, but its index factor is a source of interest: multiplied by the rate factor of $1$, it makes the variation of the index accrue as interest.
+Being without a contractual rate is therefore not the same as being without a source of interest. A floating-rate modality whose index factor multiplies the rate factor, as the [DI](#225-index-its-values-and-index-factor) usually does, is without a contractual rate, but its index factor is a source of interest: multiplied by the rate factor of $1$, it makes the variation of the index accrue as interest.
 
 A fixed-rate modality without a contractual rate is also without a [contractual remuneration](#242-par-unit-price-pu-par), which is a contractual rate, an index or both. Such a modality allows no [intermediate amortization](#214-amortizations) either: its securities repay their [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) whole at maturity, as the LTN does.
 
@@ -505,13 +548,13 @@ A fixed-rate modality without a contractual rate is also without a [contractual 
 finmathly calculates, for now, two (2) prices of one (1) [unit](#211-loan-and-security) of a [security](#211-loan-and-security): (i) the [par unit price](#242-par-unit-price-pu-par) (PU par), its value under the rules of its contract; and (ii) the [unit price](#243-unit-price-pu) (PU), its value at the rate that a buyer requires. They are built step by step, in this order:
 
 1. [compound interest](#221-compound-interest), which says how a value grows over time at a rate;
-2. the [compounding factor of a security](#224-compounding-factor-of-a-security), which applies compound interest to what the contract sets;
+2. the [compounding factor of a security](#228-compounding-factor-of-a-security), which applies compound interest to what the contract sets;
 3. the [payment schedule](#241-payment-schedule), which uses the factors of the security to turn its events into payments;
 4. the two (2) prices.
 
 #### 2.4.1 Payment schedule
 
-The payment schedule is the list of the [payments](#2110-events) of a [security](#211-loan-and-security), which says how much one (1) unit pays on each date. The contract does not give these amounts: its [event schedule](#2110-events) only says what happens on each date. finmathly calculates the payments by processing the [events](#2110-events) in date order, and each event starts from the [outstanding face value](#215-outstanding-face-value-vne) (VNe), the face value without monetary adjustment, left by the previous one.
+The payment schedule is the list of the [payments](#215-events-and-interest-periods) of a [security](#211-loan-and-security), which says how much one (1) unit pays on each date. The contract does not give these amounts: its [event schedule](#215-events-and-interest-periods) only says what happens on each date. finmathly calculates the payments by processing the [events](#215-events-and-interest-periods) in date order, and each event starts from the [outstanding face value](#216-outstanding-face-value-vne) (VNe), the face value without monetary adjustment, left by the previous one.
 
 This section follows that calculation in five (5) parts:
 
@@ -521,9 +564,9 @@ This section follows that calculation in five (5) parts:
 4. the payment of a date, and the outstanding face value (VNe) that each event leaves, up to maturity;
 5. the cases in which the interest is negative or the calculation is rejected.
 
-The first part is the interest accrued up to the event. It is the [future value](#221-compound-interest) ($FV$) minus the [present value](#221-compound-interest) ($PV$), as explained in [2.2.1](#221-compound-interest). Here, the present value is not the value at the start of the interest period but the value on which the interest accrues: the outstanding face value (VNe) left by the previous event, with its [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment) up to the date of this event. That is the [adjusted face value](#218-adjusted-face-value-vna) (VNA) on that date, as explained in [2.1.8](#218-adjusted-face-value-vna).
+The first part is the interest accrued up to the event. It is the [future value](#221-compound-interest) ($FV$) minus the [present value](#221-compound-interest) ($PV$), as explained in [2.2.1](#221-compound-interest). Here, the present value is not the value at the start of the interest period but the value on which the interest accrues: the outstanding face value (VNe) left by the previous event, with its [monetary adjustment](#226-adjustment-factor-and-monetary-adjustment) up to the date of this event. That is the [adjusted face value](#227-adjusted-face-value-vna) (VNA) on that date, as explained in [2.2.7](#227-adjusted-face-value-vna).
 
-The monetary adjustment is in the present value, and not in the interest, because it corrects the principal and is not interest, as explained in [2.1.7](#217-adjustment-factor-and-monetary-adjustment). Only the [compounding factor of the security](#224-compounding-factor-of-a-security), which runs from the start of the interest period, as explained in [2.2.4](#224-compounding-factor-of-a-security), makes interest. The future value is therefore the present value multiplied by the compounding factor, and each line below follows from the one before:
+The monetary adjustment is in the present value, and not in the interest, because it corrects the principal and is not interest, as explained in [2.2.6](#226-adjustment-factor-and-monetary-adjustment). Only the [compounding factor of the security](#228-compounding-factor-of-a-security), which runs from the start of the interest period, as explained in [2.2.8](#228-compounding-factor-of-a-security), makes interest. The future value is therefore the present value multiplied by the compounding factor, and each line below follows from the one before:
 
 $$\text{interest} = FV - PV$$
 
@@ -535,11 +578,11 @@ $$\text{interest} = \text{adjusted face value} \cdot (\text{compounding factor} 
 
 What happens to this interest depends on the event:
 
-1. an [interest payment](#2110-events) pays it;
-2. an [interest capitalization](#2110-events) adds it to the outstanding face value (VNe), without its monetary adjustment, as shown below;
-3. an [intermediate amortization](#214-amortizations) does neither, so the interest keeps accruing until the end of its [interest period](#224-compounding-factor-of-a-security).
+1. an [interest payment](#215-events-and-interest-periods) pays it;
+2. an [interest capitalization](#215-events-and-interest-periods) adds it to the outstanding face value (VNe), without its monetary adjustment, as shown below;
+3. an [intermediate amortization](#214-amortizations) does neither, so the interest keeps accruing until the end of its [interest period](#228-compounding-factor-of-a-security).
 
-The second part is what an amortization repays. The amortized face value is the part of the face value that an intermediate or the [final amortization](#214-amortizations) subtracts from the outstanding face value (VNe). In an intermediate amortization, it is the [amortization fraction](#214-amortizations) of the [amortization base](#214-amortizations), which is either the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) or the outstanding face value (VNe). The adjusted amortized face value is the amortized face value with its [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment), and it is the amount that the amortization pays:
+The second part is what an amortization repays. The amortized face value is the part of the face value that an intermediate or the [final amortization](#214-amortizations) subtracts from the outstanding face value (VNe). In an intermediate amortization, it is the [amortization fraction](#214-amortizations) of the [amortization base](#214-amortizations), which is either the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) or the outstanding face value (VNe). The adjusted amortized face value is the amortized face value with its [monetary adjustment](#226-adjustment-factor-and-monetary-adjustment), and it is the amount that the amortization pays:
 
 $$\text{amortized face value} = \text{amortization fraction} \cdot \text{amortization base}$$
 
@@ -554,11 +597,11 @@ finmathly solves this with a rule of its own. On the amortization date, it split
 1. the kept interest, the interest that the amortized face value accrued from the start of the interest period up to the amortization date;
 2. the interest on the adjusted face value (VNA) of the outstanding face value (VNe) that remains, which keeps accruing from the start of the interest period, as before.
 
-The kept interest belongs to the amortized face value: it is the interest that this part of the face value earned while it was still owed. Like all interest, it is calculated on a value with monetary adjustment, as explained in [2.1.8](#218-adjusted-face-value-vna). Here, that value is the adjusted amortized face value, so on the amortization date the kept interest is:
+The kept interest belongs to the amortized face value: it is the interest that this part of the face value earned while it was still owed. Like all interest, it is calculated on a value with monetary adjustment, as explained in [2.2.7](#227-adjusted-face-value-vna). Here, that value is the adjusted amortized face value, so on the amortization date the kept interest is:
 
 $$\text{kept interest} = \text{adjusted amortized face value} \cdot (\text{compounding factor} - 1)$$
 
-The kept interest remains part of the debt, which is what the [issuer](#211-loan-and-security) still owes: the adjusted face value (VNA) plus the interest accrued and not yet paid, the kept interest included. Until the next interest payment or interest capitalization, or the maturity date, the kept interest grows like the rest of the debt: it is multiplied by the growth of the compounding factor and by that of the adjustment factor since the amortization date. The growth of a factor is its value on the [date being calculated](#217-adjustment-factor-and-monetary-adjustment) divided by its value on the amortization date.
+The kept interest remains part of the debt, which is what the [issuer](#211-loan-and-security) still owes: the adjusted face value (VNA) plus the interest accrued and not yet paid, the kept interest included. Until the next interest payment or interest capitalization, or the maturity date, the kept interest grows like the rest of the debt: it is multiplied by the growth of the compounding factor and by that of the adjustment factor since the amortization date. The growth of a factor is its value on the [date being calculated](#226-adjustment-factor-and-monetary-adjustment) divided by its value on the amortization date.
 
 When several amortizations fall in the same interest period, each one keeps its own interest, grown from its own date, and the kept interest is their sum. The interest on the next interest payment or interest capitalization date, or on the maturity date, is then the interest on the adjusted face value (VNA) plus the kept interest:
 
@@ -568,7 +611,7 @@ When an amortization falls on the same date as an interest payment or an interes
 
 finmathly does not accept an interest payment and an interest capitalization on the same date, as listed in [4.6](#46-validations). Each one settles all the accrued interest and starts a new interest period, so the two (2) would give opposite instructions for the same interest, and the second would find none to settle.
 
-The fourth part is the payment of a date. What an event $k$ of that date pays ($p_k$) is the interest paid, if any, plus the adjusted amortized face value, if any, as explained in [2.1.10](#2110-events):
+The fourth part is the payment of a date. What an event $k$ of that date pays ($p_k$) is the interest paid, if any, plus the adjusted amortized face value, if any, as explained in [2.1.5](#215-events-and-interest-periods):
 
 $$p_k = \text{interest paid} + \text{adjusted amortized face value}$$
 
@@ -576,26 +619,26 @@ Together, the events of a date form a single payment ($p$), the sum of what each
 
 $$p = \sum_k p_k$$
 
-Each event also leaves a new outstanding face value (VNe) for the next one. The capitalized interest is added to it without its monetary adjustment, that is, divided by the adjustment factor, as explained in [2.1.5](#215-outstanding-face-value-vne):
+Each event also leaves a new outstanding face value (VNe) for the next one. The capitalized interest is added to it without its monetary adjustment, that is, divided by the adjustment factor, as explained in [2.1.6](#216-outstanding-face-value-vne):
 
 $$\text{new outstanding face value} = \text{outstanding face value} + \frac{\text{capitalized interest}}{\text{adjustment factor}} - \text{amortized face value}$$
 
 A date that has only an interest capitalization pays nothing, so it is not in the payment schedule. Its event is still processed, and it changes the outstanding face value (VNe) for the events after it, raising it when the interest is positive and lowering it when the interest is negative.
 
-At maturity, the two (2) implicit events of [2.1.10](#2110-events), which the event schedule does not list, settle the whole debt: the interest payment pays the interest accrued and not yet paid, the kept interest included, and the final amortization repays the [adjusted face value](#218-adjusted-face-value-vna) (VNA). The outstanding face value (VNe) then reaches zero.
+At maturity, the two (2) implicit events of [2.1.5](#215-events-and-interest-periods), which the event schedule does not list, settle the whole debt: the interest payment pays the interest accrued and not yet paid, the kept interest included, and the final amortization repays the [adjusted face value](#227-adjusted-face-value-vna) (VNA). The outstanding face value (VNe) then reaches zero.
 
-The fifth part starts with negative interest. When the [compounding factor](#224-compounding-factor-of-a-security) is less than $1$, the interest of the [interest period](#224-compounding-factor-of-a-security) is negative, and a negative interest payment means that the [investor](#211-loan-and-security) pays the [issuer](#211-loan-and-security). Two (2) things can bring the compounding factor below $1$:
+The fifth part starts with negative interest. When the [compounding factor](#228-compounding-factor-of-a-security) is less than $1$, the interest of the [interest period](#228-compounding-factor-of-a-security) is negative, and a negative interest payment means that the [investor](#211-loan-and-security) pays the [issuer](#211-loan-and-security). Two (2) things can bring the compounding factor below $1$:
 
 1. a negative contractual rate, which makes the rate factor less than $1$;
-2. an [index factor](#216-index-its-values-and-index-factor) less than $1$ that multiplies the rate factor, since a [daily rate](#216-index-its-values-and-index-factor) may be negative, as long as it is greater than $-1$, and a [monthly index number](#216-index-its-values-and-index-factor) may fall.
+2. an [index factor](#225-index-its-values-and-index-factor) less than $1$ that multiplies the rate factor, since a [daily rate](#225-index-its-values-and-index-factor) may be negative, as long as it is greater than $-1$, and a [monthly index number](#225-index-its-values-and-index-factor) may fall.
 
 In a security with both a contractual rate and an index factor that multiplies the rate factor, a negative contractual rate gives negative interest only when the index factor does not make up for it.
 
-The contractual rate may be negative, but not without limit. A contractual rate less than or equal to $-1$ is rejected when the security is registered, as listed in [4.6](#46-validations), because the [rate factor](#219-contractual-rate-and-rate-factor), $(1 + \text{contractual rate})^n$, is a real number greater than $0$ for every term $n$ only when $1 + \text{contractual rate}$ is greater than $0$.
+The contractual rate may be negative, but not without limit. A contractual rate less than or equal to $-1$ is rejected when the security is registered, as listed in [4.6](#46-validations), because the [rate factor](#224-contractual-rate-and-rate-factor), $(1 + \text{contractual rate})^n$, is a real number greater than $0$ for every term $n$ only when $1 + \text{contractual rate}$ is greater than $0$.
 
-Some schedules cannot be calculated. An [intermediate amortization](#214-amortizations) repays only part of the face value, but the values of a calculation can make it leave a zero or negative [outstanding face value](#215-outstanding-face-value-vne) (VNe), or a negative debt. Only the calculation has these values, so the calculation service rejects a calculation that processes such an amortization, as listed in [4.6](#46-validations). There are three (3) causes:
+Some schedules cannot be calculated. An [intermediate amortization](#214-amortizations) repays only part of the face value, but the values of a calculation can make it leave a zero or negative [outstanding face value](#216-outstanding-face-value-vne) (VNe), or a negative debt. Only the calculation has these values, so the calculation service rejects a calculation that processes such an amortization, as listed in [4.6](#46-validations). There are three (3) causes:
 
-1. an [interest capitalization](#2110-events) in the schedule, with which an amortization may repay all that remains, or more;
+1. an [interest capitalization](#215-events-and-interest-periods) in the schedule, with which an amortization may repay all that remains, or more;
 2. a compounding factor less than $1$, with which the kept interest of an amortization is negative, and its absolute value may exceed the rest of the debt;
 3. the [intermediate cut rule](#25-cut-rules), the rule that cuts each value calculated on the way to a price to a number of decimal places, which can have this effect with any compounding factor and without an interest capitalization.
 
@@ -612,26 +655,26 @@ The third cause comes from the cut of each amortized face value and of each outs
 
 The par unit price (PU par) is the value of one (1) [unit](#211-loan-and-security) on the [calculation date](#212-dates) under its contractual rules. It has two (2) parts:
 
-1. the [adjusted face value](#218-adjusted-face-value-vna) (VNA) plus the [interest](#221-compound-interest) that it accrued since the start of the current [interest period](#224-compounding-factor-of-a-security), which together are the adjusted face value (VNA) multiplied by the [compounding factor](#224-compounding-factor-of-a-security);
+1. the [adjusted face value](#227-adjusted-face-value-vna) (VNA) plus the [interest](#221-compound-interest) that it accrued since the start of the current [interest period](#228-compounding-factor-of-a-security), which together are the adjusted face value (VNA) multiplied by the [compounding factor](#228-compounding-factor-of-a-security);
 2. the [kept interest](#241-payment-schedule) of the amortizations in that period, the interest of the parts already repaid, which is $0$ when there is none, as explained in [2.4.1](#241-payment-schedule).
 
 The par unit price (PU par) is their sum:
 
 $$PU_{par} = \text{adjusted face value} \cdot \text{compounding factor} + \text{kept interest}$$
 
-This formula holds for every [security](#211-loan-and-security) with a contractual remuneration, that is, with a [contractual rate](#219-contractual-rate-and-rate-factor), an [index](#216-index-its-values-and-index-factor), or both. Every security without an index is [fixed-rate](#231-categories), so the only security without a contractual remuneration is a fixed-rate security without a contractual rate, such as the LTN, a Treasury bill that makes no payment before maturity. The contract of such a security only sets the [face value](#213-face-value-and-face-value-at-issue-vne) it repays, so it has no par unit price (PU par). Its unit price (PU), explained in [2.4.3](#243-unit-price-pu), is compared with its face value at issue (VNE) instead, as explained in [2.6](#26-reading-a-price).
+This formula holds for every [security](#211-loan-and-security) with a contractual remuneration, that is, with a [contractual rate](#224-contractual-rate-and-rate-factor), an [index](#225-index-its-values-and-index-factor), or both. Every security without an index is [fixed-rate](#231-categories), so the only security without a contractual remuneration is a fixed-rate security without a contractual rate, such as the LTN, a Treasury bill that makes no payment before maturity. The contract of such a security only sets the [face value](#213-face-value-and-face-value-at-issue-vne) it repays, so it has no par unit price (PU par). Its unit price (PU), explained in [2.4.3](#243-unit-price-pu), is compared with its face value at issue (VNE) instead, as explained in [2.6](#26-reading-a-price).
 
-The adjusted face value (VNA) comes from the [outstanding face value](#215-outstanding-face-value-vne) (VNe) left by the events up to the calculation date, those of that date included, as explained in [2.4.1](#241-payment-schedule). On an event date, the par unit price (PU par) is therefore the value after the events of that date, just as the [unit price](#243-unit-price-pu) (PU) counts only the payments after the calculation date. On an [interest payment](#2110-events) date, for example, a new interest period starts, and the interest just paid is no longer in the price.
+The adjusted face value (VNA) comes from the [outstanding face value](#216-outstanding-face-value-vne) (VNe) left by the events up to the calculation date, those of that date included, as explained in [2.4.1](#241-payment-schedule). On an event date, the par unit price (PU par) is therefore the value after the events of that date, just as the [unit price](#243-unit-price-pu) (PU) counts only the payments after the calculation date. On an [interest payment](#215-events-and-interest-periods) date, for example, a new interest period starts, and the interest just paid is no longer in the price.
 
-The formula needs only [index values](#216-index-its-values-and-index-factor) up to the calculation date. If one of them is not registered, because it is not yet published or because it is missing among the values registered, the calculation date is rejected. The index factor therefore never leaves out an [index period](#216-index-its-values-and-index-factor), one of the months or business days from which it is built.
+The formula needs only [index values](#225-index-its-values-and-index-factor) up to the calculation date. If one of them is not registered, because it is not yet published or because it is missing among the values registered, the calculation date is rejected. The index factor therefore never leaves out an [index period](#225-index-its-values-and-index-factor), one of the months or business days from which it is built.
 
-For a security indexed to a [monthly index number](#216-index-its-values-and-index-factor), such as the IPCA, the calculation date must also fall on a [monthly anniversary](#216-index-its-values-and-index-factor), a date that starts or ends a whole month of the index, because finmathly does not prorate a partial month, as explained in [2.1.6](#216-index-its-values-and-index-factor).
+For a security indexed to a [monthly index number](#225-index-its-values-and-index-factor), such as the IPCA, the calculation date must also fall on a [monthly anniversary](#225-index-its-values-and-index-factor), a date that starts or ends a whole month of the index, because finmathly does not prorate a partial month, as explained in [2.2.5](#225-index-its-values-and-index-factor).
 
 #### 2.4.3 Unit price (PU)
 
 The unit price (PU) is the value of one (1) [unit](#211-loan-and-security) on the [calculation date](#212-dates) at a given market rate, the rate that a buyer requires on the calculation date. The market rate is not part of the contract and may change from one trade to the next, so finmathly does not record it: the user supplies it with each calculation. Like every other rate, it is an [effective annual rate](#222-effective-annual-rates), as explained in [2.2.2](#222-effective-annual-rates).
 
-The unit price (PU) is the sum of the future [payments](#2110-events) ($p_j$), those after the calculation date, each discounted at the market rate ($i_m$) from the date of the payment back to the calculation date:
+The unit price (PU) is the sum of the future [payments](#215-events-and-interest-periods) ($p_j$), those after the calculation date, each discounted at the market rate ($i_m$) from the date of the payment back to the calculation date:
 
 $$PU = \sum_j \frac{p_j}{(1+i_m)^{n_j}}$$
 
@@ -641,9 +684,9 @@ A [fixed-rate](#231-categories) security without a contractual rate has a single
 
 $$PU = \frac{\text{face value at issue}}{(1+i_m)^{n}}$$
 
-With an [index](#216-index-its-values-and-index-factor), the future payments depend on index values not yet published, so they cannot be calculated from the contract alone. Only fixed-rate securities have every future [payment](#2110-events) known in advance, as explained in [2.3.1](#231-categories), and they are the only ones whose unit price (PU) finmathly calculates.
+With an [index](#225-index-its-values-and-index-factor), the future payments depend on index values not yet published, so they cannot be calculated from the contract alone. Only fixed-rate securities have every future [payment](#215-events-and-interest-periods) known in advance, as explained in [2.3.1](#231-categories), and they are the only ones whose unit price (PU) finmathly calculates.
 
-The market prices a security with an index by rules that differ for each index. The [Treasury](#212-dates), in its [calculation methodology↗](https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/26310_1658601/Metodologia%20de%20Calculo%20-%20290424.pdf), for example, prices an [NTN-B](#212-dates), its bond indexed to the IPCA, from a rate above the variation of that index, and an [LFT](#216-index-its-values-and-index-factor), its bond indexed to the Selic rate, from a rate over or under the Selic rate. It turns that rate into a quote, a percentage, and multiplies the quote by the [adjusted face value](#218-adjusted-face-value-vna) (VNA) on the calculation date.
+The market prices a security with an index by rules that differ for each index. The [Treasury](#212-dates), in its [calculation methodology↗](https://cdn.tesouro.gov.br/sistemas-internos/apex/producao/sistemas/thot/arquivos/publicacoes/26310_1658601/Metodologia%20de%20Calculo%20-%20290424.pdf), for example, prices an [NTN-B](#212-dates), its bond indexed to the IPCA, from a rate above the variation of that index, and an [LFT](#225-index-its-values-and-index-factor), its bond indexed to the Selic rate, from a rate over or under the Selic rate. It turns that rate into a quote, a percentage, and multiplies the quote by the [adjusted face value](#227-adjusted-face-value-vna) (VNA) on the calculation date.
 
 finmathly does not define these rules: leaving out the unit price (PU) of a security with an index is a decision of scope, which keeps the model small, as listed in [2.7](#27-what-finmathly-calculates-and-what-it-doesnt).
 
@@ -664,8 +707,8 @@ The market sets a cut rule for each value of each kind of security. The Treasury
 
 finmathly has its own model, with three (3) stages, each with at most one (1) rule, defined by the [modality](#232-modalities):
 
-1. the input is every decimal of a security or of a price request that the user types: the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE), the [contractual rate](#219-contractual-rate-and-rate-factor), the [index percentage](#216-index-its-values-and-index-factor), the [amortization fraction](#214-amortizations) and the [market rate](#243-unit-price-pu). Its rule is the input limit, a maximum number of decimal places, above which a value is refused. The limit refuses a value instead of cutting it, so it is not a cut rule. When the modality sets no limit, a value may have any number of places;
-2. the intermediate stage is every value calculated on the way to a price, such as the [term in years](#221-compound-interest), the [variations](#216-index-its-values-and-index-factor), the factors, the [outstanding face value](#215-outstanding-face-value-vne) (VNe), the [adjusted face value](#218-adjusted-face-value-vna) (VNA), the interest and the present values. All of them are cut by the same rule, the intermediate cut rule: rounded or truncated at a number of decimal places, or left uncut;
+1. the input is every decimal of a security or of a price request that the user types: the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE), the [contractual rate](#224-contractual-rate-and-rate-factor), the [index percentage](#225-index-its-values-and-index-factor), the [amortization fraction](#214-amortizations) and the [market rate](#243-unit-price-pu). Its rule is the input limit, a maximum number of decimal places, above which a value is refused. The limit refuses a value instead of cutting it, so it is not a cut rule. When the modality sets no limit, a value may have any number of places;
+2. the intermediate stage is every value calculated on the way to a price, such as the [term in years](#221-compound-interest), the [variations](#225-index-its-values-and-index-factor), the factors, the [outstanding face value](#216-outstanding-face-value-vne) (VNe), the [adjusted face value](#227-adjusted-face-value-vna) (VNA), the interest and the present values. All of them are cut by the same rule, the intermediate cut rule: rounded or truncated at a number of decimal places, or left uncut;
 3. the output is the [par unit price](#242-par-unit-price-pu-par) (PU par) and the [unit price](#243-unit-price-pu) (PU). Both are cut by the same rule, the output cut rule: rounded or truncated at a number of decimal places, or left uncut.
 
 The paragraphs below detail the three (3) stages in this order, and then the limits of this model.
@@ -674,13 +717,13 @@ At every stage, the places are counted in the decimal form in which every rate, 
 
 A value of the input keeps the places that the user typed. The input limit only refuses a value with more places, and nothing completes it with zeros, so a market rate typed as $0.105$ under an input limit of six (6) places stays $0.105$. The zeros that the user types at the end count as places, so $0.1050000$ has seven (7) places and that limit refuses it.
 
-[Index values](#216-index-its-values-and-index-factor) are outside the input limit: they are accepted as given, with any number of places, and keep them. An index serves securities of many modalities, each with its own input limit, and its values come from the source that publishes them.
+[Index values](#225-index-its-values-and-index-factor) are outside the input limit: they are accepted as given, with any number of places, and keep them. An index serves securities of many modalities, each with its own input limit, and its values come from the source that publishes them.
 
 At the intermediate stage, the cut rule reaches every value on the way to the price, the payments and their present values included. A rule with few places can cut a small value to $0$, such as a factor of $0.98$ truncated at zero (0) places. A calculation that would then divide by that value is rejected, as listed in [4.6](#46-validations), because the calculation service never answers with a division by zero.
 
-Some values of this stage take more than one (1) operation, so it matters at which point they are cut. A variation, how much an index grew in one (1) [index period](#216-index-its-values-and-index-factor), is one (1) value: the ratio of two (2) index values minus $1$, or $(1 + \text{index value})^{1/252}$ minus $1$. It is therefore cut once, after the $1$ is subtracted, and neither the ratio nor the power is cut on its own.
+Some values of this stage take more than one (1) operation, so it matters at which point they are cut. A variation, how much an index grew in one (1) [index period](#225-index-its-values-and-index-factor), is one (1) value: the ratio of two (2) index values minus $1$, or $(1 + \text{index value})^{1/252}$ minus $1$. It is therefore cut once, after the $1$ is subtracted, and neither the ratio nor the power is cut on its own.
 
-The [index factor](#216-index-its-values-and-index-factor) is a product of [period factors](#216-index-its-values-and-index-factor), and the product is cut each time a period factor enters it, so the next period factor multiplies a value that already has the places of the rule. The [ANBIMA guide for debentures↗](https://www.anbima.com.br/data/files/D2/D4/4C/72/BE46D6100FB0C4D6192BA2A8/Guia_Padronizacao_Debentures.pdf) accumulates the daily factors of the DI in the same way.
+The [index factor](#225-index-its-values-and-index-factor) is a product of [period factors](#225-index-its-values-and-index-factor), and the product is cut each time a period factor enters it, so the next period factor multiplies a value that already has the places of the rule. The [ANBIMA guide for debentures↗](https://www.anbima.com.br/data/files/D2/D4/4C/72/BE46D6100FB0C4D6192BA2A8/Guia_Padronizacao_Debentures.pdf) accumulates the daily factors of the DI in the same way.
 
 A price that is a sum, such as the unit price (PU) as the sum of the present values, adds the values already cut at the intermediate stage, and the sum is then cut by the output cut rule.
 
@@ -699,7 +742,7 @@ An example shows where that difference comes from. Take a security with these ru
 3. its face value is $1000$, and its contractual rate is $10\%$ a year;
 4. its intermediate cut rule truncates at fourteen (14) places, and its output cut rule truncates at six (6).
 
-The [rate factor](#219-contractual-rate-and-rate-factor) of a whole interest period is $1.04880884817015$, and the interest of the coupon itself, $1000 \cdot (1.04880884817015 - 1)$, is $48.80884817015000$, completed with zeros to fourteen (14) places, as explained above. The present value of each payment is cut at fourteen (14) places too, and the unit price (PU) at six (6).
+The [rate factor](#224-contractual-rate-and-rate-factor) of a whole interest period is $1.04880884817015$, and the interest of the coupon itself, $1000 \cdot (1.04880884817015 - 1)$, is $48.80884817015000$, completed with zeros to fourteen (14) places, as explained above. The present value of each payment is cut at fourteen (14) places too, and the unit price (PU) at six (6).
 
 The [NTN-F](#223-day-count-conventions), a fixed-rate Treasury bond, is an example of such a security, but the Treasury cuts its values by other rules. In the column of the NTN-F in Table 3 of the Treasury methodology cited above, the Treasury:
 
@@ -716,12 +759,12 @@ A price alone does not say whether a security is priced above or below what its 
 
 finmathly calculates the unit price (PU) only for [fixed-rate](#231-categories) securities, as explained in [2.4.3](#243-unit-price-pu). The reference depends on which of two (2) kinds the security is:
 
-1. a fixed-rate security with a [contractual rate](#219-contractual-rate-and-rate-factor) is the only one with both prices, so its reference is its [par unit price](#242-par-unit-price-pu-par) (PU par), the value of one (1) unit under its contractual rules, as explained in [2.4.2](#242-par-unit-price-pu-par);
+1. a fixed-rate security with a [contractual rate](#224-contractual-rate-and-rate-factor) is the only one with both prices, so its reference is its [par unit price](#242-par-unit-price-pu-par) (PU par), the value of one (1) unit under its contractual rules, as explained in [2.4.2](#242-par-unit-price-pu-par);
 2. a fixed-rate security without a contractual rate has no par unit price (PU par), as explained in [2.4.2](#242-par-unit-price-pu-par), so its reference is its [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE), which it repays whole at maturity, since its modality allows no intermediate amortization, as explained in [2.3.2](#232-modalities).
 
 For a security of the first kind, a [market rate](#243-unit-price-pu) below the contractual rate usually means a premium, and one above it a discount. The interest of the payments comes from the contractual rate, and the unit price (PU) discounts the payments at the market rate, so a lower market rate gives a higher present value.
 
-Equal rates do not always give equal prices. They do only when the [day count conventions](#223-day-count-conventions) of the two (2) rates, the rules that turn days into years, turn the days from the calculation date to each payment into the same term in years. The [NTN-F](#223-day-count-conventions), a fixed-rate Treasury bond, shows the difference: its contractual rate uses business days over a semiannual period, and its market rate uses business days over $252$. It pays in each [coupon](#2110-events) the interest of exactly half a year, whatever the number of business days in the semester, as explained in [2.2.3](#223-day-count-conventions), so the two (2) prices usually differ slightly even at equal rates.
+Equal rates do not always give equal prices. They do only when the [day count conventions](#223-day-count-conventions) of the two (2) rates, the rules that turn days into years, turn the days from the calculation date to each payment into the same term in years. The [NTN-F](#223-day-count-conventions), a fixed-rate Treasury bond, shows the difference: its contractual rate uses business days over a semiannual period, and its market rate uses business days over $252$. It pays in each [coupon](#215-events-and-interest-periods) the interest of exactly half a year, whatever the number of business days in the semester, as explained in [2.2.3](#223-day-count-conventions), so the two (2) prices usually differ slightly even at equal rates.
 
 The [cut rules](#25-cut-rules), which set how many decimal places each value keeps, can also move the two (2) prices apart, in either direction. The two (2) prices come from different calculations, each of which cuts its values on the way by the intermediate cut rule and its result by the output cut rule. The gap grows as the intermediate cut rule keeps fewer places, and it may be more than a small difference in the last decimal place even when the intermediate cut rule keeps more places than the output cut rule. A small premium or discount may therefore come from the cut rules, and not from the rates.
 
@@ -740,7 +783,7 @@ Under the same condition, the first and the third readings have the same two (2)
 
 For now, the [calculation service](#323-read-side-the-calculation-service) offers two (2) calculations:
 
-1. the [par unit price](#242-par-unit-price-pu-par) (PU par) of every security with a [contractual remuneration](#242-par-unit-price-pu-par), that is, with a [contractual rate](#219-contractual-rate-and-rate-factor), an [index](#216-index-its-values-and-index-factor), or both. With an index, the calculation uses the [index values](#216-index-its-values-and-index-factor) registered up to the [calculation date](#212-dates);
+1. the [par unit price](#242-par-unit-price-pu-par) (PU par) of every security with a [contractual remuneration](#242-par-unit-price-pu-par), that is, with a [contractual rate](#224-contractual-rate-and-rate-factor), an [index](#225-index-its-values-and-index-factor), or both. With an index, the calculation uses the [index values](#225-index-its-values-and-index-factor) registered up to the [calculation date](#212-dates);
 2. the [unit price](#243-unit-price-pu) (PU) of [fixed-rate](#231-categories) securities, at a [market rate](#243-unit-price-pu) supplied by the user.
 
 It does not calculate the unit price (PU) of securities with an index, which is a decision of scope, not a limit of the domain, as explained in [2.4.3](#243-unit-price-pu). More calculations can join the same service as finmathly grows.
@@ -749,7 +792,7 @@ finmathly also does not:
 
 1. model the primary market, where new securities are issued, the secondary market, where existing ones are traded, or broker fees. The reason is that it calculates, as a reference, the price that the contract of a security implies on a date and, when it applies, at a market rate that the user supplies, and records no trade, market rate or fee, as explained in [2.4.3](#243-unit-price-pu);
 2. model contract changes such as a rate renegotiation, which would need to know from which date each version of a contract applies. Correcting a security in the [registry service](#322-write-side-the-registry-service) is not such a change: the corrected contract replaces the old one for every date, as if it had always been the contract;
-3. prorate a partial month of a [monthly index number](#216-index-its-values-and-index-factor), such as the IPCA, unlike the market. finmathly therefore accepts only whole months, as explained in [2.1.6](#216-index-its-values-and-index-factor), and calculates the par unit price (PU par) of a security indexed to a monthly index number only on the [monthly anniversaries](#216-index-its-values-and-index-factor) of the date from which its months are counted;
+3. prorate a partial month of a [monthly index number](#225-index-its-values-and-index-factor), such as the IPCA, unlike the market. finmathly therefore accepts only whole months, as explained in [2.2.5](#225-index-its-values-and-index-factor), and calculates the par unit price (PU par) of a security indexed to a monthly index number only on the [monthly anniversaries](#225-index-its-values-and-index-factor) of the date from which its months are counted;
 4. calculate simple interest, in which interest accrues on the present value alone and never on interest already accrued, $FV = PV \cdot (1 + i \cdot n)$, because the Brazilian fixed-income market that it follows uses compound interest, as explained in [2.2.1](#221-compound-interest);
 5. support the 30/360 [day count convention](#223-day-count-conventions), which counts every month as 30 days and has its own end-of-month rules. The four (4) conventions that finmathly supports count instead the actual calendar days or business days between two (2) dates, as explained in [2.2.3](#223-day-count-conventions);
 6. set more than one (1) [cut rule](#25-cut-rules), the rule that sets how many decimal places a value keeps, for the values on the way to a price. It may therefore not reproduce, down to the last decimal place, the official price of a security whose methodology cuts each value with its own rule, such as the [NTN-F](#223-day-count-conventions), as explained in [2.5](#25-cut-rules).
@@ -776,8 +819,8 @@ A dash in Name in code means that the backend gives the concept no name of its o
 | English term | Portuguese term | Name in code | Name in database |
 | --- | --- | --- | --- |
 | [Adjusted amortized face value](#241-payment-schedule) | Valor nominal amortizado atualizado | `adjustedAmortizedFaceValue` | — |
-| [Adjusted face value](#218-adjusted-face-value-vna) | Valor nominal atualizado (VNA) | `adjustedFaceValue` | — |
-| [Adjustment factor](#217-adjustment-factor-and-monetary-adjustment) | Fator de atualização | `adjustmentFactor` | — |
+| [Adjusted face value](#227-adjusted-face-value-vna) | Valor nominal atualizado (VNA) | `adjustedFaceValue` | — |
+| [Adjustment factor](#226-adjustment-factor-and-monetary-adjustment) | Fator de atualização | `adjustmentFactor` | — |
 | [Adjustment start date](#212-dates) | Data de início da atualização monetária, data-base | `adjustmentStartDate` | `security.adjustment_start_date` |
 | [Amortization base](#214-amortizations) | Base de amortização | `amortizationBase` | `security.amortization_base` |
 | [Amortization fraction](#214-amortizations) | Fração de amortização | `amortizationFraction` | `event.amortization_fraction` |
@@ -796,24 +839,24 @@ A dash in Name in code means that the backend gives the concept no name of its o
 | [Compound interest](#221-compound-interest) | Juros compostos | `CompoundInterest` | — |
 | [Compounding](#221-compound-interest) | Capitalizar | — | — |
 | [Compounding factor](#221-compound-interest) | Fator de capitalização | `compoundingFactor` | — |
-| [Compounding factor of a security](#224-compounding-factor-of-a-security) | Fator de capitalização do título | `compoundingFactor` | — |
+| [Compounding factor of a security](#228-compounding-factor-of-a-security) | Fator de capitalização do título | `compoundingFactor` | — |
 | [Compounding start date](#212-dates) | Data de início da rentabilidade | `compoundingStartDate` | `security.compounding_start_date` |
-| [Contractual rate](#219-contractual-rate-and-rate-factor) | Taxa do contrato | `contractualRate` | `security.contractual_rate` |
+| [Contractual rate](#224-contractual-rate-and-rate-factor) | Taxa do contrato | `contractualRate` | `security.contractual_rate` |
 | [Contractual remuneration](#242-par-unit-price-pu-par) | Remuneração do contrato | — | — |
 | [Cut](#25-cut-rules) | Corte | `CutRule` | `modality.intermediate_cut_rule`, `modality.output_cut_rule` |
 | [Cut rule](#25-cut-rules) | Regra de corte | `intermediateCutRule` with `intermediateDecimalPlaces`, `outputCutRule` with `outputDecimalPlaces` | `modality.intermediate_cut_rule` with `modality.intermediate_decimal_places`, `modality.output_cut_rule` with `modality.output_decimal_places` |
-| [Daily rate](#216-index-its-values-and-index-factor) | Taxa diária | `DAILY_RATE` | `index.value_type` |
-| [Date being calculated](#217-adjustment-factor-and-monetary-adjustment) | Data sendo calculada | `date` | — |
+| [Daily rate](#225-index-its-values-and-index-factor) | Taxa diária | `DAILY_RATE` | `index.value_type` |
+| [Date being calculated](#226-adjustment-factor-and-monetary-adjustment) | Data sendo calculada | `date` | — |
 | [Day count convention](#223-day-count-conventions) | Convenção de contagem de dias | `DayCountConvention`, `contractualRateDayCountConvention`, `marketRateDayCountConvention` | `modality.contractual_rate_day_count_convention`, `modality.market_rate_day_count_convention` |
 | [Debt](#241-payment-schedule) | Dívida | `debt` | — |
 | [Discount](#26-reading-a-price) | Deságio | `DISCOUNT` | — |
 | [Discounting](#221-compound-interest) | Descontar | — | — |
 | [Discounting factor](#221-compound-interest) | Fator de desconto | — | — |
 | [Effective annual rate](#222-effective-annual-rates) | Taxa efetiva anual | — | — |
-| [Event](#2110-events) | Evento | `event` | `event` |
-| [Event date](#2110-events) | Data do evento | `eventDate` | `event.event_date` |
-| [Event schedule](#2110-events) | Agenda de eventos | `eventSchedule`, `events` | `event`, `event.security_id` |
-| [Event type](#2110-events) | Tipo de evento | `eventType` | `event.event_type` |
+| [Event](#215-events-and-interest-periods) | Evento | `event` | `event` |
+| [Event date](#215-events-and-interest-periods) | Data do evento | `eventDate` | `event.event_date` |
+| [Event schedule](#215-events-and-interest-periods) | Agenda de eventos | `eventSchedule`, `events` | `event`, `event.security_id` |
+| [Event type](#215-events-and-interest-periods) | Tipo de evento | `eventType` | `event.event_type` |
 | [Face value](#213-face-value-and-face-value-at-issue-vne) | Valor nominal | — | — |
 | [Face value at issue](#213-face-value-and-face-value-at-issue-vne) | Valor nominal de emissão (VNE) | `faceValueAtIssue`, `FACE_VALUE_AT_ISSUE` | `security.face_value_at_issue`, `security.amortization_base` |
 | [Final amortization](#214-amortizations) | Amortização final | — | — |
@@ -821,50 +864,50 @@ A dash in Name in code means that the backend gives the concept no name of its o
 | [Fixed-rate](#231-categories) | Prefixado | `FIXED_RATE` | `modality.category` |
 | [Floating-rate](#231-categories) | Pós-fixado | `FLOATING_RATE` | `modality.category` |
 | [Future value](#221-compound-interest) | Montante | — | — |
-| [Grace period](#2110-events) | Carência | — | — |
+| [Grace period](#215-events-and-interest-periods) | Carência | — | — |
 | [Growth of a factor](#241-payment-schedule) | Crescimento do fator | `compoundingGrowth`, `adjustmentGrowth` | — |
 | [Holiday calendar](#223-day-count-conventions) | Calendário de feriados | `HolidayCalendar` | — |
 | [Hybrid](#231-categories) | Híbrido | `HYBRID` | `modality.category` |
-| [Index](#216-index-its-values-and-index-factor) | Indexador | `index` | `index` |
-| [Index factor](#216-index-its-values-and-index-factor) | Fator do indexador | `indexFactor` | — |
-| [Index factor application](#216-index-its-values-and-index-factor) | Incidência do fator do indexador | `indexFactorApplication` | `modality.index_factor_application` |
-| [Index percentage](#216-index-its-values-and-index-factor) | Percentual do indexador | `indexPercentage` | `security.index_percentage` |
-| [Index period](#216-index-its-values-and-index-factor) | Período do indexador | — | — |
-| [Index value](#216-index-its-values-and-index-factor) | Valor do indexador | `indexValue`, `value` | `index_value`, `index_value.value` |
-| [Index value type](#216-index-its-values-and-index-factor) | Tipo de valor do indexador | `valueType`, `indexValueType` | `index.value_type` |
+| [Index](#225-index-its-values-and-index-factor) | Indexador | `index` | `index` |
+| [Index factor](#225-index-its-values-and-index-factor) | Fator do indexador | `indexFactor` | — |
+| [Index factor application](#225-index-its-values-and-index-factor) | Incidência do fator do indexador | `indexFactorApplication` | `modality.index_factor_application` |
+| [Index percentage](#225-index-its-values-and-index-factor) | Percentual do indexador | `indexPercentage` | `security.index_percentage` |
+| [Index period](#225-index-its-values-and-index-factor) | Período do indexador | — | — |
+| [Index value](#225-index-its-values-and-index-factor) | Valor do indexador | `indexValue`, `value` | `index_value`, `index_value.value` |
+| [Index value type](#225-index-its-values-and-index-factor) | Tipo de valor do indexador | `valueType`, `indexValueType` | `index.value_type` |
 | [Input limit](#25-cut-rules) | Limite de entrada | `inputDecimalPlaces` | `modality.input_decimal_places` |
 | [Interest](#221-compound-interest) | Juros | `interest` | — |
-| [Interest capitalization](#2110-events) | Incorporação de juros | `INTEREST_CAPITALIZATION` | `event.event_type` |
-| [Interest payment, coupon payment, coupon](#2110-events) | Pagamento de juros, pagamento de cupom, cupom | `INTEREST_PAYMENT` | `event.event_type` |
-| [Interest period](#224-compounding-factor-of-a-security) | Período de juros | `InterestPeriod` | — |
+| [Interest capitalization](#215-events-and-interest-periods) | Incorporação de juros | `INTEREST_CAPITALIZATION` | `event.event_type` |
+| [Interest payment, coupon payment, coupon](#215-events-and-interest-periods) | Pagamento de juros, pagamento de cupom, cupom | `INTEREST_PAYMENT` | `event.event_type` |
+| [Interest period](#228-compounding-factor-of-a-security) | Período de juros | `InterestPeriod` | — |
 | [Intermediate amortization](#214-amortizations), amortization in the event schedule | Amortização intermediária, amortização na agenda de eventos | `AMORTIZATION` | `event.event_type` |
 | [Intermediate cut rule](#25-cut-rules) | Regra de corte intermediária | `IntermediateCut`, `intermediateCutRule`, `intermediateDecimalPlaces` | `modality.intermediate_cut_rule`, `modality.intermediate_decimal_places` |
 | [Investor](#211-loan-and-security) | Investidor | — | — |
 | [Issue date](#212-dates) | Data de emissão | `issueDate` | `security.issue_date` |
 | [Issuer](#211-loan-and-security) | Emissor | — | — |
 | [Kept interest](#241-payment-schedule) | Juros retidos | `keptInterest` | — |
-| [Lag](#216-index-its-values-and-index-factor) | Defasagem | — | — |
+| [Lag](#225-index-its-values-and-index-factor) | Defasagem | — | — |
 | [Lender](#211-loan-and-security) | Credor | — | — |
 | [Loan](#211-loan-and-security) | Empréstimo | — | — |
 | [Market rate](#243-unit-price-pu) | Taxa de mercado | `marketRate` | — |
 | [Maturity date](#212-dates) | Data de vencimento | `maturityDate` | `security.maturity_date` |
 | [Modality](#232-modalities) | Modalidade | `modality` | `modality` |
-| [Monetary adjustment](#217-adjustment-factor-and-monetary-adjustment) | Atualização monetária, correção monetária | — | — |
-| [Monthly anniversary](#216-index-its-values-and-index-factor) | Aniversário mensal | `MonthlyAnniversaries` | — |
-| [Monthly index number](#216-index-its-values-and-index-factor) | Número-índice mensal | `MONTHLY_INDEX_NUMBER` | `index.value_type` |
+| [Monetary adjustment](#226-adjustment-factor-and-monetary-adjustment) | Atualização monetária, correção monetária | — | — |
+| [Monthly anniversary](#225-index-its-values-and-index-factor) | Aniversário mensal | `MonthlyAnniversaries` | — |
+| [Monthly index number](#225-index-its-values-and-index-factor) | Número-índice mensal | `MONTHLY_INDEX_NUMBER` | `index.value_type` |
 | [Output cut rule](#25-cut-rules) | Regra de corte de saída | `outputCutRule`, `outputDecimalPlaces` | `modality.output_cut_rule`, `modality.output_decimal_places` |
-| [Outstanding face value](#215-outstanding-face-value-vne) | Saldo do valor nominal (VNe) | `outstandingFaceValue`, `OUTSTANDING_FACE_VALUE` | `modality.index_factor_application`, `security.amortization_base` |
+| [Outstanding face value](#216-outstanding-face-value-vne) | Saldo do valor nominal (VNe) | `outstandingFaceValue`, `OUTSTANDING_FACE_VALUE` | `modality.index_factor_application`, `security.amortization_base` |
 | [Par unit price](#242-par-unit-price-pu-par) | Preço unitário ao par (PU par) | `parUnitPrice` | — |
-| [Payment](#2110-events) | Pagamento | `payment` | — |
+| [Payment](#215-events-and-interest-periods) | Pagamento | `payment` | — |
 | [Payment schedule](#241-payment-schedule) | Fluxo de pagamentos | `paymentSchedule` | — |
 | [Period base](#223-day-count-conventions) | Base do período | `DaysOverPeriodBase` | — |
-| [Period factor](#216-index-its-values-and-index-factor) | Fator do período | `periodFactor` | — |
+| [Period factor](#225-index-its-values-and-index-factor) | Fator do período | `periodFactor` | — |
 | [Premium](#26-reading-a-price) | Ágio | `PREMIUM` | — |
 | [Present value](#221-compound-interest) | Capital | `presentValue` | — |
 | [Price](#24-calculations) | Preço | `Price` | — |
 | [Principal](#211-loan-and-security) | Principal | — | — |
-| [Rate factor](#219-contractual-rate-and-rate-factor) | Fator da taxa | `rateFactor`, `RATE_FACTOR` | `modality.index_factor_application` |
-| [Reference date](#216-index-its-values-and-index-factor) | Data de referência | `referenceDate` | `index_value.reference_date` |
+| [Rate factor](#224-contractual-rate-and-rate-factor) | Fator da taxa | `rateFactor`, `RATE_FACTOR` | `modality.index_factor_application` |
+| [Reference date](#225-index-its-values-and-index-factor) | Data de referência | `referenceDate` | `index_value.reference_date` |
 | [Rounding](#25-cut-rules) | Arredondamento | `ROUND` | `modality.intermediate_cut_rule`, `modality.output_cut_rule` |
 | [Security](#211-loan-and-security) | Título | `security` | `security` |
 | [Source of interest](#232-modalities) | Fonte de juros | `hasSourceOfInterest` | — |
@@ -873,7 +916,7 @@ A dash in Name in code means that the backend gives the concept no name of its o
 | [Uncut](#25-cut-rules) | Sem corte | `NONE` | `modality.intermediate_cut_rule`, `modality.output_cut_rule` |
 | [Unit](#211-loan-and-security) | Unidade | — | — |
 | [Unit price](#243-unit-price-pu) | Preço unitário (PU) | `unitPrice` | — |
-| [Variation](#216-index-its-values-and-index-factor) | Variação | `variation` | — |
+| [Variation](#225-index-its-values-and-index-factor) | Variação | `variation` | — |
 
 ## 3. System design
 
@@ -997,7 +1040,7 @@ What finmathly separates from the changes are the price queries, and not every r
 
 #### 3.2.2 Write side: the registry service
 
-The registry service is the write side. It receives the commands: (i) creating and changing [securities](#211-loan-and-security), with their [event schedules](#2110-events); (ii) creating and changing [modalities](#232-modalities), [indexes](#216-index-its-values-and-index-factor) and [index values](#216-index-its-values-and-index-factor); and (iii) deleting a modality or an index. It validates the data it receives, as listed in [4.6](#46-validations), and stores it in a [relational database](#344-databases). It is the source of truth of the system: the copy of the calculation service is made from its data.
+The registry service is the write side. It receives the commands: (i) creating and changing [securities](#211-loan-and-security), with their [event schedules](#215-events-and-interest-periods); (ii) creating and changing [modalities](#232-modalities), [indexes](#225-index-its-values-and-index-factor) and [index values](#225-index-its-values-and-index-factor); and (iii) deleting a modality or an index. It validates the data it receives, as listed in [4.6](#46-validations), and stores it in a [relational database](#344-databases). It is the source of truth of the system: the copy of the calculation service is made from its data.
 
 The tables of the records are in normalized form: each fact is stored once in them. The history tables repeat data of those tables: they keep a [snapshot](#452-versioning-and-the-snapshots), a complete copy, of each version of a security and of an index value, as explained in [3.3.2](#332-solution).
 
@@ -1010,9 +1053,9 @@ These reads stay with the registry service because they need three (3) things th
 The calculation service is the read side. It answers two (2) kinds of query:
 
 1. the [par unit price](#242-par-unit-price-pu-par) (PU par) and the [unit price](#243-unit-price-pu) (PU) of a [security](#211-loan-and-security) on a given date;
-2. the list of the securities it can calculate, each with the rules of its [modality](#232-modalities) and with its [index](#216-index-its-values-and-index-factor), which the price calculation screen of the frontend shows. A newly saved security enters that list only once its snapshot arrives, as explained in [3.2.4](#324-synchronization).
+2. the list of the securities it can calculate, each with the rules of its [modality](#232-modalities) and with its [index](#225-index-its-values-and-index-factor), which the price calculation screen of the frontend shows. A newly saved security enters that list only once its snapshot arrives, as explained in [3.2.4](#324-synchronization).
 
-It reads only [its own database](#344-databases), and never reads the registry database or calls the registry API. There the data is already shaped for these queries, in the form of the latest [snapshot](#452-versioning-and-the-snapshots), a complete copy, of each security and of each [index value](#216-index-its-values-and-index-factor).
+It reads only [its own database](#344-databases), and never reads the registry database or calls the registry API. There the data is already shaped for these queries, in the form of the latest [snapshot](#452-versioning-and-the-snapshots), a complete copy, of each security and of each [index value](#225-index-its-values-and-index-factor).
 
 Prices are not stored. Each price is calculated and returned on request, so no stored price can become outdated.
 
@@ -1025,7 +1068,7 @@ The [calculation service](#323-read-side-the-calculation-service) keeps a copy o
 3. for how long the copy is behind;
 4. what the two (2) services share.
 
-What is sent is a [snapshot](#452-versioning-and-the-snapshots): a complete copy of a security or of an index value at one (1) version, with everything the calculation needs from it, as detailed in [4.5.2](#452-versioning-and-the-snapshots). Only two (2) kinds of change produce a snapshot: (i) the creation or change of a [security](#211-loan-and-security), which includes its [event schedule](#2110-events); and (ii) the creation or correction of an [index value](#216-index-its-values-and-index-factor). A change to a modality or to an index produces none: a modality that a security uses, and an index that a security or a value uses, are locked and cannot change, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value).
+What is sent is a [snapshot](#452-versioning-and-the-snapshots): a complete copy of a security or of an index value at one (1) version, with everything the calculation needs from it, as detailed in [4.5.2](#452-versioning-and-the-snapshots). Only two (2) kinds of change produce a snapshot: (i) the creation or change of a [security](#211-loan-and-security), which includes its [event schedule](#215-events-and-interest-periods); and (ii) the creation or correction of an [index value](#225-index-its-values-and-index-factor). A change to a modality or to an index produces none: a modality that a security uses, and an index that a security or a value uses, are locked and cannot change, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value).
 
 A snapshot reaches the copy in three (3) steps:
 
@@ -1060,7 +1103,7 @@ The dead-letter queue has a retention period of fourteen (14) days, the [longest
 
 A record whose latest version never reached the calculation service is published again: a person clears the publication date of that version, kept in the history table, and the relay then publishes it once more, as detailed in [3.3.2](#332-solution).
 
-Even when nothing fails, there is a short interval, usually under a second, between the write in the registry service and the arrival of the message in the calculation service. It is longer after a failure, such as a pod of the calculation service that stops while it holds a message, as explained above. During this interval, the calculation service still uses the previous copy: if the [contractual rate](#219-contractual-rate-and-rate-factor) of a security has just been corrected, a price requested at that instant still uses the old contractual rate. Both sides agree again shortly after the message is processed.
+Even when nothing fails, there is a short interval, usually under a second, between the write in the registry service and the arrival of the message in the calculation service. It is longer after a failure, such as a pod of the calculation service that stops while it holds a message, as explained above. During this interval, the calculation service still uses the previous copy: if the [contractual rate](#224-contractual-rate-and-rate-factor) of a security has just been corrected, a price requested at that instant still uses the old contractual rate. Both sides agree again shortly after the message is processed.
 
 This is eventual consistency, as explained in [3.1.3](#313-consistency), and it is part of the cost of keeping the two (2) databases separate, as explained in [3.2.5](#325-why).
 
@@ -1079,7 +1122,7 @@ Another way to keep the price queries away from the registry database would be [
 1. each replica is an instance of fixed size, as the registry database is. The calculation service instead keeps its copy in DynamoDB, which in on-demand mode, as explained in [3.1.2](#312-scalability), grows with each request;
 2. each replica keeps the data in normalized form, with each fact stored once, as explained in [3.2.2](#322-write-side-the-registry-service), so a price would still join four (4) tables: [`security`](#442-security), [`event`](#443-event), [`modality`](#441-modality) and [`index`](#445-index-and-index_value).
 
-The copy of the calculation service has the shape of the queries instead. It is made of [snapshots](#452-versioning-and-the-snapshots), and a security snapshot holds, in one (1) [item](#451-keys-and-items), the record of DynamoDB, what the calculation needs from those four (4) tables. A price query reads that item and then, for a security with an index, the [index values](#216-index-its-values-and-index-factor) that the calculation needs.
+The copy of the calculation service has the shape of the queries instead. It is made of [snapshots](#452-versioning-and-the-snapshots), and a security snapshot holds, in one (1) [item](#451-keys-and-items), the record of DynamoDB, what the calculation needs from those four (4) tables. A price query reads that item and then, for a security with an index, the [index values](#225-index-its-values-and-index-factor) that the calculation needs.
 
 Each side also uses the database that fits it. The registry service needs integrity across tables, [transactions](#47-transactions) and varied queries, such as the search and the filters of its [lists](#386-lists), which call for a relational database. The calculation service needs none of the three (3): each snapshot is a complete copy, written as one (1) item, and its reads are few and always the same, as detailed in [4.5.1](#451-keys-and-items).
 
@@ -1119,7 +1162,7 @@ Every change that the calculation service needs, once committed, is therefore pu
 In finmathly, the outboxes are the two (2) history tables, which keep one (1) row per version:
 
 1. [`security_history`](#444-security_history) holds the [security snapshot](#452-versioning-and-the-snapshots) of each version of each [security](#211-loan-and-security);
-2. [`index_value_history`](#446-index_value_history) holds the [index value snapshot](#452-versioning-and-the-snapshots) of each version of each [index value](#216-index-its-values-and-index-factor).
+2. [`index_value_history`](#446-index_value_history) holds the [index value snapshot](#452-versioning-and-the-snapshots) of each version of each [index value](#225-index-its-values-and-index-factor).
 
 Each history row already holds the snapshot that the message carries, and it is written in the same transaction as the change, so a separate outbox table would only repeat it. To serve as outboxes, the two (2) tables have a column for the publication date, empty when a row is written and filled once the row is published. A row without that date is pending.
 
@@ -1354,7 +1397,7 @@ The [calculation service](#323-read-side-the-calculation-service) uses DynamoDB 
 
 DynamoDB holds only a copy of data that the registry service also has, so it does not need backups of its own. If the copy were lost, the registry service could publish it again, through the republishing routine.
 
-The routine uses the two (2) [outboxes](#33-transactional-outbox), the history tables in which the registry service keeps the [snapshot](#452-versioning-and-the-snapshots) of each version of a [security](#211-loan-and-security) or of an [index value](#216-index-its-values-and-index-factor). The [relay](#332-solution), the part of the registry service that publishes to the queue, sends each snapshot whose [publication date](#332-solution) is empty. The routine clears that date in the latest version of each security and of each index value, and the relay then sends these snapshots again, as explained in [3.3.2](#332-solution).
+The routine uses the two (2) [outboxes](#33-transactional-outbox), the history tables in which the registry service keeps the [snapshot](#452-versioning-and-the-snapshots) of each version of a [security](#211-loan-and-security) or of an [index value](#225-index-its-values-and-index-factor). The [relay](#332-solution), the part of the registry service that publishes to the queue, sends each snapshot whose [publication date](#332-solution) is empty. The routine clears that date in the latest version of each security and of each index value, and the relay then sends these snapshots again, as explained in [3.3.2](#332-solution).
 
 The routine is a SQL script that a person runs against the registry database. It is kept beside the [migrations](#42-conventions) of the registry service, in `backend/registry-service/src/main/resources/db/routine`. An integration test runs it, so a change to the outboxes that breaks it fails the integration tests, which the continuous integration runs on each pull request that changes the code, as explained in [3.7.5](#375-from-a-pull-request-to-production).
 
@@ -1435,7 +1478,7 @@ A registration starts when the browser calls the API of the [registry service](#
 6. the [calculation service](#323-read-side-the-calculation-service) consumes the queue, also through the NAT Gateway;
 7. the calculation service updates its copy in DynamoDB through the gateway endpoint. It discards any snapshot that is not newer than the one that it already holds, as detailed in [3.2.4](#324-synchronization).
 
-The same process applies when a security is changed, and when an [index value](#216-index-its-values-and-index-factor) is created or corrected.
+The same process applies when a security is changed, and when an [index value](#225-index-its-values-and-index-factor) is created or corrected.
 
 #### 3.4.7 Path of a price query
 
@@ -2344,7 +2387,7 @@ An API can be designed in one (1) of three (3) ways, which differ in what comes 
 finmathly designed its API consumer first. Its frontend came first, and each of its screens set the data that the contract delivers. Two (2) examples show it:
 
 1. an item of a list of securities, modalities or indexes holds only the fields that the list shows, as explained in [3.8.6](#386-lists);
-2. a price carries two (2) rules of the [modality](#232-modalities) of its security that its calculation used: the [index factor application](#216-index-its-values-and-index-factor), which says where the index enters the calculation, and the [day count convention](#223-day-count-conventions) of the market rate. The landing page of the frontend, the page that opens before the sign-in, can therefore show a price saved from an earlier response without its modality, as explained in [3.8.5](#385-resources).
+2. a price carries two (2) rules of the [modality](#232-modalities) of its security that its calculation used: the [index factor application](#225-index-its-values-and-index-factor), which says where the index enters the calculation, and the [day count convention](#223-day-count-conventions) of the market rate. The landing page of the frontend, the page that opens before the sign-in, can therefore show a price saved from an earlier response without its modality, as explained in [3.8.5](#385-resources).
 
 The contract is written before the code of the services for two (2) reasons:
 
@@ -2367,19 +2410,19 @@ This section explains four (4) things, in this order:
 The registry service answers these paths:
 
 1. `/registry/modalities` and `/registry/modalities/{modalityId}`, the [modalities](#232-modalities);
-2. `/registry/indexes` and `/registry/indexes/{indexId}`, the [indexes](#216-index-its-values-and-index-factor);
-3. `/registry/indexes/{indexId}/values` and `/registry/indexes/{indexId}/values/{referenceDate}`, the [index values](#216-index-its-values-and-index-factor);
+2. `/registry/indexes` and `/registry/indexes/{indexId}`, the [indexes](#225-index-its-values-and-index-factor);
+3. `/registry/indexes/{indexId}/values` and `/registry/indexes/{indexId}/values/{referenceDate}`, the [index values](#225-index-its-values-and-index-factor);
 4. `/registry/indexes/{indexId}/values/{referenceDate}/versions`, the history of each index value;
-5. `/registry/securities` and `/registry/securities/{securityId}`, the [securities](#211-loan-and-security) with their [event schedule](#2110-events);
+5. `/registry/securities` and `/registry/securities/{securityId}`, the [securities](#211-loan-and-security) with their [event schedule](#215-events-and-interest-periods);
 6. `/registry/securities/{securityId}/versions` and `/registry/securities/{securityId}/versions/{version}`, the history of each security.
 
 The calculation service answers two (2) paths: (i) `/calculation/securities`, the securities it can calculate, as explained in [3.2.3](#323-read-side-the-calculation-service); and (ii) `/calculation/securities/{securityId}/prices`, the [par unit price](#242-par-unit-price-pu-par) (PU par) and the [unit price](#243-unit-price-pu) (PU) of a security on a date.
 
 A price is a query, which changes nothing and stores nothing, so it is a `GET`, a [safe↗](https://www.rfc-editor.org/rfc/rfc9110#name-safe-methods) method, with the calculation date and the market rate in its query string. A client can therefore repeat it at will, and the address of a price names that price, so it can be shared.
 
-The market rate is optional. Without it, the request asks only for the par unit price (PU par), and with it, also for the unit price (PU). The market rate is accepted only for a [fixed-rate](#231-categories) security. A fixed-rate security without a [contractual rate](#219-contractual-rate-and-rate-factor) has no par unit price (PU par), so its request needs the market rate, as listed in [4.6](#46-validations).
+The market rate is optional. Without it, the request asks only for the par unit price (PU par), and with it, also for the unit price (PU). The market rate is accepted only for a [fixed-rate](#231-categories) security. A fixed-rate security without a [contractual rate](#224-contractual-rate-and-rate-factor) has no par unit price (PU par), so its request needs the market rate, as listed in [4.6](#46-validations).
 
-A price also carries two (2) rules of the modality that its calculation used: (i) the [index factor application](#216-index-its-values-and-index-factor), which says what the index factor multiplies; and (ii) the [day count convention](#223-day-count-conventions) of the market rate, which says how its days become years. A price can therefore be read without its modality, as the landing page of the frontend, the page that opens before the sign-in, reads a price saved from an earlier response.
+A price also carries two (2) rules of the modality that its calculation used: (i) the [index factor application](#225-index-its-values-and-index-factor), which says what the index factor multiplies; and (ii) the [day count convention](#223-day-count-conventions) of the market rate, which says how its days become years. A price can therefore be read without its modality, as the landing page of the frontend, the page that opens before the sign-in, reads a price saved from an earlier response.
 
 An index value has no id of its own in the API. The pair of its index and its reference date identifies it, as it does in PostgreSQL and in DynamoDB, as explained in [4.5.1](#451-keys-and-items), so that pair forms its path. The same `PUT` both adds a value and corrects it, as explained in [3.8.7](#387-changes-and-concurrent-edits).
 
@@ -2534,7 +2577,7 @@ The body of a 400 lists each wrong field and why. Any of the first three (3) cau
 
 The `type` of a 422 names one (1) of two (2) things: (i) a rule of the registry service, such as `/problems/event-out-of-term` for an event after the maturity date; or (ii) a reason for which the calculation service rejects a calculation, such as `/problems/calculation-date-not-monthly-anniversary`. One (1) `type` can come from either service, `/problems/date-outside-holiday-calendar`, because both apply the rule of the [holiday calendar](#223-day-count-conventions), the list of holidays by which they count business days.
 
-The contradictions between the rules of a modality, such as a [floating-rate](#231-categories) modality with a [contractual rate](#219-contractual-rate-and-rate-factor), are the exception: they all share one (1) `type`, `/problems/modality-rule-inconsistent`, and the body names the field in which the rules contradict each other.
+The contradictions between the rules of a modality, such as a [floating-rate](#231-categories) modality with a [contractual rate](#224-contractual-rate-and-rate-factor), are the exception: they all share one (1) `type`, `/problems/modality-rule-inconsistent`, and the body names the field in which the rules contradict each other.
 
 A 5xx comes from one (1) of two (2) places:
 
@@ -2572,7 +2615,7 @@ Errors that a service returns follow [Problem Details](#388-errors), the format 
 
 The formats from here on are those of the frontend. The frontend has two (2) languages, identified by [BCP 47↗](https://www.rfc-editor.org/info/bcp47) tags: Portuguese (`pt-BR`) and English (`en-US`). In each language, it uses the term of each concept in that language in the [glossary](#28-glossary), and it shows each value in the format of that language: `pt-BR` shows `1004,567891` and `21/10/2026`, and `en-US` shows `1004.567891` and `10/21/2026`.
 
-A month, such as the reference date of a [monthly index number](#216-index-its-values-and-index-factor), shows in one (1) of two (2) forms: (i) by its name, in the messages and on the price calculation screen, as `outubro de 2026` in `pt-BR` and `October 2026` in `en-US`; or (ii) by its number, in the table of the values of an index and in the list of indexes, as `10/2026` in both languages.
+A month, such as the reference date of a [monthly index number](#225-index-its-values-and-index-factor), shows in one (1) of two (2) forms: (i) by its name, in the messages and on the price calculation screen, as `outubro de 2026` in `pt-BR` and `October 2026` in `en-US`; or (ii) by its number, in the table of the values of an index and in the list of indexes, as `10/2026` in both languages.
 
 Numbers have no thousands separator in either language, because the thousands separator of one (1) language is the decimal separator of the other: `1,040` is one thousand and forty in `en-US`, but reads as one point zero four in `pt-BR`. The only mark in a number is therefore the decimal separator of the language. The frontend refuses a number typed with the mark of the other language, so that a user never sends one thousand and forty when meaning one point zero four.
 
@@ -2864,7 +2907,7 @@ The class diagram below shows the classes whose objects the [registry service](#
 
 Each box is a class, with its name on top and, below it, its attributes, each with its type. The attributes include those that the class inherits, such as the audit attributes, which record who created and last changed each object, and when, as explained in [4.2](#42-conventions).
 
-A line between two (2) boxes is a relationship, and the word beside it names the relationship, such as `schedule`, the [event schedule](#2110-events) of a security. An attribute that refers to another class, such as the modality of a security, is not listed in the box: the line to that class stands for it.
+A line between two (2) boxes is a relationship, and the word beside it names the relationship, such as `schedule`, the [event schedule](#215-events-and-interest-periods) of a security. An attribute that refers to another class, such as the modality of a security, is not listed in the box: the line to that class stands for it.
 
 The numbers at each end of a line are its multiplicity: how many objects of that end relate to one (1) object of the other end. `1` is exactly one (1), `0..1` at most one (1), `1..*` at least one (1) and `0..*` any number. A security, for example, follows exactly one (1) modality, is indexed to at most one (1) index and has at least one (1) version.
 
@@ -2872,8 +2915,8 @@ The numbers at each end of a line are its multiplicity: how many objects of that
 
 The diagram uses two (2) kinds of UML relationship:
 
-1. an association links a [security](#211-loan-and-security) to objects that exist on their own: its [modality](#232-modalities) and its [index](#216-index-its-values-and-index-factor). It is drawn as a line, with an arrow toward the class that the other one knows: a security knows its modality and its index, but neither of them lists its securities;
-2. a composition links a whole to parts that exist only inside it: a security to its [events](#2110-events) and its history, an index to its [values](#216-index-its-values-and-index-factor), and an index value to its history. It is drawn as a line with a filled diamond on the side of the whole.
+1. an association links a [security](#211-loan-and-security) to objects that exist on their own: its [modality](#232-modalities) and its [index](#225-index-its-values-and-index-factor). It is drawn as a line, with an arrow toward the class that the other one knows: a security knows its modality and its index, but neither of them lists its securities;
+2. a composition links a whole to parts that exist only inside it: a security to its [events](#215-events-and-interest-periods) and its history, an index to its [values](#225-index-its-values-and-index-factor), and an index value to its history. It is drawn as a line with a filled diamond on the side of the whole.
 
 In UML, deleting a whole deletes its parts, but in finmathly a whole with parts is never deleted: a security and an index value are never deleted, and an index with values cannot be deleted, as explained in [4.2](#42-conventions).
 
@@ -2932,17 +2975,17 @@ The audit columns stay in the registry service and are not sent in messages. The
 
 Three (3) attributes hold a time: `createdAt`, `updatedAt` and the `publishedAt` of `SecurityHistory` and `IndexValueHistory`, stored in [`security_history`](#444-security_history) and [`index_value_history`](#446-index_value_history). They are of the Java type `Instant`, a point in time with no time zone, and are stored in `timestamptz` columns, which PostgreSQL keeps in UTC with microsecond precision. The clock of the registry service ticks in microseconds too, so every `Instant` that the service produces already has the precision that PostgreSQL keeps, and the value in memory and the value read back are the same.
 
-Securities and [index values](#216-index-its-values-and-index-factor) are never deleted, because finmathly keeps everything that passed through a security or an index value, and a deletion would lose that history. The foreign keys of the history tables would also refuse to delete a row that has versions. A wrong security or index value is corrected instead, and the correction, like any change, produces a new snapshot, as detailed in [4.5.2](#452-versioning-and-the-snapshots).
+Securities and [index values](#225-index-its-values-and-index-factor) are never deleted, because finmathly keeps everything that passed through a security or an index value, and a deletion would lose that history. The foreign keys of the history tables would also refuse to delete a row that has versions. A wrong security or index value is corrected instead, and the correction, like any change, produces a new snapshot, as detailed in [4.5.2](#452-versioning-and-the-snapshots).
 
-The events of a security can be deleted, because the `event` table holds only the current [event schedule](#2110-events). When a change to a security leaves an event out of its schedule, the row of that event is deleted. The history keeps the event, since the snapshot of each earlier version holds the whole event schedule of that version.
+The events of a security can be deleted, because the `event` table holds only the current [event schedule](#215-events-and-interest-periods). When a change to a security leaves an event out of its schedule, the row of that event is deleted. The history keeps the event, since the snapshot of each earlier version holds the whole event schedule of that version.
 
-A [modality](#232-modalities) or an [index](#216-index-its-values-and-index-factor) can be deleted only while it is not locked. A modality is locked while a security references it, and an index while a security or an index value does, as detailed in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value). The deletion of an unlocked one therefore affects no current data, although an older version in a history table may still hold a copy of its data.
+A [modality](#232-modalities) or an [index](#225-index-its-values-and-index-factor) can be deleted only while it is not locked. A modality is locked while a security references it, and an index while a security or an index value does, as detailed in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value). The deletion of an unlocked one therefore affects no current data, although an older version in a history table may still hold a copy of its data.
 
 The backend refuses to delete a locked modality or index, and the `ON DELETE RESTRICT` of the foreign keys is a second guard, such as for a modality with a security or an index with a value.
 
 ### 4.3 Database indexes
 
-A database index is a structure that PostgreSQL keeps to find rows without reading a whole table. In this section, an index of the domain, such as the IPCA, is called an [index](#216-index-its-values-and-index-factor) of finmathly, to keep it apart from a database index. The section explains first the database indexes that PostgreSQL creates by itself, and then the seven (7) that finmathly creates.
+A database index is a structure that PostgreSQL keeps to find rows without reading a whole table. In this section, an index of the domain, such as the IPCA, is called an [index](#225-index-its-values-and-index-factor) of finmathly, to keep it apart from a database index. The section explains first the database indexes that PostgreSQL creates by itself, and then the seven (7) that finmathly creates.
 
 PostgreSQL automatically creates one (1) database index for each [primary key](#42-conventions) and for each [unique constraint](#42-conventions), on its columns, and these database indexes cover most of the searches.
 
@@ -2954,7 +2997,7 @@ A database index on several columns [also serves a search on its first column al
 
 1. the values of an index of finmathly by reference date, which the pages of [3.8.6](#386-lists) need. With them comes the latest reference date of each index of finmathly, which the registry service returns with that index, as explained in [3.8.5](#385-resources);
 2. the events of a [security](#211-loan-and-security) by date;
-3. the versions of a security, or of an [index value](#216-index-its-values-and-index-factor), by version.
+3. the versions of a security, or of an [index value](#225-index-its-values-and-index-factor), by version.
 
 The other seven (7) database indexes are created explicitly, in the [migrations](#42-conventions). Two (2) of them are on `modality_id` and `index_id`, the two (2) foreign keys of `security`, because PostgreSQL creates no database index for a foreign key. They find the securities of a [modality](#232-modalities) or of an index of finmathly, a search made in three (3) cases:
 
@@ -3004,9 +3047,9 @@ The `modality` table holds the [modalities](#232-modalities), the rules of each 
 
 Every modality has a `code`, a `name`, a [`category`](#231-categories) and a `version`. The category, which is `FIXED_RATE`, `FLOATING_RATE` or `HYBRID`, says how its securities are remunerated. The version serves only the [optimistic locking](#387-changes-and-concurrent-edits) of its changes, the check that refuses a change made over a version that is no longer the current one.
 
-The [`indexFactorApplication`](#216-index-its-values-and-index-factor) says what the index factor multiplies, the outstanding face value (VNe) or the rate factor, and is `OUTSTANDING_FACE_VALUE` or `RATE_FACTOR`. It is filled if, and only if, the modality is [floating-rate](#231-categories) or [hybrid](#231-categories), and is `null` for [fixed-rate](#231-categories) ones.
+The [`indexFactorApplication`](#225-index-its-values-and-index-factor) says what the index factor multiplies, the outstanding face value (VNe) or the rate factor, and is `OUTSTANDING_FACE_VALUE` or `RATE_FACTOR`. It is filled if, and only if, the modality is [floating-rate](#231-categories) or [hybrid](#231-categories), and is `null` for [fixed-rate](#231-categories) ones.
 
-The flag `hasContractualRate`, which says whether the securities have a [contractual rate](#219-contractual-rate-and-rate-factor), is always present, and its value depends on the category:
+The flag `hasContractualRate`, which says whether the securities have a [contractual rate](#224-contractual-rate-and-rate-factor), is always present, and its value depends on the category:
 
 1. for fixed-rate modalities, the user chooses it, since a fixed-rate security may be with or without a contractual rate, as explained in [2.3.1](#231-categories);
 2. for floating-rate modalities, it is always false;
@@ -3023,7 +3066,7 @@ The [input limit and the cut rules](#25-cut-rules), which limit the decimal plac
 2. `intermediateCutRule` and `outputCutRule` are the cut rules of the values on the way to a price and of the prices themselves. Both are always filled, each with `ROUND`, `TRUNCATE` or `NONE`;
 3. `intermediateDecimalPlaces` and `outputDecimalPlaces` are the number of places at which each rule cuts, from $0$ to $34$, filled if, and only if, the matching rule is not `NONE`.
 
-The [event types](#2110-events) a modality allows are recorded in three (3) boolean attributes, all false by default: (i) `allowsInterestPayment`, for `INTEREST_PAYMENT` events; (ii) `allowsAmortization`, for `AMORTIZATION` events; and (iii) `allowsInterestCapitalization`, for `INTEREST_CAPITALIZATION` events. The other rules of the modality limit them:
+The [event types](#215-events-and-interest-periods) a modality allows are recorded in three (3) boolean attributes, all false by default: (i) `allowsInterestPayment`, for `INTEREST_PAYMENT` events; (ii) `allowsAmortization`, for `AMORTIZATION` events; and (iii) `allowsInterestCapitalization`, for `INTEREST_CAPITALIZATION` events. The other rules of the modality limit them:
 
 1. a modality without a [source of interest](#232-modalities), that is, without anything that makes interest accrue, allows no interest payment and no interest capitalization. It is either a fixed-rate modality without a contractual rate or a floating-rate modality whose index factor multiplies the outstanding face value (VNe);
 2. a fixed-rate modality without a contractual rate also allows no amortization, as explained in [2.3.2](#232-modalities).
@@ -3053,24 +3096,24 @@ Every security has a `code`, a `name`, a [`modality`](#232-modalities), a [`face
 
 The remuneration attributes depend on the [category](#231-categories) of the modality:
 
-1. [fixed-rate](#231-categories): the security is without an index and an index percentage, and the [`contractualRate`](#219-contractual-rate-and-rate-factor) is present if, and only if, the modality has a contractual rate, as explained in [4.4.1](#441-modality);
-2. [floating-rate](#231-categories): the [`index`](#216-index-its-values-and-index-factor) and the [`indexPercentage`](#216-index-its-values-and-index-factor) are present, and the security is without a contractual rate;
+1. [fixed-rate](#231-categories): the security is without an index and an index percentage, and the [`contractualRate`](#224-contractual-rate-and-rate-factor) is present if, and only if, the modality has a contractual rate, as explained in [4.4.1](#441-modality);
+2. [floating-rate](#231-categories): the [`index`](#225-index-its-values-and-index-factor) and the [`indexPercentage`](#225-index-its-values-and-index-factor) are present, and the security is without a contractual rate;
 3. [hybrid](#231-categories): the contractual rate, the index and the index percentage are all present.
 
 Two (2) more attributes are present only in some securities, whatever the category:
 
-1. the [`adjustmentStartDate`](#212-dates) is present if, and only if, the [index factor application](#216-index-its-values-and-index-factor) of the modality is `OUTSTANDING_FACE_VALUE`, the only case with [monetary adjustment](#217-adjustment-factor-and-monetary-adjustment), the correction of the principal by an index;
-2. the [`amortizationBase`](#214-amortizations), either `FACE_VALUE_AT_ISSUE` or `OUTSTANDING_FACE_VALUE`, is present if, and only if, the [event schedule](#2110-events) contains amortizations.
+1. the [`adjustmentStartDate`](#212-dates) is present if, and only if, the [index factor application](#225-index-its-values-and-index-factor) of the modality is `OUTSTANDING_FACE_VALUE`, the only case with [monetary adjustment](#226-adjustment-factor-and-monetary-adjustment), the correction of the principal by an index;
+2. the [`amortizationBase`](#214-amortizations), either `FACE_VALUE_AT_ISSUE` or `OUTSTANDING_FACE_VALUE`, is present if, and only if, the [event schedule](#215-events-and-interest-periods) contains amortizations.
 
 The frontend suggests three (3) values, which the user can change: (i) the issue date as the compounding start date; (ii) the compounding start date as the adjustment start date; and (iii) an index percentage of $1.00$, that is, $100$ per cent.
 
 #### 4.4.3 event
 
-The `event` table holds the [event schedule](#2110-events), what happens to a [security](#211-loan-and-security) on each date. Its primary key is `id`, and the combination of `security_id`, `event_date` and `event_type` is unique, so a security never has two (2) events of the same type on the same date.
+The `event` table holds the [event schedule](#215-events-and-interest-periods), what happens to a [security](#211-loan-and-security) on each date. Its primary key is `id`, and the combination of `security_id`, `event_date` and `event_type` is unique, so a security never has two (2) events of the same type on the same date.
 
-Every event has its `security`, an [`eventDate`](#2110-events) and an [`eventType`](#2110-events), and the [`amortizationFraction`](#214-amortizations) is filled if, and only if, the event is an `AMORTIZATION`. Event types are an enumeration and not a table, for the same reason the event types allowed by a modality are columns, as explained in [4.4.1](#441-modality).
+Every event has its `security`, an [`eventDate`](#215-events-and-interest-periods) and an [`eventType`](#215-events-and-interest-periods), and the [`amortizationFraction`](#214-amortizations) is filled if, and only if, the event is an `AMORTIZATION`. Event types are an enumeration and not a table, for the same reason the event types allowed by a modality are columns, as explained in [4.4.1](#441-modality).
 
-Maturity is not a row in this table, because the same two (2) implicit events always happen on the [maturity date](#212-dates), an interest payment and a final amortization, as explained in [2.1.10](#2110-events).
+Maturity is not a row in this table, because the same two (2) implicit events always happen on the [maturity date](#212-dates), an interest payment and a final amortization, as explained in [2.1.5](#215-events-and-interest-periods).
 
 #### 4.4.4 security_history
 
@@ -3082,13 +3125,13 @@ The rows without a `publishedAt` are the pending ones. The [relay](#332-solution
 
 #### 4.4.5 index and index_value
 
-The `index` table lists the [indexes](#216-index-its-values-and-index-factor), with primary key `id` and a unique `code`. Every index has a `code`, a `name`, a `valueType` and a `version`, which serves only the [optimistic locking](#387-changes-and-concurrent-edits) of its changes, as for a modality.
+The `index` table lists the [indexes](#225-index-its-values-and-index-factor), with primary key `id` and a unique `code`. Every index has a `code`, a `name`, a `valueType` and a `version`, which serves only the [optimistic locking](#387-changes-and-concurrent-edits) of its changes, as for a modality.
 
-The `valueType` stores the [index value type](#216-index-its-values-and-index-factor) of the index, either `MONTHLY_INDEX_NUMBER` or `DAILY_RATE`, which determines how the [index factor](#216-index-its-values-and-index-factor) is calculated, as explained in [2.1.6](#216-index-its-values-and-index-factor).
+The `valueType` stores the [index value type](#225-index-its-values-and-index-factor) of the index, either `MONTHLY_INDEX_NUMBER` or `DAILY_RATE`, which determines how the [index factor](#225-index-its-values-and-index-factor) is calculated, as explained in [2.2.5](#225-index-its-values-and-index-factor).
 
 Indexes are data, not code. A new index is registered, receives its values and can be used without a new deployment, as long as its value type already exists.
 
-The `index_value` table holds the current version of the [index values](#216-index-its-values-and-index-factor), with primary key `id` and the combination of `index_id` and `reference_date` unique. Every value has its `index`, a [`referenceDate`](#216-index-its-values-and-index-factor), a `value` and a `version`.
+The `index_value` table holds the current version of the [index values](#225-index-its-values-and-index-factor), with primary key `id` and the combination of `index_id` and `reference_date` unique. Every value has its `index`, a [`referenceDate`](#225-index-its-values-and-index-factor), a `value` and a `version`.
 
 The `version` of a value starts at $1$ and increases by $1$ on every correction that changes the value, including a correction that changes only its decimal places. It uses the same [JPA](#42-conventions) mechanism as the version of a security, as explained in [4.5.2](#452-versioning-and-the-snapshots). Every new value, and every correction that changes a value, inserts a row in [`index_value_history`](#446-index_value_history). A correction with the value already stored changes nothing, so the registry service saves nothing and produces no version, as for a security.
 
@@ -3097,7 +3140,7 @@ An index is locked while at least one (1) value or [security](#211-loan-and-secu
 A change to the value type of an index that already has values or securities would cause the same two (2) problems as a change to the rules of a modality, explained in [4.4.1](#441-modality):
 
 1. in the calculation service, the new value type would reach each security and each value only with its next snapshot;
-2. in the [registry service](#322-write-side-the-registry-service), the data already stored could break the new value type. Every stored value would be read under another rule, a monthly index number as a daily rate or the other way around. A security indexed to a daily rate, whose dates need not fall on [monthly anniversaries](#216-index-its-values-and-index-factor), would come under the rules of a monthly index number without ever being checked against them.
+2. in the [registry service](#322-write-side-the-registry-service), the data already stored could break the new value type. Every stored value would be read under another rule, a monthly index number as a daily rate or the other way around. A security indexed to a daily rate, whose dates need not fall on [monthly anniversaries](#225-index-its-values-and-index-factor), would come under the rules of a monthly index number without ever being checked against them.
 
 A change to the code of the index would cause only the first problem. As for a modality, the name travels in no snapshot, and the whole index is locked for simplicity.
 
@@ -3111,7 +3154,7 @@ An index value is never locked in this sense. Its correction only takes a row lo
 
 #### 4.4.6 index_value_history
 
-The `index_value_history` table holds one (1) row per version of each [index value](#216-index-its-values-and-index-factor), and it serves as the [outbox](#33-transactional-outbox) for [index value snapshots](#452-versioning-and-the-snapshots), in the same way that [`security_history`](#444-security_history) does for security snapshots. Its primary key is `id`, the combination of `index_value_id` and `version` is unique, and it has the partial database index on pending rows, as explained in [4.3](#43-database-indexes).
+The `index_value_history` table holds one (1) row per version of each [index value](#225-index-its-values-and-index-factor), and it serves as the [outbox](#33-transactional-outbox) for [index value snapshots](#452-versioning-and-the-snapshots), in the same way that [`security_history`](#444-security_history) does for security snapshots. Its primary key is `id`, the combination of `index_value_id` and `version` is unique, and it has the partial database index on pending rows, as explained in [4.3](#43-database-indexes).
 
 Each row stores the `indexValue`, the `version` and the `snapshot`, kept as JSON in a `jsonb` column. Its `publishedAt` is empty when the row is written and is filled once the snapshot is sent to the [queue](#324-synchronization). A row never changes after it is written, except for `publishedAt` and the audit columns that record that change, as in `security_history`.
 
@@ -3119,7 +3162,7 @@ A correction overwrites the value in `index_value`, and the history keeps the va
 
 ### 4.5 Calculation tables
 
-The [calculation service](#323-read-side-the-calculation-service) stores in DynamoDB only the latest snapshot of each [security](#211-loan-and-security) and of each [index value](#216-index-its-values-and-index-factor), as explained in [3.2.4](#324-synchronization). Its two (2) tables, their keys and their items are described in [4.5.1](#451-keys-and-items), and how each change produces a new version and the snapshot that carries it, in [4.5.2](#452-versioning-and-the-snapshots).
+The [calculation service](#323-read-side-the-calculation-service) stores in DynamoDB only the latest snapshot of each [security](#211-loan-and-security) and of each [index value](#225-index-its-values-and-index-factor), as explained in [3.2.4](#324-synchronization). Its two (2) tables, their keys and their items are described in [4.5.1](#451-keys-and-items), and how each change produces a new version and the snapshot that carries it, in [4.5.2](#452-versioning-and-the-snapshots).
 
 #### 4.5.1 Keys and items
 
@@ -3127,11 +3170,11 @@ In DynamoDB, each record is called an item, and each field of an item an attribu
 
 The primary key of a table has a partition key, by which DynamoDB finds the item, and it may also have a sort key, which orders the items that share a partition key, as described in the [core components of DynamoDB↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.CoreComponents.html). When a table has a sort key, DynamoDB finds one (1) item by both, and the partition key alone finds all the items that share it.
 
-The `security_snapshot` table holds one (1) item per [security](#211-loan-and-security), containing its latest [security snapshot](#452-versioning-and-the-snapshots). Its key is the partition key `securityId`, the registry UUID of the security written as text, which identifies one (1) security, as its primary key does in PostgreSQL. Each item carries every field of the security snapshot, including the `version` that the [conditional write](#324-synchronization) compares, so that an older snapshot never replaces a newer one. The [event schedule](#2110-events) is stored as a list attribute with one (1) map per event.
+The `security_snapshot` table holds one (1) item per [security](#211-loan-and-security), containing its latest [security snapshot](#452-versioning-and-the-snapshots). Its key is the partition key `securityId`, the registry UUID of the security written as text, which identifies one (1) security, as its primary key does in PostgreSQL. Each item carries every field of the security snapshot, including the `version` that the [conditional write](#324-synchronization) compares, so that an older snapshot never replaces a newer one. The [event schedule](#215-events-and-interest-periods) is stored as a list attribute with one (1) map per event.
 
 The event schedule is the only part of a snapshot that can grow. The registry service therefore rejects a security whose serialized snapshot exceeds 350 KB, below the 400 KB limit of a DynamoDB item and the 1 MiB limit of an SQS message.
 
-The `index_value_snapshot` table holds one (1) item per [index value](#216-index-its-values-and-index-factor), containing its latest [index value snapshot](#452-versioning-and-the-snapshots). Its key combines two (2) attributes:
+The `index_value_snapshot` table holds one (1) item per [index value](#225-index-its-values-and-index-factor), containing its latest [index value snapshot](#452-versioning-and-the-snapshots). Its key combines two (2) attributes:
 
 1. the partition key `indexId`, the registry UUID of the index written as text, groups the values of one (1) index;
 2. the sort key `referenceDate`, written as `YYYY-MM-DD`, keeps those values in date order, because a text in that form sorts as its date does. It makes it possible to read all values between two (2) dates.
@@ -3153,17 +3196,17 @@ The ids link the items to the records of the [registry service](#322-write-side-
 
 #### 4.5.2 Versioning and the snapshots
 
-A [security](#211-loan-and-security) or an [index value](#216-index-its-values-and-index-factor) can change after it is registered, and finmathly keeps every state that it had. Each of these states is a version, with a number, and the [registry service](#322-write-side-the-registry-service) sends a copy of it, the snapshot, to the [calculation service](#323-read-side-the-calculation-service). This section explains four (4) things, in this order:
+A [security](#211-loan-and-security) or an [index value](#225-index-its-values-and-index-factor) can change after it is registered, and finmathly keeps every state that it had. Each of these states is a version, with a number, and the [registry service](#322-write-side-the-registry-service) sends a copy of it, the snapshot, to the [calculation service](#323-read-side-the-calculation-service). This section explains four (4) things, in this order:
 
 1. which changes produce a new version;
 2. how the versions are numbered, and what the number serves;
 3. what a snapshot carries, with an example of each of its two (2) kinds;
 4. how the fields of a snapshot can change from one (1) release to the next without breaking either service.
 
-A security and its [event schedule](#2110-events), which says what happens to it over its life, are versioned together: a change to either one produces a new version of the security. An index value, by contrast, has a version of its own, apart from its [index](#216-index-its-values-and-index-factor). The two (2) models follow how each kind of data changes:
+A security and its [event schedule](#215-events-and-interest-periods), which says what happens to it over its life, are versioned together: a change to either one produces a new version of the security. An index value, by contrast, has a version of its own, apart from its [index](#225-index-its-values-and-index-factor). The two (2) models follow how each kind of data changes:
 
 1. the events of a security come from its contract, which the user registers and corrects as a whole, so a version of the security is one (1) state of its contract, events included;
-2. the values of an index arrive one (1) at a time, over the whole life of the index. They are published, usually by a third party, as explained in [2.1.6](#216-index-its-values-and-index-factor). The publisher sometimes corrects one (1) of them, which the registry service records as a correction, as explained in [4.4.5](#445-index-and-index_value).
+2. the values of an index arrive one (1) at a time, over the whole life of the index. They are published, usually by a third party, as explained in [2.2.5](#225-index-its-values-and-index-factor). The publisher sometimes corrects one (1) of them, which the registry service records as a correction, as explained in [4.4.5](#445-index-and-index_value).
 
 Versioning each value on its own keeps every correction apart, with its own history, and lets the calculation service replace one (1) value without receiving the whole index again. If the values were versioned with their index, every new daily rate would create a new version of the whole index, thousands over its life, and two (2) users who added values on the same day would conflict.
 
@@ -3186,8 +3229,8 @@ Every time the version of a security or of an index value is set to $1$ or incre
 
 Each row of a history table holds the snapshot of its version. A snapshot is a complete copy of a security or of an index value at one (1) version, with everything the calculation needs from it. finmathly has two (2) kinds:
 
-1. the security snapshot carries the data of the security and its event schedule. It also carries the id and the code of its modality, with the rules of that modality that the calculation needs, and the id, the code and the [value type](#216-index-its-values-and-index-factor) of its index;
-2. the index value snapshot carries the id and the code of the index, the [reference date](#216-index-its-values-and-index-factor), the value type, the value and the version of an index value.
+1. the security snapshot carries the data of the security and its event schedule. It also carries the id and the code of its modality, with the rules of that modality that the calculation needs, and the id, the code and the [value type](#225-index-its-values-and-index-factor) of its index;
+2. the index value snapshot carries the id and the code of the index, the [reference date](#225-index-its-values-and-index-factor), the value type, the value and the version of an index value.
 
 Each snapshot is written as JSON, with every decimal as a JSON string, as detailed in [3.9](#39-formats). The registry service stores it in a history table and sends it to the [queue](#324-synchronization) as JSON. The calculation service then copies its fields into the attributes of an [item](#451-keys-and-items), a record of DynamoDB, in one (1) of its two (2) tables. The security snapshot goes through `security_history` and `security_snapshot`, and the index value snapshot through `index_value_history` and `index_value_snapshot`.
 
@@ -3197,7 +3240,7 @@ The two (2) examples below use real contract and index data, with illustrative i
 
 Two (2) of its attributes do not apply and are `null`: (i) the convention of its market rate, because finmathly calculates no [unit price](#243-unit-price-pu) (PU) for a hybrid security; and (ii) its amortization base, because the security repays its whole face value at maturity, in its final amortization, without [intermediate amortizations](#214-amortizations).
 
-Its event schedule holds ten (10) interest payments, one (1) on every coupon date from 15 May 2026 to 15 November 2030. The coupon of 15 May 2031 is paid at maturity, which is not part of the schedule, as explained in [2.1.10](#2110-events). A security snapshot looks like this:
+Its event schedule holds ten (10) interest payments, one (1) on every coupon date from 15 May 2026 to 15 November 2030. The coupon of 15 May 2031 is paid at maturity, which is not part of the schedule, as explained in [2.1.5](#215-events-and-interest-periods). A security snapshot looks like this:
 
 ```json
 {
@@ -3243,7 +3286,7 @@ Its event schedule holds ten (10) interest payments, one (1) on every coupon dat
 }
 ```
 
-The index value snapshot carries the IPCA index number of April 2026, published by the IBGE, the Brazilian statistics office. Its reference date is the first day of April 2026. The first coupon of the security above, on 15 May 2026, uses this index number, because each date uses the index value of the month before its own. Both rules are explained in [2.1.6](#216-index-its-values-and-index-factor). An index value snapshot looks like this:
+The index value snapshot carries the IPCA index number of April 2026, published by the IBGE, the Brazilian statistics office. Its reference date is the first day of April 2026. The first coupon of the security above, on 15 May 2026, uses this index number, because each date uses the index value of the month before its own. Both rules are explained in [2.2.5](#225-index-its-values-and-index-factor). An index value snapshot looks like this:
 
 ```json
 {
@@ -3302,12 +3345,12 @@ PostgreSQL enforces these rules:
 1. `NOT NULL` on the columns that are always required;
 2. the primary keys and the unique constraints, as explained in [4.3](#43-database-indexes);
 3. `CHECK` constraints on the values of every enumeration. For the [day count conventions](#223-day-count-conventions), they accept all four (4) values for the contractual rate and only the three (3) with a fixed base for the market rate, as explained in [2.2.3](#223-day-count-conventions);
-4. `CHECK` constraints on the code of each [security](#211-loan-and-security), [modality](#232-modalities) and [index](#216-index-its-values-and-index-factor). A code, such as `NTN-B-150531`, has from one (1) to 30 characters, each a capital letter from A to Z, a digit or a hyphen. It neither starts nor ends with a hyphen and never has two (2) hyphens in a row;
+4. `CHECK` constraints on the code of each [security](#211-loan-and-security), [modality](#232-modalities) and [index](#225-index-its-values-and-index-factor). A code, such as `NTN-B-150531`, has from one (1) to 30 characters, each a capital letter from A to Z, a digit or a hyphen. It neither starts nor ends with a hyphen and never has two (2) hyphens in a row;
 5. `CHECK` constraints on the name of each security, modality and index. A name has from one (1) to 200 characters, neither starts nor ends with a blank, and has no line break;
 6. `CHECK` constraints on each [modality](#232-modalities):
-   1. the [index factor application](#216-index-its-values-and-index-factor) is filled if, and only if, the modality is [floating-rate](#231-categories) or [hybrid](#231-categories);
-   2. a floating-rate modality is without a [contractual rate](#219-contractual-rate-and-rate-factor), and a hybrid one has one;
-   3. a modality without a [source of interest](#232-modalities), that is, a modality without a contractual rate whose index factor application is not `RATE_FACTOR`, allows no [interest payment](#2110-events) and no [interest capitalization](#2110-events);
+   1. the [index factor application](#225-index-its-values-and-index-factor) is filled if, and only if, the modality is [floating-rate](#231-categories) or [hybrid](#231-categories);
+   2. a floating-rate modality is without a [contractual rate](#224-contractual-rate-and-rate-factor), and a hybrid one has one;
+   3. a modality without a [source of interest](#232-modalities), that is, a modality without a contractual rate whose index factor application is not `RATE_FACTOR`, allows no [interest payment](#215-events-and-interest-periods) and no [interest capitalization](#215-events-and-interest-periods);
    4. a fixed-rate modality without a contractual rate allows no intermediate amortization, because it is without a contractual remuneration, as explained in [2.3.2](#232-modalities);
    5. the day count convention of the contractual rate is filled if, and only if, the modality has a contractual rate;
    6. the day count convention of the market rate is filled if, and only if, the modality is fixed-rate;
@@ -3321,7 +3364,7 @@ PostgreSQL enforces these rules:
    5. the index percentage, when present, is greater than $0$;
    6. the index and the index percentage are both present or both absent;
    7. the adjustment start date requires an index;
-8. `CHECK` constraints on each [event](#2110-events). The [amortization fraction](#214-amortizations) is present if, and only if, the event is an `AMORTIZATION`, and it is greater than $0$ and less than $1$, since an intermediate amortization repays only part of the face value, as explained in [2.1.4](#214-amortizations);
+8. `CHECK` constraints on each [event](#215-events-and-interest-periods). The [amortization fraction](#214-amortizations) is present if, and only if, the event is an `AMORTIZATION`, and it is greater than $0$ and less than $1$, since an intermediate amortization repays only part of the face value, as explained in [2.1.4](#214-amortizations);
 9. foreign keys, which refuse a row that refers to a record that does not exist, such as a security whose modality or index does not exist. With `ON DELETE RESTRICT`, they also refuse the deletion of a record that another row refers to, as explained in [4.2](#42-conventions).
 
 The rules of the code and of the name use three (3) words in a precise sense: (i) a character is a Unicode character, so the emoji 😀 counts as one (1); (ii) a blank is any character that Unicode classes as white space, such as a space or a tab; and (iii) a line break is a line feed, a carriage return, a next line (U+0085), a line separator (U+2028) or a paragraph separator (U+2029).
@@ -3349,7 +3392,7 @@ The cost of checking a rule in several places is that each copy is written apart
 
 The backend validates the whole security every time it is created or changed. It checks the security against its own dates and events and against the rules of its modality, which is the new one when the security moves to another:
 
-1. a fixed-rate security is without an index and an index percentage, and a floating-rate or hybrid security has an [index](#216-index-its-values-and-index-factor) and an [index percentage](#216-index-its-values-and-index-factor);
+1. a fixed-rate security is without an index and an index percentage, and a floating-rate or hybrid security has an [index](#225-index-its-values-and-index-factor) and an [index percentage](#225-index-its-values-and-index-factor);
 2. the contractual rate is present if, and only if, the modality has a contractual rate;
 3. the adjustment start date is present if, and only if, the index factor application of the modality is `OUTSTANDING_FACE_VALUE`, as explained in [4.4.2](#442-security);
 4. the face value at issue (VNE), the contractual rate, the index percentage and each amortization fraction have no more decimal places than the input limit of the modality, when it has one, as explained in [2.5](#25-cut-rules);
@@ -3359,27 +3402,27 @@ The backend validates the whole security every time it is created or changed. It
 8. every event falls after the issue date and the compounding start date, and before the maturity date;
 9. the intermediate amortizations never repay the whole face value, which only the final amortization does. In a schedule without interest capitalization, the [amortization fractions](#214-amortizations) on the face value at issue (VNE) therefore add up to less than $1$. The cases that this sum leaves out are explained below;
 10. the [amortization base](#214-amortizations) is present if, and only if, the event schedule contains an amortization, as explained in [4.4.2](#442-security);
-11. for an index of [monthly index numbers](#216-index-its-values-and-index-factor), every event date and the maturity date fall on a monthly anniversary of the date from which the months are counted, since finmathly accepts only whole months, as explained in [2.1.6](#216-index-its-values-and-index-factor). That date is the adjustment start date when the index factor multiplies the outstanding face value (VNe), and the compounding start date when it multiplies the rate factor;
-12. when the convention of the contractual rate is business days over a semiannual period, every [interest period](#224-compounding-factor-of-a-security) lasts exactly six (6) months, from a monthly anniversary to the sixth one after it, as explained in [2.2.3](#223-day-count-conventions). The anniversaries are taken from the date from which the months are counted, for an index of monthly index numbers, or from the compounding start date otherwise.
+11. for an index of [monthly index numbers](#225-index-its-values-and-index-factor), every event date and the maturity date fall on a monthly anniversary of the date from which the months are counted, since finmathly accepts only whole months, as explained in [2.2.5](#225-index-its-values-and-index-factor). That date is the adjustment start date when the index factor multiplies the outstanding face value (VNe), and the compounding start date when it multiplies the rate factor;
+12. when the convention of the contractual rate is business days over a semiannual period, every [interest period](#228-compounding-factor-of-a-security) lasts exactly six (6) months, from a monthly anniversary to the sixth one after it, as explained in [2.2.3](#223-day-count-conventions). The anniversaries are taken from the date from which the months are counted, for an index of monthly index numbers, or from the compounding start date otherwise.
 
 The sum of rule 9 leaves out two (2) cases:
 
-1. a fraction on the [outstanding face value](#215-outstanding-face-value-vne) (VNe) is already less than $1$, so it needs no sum;
+1. a fraction on the [outstanding face value](#216-outstanding-face-value-vne) (VNe) is already less than $1$, so it needs no sum;
 2. in a schedule with interest capitalization, the sum alone no longer tells whether the face value is repaid, because an interest capitalization changes the outstanding face value (VNe), and positive interest raises it, as explained in [2.4.1](#241-payment-schedule). The calculation service refuses instead a calculation that would leave the outstanding face value (VNe) zero or negative, as listed at the end of this section.
 
 The backend also validates four (4) rules of the other data:
 
 1. a modality or an index is changed or deleted only while it is not locked, that is, while no other record references it, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value);
-2. the reference date of an index value is the first day of a month for a monthly index number and a business day for a daily rate, as explained in [2.1.6](#216-index-its-values-and-index-factor). Its value is greater than $0$ for a monthly index number and greater than $-1$ for a daily rate;
+2. the reference date of an index value is the first day of a month for a monthly index number and a business day for a daily rate, as explained in [2.2.5](#225-index-its-values-and-index-factor). Its value is greater than $0$ for a monthly index number and greater than $-1$ for a daily rate;
 3. the reference date of a daily rate falls inside the years that the [holiday calendar](#223-day-count-conventions) covers, because outside them the registry service cannot tell whether that date is a business day, as explained in [2.2.3](#223-day-count-conventions);
-4. the reference date of an index value is not in the future, in the time of Brasília: a daily rate is for a day up to today, and a monthly index number for a month before the current one, because a value is known only once it is published, as explained in [2.1.6](#216-index-its-values-and-index-factor), and finmathly does not project values.
+4. the reference date of an index value is not in the future, in the time of Brasília: a daily rate is for a day up to today, and a monthly index number for a month before the current one, because a value is known only once it is published, as explained in [2.2.5](#225-index-its-values-and-index-factor), and finmathly does not project values.
 
 A correction of an index value can change its value and nothing else, because the API offers no way to change the rest: the index and the reference date are in the path of the correction, as explained in [3.8.5](#385-resources), and its body carries only the value. The pair of index and date is the key of the value in DynamoDB, as explained in [4.5.1](#451-keys-and-items), so a change of that pair would create another item and leave the old one in place.
 
 The rules of the [calculation service](#323-read-side-the-calculation-service) are about the request for a price, which names a security and a calculation date and may carry a market rate. The service rejects a request, before it calculates, when:
 
 1. the calculation date is before the issue date or the compounding start date, or not before the maturity date, as explained in [2.1.2](#212-dates);
-2. the security is indexed to a monthly index number and the calculation date is not a monthly anniversary, as explained in [2.1.6](#216-index-its-values-and-index-factor);
+2. the security is indexed to a monthly index number and the calculation date is not a monthly anniversary, as explained in [2.2.5](#225-index-its-values-and-index-factor);
 3. a market rate, which asks for a unit price (PU), comes for a security that is not fixed-rate, as explained in [2.4.3](#243-unit-price-pu);
 4. a request without a market rate, which asks only for the par unit price (PU par), names a fixed-rate security without a contractual rate, which has no par unit price (PU par), as explained in [2.4.2](#242-par-unit-price-pu-par) and [3.8.5](#385-resources);
 5. the market rate is less than or equal to $-1$, as explained in [2.4.3](#243-unit-price-pu);
@@ -3388,9 +3431,9 @@ The rules of the [calculation service](#323-read-side-the-calculation-service) a
 It also stops a calculation, and returns an error, when:
 
 1. the calculation needs an index value that the calculation service does not hold. That value is not yet published, or it was published but never registered, as explained in [2.4.2](#242-par-unit-price-pu-par), or it was registered but has not yet reached the calculation service, as explained in [3.2.4](#324-synchronization);
-2. a count of [business days](#223-day-count-conventions), by a day count convention or by the [index factor](#216-index-its-values-and-index-factor) of a daily rate, needs a date outside the years that the [holiday calendar](#223-day-count-conventions) covers, as explained in [2.2.3](#223-day-count-conventions);
-3. an intermediate amortization that the calculation processes would leave the outstanding face value (VNe) zero or negative, or the debt negative. A [compounding factor of the security](#224-compounding-factor-of-a-security) less than $1$, an interest capitalization or the intermediate cut rule can cause it, as explained in [2.4.1](#241-payment-schedule);
-4. a period factor of the index is less than or equal to $0$, as explained in [2.1.6](#216-index-its-values-and-index-factor);
+2. a count of [business days](#223-day-count-conventions), by a day count convention or by the [index factor](#225-index-its-values-and-index-factor) of a daily rate, needs a date outside the years that the [holiday calendar](#223-day-count-conventions) covers, as explained in [2.2.3](#223-day-count-conventions);
+3. an intermediate amortization that the calculation processes would leave the outstanding face value (VNe) zero or negative, or the debt negative. A [compounding factor of the security](#228-compounding-factor-of-a-security) less than $1$, an interest capitalization or the intermediate cut rule can cause it, as explained in [2.4.1](#241-payment-schedule);
+4. a period factor of the index is less than or equal to $0$, as explained in [2.2.5](#225-index-its-values-and-index-factor);
 5. a value by which the calculation divides, such as a factor, becomes $0$ after the intermediate cut rule, as explained in [2.5](#25-cut-rules).
 
 ### 4.7 Transactions
@@ -3443,7 +3486,7 @@ What it then sees follows from the isolation level of the registry service, the 
 The registry service asks for a row lock by adding a clause to the `SELECT` that reads the row, and uses three (3) of them:
 
 1. `FOR NO KEY UPDATE` is the lock of a transaction that will change the row. Only one (1) transaction holds it on a row at a time. A call that changes or deletes a record takes it on the row of that record;
-2. `FOR SHARE` is the lock of a transaction that only needs the row to stay as it is. Many transactions hold it on a row at the same time, but none takes `FOR NO KEY UPDATE` on that row while another holds `FOR SHARE`, and the other way round. A call that creates or changes a security takes it on the rows of its modality and of its index, and a call that adds or corrects an [index value](#216-index-its-values-and-index-factor) takes it on the row of its index;
+2. `FOR SHARE` is the lock of a transaction that only needs the row to stay as it is. Many transactions hold it on a row at the same time, but none takes `FOR NO KEY UPDATE` on that row while another holds `FOR SHARE`, and the other way round. A call that creates or changes a security takes it on the rows of its modality and of its index, and a call that adds or corrects an [index value](#225-index-its-values-and-index-factor) takes it on the row of its index;
 3. `FOR UPDATE` is the strongest lock, which conflicts with every other. The [relay](#332-solution) takes it on the rows that it is about to publish, with the option `SKIP LOCKED`. The option makes a transaction skip the rows that another holds, in place of waiting for them, so two (2) relays never take the same row at the same time, as explained in [3.3.2](#332-solution).
 
 In the example above, the two (2) calls ask for locks that conflict on the row of the modality, so one (1) of them waits for the other. If the change to the modality comes first, the security is checked against the new rules. If the security comes first, the change finds a security that references the modality, and is refused, as explained in [4.4.1](#441-modality).
@@ -3531,7 +3574,7 @@ The symptoms have two (2) causes:
 1. dependencies exist when a piece of code cannot be understood or changed on its own. They produce change amplification and cognitive load. They cannot all be avoided, so the aim is to keep them few, concentrated and evident;
 2. obscurity exists when important information is not visible, for example behind a vague name or an unexplained rule. It produces unknown unknowns and cognitive load.
 
-Take the rule that decides whether a [modality](#232-modalities) allows an [event type](#2110-events). A modality holds the rules shared by a kind of security, and an event type is what can happen to a security on a date, such as an interest payment. The steps of the [approach](#1-approach-strategic-programming-with-ai) lead from the attribute wanted to the place of that rule:
+Take the rule that decides whether a [modality](#232-modalities) allows an [event type](#215-events-and-interest-periods). A modality holds the rules shared by a kind of security, and an event type is what can happen to a security on a date, such as an interest payment. The steps of the [approach](#1-approach-strategic-programming-with-ai) lead from the attribute wanted to the place of that rule:
 
 1. the attribute wanted is modifiability, part of [maintainability](#511-maintainability);
 2. the symptom would be change amplification. If the rule were repeated in `if` statements throughout the code, a new event type would require editing every copy;
@@ -3581,7 +3624,7 @@ Rules that apply everywhere are stated once, as project rules, instead of being 
 
 #### 5.3.4 Functions that do one thing
 
-A [function does one (1) thing↗](https://www.ciscopress.com/content/images/9780132350884/samplepages/9780132350884.pdf#page=8), at one (1) level of abstraction. The calculation of the [par unit price](#242-par-unit-price-pu-par) (PU par) is an example. Its formula is the [adjusted face value](#218-adjusted-face-value-vna) (VNA) multiplied by the [compounding factor](#224-compounding-factor-of-a-security), plus the [kept interest](#241-payment-schedule), which the amortizations of the current interest period left unpaid, as explained in [2.4.2](#242-par-unit-price-pu-par). The method `parUnitPrice`, of the record that holds the values of that formula, reads like it:
+A [function does one (1) thing↗](https://www.ciscopress.com/content/images/9780132350884/samplepages/9780132350884.pdf#page=8), at one (1) level of abstraction. The calculation of the [par unit price](#242-par-unit-price-pu-par) (PU par) is an example. Its formula is the [adjusted face value](#227-adjusted-face-value-vna) (VNA) multiplied by the [compounding factor](#228-compounding-factor-of-a-security), plus the [kept interest](#241-payment-schedule), which the amortizations of the current interest period left unpaid, as explained in [2.4.2](#242-par-unit-price-pu-par). The method `parUnitPrice`, of the record that holds the values of that formula, reads like it:
 
 ```java
 public record ParUnitPriceComponents(
@@ -3600,11 +3643,11 @@ public record ParUnitPriceComponents(
 }
 ```
 
-The first line of the method makes the product and cuts it by the intermediate [cut rule](#25-cut-rules). The second adds the kept interest and cuts the price by the output cut rule. Both lines stay at the level of the formula. Details such as counting [business days](#223-day-count-conventions), or applying the [index percentage](#216-index-its-values-and-index-factor) to each daily variation of the DI rate, an index published for each business day, live in the classes that calculate each value. A reader therefore understands the whole formula in two (2) lines, and goes down into the details only when needed.
+The first line of the method makes the product and cuts it by the intermediate [cut rule](#25-cut-rules). The second adds the kept interest and cuts the price by the output cut rule. Both lines stay at the level of the formula. Details such as counting [business days](#223-day-count-conventions), or applying the [index percentage](#225-index-its-values-and-index-factor) to each daily variation of the DI rate, an index published for each business day, live in the classes that calculate each value. A reader therefore understands the whole formula in two (2) lines, and goes down into the details only when needed.
 
 On the size of functions, two (2) authors disagree. [Robert C. Martin↗](https://en.wikipedia.org/wiki/Robert_C._Martin) argues for very small functions, while Ousterhout, the author of the framework of [5.2](#52-complexity), warns that splitting too much produces shallow functions, which force the reader to jump between them to follow a single idea.
 
-finmathly reconciles the two by splitting a function only when the extracted part has its own domain concept, with a domain name. The method `adjustedFaceValue` of `PaymentScheduleState`, which multiplies the outstanding face value (VNe) by the adjustment factor, has one: the [adjusted face value](#218-adjusted-face-value-vna) (VNA). A helper called `multiplyValues` would not, so a multiplication without a concept of its own stays inline.
+finmathly reconciles the two by splitting a function only when the extracted part has its own domain concept, with a domain name. The method `adjustedFaceValue` of `PaymentScheduleState`, which multiplies the outstanding face value (VNe) by the adjustment factor, has one: the [adjusted face value](#227-adjusted-face-value-vna) (VNA). A helper called `multiplyValues` would not, so a multiplication without a concept of its own stays inline.
 
 #### 5.3.5 Comments that say what the code cannot
 
@@ -3688,7 +3731,7 @@ final class SnapshotTable {
 
 The best way to handle an error is to [define it out of existence↗](https://web.stanford.edu/~ouster/cgi-bin/cs190-winter18/lecture.php?topic=exceptions): to model things so that the error cannot happen, which leaves every caller with one less case to handle. finmathly does this in four (4) places:
 
-1. maturity is implicit, which means that the event schedule never lists it, so a [security](#211-loan-and-security) without a maturity event cannot exist, as explained in [2.1.10](#2110-events);
+1. maturity is implicit, which means that the event schedule never lists it, so a [security](#211-loan-and-security) without a maturity event cannot exist, as explained in [2.1.5](#215-events-and-interest-periods);
 2. each [day count convention](#223-day-count-conventions), the rule that turns days into years, is one (1) value that fixes its type of day and its base together, so [business days](#223-day-count-conventions) over $365$ cannot be represented;
 3. the convention of the [market rate](#243-unit-price-pu) has the type of the conventions with a fixed base, the same for every term, so a market rate with a period base, taken from an interest period, cannot be represented either, as detailed in [5.3.7.3](#5373-liskov-substitution-implementations-that-keep-the-contract);
 4. a negative market rate greater than $-1$ is valid input, because the formula holds for it, as explained in [2.4.3](#243-unit-price-pu).
@@ -3711,7 +3754,7 @@ The API returns the error as [Problem Details](#388-errors), the standard format
 
 The [single responsibility principle↗](https://en.wikipedia.org/wiki/Single-responsibility_principle) (S) says that a class has one (1) reason to change, meaning a single source of change requests.
 
-The count of [business days](#223-day-count-conventions) follows it. What counts as a business day has nothing to do with the price formulas, so the count lives in its own class, `BusinessDayCounter`, outside the price calculation. The [index factor](#216-index-its-values-and-index-factor) of a daily rate, such as the DI, can then reuse it.
+The count of [business days](#223-day-count-conventions) follows it. What counts as a business day has nothing to do with the price formulas, so the count lives in its own class, `BusinessDayCounter`, outside the price calculation. The [index factor](#225-index-its-values-and-index-factor) of a daily rate, such as the DI, can then reuse it.
 
 Which dates are holidays changes for yet another reason, such as a new national holiday or a new source for the list. The list therefore lives in a class of its own too, `HolidayCalendar`, which `BusinessDayCounter` receives, as shown in [5.3.7.2](#5372-openclosed-new-variants-as-new-code).
 
@@ -3719,7 +3762,7 @@ Which dates are holidays changes for yet another reason, such as a new national 
 
 The [open/closed principle↗](https://en.wikipedia.org/wiki/Open%E2%80%93closed_principle) (O) says that code is open for extension and closed for modification: a new variant enters as new code, without editing code that already works.
 
-A variant is one (1) of the kinds of something that the code handles differently, such as each way of counting days, or each [event type](#2110-events). An operation is something the code does with every variant. Counting the days between two (2) dates is an operation on the ways of counting. Applying an event to the payments is an operation on the event types: depending on its type, the event pays the interest, amortizes or capitalizes the interest.
+A variant is one (1) of the kinds of something that the code handles differently, such as each way of counting days, or each [event type](#215-events-and-interest-periods). An operation is something the code does with every variant. Counting the days between two (2) dates is an operation on the ways of counting. Applying an event to the payments is an operation on the event types: depending on its type, the event pays the interest, amortizes or capitalizes the interest.
 
 There are two (2) approaches to writing the operations of a set of variants:
 
@@ -3831,7 +3874,7 @@ A new way of counting would be one (1) more class, and no method of the calculat
 
 An example is the 30/360 convention, which counts every month as 30 days and may still enter, as explained in [5.3.8](#538-simplicity). Its days are neither business days nor calendar days, the two (2) names that the response of a price gives to the days it counted. How the response would name them is a decision still to take.
 
-The calculation of the index factor follows the same approach, with one (1) class for each [index value type](#216-index-its-values-and-index-factor), chosen in a single `switch`, as shown in [5.4.1](#541-strategy).
+The calculation of the index factor follows the same approach, with one (1) class for each [index value type](#225-index-its-values-and-index-factor), chosen in a single `switch`, as shown in [5.4.1](#541-strategy).
 
 The event types follow the second approach. Applying an event to the payments is the method `apply` of `PaymentScheduleState`, which holds the state of the payments and returns the state after each event. `apply` is a single `switch` over the `EventType` of the event. It lists the three (3) event types and, for each one, calls the private method that does its work:
 
@@ -3873,15 +3916,15 @@ public record PaymentScheduleState(BigDecimal outstandingFaceValue, BigDecimal k
 
 The calculation processes the events of a security in date order, as explained in [2.4.1](#241-payment-schedule), and applies each one to the state. The state does not hold everything an event needs, so `apply` also receives an `EventContext`, a small record created for each event, with five (5) values:
 
-1. the [compounding factor of the security](#224-compounding-factor-of-a-security);
-2. the [adjustment factor](#217-adjustment-factor-and-monetary-adjustment);
+1. the [compounding factor of the security](#228-compounding-factor-of-a-security);
+2. the [adjustment factor](#226-adjustment-factor-and-monetary-adjustment);
 3. the growth of the [kept interest](#241-payment-schedule), the interest accrued on the amortized parts and not yet paid;
 4. the value of the [amortization base](#214-amortizations), to which an amortization fraction applies;
 5. the [intermediate cut rule](#25-cut-rules) of the security, which cuts each value that the event calculates.
 
 The calculation works out the first four (4) from the date of the event and the state before it.
 
-Besides `apply`, the method that creates the state on the [compounding start date](#212-dates) and the accessors of its values, the state offers only two (2) readings of itself on a date: the [adjusted face value](#218-adjusted-face-value-vna) (VNA) and the kept interest. The [par unit price](#242-par-unit-price-pu-par) (PU par) uses both. On the [maturity date](#212-dates), the adjusted face value (VNA) also gives what the [final amortization](#214-amortizations) repays.
+Besides `apply`, the method that creates the state on the [compounding start date](#212-dates) and the accessors of its values, the state offers only two (2) readings of itself on a date: the [adjusted face value](#227-adjusted-face-value-vna) (VNA) and the kept interest. The [par unit price](#242-par-unit-price-pu-par) (PU par) uses both. On the [maturity date](#212-dates), the adjusted face value (VNA) also gives what the [final amortization](#214-amortizations) repays.
 
 The method `paymentsAfter` of `PaymentSchedule` applies the events and keeps the payments after the calculation date, called `date` below. In its loop, every event changes the state, but an event enters the payments only if it comes after that date and `pays` says that it pays. An interest capitalization pays nothing, so a date that has only that event is left out, as explained in [2.4.1](#241-payment-schedule). The payments of the same date add up to a single one, through `merge`:
 
@@ -3968,7 +4011,7 @@ This principle overlaps with single responsibility, explained in [5.3.7.1](#5371
 
 The [Liskov substitution principle↗](https://en.wikipedia.org/wiki/Liskov_substitution_principle) (L) says that any implementation of an interface must work wherever the interface is expected, with no hidden rule. The code that uses the interface never needs to know which implementation it received.
 
-The calculation of the [index factor](#216-index-its-values-and-index-factor) follows it. Its interface, `IndexFactorCalculator`, has one (1) implementation for each of the two (2) [index value types](#216-index-its-values-and-index-factor), as shown in [5.4.1](#541-strategy). Both keep the same contract: given a start and an end date, each returns the index factor between them, or rejects the dates, with the same kind of error, when its index value type cannot handle them. The calculator of a monthly index number, for example, rejects a date that is not a monthly anniversary, as explained in [2.1.6](#216-index-its-values-and-index-factor). The caller therefore treats both alike.
+The calculation of the [index factor](#225-index-its-values-and-index-factor) follows it. Its interface, `IndexFactorCalculator`, has one (1) implementation for each of the two (2) [index value types](#225-index-its-values-and-index-factor), as shown in [5.4.1](#541-strategy). Both keep the same contract: given a start and an end date, each returns the index factor between them, or rejects the dates, with the same kind of error, when its index value type cannot handle them. The calculator of a monthly index number, for example, rejects a date that is not a monthly anniversary, as explained in [2.2.5](#225-index-its-values-and-index-factor). The caller therefore treats both alike.
 
 A check of which implementation was received, in code that should treat every implementation alike, is the symptom of a violation:
 
@@ -3981,7 +4024,7 @@ if (calculator instanceof MonthlyIndexNumberCalculator) {
 The [day count conventions](#223-day-count-conventions) show what to do when one (1) implementation cannot keep a contract. A convention divides the days of a term by a base, the number of days that make a year, and its base is one (1) of two (2) kinds, as explained in [2.2.3](#223-day-count-conventions):
 
 1. a fixed base is the same for every term, such as the $252$ business days of `BUSINESS_252`. It gives the term between any two (2) dates;
-2. a period base is taken from the current [interest period](#224-compounding-factor-of-a-security), as its business days multiplied by the $2$ periods of a year, as in `BUSINESS_SEMIANNUAL`. It gives the term only inside an interest period.
+2. a period base is taken from the current [interest period](#228-compounding-factor-of-a-security), as its business days multiplied by the $2$ periods of a year, as in `BUSINESS_SEMIANNUAL`. It gives the term only inside an interest period.
 
 The [market rate](#243-unit-price-pu) needs the [term in years](#221-compound-interest) between any two (2) dates, such as the calculation date and a payment date, and it has no interest period. A convention with a period base cannot give that term. If the two (2) kinds shared one (1) type, `BUSINESS_SEMIANNUAL` would have to throw an exception whenever it was asked for that term, a hidden rule that every caller would have to know.
 
@@ -4124,7 +4167,7 @@ class DynamoDbSecuritySnapshotRepository implements SecuritySnapshotReader, Secu
 
 With a single interface holding the three (3) operations, the price calculation would depend on `saveIfNewer` without ever calling it. It could write a snapshot by mistake, and every in-memory implementation used in its tests would have to implement a write and a list that it never needs.
 
-With three (3) interfaces, the price calculation sees only `find`, which is [least privilege↗](https://en.wikipedia.org/wiki/Principle_of_least_privilege) applied inside the code, and a test of the calculation needs an in-memory reader with a single method, as explained in [5.5.1](#551-unit-tests). The snapshots of the [index values](#216-index-its-values-and-index-factor) are split by their clients too, into `IndexValueReader`, `LatestReferenceDateReader` and `IndexValueWriter`, as explained in [5.4.2](#542-repository).
+With three (3) interfaces, the price calculation sees only `find`, which is [least privilege↗](https://en.wikipedia.org/wiki/Principle_of_least_privilege) applied inside the code, and a test of the calculation needs an in-memory reader with a single method, as explained in [5.5.1](#551-unit-tests). The snapshots of the [index values](#225-index-its-values-and-index-factor) are split by their clients too, into `IndexValueReader`, `LatestReferenceDateReader` and `IndexValueWriter`, as explained in [5.4.2](#542-repository).
 
 Interfaces are not split when there are no different clients, because that would only produce [shallow modules](#531-deep-modules-and-information-hiding), whose interface is almost as complex as what they do.
 
@@ -4205,8 +4248,8 @@ This section covers the fifth step of the approach of [1](#1-approach-strategic-
 
 In the calculation, the three (3) patterns fit together, and each layer hides something from the layer above it, as [information hiding](#531-deep-modules-and-information-hiding) asks:
 
-1. the price calculation asks a [strategy](#541-strategy) for the [index factor](#216-index-its-values-and-index-factor), without knowing how the factor is calculated;
-2. the strategy asks a [repository](#542-repository) for the [index values](#216-index-its-values-and-index-factor), without knowing where they are stored;
+1. the price calculation asks a [strategy](#541-strategy) for the [index factor](#225-index-its-values-and-index-factor), without knowing how the factor is calculated;
+2. the strategy asks a [repository](#542-repository) for the [index values](#225-index-its-values-and-index-factor), without knowing where they are stored;
 3. an [adapter](#543-adapter) implements the repository with DynamoDB. Its package, `storage`, is the only part of this chain that knows AWS exists.
 
 If the index values ever came from another source, such as a public API, only that package would change.
@@ -4215,7 +4258,7 @@ If the index values ever came from another source, such as a public API, only th
 
 The [Strategy↗](https://en.wikipedia.org/wiki/Strategy_pattern) pattern solves the problem of a step that can be done in several ways, when the caller should not need to know which way is running. It defines one (1) interface for the step and one (1) implementation for each way.
 
-In finmathly, the step is the calculation of the [index factor](#216-index-its-values-and-index-factor), and each [index value type](#216-index-its-values-and-index-factor) has its own implementation of it. In the code below, the two (2) calculators have the same method, with the same parameters, and differ in the period factors that each one multiplies:
+In finmathly, the step is the calculation of the [index factor](#225-index-its-values-and-index-factor), and each [index value type](#225-index-its-values-and-index-factor) has its own implementation of it. In the code below, the two (2) calculators have the same method, with the same parameters, and differ in the period factors that each one multiplies:
 
 ```java
 public interface IndexFactorCalculator {
@@ -4264,7 +4307,7 @@ class DailyRateCalculator implements IndexFactorCalculator {
 
 Both calculators read the index values through the repository of [5.4.2](#542-repository), the interface `IndexValueReader`. Spring hands it to each of them when it creates them, as explained in [5.3.7.5](#5375-dependency-inversion-interfaces-owned-by-the-business-rules).
 
-Two (2) of the parameters need an explanation. `cut` is the [intermediate cut rule](#25-cut-rules) of the security. `monthCountStart` is the date from which the months are counted, as explained in [2.1.6](#216-index-its-values-and-index-factor), and the monthly calculator needs it to know which days are [monthly anniversaries](#216-index-its-values-and-index-factor). `start` cannot take its place: the calculation asks for the factor of each [interest period](#224-compounding-factor-of-a-security), so `start` may be the start of a later period, and not the date from which the months are counted.
+Two (2) of the parameters need an explanation. `cut` is the [intermediate cut rule](#25-cut-rules) of the security. `monthCountStart` is the date from which the months are counted, as explained in [2.2.5](#225-index-its-values-and-index-factor), and the monthly calculator needs it to know which days are [monthly anniversaries](#225-index-its-values-and-index-factor). `start` cannot take its place: the calculation asks for the factor of each [interest period](#228-compounding-factor-of-a-security), so `start` may be the start of a later period, and not the date from which the months are counted.
 
 The daily calculator does not use `monthCountStart`, which is a cost of the pattern: one (1) interface for every implementation makes each one receive what any of them needs.
 
@@ -4315,7 +4358,7 @@ A new day count convention would enter in the contract and in the frontend in th
 
 Since the `switch` returns a value and has no `default` branch, the code does not compile until it handles the new type, as explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code).
 
-The compiler does not point to a condition outside a `switch`, and each service has one (1) that asks whether the type is `MONTHLY_INDEX_NUMBER`. With it, the calculation service accepts only a [monthly anniversary](#216-index-its-values-and-index-factor) as the calculation date, and the registry service accepts only monthly anniversaries as the dates of the events and of maturity. Whoever adds a type must decide whether these rules hold for it.
+The compiler does not point to a condition outside a `switch`, and each service has one (1) that asks whether the type is `MONTHLY_INDEX_NUMBER`. With it, the calculation service accepts only a [monthly anniversary](#225-index-its-values-and-index-factor) as the calculation date, and the registry service accepts only monthly anniversaries as the dates of the events and of maturity. Whoever adds a type must decide whether these rules hold for it.
 
 A day count convention needs no such `switch`: each constant of the two (2) enumerations of conventions, `DaysOverFixedBase` and `DaysOverPeriodBase`, holds its counter, as shown in [5.3.7.3](#5373-liskov-substitution-implementations-that-keep-the-contract). The constant holds the counter instead of receiving it in every call, where the wrong counter could be passed.
 
@@ -4332,7 +4375,7 @@ The pattern is used when each variant is a complete and different algorithm, as 
 
 #### 5.4.2 Repository
 
-The [Repository↗](https://martinfowler.com/eaaCatalog/repository.html) pattern solves the problem of business rules that need to find and store objects without knowing how they are stored. It offers an interface that looks like a collection of domain objects and speaks the language of the business. The two (2) below speak of index values and [reference dates](#216-index-its-values-and-index-factor), the dates for which they are published, and not of tables or keys:
+The [Repository↗](https://martinfowler.com/eaaCatalog/repository.html) pattern solves the problem of business rules that need to find and store objects without knowing how they are stored. It offers an interface that looks like a collection of domain objects and speaks the language of the business. The two (2) below speak of index values and [reference dates](#225-index-its-values-and-index-factor), the dates for which they are published, and not of tables or keys:
 
 ```java
 public interface IndexValueReader extends LatestReferenceDateReader {
@@ -4467,7 +4510,7 @@ The tests also include edge cases, such as:
 1. a [calculation date](#212-dates) on the maturity date, which the calculation rejects;
 2. an event on the calculation date;
 3. a negative rate;
-4. a date after the last [index value](#216-index-its-values-and-index-factor).
+4. a date after the last [index value](#225-index-its-values-and-index-factor).
 
 #### 5.5.2 Integration tests
 
