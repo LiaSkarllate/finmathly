@@ -155,12 +155,18 @@ This document explains, in five (5) chapters, the approach behind finmathly, the
     - [4.4.4 security_history](#444-security_history)
     - [4.4.5 index and index_value](#445-index-and-index_value)
     - [4.4.6 index_value_history](#446-index_value_history)
-    - [4.4.7 Database indexes](#447-database-indexes)
+    - [4.4.7 Locked modalities and indexes](#447-locked-modalities-and-indexes)
+    - [4.4.8 Database indexes](#448-database-indexes)
   - [4.5 Calculation tables: items, partition keys and sort keys](#45-calculation-tables-items-partition-keys-and-sort-keys)
   - [4.6 Validations](#46-validations)
+    - [4.6.1 Where a rule is checked](#461-where-a-rule-is-checked)
+    - [4.6.2 Rules that PostgreSQL enforces](#462-rules-that-postgresql-enforces)
+    - [4.6.3 Rules of a security](#463-rules-of-a-security)
+    - [4.6.4 Rules of modalities, indexes and index values](#464-rules-of-modalities-indexes-and-index-values)
+    - [4.6.5 Rejected price queries and calculations](#465-rejected-price-queries-and-calculations)
   - [4.7 Transactions](#47-transactions)
     - [4.7.1 The transaction of a call](#471-the-transaction-of-a-call)
-    - [4.7.2 Row locks](#472-row-locks)
+    - [4.7.2 Row locks and the isolation level](#472-row-locks-and-the-isolation-level)
 - [5. Software design](#5-software-design)
   - [5.1 Quality requirements](#51-quality-requirements)
     - [5.1.1 Maintainability](#511-maintainability)
@@ -413,11 +419,11 @@ Take a [contractual rate](#223-contractual-rate-and-rate-factor) of $10$ per cen
 
 The methodology of the Treasury defines only the coupon, at the end of an interest period. finmathly also needs the interest inside the period, because it calculates what the issuer owes on dates between two (2) coupons, the [par unit price](#243-par-unit-price-pu-par) (PU par). The term on such a date is a choice of finmathly: it grows in proportion to the business days elapsed, and reaches exactly half a year on the date of the coupon.
 
-Because the convention takes every interest period as half a year, whatever its length, a period of three (3) months or of one (1) year would accrue the interest of half a year. Every interest period of a security with this convention must therefore last exactly six (6) months, a rule validated as listed in [4.6](#46-validations).
+Because the convention takes every interest period as half a year, whatever its length, a period of three (3) months or of one (1) year would accrue the interest of half a year. Every interest period of a security with this convention must therefore last exactly six (6) months, a rule validated as listed in [4.6.3](#463-rules-of-a-security).
 
 To count business days, finmathly must know which days are holidays. Every count of business days and every check of whether a date is a business day take the holidays from one (1) list, the holiday calendar. finmathly packages with its code the [list of national holidays of ANBIMA↗](https://www.anbima.com.br/feriados/), the Brazilian Financial and Capital Markets Association. The list covers the years from 2001 to 2099, that is, from 1 January 2001 to 31 December 2099.
 
-Outside those years, finmathly cannot tell a business day from a holiday, and a holiday counted as a business day would change a price without any warning. It therefore refuses whatever needs to know whether a date outside them is a holiday: the date of an [index value](#224-index-and-index-values) published by business day, as listed in [4.6](#46-validations), and a calculation, as listed in [4.6](#46-validations). A security may still be registered with a date before 2001, because its registration counts no business day, but a calculation that needs a business day before 2001 is refused. This is the early failure explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure).
+Outside those years, finmathly cannot tell a business day from a holiday, and a holiday counted as a business day would change a price without any warning. It therefore refuses whatever needs to know whether a date outside them is a holiday: the date of an [index value](#224-index-and-index-values) published by business day, as listed in [4.6.4](#464-rules-of-modalities-indexes-and-index-values), and a calculation, as listed in [4.6.5](#465-rejected-price-queries-and-calculations). A security may still be registered with a date before 2001, because its registration counts no business day, but a calculation that needs a business day before 2001 is refused. This is the early failure explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure).
 
 #### 2.2.3 Contractual rate and rate factor
 
@@ -431,7 +437,7 @@ The [term in years](#221-compound-interest-and-effective-annual-rates) runs to t
 
 A security without a contractual rate has a rate factor of $1$, which changes nothing that it multiplies.
 
-The contractual rate may be negative, which makes the rate factor less than $1$ once the term is greater than $0$, but not without limit. A contractual rate less than or equal to $-1$ is rejected when the security is registered, as listed in [4.6](#46-validations). The rate factor is a power of $1 + \text{contractual rate}$, and it is a real number greater than $0$ for every term only when that sum is greater than $0$.
+The contractual rate may be negative, which makes the rate factor less than $1$ once the term is greater than $0$, but not without limit. A contractual rate less than or equal to $-1$ is rejected when the security is registered, as listed in [4.6.2](#462-rules-that-postgresql-enforces). The rate factor is a power of $1 + \text{contractual rate}$, and it is a real number greater than $0$ for every term only when that sum is greater than $0$.
 
 #### 2.2.4 Index and index values
 
@@ -492,7 +498,7 @@ Take two (2) months with variations of $0.02$ and $0.01$, and an index percentag
 
 With an index percentage of $50$ per cent, only half of each variation counts. The period factors are then $1.01$ and $1.005$, and the index factor is $1.01 \cdot 1.005 = 1.01505$.
 
-A period factor less than or equal to $0$ is rejected, as listed in [4.6](#46-validations).
+A period factor less than or equal to $0$ is rejected, as listed in [4.6.5](#465-rejected-price-queries-and-calculations).
 
 ##### 2.2.5.2 Index factor application
 
@@ -520,7 +526,7 @@ The second rule is the lag, the distance between a date and the month whose [ind
 
 The third rule is about a partial month, which two (2) dates may have between them. The market prorates the index, that is, takes only a part of the variation of the month: it raises $1$ plus the variation of the month to the fraction of the month elapsed. While that variation is not yet published, the market uses a projection of it.
 
-finmathly does not prorate a partial month, so only whole months are accepted. Both the start and the end of the index factor of a monthly index number must therefore fall on a monthly anniversary. A date that does not is rejected, as listed in [4.6](#46-validations) for the registration of a security and in [4.6](#46-validations) for a calculation. A security indexed to a monthly index number therefore has a [par unit price](#243-par-unit-price-pu-par) (PU par) only on those anniversaries.
+finmathly does not prorate a partial month, so only whole months are accepted. Both the start and the end of the index factor of a monthly index number must therefore fall on a monthly anniversary. A date that does not is rejected, as listed in [4.6.3](#463-rules-of-a-security) for the registration of a security and in [4.6.5](#465-rejected-price-queries-and-calculations) for a calculation. A security indexed to a monthly index number therefore has a [par unit price](#243-par-unit-price-pu-par) (PU par) only on those anniversaries.
 
 #### 2.2.6 Adjustment factor and monetary adjustment
 
@@ -663,7 +669,7 @@ In the same case, the $800$ that remain have earned $800 \cdot (1.10 - 1) = 80$,
 
 When an amortization falls on the same date as an interest payment or an interest capitalization, no interest is kept. The interest payment or interest capitalization is processed first, and the amortization after it. The interest of that date therefore accrues on the adjusted face value (VNA) before the amortization, and all of it is paid or capitalized, that of the amortized part included.
 
-finmathly does not accept an interest payment and an interest capitalization on the same date, as listed in [4.6](#46-validations). Each one settles all the accrued interest and starts a new interest period, so the two (2) would give opposite instructions for the same interest, and the second would find none to settle.
+finmathly does not accept an interest payment and an interest capitalization on the same date, as listed in [4.6.3](#463-rules-of-a-security). Each one settles all the accrued interest and starts a new interest period, so the two (2) would give opposite instructions for the same interest, and the second would find none to settle.
 
 Interest can also be negative. When the compounding factor is less than $1$, the interest on the adjusted face value (VNA) is negative, and so is the accrued interest, unless a positive kept interest makes up for it. A negative interest payment means that the [investor](#211-loan-and-security) pays the issuer. Two (2) things can bring the compounding factor below $1$, unless the other factor makes up for them:
 
@@ -690,7 +696,7 @@ A date that has only an interest capitalization pays nothing, so it is not in th
 
 At maturity, the two (2) implicit events of [2.1.5](#215-events-and-interest-periods), which the event schedule does not list, settle the whole debt: the [interest payment](#215-events-and-interest-periods) pays the accrued interest, and the [final amortization](#214-amortizations) repays the adjusted face value (VNA). The outstanding face value (VNe) then reaches zero.
 
-Some schedules cannot be calculated. An [intermediate amortization](#214-amortizations) repays only part of the face value, but the values of a calculation can make it leave a zero or negative outstanding face value (VNe), or a negative debt. The security is still registered, and the [calculation service](#323-read-side-the-calculation-service) rejects a calculation that processes such an amortization, as listed in [4.6](#46-validations). The usual causes are three (3):
+Some schedules cannot be calculated. An [intermediate amortization](#214-amortizations) repays only part of the face value, but the values of a calculation can make it leave a zero or negative outstanding face value (VNe), or a negative debt. The security is still registered, and the [calculation service](#323-read-side-the-calculation-service) rejects a calculation that processes such an amortization, as listed in [4.6.5](#465-rejected-price-queries-and-calculations). The usual causes are three (3):
 
 1. an interest capitalization in the schedule, with which an amortization may repay all that remains, or more;
 2. a [compounding factor](#228-compounding-factor-of-a-security) less than $1$. This factor is what a value is multiplied by to include its interest, so below $1$ the interest is negative. What this amortization adds to the [kept interest](#241-accrued-interest-and-kept-interest) is then negative too, and may make the kept interest negative. When its size exceeds the rest of the debt, the two (2) together are below zero;
@@ -698,7 +704,7 @@ Some schedules cannot be calculated. An [intermediate amortization](#214-amortiz
 
 The first cause depends on the [amortization base](#214-amortizations). An amortization on the outstanding face value (VNe) repays a fraction less than $1$ of it, so, before its amortized face value is cut, it never repays all of it. An amortization on the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) repays a fixed part of it, while an interest capitalization changes the outstanding face value (VNe) from which that part is subtracted: positive interest raises it, and negative interest lowers it.
 
-In a schedule without an interest capitalization, the [amortization fractions](#214-amortizations) on the face value at issue (VNE) must add up to less than $1$, as listed in [4.6](#46-validations), because the whole is repaid only by the final amortization, at maturity. With an interest capitalization, positive interest can raise the outstanding face value (VNe), so that limit does not apply. Whether such an amortization finds enough outstanding face value (VNe) left then depends on the interest capitalized before it.
+In a schedule without an interest capitalization, the [amortization fractions](#214-amortizations) on the face value at issue (VNE) must add up to less than $1$, as listed in [4.6.3](#463-rules-of-a-security), because the whole is repaid only by the final amortization, at maturity. With an interest capitalization, positive interest can raise the outstanding face value (VNe), so that limit does not apply. Whether such an amortization finds enough outstanding face value (VNe) left then depends on the interest capitalized before it.
 
 #### 2.4.3 Par unit price (PU par)
 
@@ -733,7 +739,7 @@ For the same reason, the calculation date is never the [maturity date](#212-date
 
 When the security has an index, the growth of that index is part of the price: it enters through the adjusted face value (VNA) or through the compounding factor, as explained in [2.2.5.2](#2252-index-factor-application).
 
-finmathly refuses to calculate this price in some cases. A security that follows a [monthly index number](#224-index-and-index-values), for example, has it only when the calculation date falls on a [monthly anniversary](#2253-lag-monthly-anniversaries-and-partial-months). All the cases are listed in [4.6](#46-validations).
+finmathly refuses to calculate this price in some cases. A security that follows a [monthly index number](#224-index-and-index-values), for example, has it only when the calculation date falls on a [monthly anniversary](#2253-lag-monthly-anniversaries-and-partial-months). All the cases are listed in [4.6.5](#465-rejected-price-queries-and-calculations).
 
 With the price, the [API](#38-api) also returns its components, so that the user can check the calculation. They are the three (3) values that the formula joins, and those from which the adjusted face value (VNA) and the compounding factor come. The kept interest is returned as a single number, without the amortizations that produced it.
 
@@ -770,7 +776,7 @@ It turns that rate into a quote, which is a percentage. It then multiplies the q
 
 finmathly does not define these rules: leaving out the unit price (PU) of a security with an index is a limit that finmathly chose, which keeps the model small, as listed in [2.7](#27-what-finmathly-calculates-and-what-it-doesnt).
 
-The market rate may be negative. The [calculation service](#323-read-side-the-calculation-service) rejects a market rate less than or equal to $-1$, as listed in [4.6](#46-validations). The formula divides by $(1 + \text{market rate})^{\text{term in years}}$, and that power is a real number greater than $0$ for every term only when $1 + \text{market rate}$ is greater than $0$.
+The market rate may be negative. The [calculation service](#323-read-side-the-calculation-service) rejects a market rate less than or equal to $-1$, as listed in [4.6.5](#465-rejected-price-queries-and-calculations). The formula divides by $(1 + \text{market rate})^{\text{term in years}}$, and that power is a real number greater than $0$ for every term only when $1 + \text{market rate}$ is greater than $0$.
 
 ### 2.5 Cut rules
 
@@ -805,7 +811,7 @@ A value of the input keeps the places that it has in that form. The input limit 
 
 [Index values](#224-index-and-index-values) are outside the input limit: they are accepted with the places that they are given, and keep them. An index serves securities of many modalities, each with its own input limit, and its values come from the source that publishes them.
 
-At the intermediate stage, the cut rule reaches every value on the way to the price, the payments and their present values included. A rule with few places can cut a small value to $0$, such as a factor of $0.98$ truncated at zero (0) places. A calculation that would then divide by that value is rejected, as listed in [4.6](#46-validations), because the [calculation service](#323-read-side-the-calculation-service) never answers with a division by zero.
+At the intermediate stage, the cut rule reaches every value on the way to the price, the payments and their present values included. A rule with few places can cut a small value to $0$, such as a factor of $0.98$ truncated at zero (0) places. A calculation that would then divide by that value is rejected, as listed in [4.6.5](#465-rejected-price-queries-and-calculations), because the [calculation service](#323-read-side-the-calculation-service) never answers with a division by zero.
 
 Some values of this stage take more than one (1) operation, so it matters at which point they are cut. A variation, how much an index grew in one (1) [index period](#224-index-and-index-values), is one (1) value, though its formula has two (2) steps. The growth of the index is calculated first, as a ratio or as a power, and $1$ is then subtracted from it. The variation is cut once, after the subtraction. Nothing inside its first step is cut on its own, not even the term in years of one (1) business day, $1/252$, that the power may have.
 
@@ -888,10 +894,10 @@ Two (2) things can also make the unit price (PU) equal to the face value at issu
 
 This section says what finmathly calculates and what it leaves out, so that a reader knows whether it serves a given [security](#211-loan-and-security). For now, the [calculation service](#323-read-side-the-calculation-service) offers two (2) calculations:
 
-1. the [par unit price](#243-par-unit-price-pu-par) (PU par). It exists for every security whose contract sets how it earns: by a rate, by an [index](#224-index-and-index-values), or by both. finmathly does not calculate it in the cases listed in [4.6](#46-validations), such as when it needs the [business days](#222-day-count-conventions-and-holiday-calendar) before 2001, as in the [LFT](#232-modalities);
-2. the [unit price](#244-unit-price-pu-and-market-rate) (PU), the value of one (1) unit for a buyer who requires a certain rate, the [market rate](#244-unit-price-pu-and-market-rate), which the user supplies. It is calculated only for [fixed-rate](#231-categories) securities, those without an index. Even for them, finmathly does not calculate it in the cases listed in [4.6](#46-validations).
+1. the [par unit price](#243-par-unit-price-pu-par) (PU par). It exists for every security whose contract sets how it earns: by a rate, by an [index](#224-index-and-index-values), or by both. finmathly does not calculate it in the cases listed in [4.6.5](#465-rejected-price-queries-and-calculations), such as when it needs the [business days](#222-day-count-conventions-and-holiday-calendar) before 2001, as in the [LFT](#232-modalities);
+2. the [unit price](#244-unit-price-pu-and-market-rate) (PU), the value of one (1) unit for a buyer who requires a certain rate, the [market rate](#244-unit-price-pu-and-market-rate), which the user supplies. It is calculated only for [fixed-rate](#231-categories) securities, those without an index. Even for them, finmathly does not calculate it in the cases listed in [4.6.5](#465-rejected-price-queries-and-calculations).
 
-Some securities cannot be registered at all, so finmathly calculates no price for them. An example is a security that follows a [monthly index](#224-index-and-index-values) and matures in the middle of one of the months counted from its start date. The rules are listed in [4.6](#46-validations).
+Some securities cannot be registered at all, so finmathly calculates no price for them. An example is a security that follows a [monthly index](#224-index-and-index-values) and matures in the middle of one of the months counted from its start date. The rules are listed in [4.6.3](#463-rules-of-a-security).
 
 The market also prices the securities with an index. Leaving out their unit price (PU) is a limit that finmathly chose, as explained in [2.4.4](#244-unit-price-pu-and-market-rate). More calculations can join the same service as finmathly grows.
 
@@ -903,7 +909,7 @@ finmathly also does not:
 4. calculate simple interest, in which interest accrues on the initial amount alone and never on interest already accrued, because the Brazilian fixed-income market that it follows uses [compound interest](#221-compound-interest-and-effective-annual-rates), as explained in [2.2.1](#221-compound-interest-and-effective-annual-rates);
 5. support the 30/360 [day count convention](#222-day-count-conventions-and-holiday-calendar), one of the rules that turn the days between two (2) dates into years. It counts every month as 30 days and every year as 360, and has its own end-of-month rules. The four (4) conventions that finmathly supports count instead the actual calendar days or business days between two (2) dates;
 6. set more than one (1) [cut rule](#25-cut-rules) for the values on the way to a price. It may therefore not reproduce, down to the last decimal place, the official price of a security whose methodology cuts each value with its own rule, such as the [NTN-F](#232-modalities), as explained in [2.5.3](#253-difference-from-the-official-price);
-7. project an [index value](#224-index-and-index-values) that is not yet published, as explained in [4.6](#46-validations);
+7. project an [index value](#224-index-and-index-values) that is not yet published, as explained in [4.6.4](#464-rules-of-modalities-indexes-and-index-values);
 8. use, for a monthly index, any lag but that of the [NTN-B](#232-modalities). The lag is the distance between a date and the month whose index value it uses, as explained in [2.2.5.3](#2253-lag-monthly-anniversaries-and-partial-months).
 
 Items 2 and 5 follow the principle of [simplicity](#538-simplicity): finmathly builds no feature before it is needed. What 30/360 would change in the code is explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code).
@@ -1196,7 +1202,7 @@ The [calculation service](#323-read-side-the-calculation-service) keeps a copy o
 
 What is sent is a [snapshot](#432-snapshots): a complete copy of a [security](#211-loan-and-security) or of an [index value](#224-index-and-index-values) at one (1) [version](#431-versions), with everything the calculation needs from it. An index value is the number that an index of the market, such as inflation, has on one (1) date.
 
-Only two (2) kinds of change produce a snapshot: (i) the creation or change of a security, which includes its [event schedule](#215-events-and-interest-periods); and (ii) the creation or correction of an index value. A change to the record of an index or to a [modality](#232-modalities) produces none. The calculation needs them only through a security or an index value, and once one of these uses them, they are locked and cannot change, as explained in [4.4.1](#441-modality).
+Only two (2) kinds of change produce a snapshot: (i) the creation or change of a security, which includes its [event schedule](#215-events-and-interest-periods); and (ii) the creation or correction of an index value. A change to the record of an index or to a [modality](#232-modalities) produces none. The calculation needs them only through a security or an index value, and once one of these uses them, they are locked and cannot change, as explained in [4.4.7](#447-locked-modalities-and-indexes).
 
 A snapshot reaches the copy in three (3) steps:
 
@@ -1308,9 +1314,9 @@ A change therefore reaches the calculation service in three (3) steps:
 2. the relay, in a round, publishes the row to the queue and fills its publication time;
 3. the queue delivers the message to the calculation service, which writes the snapshot to its own database. The queue may repeat a message or change the order, so the service writes a snapshot only if none is stored or its version is higher than the stored one, as explained in [3.2.5](#325-idempotency-message-order-and-the-dead-letter-queue).
 
-The relay runs in every [pod](#343-kubernetes-cluster-nodes-pods-deployments-and-services) of the registry service, that is, in every running copy of it, so the relays split the pending rows among themselves. Each one takes a [row lock](#472-row-locks) on the rows it selects, and the others skip them, through [`FOR UPDATE SKIP LOCKED`↗](https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE) of PostgreSQL. The lock keeps two (2) relays from taking the same row at the same time, as the queue hides a message from the other pods of the calculation service while one (1) processes it, as explained in [3.2.4](#324-synchronization-snapshots-and-the-queue).
+The relay runs in every [pod](#343-kubernetes-cluster-nodes-pods-deployments-and-services) of the registry service, that is, in every running copy of it, so the relays split the pending rows among themselves. Each one takes a [row lock](#472-row-locks-and-the-isolation-level) on the rows it selects, and the others skip them, through [`FOR UPDATE SKIP LOCKED`↗](https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE) of PostgreSQL. The lock keeps two (2) relays from taking the same row at the same time, as the queue hides a message from the other pods of the calculation service while one (1) processes it, as explained in [3.2.4](#324-synchronization-snapshots-and-the-queue).
 
-To find the pending rows quickly, each outbox has a [partial index](#447-database-indexes), a database index that contains only some of the rows of a table: here, those without a publication time, ordered by their creation date. The relay reads the pending rows from it without going through the published ones, and the partial index stays small, because almost every row has already been published.
+To find the pending rows quickly, each outbox has a [partial index](#448-database-indexes), a database index that contains only some of the rows of a table: here, those without a publication time, ordered by their creation date. The relay reads the pending rows from it without going through the published ones, and the partial index stays small, because almost every row has already been published.
 
 The outbox can publish a message more than once, in ways such as these two (2):
 
@@ -2756,7 +2762,7 @@ The [calculation service](#323-read-side-the-calculation-service) answers two (2
 
 The first of these prices is the value of a security under the rules of its contract, and the second is its value at the [market rate](#244-unit-price-pu-and-market-rate), the rate that a buyer requires. A price calculation is a query, which changes nothing and stores nothing, so it is a `GET`, a [safe↗](https://www.rfc-editor.org/rfc/rfc9110#name-safe-methods) method, with the [calculation date](#212-dates) and the market rate in its query string. A client can therefore repeat it at will, and its address, which names the security, the date and the market rate, can be shared.
 
-The market rate is optional, because only the unit price (PU) depends on it: without it, the request asks only for the par unit price (PU par). It is accepted only for a [fixed-rate](#231-categories) security, one without an index, since finmathly calculates the unit price (PU) of no other. When the contract of such a security sets no rate either, the security earns nothing under its contract, so it has no par unit price (PU par). Its request then needs the market rate, as listed in [4.6](#46-validations).
+The market rate is optional, because only the unit price (PU) depends on it: without it, the request asks only for the par unit price (PU par). It is accepted only for a [fixed-rate](#231-categories) security, one without an index, since finmathly calculates the unit price (PU) of no other. When the contract of such a security sets no rate either, the security earns nothing under its contract, so it has no par unit price (PU par). Its request then needs the market rate, as listed in [4.6.5](#465-rejected-price-queries-and-calculations).
 
 The result also carries the two (2) rules of the modality that a reader needs to follow the calculation, so it can be read without the modality, as explained in [3.8.4](#384-consumer-first).
 
@@ -2782,7 +2788,7 @@ The [scopes](#3104-scopes-and-roles) take another form: each is named after the 
 
 A resource of the registry service returns, besides its data, its [version](#431-versions) and its four (4) [audit attributes](#425-audit-attributes-and-times), which say when and by whom it was created and last changed. The lists of modalities, of indexes and of securities are shorter: each item returns no version, and only the two (2) audit attributes of the last change, `updatedAt` and `updatedBy`. An index also returns its `latestReferenceDate`, the reference date of its latest value.
 
-Outside those lists, a modality and an index also return `locked`, which tells the frontend whether the record can still be changed or deleted: it cannot while other records refer to it, as explained in [4.4.1](#441-modality).
+Outside those lists, a modality and an index also return `locked`, which tells the frontend whether the record can still be changed or deleted: it cannot while other records refer to it, as explained in [4.4.7](#447-locked-modalities-and-indexes).
 
 A version in the history of a security or of an index value returns its `publishedAt`, the time at which it was sent to the [queue](#324-synchronization-snapshots-and-the-queue) that leads to the calculation service, or `null` while it waits to be sent. It returns only two (2) of the four (4) audit attributes, `createdAt` and `createdBy`, which say when and by whom the version was saved. The other two (2), `updatedAt` and `updatedBy`, are left out because they record the change that fills its `publishedAt`, as explained in [4.4.4](#444-security_history) and [4.4.6](#446-index_value_history). One (1) version of a security, read on its own, also returns its security snapshot.
 
@@ -2803,22 +2809,22 @@ An item of the first three (3) lists holds only its id and the fields that the l
 
 The lists of securities, modalities and indexes come in the order of the code. Each page starts after the code of the last record of the previous one, a method called [keyset pagination↗](https://use-the-index-luke.com/no-offset). The registry service asks for one (1) row more than the page holds, which tells whether another page follows. The method takes the place of an offset, which would skip a number of records to reach the page, and it has two (2) advantages:
 
-1. without a search or a filter, PostgreSQL goes straight to the first row of the page, and does not read the rows of the pages before. It does so through the database index of the unique code, a structure with which PostgreSQL finds rows without reading the whole table, as explained in [4.4.7](#447-database-indexes);
+1. without a search or a filter, PostgreSQL goes straight to the first row of the page, and does not read the rows of the pages before. It does so through the database index of the unique code, a structure with which PostgreSQL finds rows without reading the whole table, as explained in [4.4.8](#448-database-indexes);
 2. a page never repeats or skips a record when another one is added or deleted between two (2) pages.
 
 There is one (1) exception to the second advantage: a record whose code changes between two (2) pages. In the order of the list, it may move to the other side of the point where the page already read ended, so it may appear twice or not at all. A new search corrects it.
 
 The cost of the method is that a client cannot jump to a page by its number. The frontend never needs to, since it reads the pages in order, from the first one.
 
-The values of an index come from the most recent reference date backwards: each page starts before the reference date of the last value of the previous one. The parameter `referenceDate` finds the value of one (1) date. Both use the database index of the unique combination of index and reference date, as explained in [4.4.7](#447-database-indexes).
+The values of an index come from the most recent reference date backwards: each page starts before the reference date of the last value of the previous one. The parameter `referenceDate` finds the value of one (1) date. Both use the database index of the unique combination of index and reference date, as explained in [4.4.8](#448-database-indexes).
 
 Each page holds its records, in `items`, and a cursor, the point from which the next page starts. The cursor is: (i) `nextAfter`, the code of the last record, in a list of securities, modalities or indexes; or (ii) `nextBefore`, the reference date of the last value, in a list of index values. The client passes that cursor back as `after` or `before` to read the next page, and the cursor is `null` on the last page.
 
 The lists of securities, modalities and indexes also take a search. The parameter `search` finds the records whose code starts with the text typed, without regard to case. The registry service searches the code alone: the code is unique and short and follows the way the market writes it, such as NTN-B, while a name is free text that two (2) users may write differently. It applies the search before it splits the list into pages, so that it also finds the records of pages not yet loaded.
 
-A code holds only capital letters, digits and hyphens, as listed in [4.6](#46-validations). The registry service therefore puts the text typed in capital letters and compares it with the code as stored, through a second database index on the code, apart from the unique one, as explained in [4.4.7](#447-database-indexes). For the same reason, the uniqueness of the code already ignores case: two (2) codes that differ only in case cannot both exist, because one (1) of them would hold a lowercase letter.
+A code holds only capital letters, digits and hyphens, as listed in [4.6.2](#462-rules-that-postgresql-enforces). The registry service therefore puts the text typed in capital letters and compares it with the code as stored, through a second database index on the code, apart from the unique one, as explained in [4.4.8](#448-database-indexes). For the same reason, the uniqueness of the code already ignores case: two (2) codes that differ only in case cannot both exist, because one (1) of them would hold a lowercase letter.
 
-The list of securities can also be filtered by modality and by index, with the parameters `modalityId` and `indexId`, alone or together with the search. The filters use the database indexes on the modality and on the index of a security. The check of whether a modality or an index is [locked](#441-modality) uses the same ones, as explained in [4.4.7](#447-database-indexes).
+The list of securities can also be filtered by modality and by index, with the parameters `modalityId` and `indexId`, alone or together with the search. The filters use the database indexes on the modality and on the index of a security. The check of whether a modality or an index is [locked](#447-locked-modalities-and-indexes) uses the same ones, as explained in [4.4.8](#448-database-indexes).
 
 A search or a filter that finds nothing returns an empty page with the status 200, not an error.
 
@@ -2869,9 +2875,9 @@ A correction fails in the opposite case: by RFC 9110, the condition of an `If-Ma
 
 A `PUT` without its condition is refused with the status 428, Precondition Required, so that no change can skip the check by accident.
 
-A modality and an index have a version only for this check. A locked one, which other records refer to, cannot be changed at all, as explained in [4.4.1](#441-modality), but while one is not locked, two (2) users can change it at the same time.
+A modality and an index have a version only for this check. A locked one, which other records refer to, cannot be changed at all, as explained in [4.4.7](#447-locked-modalities-and-indexes), but while one is not locked, two (2) users can change it at the same time.
 
-The version of a modality or of an index keeps no history and produces no [snapshot](#432-snapshots), the copy of a security or of an index value that the registry service sends to the [calculation service](#323-read-side-the-calculation-service), which calculates the prices. A modality and an index reach that service only as copies inside the snapshots of other records, as explained in [4.4.1](#441-modality). No earlier state exists that the number of their version could name, so the frontend never shows it, and it tells the user of a conflict on one (1) of them by who saved the record and when.
+The version of a modality or of an index keeps no history and produces no [snapshot](#432-snapshots), the copy of a security or of an index value that the registry service sends to the [calculation service](#323-read-side-the-calculation-service), which calculates the prices. A modality and an index reach that service only as copies inside the snapshots of other records, as explained in [4.4.7](#447-locked-modalities-and-indexes). No earlier state exists that the number of their version could name, so the frontend never shows it, and it tells the user of a conflict on one (1) of them by who saved the record and when.
 
 A change can fail for more than one (1) reason, and the order of the checks decides which error it gets. After the [check of the access token](#3107-check-of-the-access-token), which answers 401 or 403, the service checks a change in this order, which the steps of [4.7.1](#471-the-transaction-of-a-call) follow:
 
@@ -2891,7 +2897,7 @@ RFC 9110 puts [before the condition↗](https://www.rfc-editor.org/rfc/rfc9110#n
 
 A client may send a change again, such as after its response was lost on the way. The changes of the API are therefore idempotent, the principle explained in [3.1.3](#313-consistency): doing one twice leaves the records as doing it once, when nobody changed them in between. [RFC 9110↗](https://www.rfc-editor.org/rfc/rfc9110#name-idempotent-methods) defines `PUT` and `DELETE` as idempotent, but not `POST`.
 
-When nobody changed or [locked](#441-modality) the record between the two (2) tries, finmathly refuses the repeat of a try that changed something, and the client learns from the refusal that the first try went through. The answer depends on the change:
+When nobody changed or [locked](#447-locked-modalities-and-indexes) the record between the two (2) tries, finmathly refuses the repeat of a try that changed something, and the client learns from the refusal that the first try went through. The answer depends on the change:
 
 1. a `PUT` that was saved raised the version of the record, and its repeat carries the same condition, so the repeat is refused with the status 412. The error names the user as the one who saved, so that the user recognizes the first try;
 2. a `PUT` that changed nothing changes nothing again, and is answered with the status 200 as before;
@@ -2920,9 +2926,9 @@ The statuses and their types are:
 1. 400 has `/problems/invalid-request`, for every malformed request;
 2. 401 has `/problems/unauthenticated`, and 403 has `/problems/forbidden`;
 3. 404 has `/problems/not-found`: no record has that id, no [index value](#224-index-and-index-values) has that [reference date](#224-index-and-index-values), no version has that number, or no resource has that path;
-4. 409 has two (2). With `/problems/code-taken`, the code is already taken, and the body names the record that holds it, and who saved that record last and when. With `/problems/locked`, the modality or the index is [locked](#441-modality): other records already use it, so it can no longer change;
+4. 409 has two (2). With `/problems/code-taken`, the code is already taken, and the body names the record that holds it, and who saved that record last and when. With `/problems/locked`, the modality or the index is [locked](#447-locked-modalities-and-indexes): other records already use it, so it can no longer change;
 5. 412 has `/problems/version-conflict`, and 428 has `/problems/precondition-required`, both explained in [3.8.7](#387-changes-optimistic-locking-and-idempotency);
-6. 422 has a group of types, which name the rules of [4.6](#46-validations) that the contract does not carry and that get this status, as explained in [4.6](#46-validations);
+6. 422 has a group of types, which name the rules of [4.6](#46-validations) that the contract does not carry and that get this status, as explained in [4.6.1](#461-where-a-rule-is-checked);
 7. 500 has `/problems/internal-error`.
 
 The difference between 400 and 422 follows whether the contract carries the rule. A 400 breaks the contract, a mistake that a correct client never makes, because the contract tells it every rule that a 400 checks. A 422 breaks a rule of [4.6](#46-validations) that the contract does not carry. An example is a payment dated after the end of the security, a rule that compares two (2) fields.
@@ -3412,7 +3418,7 @@ A [constraint↗](https://www.postgresql.org/docs/current/ddl-constraints.html) 
 
 Every foreign key of finmathly uses `ON DELETE RESTRICT`, so PostgreSQL refuses to delete a row that another row still references.
 
-A `CHECK` passes when its condition is true or unknown, and a comparison with `null`, the absence of a value, is unknown. Some securities have a [contractual rate](#223-contractual-rate-and-rate-factor), and others have none, so their column holds `null`. A rate may be negative, but one of $-1$, which is $-100$ per cent, would leave nothing of the value, so the rate must be greater than that. The condition `contractual_rate > -1` is unknown for the second ones, so its `CHECK` lets the `null` pass. Where a value must be present, a `NOT NULL` demands it always, and a `CHECK` that tests `IS NOT NULL` demands it when a condition holds, as listed in [4.6](#46-validations).
+A `CHECK` passes when its condition is true or unknown, and a comparison with `null`, the absence of a value, is unknown. Some securities have a [contractual rate](#223-contractual-rate-and-rate-factor), and others have none, so their column holds `null`. A rate may be negative, but one of $-1$, which is $-100$ per cent, would leave nothing of the value, so the rate must be greater than that. The condition `contractual_rate > -1` is unknown for the second ones, so its `CHECK` lets the `null` pass. Where a value must be present, a `NOT NULL` demands it always, and a `CHECK` that tests `IS NOT NULL` demands it when a condition holds, as listed in [4.6.2](#462-rules-that-postgresql-enforces).
 
 #### 4.2.2 From classes to tables: JPA, Hibernate and migrations
 
@@ -3426,7 +3432,7 @@ Hibernate does not create the tables: the migrations of the registry service do.
 
 Every table of the [registry service](#322-write-side-the-registry-service) has a [primary key](#421-tables-keys-and-constraints), the column that identifies each row, called `id`. It is a [UUID version 7↗](https://www.postgresql.org/docs/current/datatype-uuid.html), an identifier of 128 bits that a program can generate without asking anyone whether it is free. The backend generates it, and PostgreSQL stores it in a `uuid` column.
 
-The version of the UUID matters for the [database index](#447-database-indexes) of the primary key, the structure in which PostgreSQL finds a row by its id. Version 7 starts with the creation time, so new ids come out roughly in the order of creation, and that database index receives each new id at or near its end, as it would a sequential number. A UUID of version 4, which is random, would instead send each new id to a random place in it, which [RFC 9562↗](https://www.rfc-editor.org/rfc/rfc9562#section-2.1) says can slow the database down a great deal.
+The version of the UUID matters for the [database index](#448-database-indexes) of the primary key, the structure in which PostgreSQL finds a row by its id. Version 7 starts with the creation time, so new ids come out roughly in the order of creation, and that database index receives each new id at or near its end, as it would a sequential number. A UUID of version 4, which is random, would instead send each new id to a random place in it, which [RFC 9562↗](https://www.rfc-editor.org/rfc/rfc9562#section-2.1) says can slow the database down a great deal.
 
 #### 4.2.4 Enumerations, absent values and decimals
 
@@ -3464,7 +3470,7 @@ Securities and index values are never deleted, because finmathly keeps every sta
 
 The events of a security can be deleted, because the `event` table holds only the current [event schedule](#215-events-and-interest-periods). When a change to a security leaves an event out of its schedule, the row of that event is deleted. The history keeps the event, since the snapshot of each earlier version holds the whole event schedule of that version.
 
-A [modality](#232-modalities) or an [index](#224-index-and-index-values) can be deleted only while it is not locked. A modality is locked while a security references it, and an index while a security or an index value does, as explained in [4.4.1](#441-modality). The deletion of an unlocked one therefore affects no current data, although an older version in a history table may still hold a copy of its data.
+A [modality](#232-modalities) or an [index](#224-index-and-index-values) can be deleted only while it is not locked. A modality is locked while a security references it, and an index while a security or an index value does, as explained in [4.4.7](#447-locked-modalities-and-indexes). The deletion of an unlocked one therefore affects no current data, although an older version in a history table may still hold a copy of its data.
 
 The backend refuses to delete a locked modality or index, and the `ON DELETE RESTRICT` of the foreign keys is a second guard, such as for a modality with a security or an index with a value.
 
@@ -3494,7 +3500,7 @@ The number serves three (3) purposes:
 2. it tells the calculation service which of two (2) [snapshots](#432-snapshots) of the same record is the newer, as explained in [3.2.5](#325-idempotency-message-order-and-the-dead-letter-queue);
 3. it lets the registry service refuse a change made over an old version, which is called [optimistic locking](#387-changes-optimistic-locking-and-idempotency).
 
-A [modality](#232-modalities) and an index have the number only for the third purpose. Their earlier states are not kept, and they have no snapshot of their own: what the calculation needs of them travels in the snapshots of the securities and of the index values, as explained in [4.4.1](#441-modality).
+A [modality](#232-modalities) and an index have the number only for the third purpose. Their earlier states are not kept, and they have no snapshot of their own: what the calculation needs of them travels in the snapshots of the securities and of the index values, as explained in [4.4.7](#447-locked-modalities-and-indexes).
 
 [JPA](#422-from-classes-to-tables-jpa-hibernate-and-migrations) raises the number when it saves a change to the row of a record. The events of a security are rows of another table, so a change to them alone would leave the version of the security as it was. When the events change, the registry service therefore also updates the [audit attributes](#425-audit-attributes-and-times) of the security, which are in its row. The version then rises by $1$, whether the change was in the security, in its events or in both.
 
@@ -3629,15 +3635,22 @@ The [security](#211-loan-and-security) snapshot is also part of the API, which r
 
 ### 4.4 Registry tables
 
-This section describes each table of the [registry service](#322-write-side-the-registry-service) in PostgreSQL: its primary key, its unique constraints, its columns and the rules that apply to it. The backend checks every rule, and PostgreSQL checks again, with a [constraint](#42-conventions), the rules on the values of one (1) row, the keys and the foreign keys, as listed in [4.6](#46-validations). The `index` and `index_value` tables are described together, in [4.4.5](#445-index-and-index_value).
+This section describes each table of the [registry service](#322-write-side-the-registry-service) in PostgreSQL: its primary key, its unique constraints and the columns of its own. The [audit columns](#425-audit-attributes-and-times) are the same in every table that has them. The rules on the values are listed in [4.6](#46-validations). The backend checks them. PostgreSQL checks part of them again, through its [constraints](#421-tables-keys-and-constraints), as listed in [4.6.2](#462-rules-that-postgresql-enforces).
+
+The `index` and `index_value` tables are described together, in [4.4.5](#445-index-and-index_value). The `index` of these names is one of the market, such as the inflation index that corrects some [securities](#211-loan-and-security), and not a database index.
+
+The last two (2) sections hold for more than one (1) table:
+
+1. [4.4.7](#447-locked-modalities-and-indexes) explains when a [modality](#232-modalities) or an index can no longer be changed or deleted;
+2. [4.4.8](#448-database-indexes) lists the database indexes, the structures with which PostgreSQL finds the rows.
 
 #### 4.4.1 modality
 
-The `modality` table holds the [modalities](#232-modalities), the rules of each kind of [security](#211-loan-and-security). Its primary key is `id`, and its `code` is unique. This section describes its attributes first, and then why a modality that securities use can be neither changed nor deleted.
+The `modality` table holds the [modalities](#232-modalities). Its primary key is `id`, and its `code` is unique. A modality that [securities](#211-loan-and-security) use is [locked](#447-locked-modalities-and-indexes): it can be neither changed nor deleted.
 
 Every modality has a `code`, a `name`, a [`category`](#231-categories) and a `version`. The category, which is `FIXED_RATE`, `FLOATING_RATE` or `HYBRID`, says how its securities are remunerated. The version serves only the [optimistic locking](#387-changes-optimistic-locking-and-idempotency) of its changes, the check that refuses a change made over a version that is no longer the current one.
 
-The [`indexFactorApplication`](#2252-index-factor-application) says what the index factor multiplies, the outstanding face value (VNe) or the rate factor, and is `OUTSTANDING_FACE_VALUE` or `RATE_FACTOR`. It is filled if, and only if, the modality is [floating-rate](#231-categories) or [hybrid](#231-categories), and is `null` for [fixed-rate](#231-categories) ones.
+The [`indexFactorApplication`](#2252-index-factor-application) says what the growth of the [index](#224-index-and-index-values) of the security, such as inflation, does. With `OUTSTANDING_FACE_VALUE`, it corrects the [face value](#213-face-value-and-face-value-at-issue-vne) still to be repaid. With `RATE_FACTOR`, it adds interest. It is filled if, and only if, the securities of the modality have an index, that is, in the [categories](#231-categories) [floating-rate](#231-categories) and hybrid. In the [fixed-rate](#231-categories) one, whose securities have no index, it is `null`.
 
 The flag `hasContractualRate`, which says whether the securities have a [contractual rate](#223-contractual-rate-and-rate-factor), is always present, and its value depends on the category:
 
@@ -3645,132 +3658,129 @@ The flag `hasContractualRate`, which says whether the securities have a [contrac
 2. for floating-rate modalities, it is always false;
 3. for hybrid modalities, it is always true.
 
-The [day count conventions](#222-day-count-conventions-and-holiday-calendar), the rules that turn the days of a term into years, take two (2) attributes, one (1) for each rate:
+The [day count conventions](#222-day-count-conventions-and-holiday-calendar) take two (2) attributes, because a security may have two (2) rates. The contractual rate is set in its contract, and the [market rate](#244-unit-price-pu-and-market-rate) is the one that a buyer requires:
 
 1. `contractualRateDayCountConvention` is `BUSINESS_252`, `ACTUAL_365`, `ACTUAL_360` or `BUSINESS_SEMIANNUAL`, and is filled if, and only if, `hasContractualRate` is true;
 2. `marketRateDayCountConvention` is `BUSINESS_252`, `ACTUAL_365` or `ACTUAL_360`, and is filled if, and only if, the modality is fixed-rate.
 
 The [input limit and the cut rules](#25-cut-rules), which limit the decimal places of what the user types and cut those of what is calculated, take five (5) attributes:
 
-1. `inputDecimalPlaces` is the input limit, the maximum number of decimal places of the face value at issue (VNE), the contractual rate, the index percentage, the amortization fraction and the market rate. It is at least $2$, or `null` for no limit;
-2. `intermediateCutRule` and `outputCutRule` are the cut rules of the values on the way to a price and of the prices themselves. Both are always filled, each with `ROUND`, `TRUNCATE` or `NONE`;
+1. `inputDecimalPlaces` is the [input limit](#252-input-limit-intermediate-cut-rule-and-output-cut-rule), the maximum number of decimal places of the numbers that the user types when registering a security or asking for a price. These numbers are the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE), the two (2) rates, the [percentage of the index](#2251-index-percentage-and-period-factor) that the security follows and the [fraction](#214-amortizations) that each amortization repays. It is at least $2$, or `null` for no limit;
+2. `intermediateCutRule` and `outputCutRule` are the [cut rules](#25-cut-rules) of the values on the way to a price and of the prices themselves. Both are always filled, each with `ROUND`, `TRUNCATE` or `NONE`;
 3. `intermediateDecimalPlaces` and `outputDecimalPlaces` are the number of places at which each rule cuts, from $0$ to $34$, filled if, and only if, the matching rule is not `NONE`.
 
 The [event types](#215-events-and-interest-periods) a modality allows are recorded in three (3) boolean attributes, all false by default: (i) `allowsInterestPayment`, for `INTEREST_PAYMENT` events; (ii) `allowsAmortization`, for `AMORTIZATION` events; and (iii) `allowsInterestCapitalization`, for `INTEREST_CAPITALIZATION` events. The other rules of the modality limit them:
 
-1. a modality without a [source of interest](#232-modalities), that is, without anything that makes interest accrue, allows no interest payment and no interest capitalization. It is either a fixed-rate modality without a contractual rate or a floating-rate modality whose index factor multiplies the outstanding face value (VNe);
+1. a modality without a [source of interest](#228-compounding-factor-of-a-security), that is, without anything that makes interest accrue, allows no [interest payment](#215-events-and-interest-periods) and no [interest capitalization](#215-events-and-interest-periods). It is either a fixed-rate modality without a contractual rate or a floating-rate modality whose index only corrects the face value, with `OUTSTANDING_FACE_VALUE`;
 2. a fixed-rate modality without a contractual rate also allows no amortization, as explained in [2.3.2](#232-modalities).
 
 These attributes are columns, and not a separate table with one (1) row for each event type that a modality allows, because the event types are few, defined by the market and rarely change, as explained in [5.3.7.2](#5372-openclosed-new-variants-as-new-code). That table would bring the queries that combine it with `modality` and the code that reads and writes it, without adding any rule.
 
-A modality is locked while at least one (1) security references it: during that time, it can be neither changed nor deleted. The lock exists because of what a change or a deletion would do to those securities.
-
-A modality has no snapshot of its own. Its code and the rules that the calculation needs reach the [calculation service](#323-read-side-the-calculation-service) only as a copy inside the snapshot of each security, as detailed in [4.3.2](#432-snapshots), and that copy is replaced only when the security gets a new version, as explained in [3.2.4](#324-synchronization-snapshots-and-the-queue). A change to the rules of a modality that already has securities would therefore cause two (2) problems:
-
-1. in the calculation service, the new rule would reach each security only at its next version, made for another reason;
-2. in the [registry service](#322-write-side-the-registry-service), a security could stay registered under a rule it breaks, because it is validated against its modality only when it is created or changed, as detailed in [4.6](#46-validations).
-
-A change to the code of the modality would cause only the first problem. The name travels in no snapshot, so a change of the name alone would cause neither. finmathly still locks the whole modality, name included, because one (1) rule for the whole record is simpler than one (1) for each attribute. The alternative, validating again every security of a changed modality and giving each one a new version with the new rules, was also set aside for simplicity.
-
-To change a locked modality, a new one is registered, and the securities are then moved to it. Moving a security is an ordinary change of that security, validated in full against the rules of the new modality. A modality keeps no history of its own, because the rules that the calculation used for each [version](#431-versions) of a security are stored inside the security snapshot of that version.
-
-A deletion would leave the securities without their rules. The registry service refuses to delete a locked modality, with the status 409, as listed in [3.8.8](#388-errors), and PostgreSQL adds a second guard, as explained in [4.2](#42-conventions).
-
-The lock of a modality is a rule of finmathly, which lasts while securities reference it. It is not a [row lock](#472-row-locks), the hold that a transaction of PostgreSQL takes on a row, which lasts one (1) transaction. Row locks are used as well: a call that changes or deletes a modality and a call that creates or moves a security under it take turns, so that a security is never created or moved while its modality is being changed, as detailed in [4.7.2](#472-row-locks).
-
 #### 4.4.2 security
 
-The `security` table holds each [security](#211-loan-and-security) with the values of its contract. Its primary key is `id`, its `code` is unique, and `modality_id` and `index_id` each have a database index, as explained in [4.4.7](#447-database-indexes).
+The `security` table holds each [security](#211-loan-and-security), with the values of its contract. Its primary key is `id`, its `code` is unique, and `modality_id` and `index_id` each have a database index, as explained in [4.4.8](#448-database-indexes).
 
-Every security has a `code`, a `name`, a [`modality`](#232-modalities), a [`faceValueAtIssue`](#213-face-value-and-face-value-at-issue-vne), an [`issueDate`](#212-dates), a [`compoundingStartDate`](#212-dates), a [`maturityDate`](#212-dates) and a `version`. The `version` starts at $1$ and increases by $1$ on every change, as detailed in [4.3.2](#432-snapshots). A security can be moved to another modality or another index, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value).
+Every security has a `code`, a `name`, a [`modality`](#232-modalities), a [`faceValueAtIssue`](#213-face-value-and-face-value-at-issue-vne), an [`issueDate`](#212-dates), a [`compoundingStartDate`](#212-dates), a [`maturityDate`](#212-dates) and a `version`. The `version` starts at $1$ and increases by $1$ on every change, as explained in [4.3.1](#431-versions). A security can be moved to another [modality](#232-modalities) or another index, as explained in [4.4.7](#447-locked-modalities-and-indexes).
 
 The remuneration attributes depend on the [category](#231-categories) of the modality:
 
-1. [fixed-rate](#231-categories): the security is without an index and an index percentage, and the [`contractualRate`](#223-contractual-rate-and-rate-factor) is present if, and only if, the modality has a contractual rate, as explained in [4.4.1](#441-modality);
+1. [fixed-rate](#231-categories): the security is without an index and an [index percentage](#2251-index-percentage-and-period-factor), and the [`contractualRate`](#223-contractual-rate-and-rate-factor) is present if, and only if, the modality has a [contractual rate](#223-contractual-rate-and-rate-factor), as explained in [4.4.1](#441-modality);
 2. [floating-rate](#231-categories): the [`index`](#224-index-and-index-values) and the [`indexPercentage`](#2251-index-percentage-and-period-factor) are present, and the security is without a contractual rate;
 3. [hybrid](#231-categories): the contractual rate, the index and the index percentage are all present.
 
-Two (2) more attributes are present only in some securities, whatever the category:
+Two (2) more attributes are present only in some securities, and do not follow from the category alone:
 
-1. the [`adjustmentStartDate`](#212-dates) is present if, and only if, the [index factor application](#2252-index-factor-application) of the modality is `OUTSTANDING_FACE_VALUE`, the only case with [monetary adjustment](#226-adjustment-factor-and-monetary-adjustment), the correction of the principal by an index;
-2. the [`amortizationBase`](#214-amortizations), either `FACE_VALUE_AT_ISSUE` or `OUTSTANDING_FACE_VALUE`, is present if, and only if, the [event schedule](#215-events-and-interest-periods) contains amortizations.
+1. the [`adjustmentStartDate`](#212-dates) is present if, and only if, the security has [monetary adjustment](#226-adjustment-factor-and-monetary-adjustment). That is the case when the `indexFactorApplication` of its modality is `OUTSTANDING_FACE_VALUE`, as explained in [4.4.1](#441-modality);
+2. the [`amortizationBase`](#214-amortizations) says of which value each amortization of the event schedule repays a fraction: the [face value](#213-face-value-and-face-value-at-issue-vne) set at issue, with `FACE_VALUE_AT_ISSUE`, or what remains to be repaid, with `OUTSTANDING_FACE_VALUE`. It is present if, and only if, that [schedule](#215-events-and-interest-periods) contains amortizations.
 
-The frontend suggests three (3) values, which the user can change: (i) the issue date as the compounding start date; (ii) the compounding start date as the adjustment start date; and (iii) an index percentage of $1.00$, that is, $100$ per cent.
+The frontend suggests three (3) values, which the user can change: (i) the [issue date](#212-dates) as the [compounding start date](#212-dates); (ii) the compounding start date as the [adjustment start date](#212-dates); and (iii) an index percentage of $1.00$, that is, $100$ per cent.
 
 #### 4.4.3 event
 
 The `event` table holds the [event schedule](#215-events-and-interest-periods), what happens to a [security](#211-loan-and-security) on each date. Its primary key is `id`, and the combination of `security_id`, `event_date` and `event_type` is unique, so a security never has two (2) events of the same type on the same date.
 
-Every event has its `security`, an [`eventDate`](#215-events-and-interest-periods) and an [`eventType`](#215-events-and-interest-periods), and the [`amortizationFraction`](#214-amortizations) is filled if, and only if, the event is an `AMORTIZATION`. Event types are an enumeration and not a table, for the same reason the event types allowed by a modality are columns, as explained in [4.4.1](#441-modality).
+Every event has its `security`, an [`eventDate`](#215-events-and-interest-periods) and an [`eventType`](#215-events-and-interest-periods), and the [`amortizationFraction`](#214-amortizations) is filled if, and only if, the event is an `AMORTIZATION`, which repays that fraction of the [face value](#213-face-value-and-face-value-at-issue-vne). The event types are a fixed list in the code and not a table, because they are few, defined by the market and rarely change, as explained in [4.4.1](#441-modality).
 
-Maturity is not a row in this table, because the same two (2) implicit events always happen on the [maturity date](#212-dates), an interest payment and a final amortization, as explained in [2.1.5](#215-events-and-interest-periods).
+Maturity is not a row in this table, because the same two (2) implicit events always happen on the [maturity date](#212-dates), an [interest payment](#215-events-and-interest-periods) and a [final amortization](#214-amortizations), as explained in [2.1.5](#215-events-and-interest-periods).
 
 #### 4.4.4 security_history
 
-The `security_history` table holds one (1) row per [version](#431-versions) of each [security](#211-loan-and-security). It also serves as the [outbox](#33-transactional-outbox) for [security snapshots](#432-snapshots), the table where each snapshot waits until it is sent to the [queue](#324-synchronization-snapshots-and-the-queue). Its primary key is `id`, and the combination of `security_id` and `version` is unique.
+The `security_history` table holds one (1) row per [version](#431-versions) of each [security](#211-loan-and-security), its state after each change, so that finmathly can show what the security was before. The row holds a [snapshot](#432-snapshots). The [calculation service](#323-read-side-the-calculation-service), which calculates the prices, works from these copies, so each one must reach it. The table therefore serves as an [outbox](#33-transactional-outbox) too: each snapshot waits in it until it is sent to the [queue](#324-synchronization-snapshots-and-the-queue) that takes it to that service. Its primary key is `id`, and the combination of `security_id` and `version` is unique.
 
 Each row stores the `security`, the `version` and the `snapshot`, kept as JSON in a `jsonb` column. Its `publishedAt` is empty when the row is written and is filled once the snapshot is sent to the queue. A row never changes after it is written, except for `publishedAt` and the [audit columns](#425-audit-attributes-and-times) that record that change, `updated_at` and `updated_by`.
 
-The rows without a `publishedAt` are the pending ones. The [relay](#332-solution-the-outbox-and-the-relay), which sends them to the queue, reads them by `created_at`, oldest first, through the partial database index of this table, as explained in [4.4.7](#447-database-indexes).
+The rows without a `publishedAt` are the pending ones. The part of the service that sends them is the [relay](#332-solution-the-outbox-and-the-relay). It reads them by `created_at`, oldest first, through a database index that holds only the pending rows, as explained in [4.4.8](#448-database-indexes).
 
 #### 4.4.5 index and index_value
 
-The `index` table lists the [indexes](#224-index-and-index-values), with primary key `id` and a unique `code`. Every index has a `code`, a `name`, a `valueType` and a `version`, which serves only the [optimistic locking](#387-changes-optimistic-locking-and-idempotency) of its changes, as for a modality.
+An [index](#224-index-and-index-values) here is not a database index: it is a market value that changes over time, such as inflation or a daily interest rate. The [securities](#211-loan-and-security) of finmathly are tradable loans, and what some of them pay grows with an index. This section describes two (2) tables: `index`, which lists the indexes, and `index_value`, which holds the value of each one on each date.
 
-The `valueType` stores the [index value type](#224-index-and-index-values) of the index, either `MONTHLY_INDEX_NUMBER` or `DAILY_RATE`, which determines how the [index factor](#225-index-percentage-and-index-factor) is calculated, as explained in [2.2.4](#224-index-and-index-values).
+The `index` table has primary key `id` and a unique `code`. Every index has a `code`, a `name`, a `valueType` and a `version`. The version serves only the [optimistic locking](#387-changes-optimistic-locking-and-idempotency) of its changes, the check that refuses a change made over a version that is no longer the current one.
 
-Indexes are data, not code. A new index is registered, receives its values and can be used without a new deployment, as long as its value type already exists.
+The `valueType` stores the [index value type](#224-index-and-index-values) of the index, which says what its values are: a number for each month, with `MONTHLY_INDEX_NUMBER`, or a rate for each business day, with `DAILY_RATE`. The growth of the index is calculated from its values in a different way for each type.
+
+Indexes are data, not code. A new index is registered, receives its values and can be used without a new deployment, as long as its index value type already exists.
 
 The `index_value` table holds the current version of the [index values](#224-index-and-index-values), with primary key `id` and the combination of `index_id` and `reference_date` unique. Every value has its `index`, a [`referenceDate`](#224-index-and-index-values), a `value` and a `version`.
 
-The `version` of a value starts at $1$ and increases by $1$ on every correction that changes the value, including a correction that changes only its decimal places. It uses the same [JPA](#422-from-classes-to-tables-jpa-hibernate-and-migrations) mechanism as the version of a security, as explained in [4.3.2](#432-snapshots). Every new value, and every correction that changes a value, inserts a row in [`index_value_history`](#446-index_value_history). A correction with the value already stored changes nothing, so the registry service saves nothing and produces no version, as for a security.
+The `version` of a value starts at $1$ and increases by $1$ on every correction that changes the value, including one that writes the same number with more or fewer decimal places, as explained in [4.3.1](#431-versions). Every new value, and every correction that changes a value, inserts a row in [`index_value_history`](#446-index_value_history). A correction with the value already stored changes nothing, so nothing is saved and no version is produced.
 
-An index is locked while at least one (1) value or [security](#211-loan-and-security) references it: during that time, it can be neither changed nor deleted. An index has no snapshot of its own either. Its code and its value type reach the [calculation service](#323-read-side-the-calculation-service) only as copies inside the snapshot of each security and of each index value, as detailed in [4.3.2](#432-snapshots).
+The [calculation service](#323-read-side-the-calculation-service) calculates the prices from a copy of these values. Each version of a value, the first one included, therefore produces a [snapshot](#432-snapshots). The snapshot of a correction has the same index and date as the one before it, and a higher `version`. The calculation service replaces its copy only if that version is higher than the one it holds, as explained in [3.2.5](#325-idempotency-message-order-and-the-dead-letter-queue).
 
-A change to the value type of an index that already has values or securities would cause the same two (2) problems as a change to the rules of a modality, explained in [4.4.1](#441-modality):
-
-1. in the calculation service, the new value type would reach each security and each value only with its next snapshot;
-2. in the [registry service](#322-write-side-the-registry-service), the data already stored could break the new value type. Every stored value would be read under another rule, a monthly index number as a daily rate or the other way around. A security indexed to a daily rate, whose dates need not fall on [monthly anniversaries](#2253-lag-monthly-anniversaries-and-partial-months), would come under the rules of a monthly index number without ever being checked against them.
-
-A change to the code of the index would cause only the first problem. As for a modality, the name travels in no snapshot, and the whole index is locked for simplicity.
-
-To change a locked index, a new one is registered with its values, and the securities are then moved to it. Moving a security is an ordinary change of that security, validated in full, as explained in [4.4.1](#441-modality).
-
-A deletion would leave the securities and the values without their index. The registry service refuses to delete a locked index, with the status 409, as listed in [3.8.8](#388-errors), and PostgreSQL adds a second guard, as explained in [4.2](#42-conventions).
-
-The lock of an index is not a [row lock](#472-row-locks) either. Row locks make a call that changes or deletes an index take turns with a call that adds or corrects a value of it, or that creates or moves a security under it, as for a modality.
-
-An index value is never locked in this sense. Its correction only takes a row lock for its transaction, as detailed in [4.7.2](#472-row-locks). A corrected value produces a new index value snapshot with the same key, the index and the date, and with a higher `version`. The calculation service replaces its copy only if that version is higher than the stored one, as explained in [3.2.4](#324-synchronization-snapshots-and-the-queue).
+An index that a value or a security references is [locked](#447-locked-modalities-and-indexes): it can be neither changed nor deleted. An index value is never locked in this sense, so a correction of it is never refused for that reason.
 
 #### 4.4.6 index_value_history
 
-The `index_value_history` table holds one (1) row per version of each [index value](#224-index-and-index-values), and it serves as the [outbox](#33-transactional-outbox) for [index value snapshots](#432-snapshots), in the same way that [`security_history`](#444-security_history) does for security snapshots. Its primary key is `id`, the combination of `index_value_id` and `version` is unique, and it has the partial database index on pending rows, as explained in [4.4.7](#447-database-indexes).
+The `index_value_history` table holds one (1) row per [version](#431-versions) of each [index value](#224-index-and-index-values), so that finmathly can show what the value was before a correction. The row holds a [snapshot](#432-snapshots). The [calculation service](#323-read-side-the-calculation-service), which calculates the prices, works from these copies, so each one must reach it. The table therefore serves as an [outbox](#33-transactional-outbox) too: each snapshot waits in it until it is sent to the queue that takes it to that service. Its primary key is `id`, and the combination of `index_value_id` and `version` is unique.
 
-Each row stores the `indexValue`, the `version` and the `snapshot`, kept as JSON in a `jsonb` column. Its `publishedAt` is empty when the row is written and is filled once the snapshot is sent to the [queue](#324-synchronization-snapshots-and-the-queue). A row never changes after it is written, except for `publishedAt` and the audit columns that record that change, as in `security_history`.
+Each row stores the `indexValue`, the `version` and the `snapshot`, kept as JSON in a `jsonb` column. Its `publishedAt` is empty when the row is written and is filled once the snapshot is sent to the [queue](#324-synchronization-snapshots-and-the-queue). A row never changes after it is written, except for `publishedAt` and the audit columns that record that change, as in [`security_history`](#444-security_history).
 
-A correction overwrites the value in `index_value`, and the history keeps the value that the correction replaced in the row of the earlier version.
+The rows without a `publishedAt` are the pending ones, those still to be sent. The part of the service that sends them is the [relay](#332-solution-the-outbox-and-the-relay). It finds them through a database index that holds only these rows, as explained in [4.4.8](#448-database-indexes).
 
-#### 4.4.7 Database indexes
+A correction overwrites the value in the table `index_value`. The value that it replaced is not lost: the row of the earlier version, in the history, keeps it.
 
-A database index is a structure that PostgreSQL keeps to find rows without reading a whole table. In this section, an index of the domain, such as the IPCA, is called an [index](#224-index-and-index-values) of finmathly, to keep it apart from a database index. The section explains first the database indexes that PostgreSQL creates by itself, and then the seven (7) that finmathly creates.
+#### 4.4.7 Locked modalities and indexes
+
+A [security](#211-loan-and-security) is a tradable loan, and the securities of one (1) kind take their rules from a record called [modality](#232-modalities). What some of them pay also grows with an [index](#224-index-and-index-values) of the market, such as inflation. Modalities and indexes are shared: many securities follow one (1) modality, and many securities and values refer to one (1) index. A change to either would therefore reach records that nobody meant to change.
+
+finmathly avoids that by locking them while they are in use. A modality is locked while at least one (1) security references it, and an index while at least one (1) security or [index value](#224-index-and-index-values) does. While it is locked, it can be neither changed nor deleted.
+
+A change to the rules of a modality that already has securities would cause two (2) problems:
+
+1. in the [calculation service](#323-read-side-the-calculation-service), a new rule of the calculation would reach each security late, and at a different time for each. A modality has no [snapshot](#432-snapshots) of its own, the copy that the [registry service](#322-write-side-the-registry-service) sends. Its code and the rules that the calculation needs travel only inside the snapshot of each security, and that copy is replaced only when the security gets a new version, made for another reason;
+2. in the registry service, a security could stay registered under a rule that it breaks, because a change to a modality checks none of its securities. Each security is checked only when a call of its own reads it or changes it, as explained in [4.6.3](#463-rules-of-a-security) and [4.7.1](#471-the-transaction-of-a-call).
+
+A change to the [index value type](#224-index-and-index-values) of an index would cause the same two (2) problems. Its code and its value type also travel only inside the snapshots of other records, those of the securities and of the values. The data already registered could also break the new value type: every stored value would be read under another rule, a [monthly index number](#224-index-and-index-values) as a [daily rate](#224-index-and-index-values) or the other way around. Take a security indexed to a daily rate, whose payments may fall on any day of the month. If its index became monthly, its payments would have to be a whole number of months apart, as explained in [2.2.5.3](#2253-lag-monthly-anniversaries-and-partial-months), and nothing would have checked that they are.
+
+A change to the code of either one would cause only the first problem, and a change to the name would cause neither, because the name travels in no snapshot. finmathly still locks the whole record, name included, because one (1) rule for the whole record is simpler than one (1) for each attribute. The alternative, checking again every security of a changed modality and giving each one a new version with the new rules, was also set aside for simplicity.
+
+To change a locked modality or index, a new one is registered, and the securities are then moved to it. A new index also needs its values registered first. Moving a security is an ordinary change of that security, checked in full against the rules of the new modality. A modality keeps no history of its own, because the rules that the calculation used for each version of a security are inside the snapshot of that version.
+
+A deletion would leave the securities without their rules, or the values without their index. The registry service refuses to delete a locked record, with the status 409, as listed in [3.8.8](#388-errors), and PostgreSQL adds a second guard, as explained in [4.2.6](#426-deletion).
+
+This lock is a rule of finmathly, which lasts while other records reference the locked one. It is not a [row lock](#472-row-locks-and-the-isolation-level), which lasts one (1) transaction. Row locks are used as well, so that nobody starts to use a modality or an index while another call changes or deletes it.
+
+#### 4.4.8 Database indexes
+
+A database index is a structure that PostgreSQL keeps to find rows without reading a whole table. In this section, an index of the domain, such as the [IPCA](#224-index-and-index-values), is called an [index](#224-index-and-index-values) of finmathly, to keep it apart from a database index. The section explains first the database indexes that PostgreSQL creates by itself, and then the seven (7) that finmathly creates.
 
 PostgreSQL automatically creates one (1) database index for each [primary key](#421-tables-keys-and-constraints) and for each [unique constraint](#421-tables-keys-and-constraints), on its columns, and these database indexes cover most of the searches.
 
-The unique database index of `code` holds the records in the order of the code. It therefore serves the pages of the lists of securities, modalities and indexes of finmathly, each of which starts after the code of the last record of the previous page, as explained in [3.8.6](#386-lists-pages-search-and-filters).
+The unique database index of `code` holds the records in the order of the code. It therefore serves the pages of the lists of [securities](#211-loan-and-security), [modalities](#232-modalities) and indexes of finmathly, each of which starts after the code of the last record of the previous page, as explained in [3.8.6](#386-lists-pages-search-and-filters).
 
-The unique constraints of [`event`](#443-event), [`index_value`](#445-index-and-index_value), [`security_history`](#444-security_history) and [`index_value_history`](#446-index_value_history) combine more than one (1) column. Their first column is the [foreign key](#421-tables-keys-and-constraints) that references the security, the index of finmathly or the index value, and their second column is a date or a version.
+The unique constraints of [`event`](#443-event), [`index_value`](#445-index-and-index_value), [`security_history`](#444-security_history) and [`index_value_history`](#446-index_value_history) combine more than one (1) column. Their first column is the [foreign key](#421-tables-keys-and-constraints) that references the security, the index of finmathly or the [index value](#224-index-and-index-values), and their second column is a date or a version.
 
 A database index on several columns [also serves a search on its first column alone↗](https://www.postgresql.org/docs/current/indexes-multicolumn.html), and it holds the rows that it finds in the order of its second column. These four (4) database indexes therefore return:
 
-1. the values of an index of finmathly by reference date, which the pages of [3.8.6](#386-lists-pages-search-and-filters) need. With them comes the latest reference date of each index of finmathly, which the registry service returns with that index, as explained in [3.8.5](#385-rest-resources-and-the-names-of-their-fields);
-2. the events of a [security](#211-loan-and-security) by date;
-3. the versions of a security, or of an [index value](#224-index-and-index-values), by version.
+1. the values of an index of finmathly by [reference date](#224-index-and-index-values), which the pages of [3.8.6](#386-lists-pages-search-and-filters) need. With them comes the latest reference date of each index of finmathly, which the [registry service](#322-write-side-the-registry-service) returns with that index, as explained in [3.8.5](#385-rest-resources-and-the-names-of-their-fields);
+2. the events of a security by date;
+3. the versions of a security, or of an index value, by version.
 
-The other seven (7) database indexes are created explicitly, in the [migrations](#422-from-classes-to-tables-jpa-hibernate-and-migrations). Two (2) of them are on `modality_id` and `index_id`, the two (2) foreign keys of `security`, because PostgreSQL creates no database index for a foreign key. They find the securities of a [modality](#232-modalities) or of an index of finmathly, a search made in three (3) cases:
+The other seven (7) database indexes are created explicitly, in the [migrations](#422-from-classes-to-tables-jpa-hibernate-and-migrations). Two (2) of them are on `modality_id` and `index_id`, the two (2) foreign keys of `security`, because PostgreSQL creates no database index for a foreign key. They find the securities of a modality or of an index of finmathly, a search made in three (3) cases:
 
-1. to check the [lock of a modality](#441-modality) and the [lock of an index of finmathly](#445-index-and-index_value), which can be neither changed nor deleted while a security references them;
+1. to check the [lock of a modality](#447-locked-modalities-and-indexes) and the [lock of an index of finmathly](#447-locked-modalities-and-indexes), which can be neither changed nor deleted while a security references them;
 2. to filter the list of securities, as explained in [3.8.6](#386-lists-pages-search-and-filters);
-3. by PostgreSQL, to refuse the deletion of a modality or of an index of finmathly that a security references, as explained in [4.2](#42-conventions).
+3. by PostgreSQL, to refuse the deletion of a modality or of an index of finmathly that a security references, as explained in [4.2.6](#426-deletion).
 
 The migration of the `security` table creates them:
 
@@ -3780,7 +3790,7 @@ CREATE INDEX security_modality_id_idx ON security (modality_id);
 CREATE INDEX security_index_id_idx ON security (index_id);
 ```
 
-Two (2) more serve the [relay](#332-solution-the-outbox-and-the-relay), which publishes to the queue the rows of the [outboxes](#33-transactional-outbox), the two (2) history tables. In each round, it looks for the rows without a publication date, oldest first. Each history table has a [partial index↗](https://www.postgresql.org/docs/current/indexes-partial.html) for that search, a database index that contains only the rows that meet a condition: here, the rows without a publication date. It is on `created_at`, so it already holds these rows in the order the relay reads them. Almost every row has already been published, so the partial indexes stay small while the history grows, as explained in [3.3.2](#332-solution-the-outbox-and-the-relay):
+Two (2) more serve the [relay](#332-solution-the-outbox-and-the-relay), which publishes to the queue the rows of the [outboxes](#33-transactional-outbox), the two (2) history tables. In each round, it looks for the rows without a publication time, oldest first. Each history table has a [partial index↗](https://www.postgresql.org/docs/current/indexes-partial.html) for that search, a database index that contains only the rows that meet a condition: here, the rows without a publication time. It is on `created_at`, so it already holds these rows in the order the relay reads them. Almost every row has already been published, so the partial indexes stay small while the history grows. The migrations of the two (2) tables create them:
 
 ```sql
 CREATE INDEX security_history_pending_publication_idx
@@ -3790,7 +3800,7 @@ CREATE INDEX index_value_history_pending_publication_idx
     ON index_value_history (created_at) WHERE published_at IS NULL;
 ```
 
-The last three (3) serve the search of the lists of securities, modalities and indexes of finmathly, which finds the codes that start with the text typed, without regard to case, as explained in [3.8.6](#386-lists-pages-search-and-filters). A code holds no lowercase letter, as listed in [4.6](#46-validations), so the registry service puts the text typed in capital letters and compares it with the code as stored, and not with a lowercase copy of it. A database index on the column `code` itself can therefore serve the search.
+The last three (3) serve the search of the lists of securities, modalities and indexes of finmathly, which finds the codes that start with the text typed, without regard to case, as explained in [3.8.6](#386-lists-pages-search-and-filters). A code holds no lowercase letter, as listed in [4.6.2](#462-rules-that-postgresql-enforces), so the registry service puts the text typed in capital letters and compares it with the code as stored, and not with a lowercase copy of it. A database index on the column `code` itself can therefore serve the search.
 
 The unique database index of `code` is on that column, but it cannot serve this search in every database. The operator class of a database index tells it how to compare the values it holds. The default one, which the unique database index has, compares texts by the collation of the database, that is, the rules of its language for ordering texts. PostgreSQL uses such a database index for a search by the start of a text only when the database has the `C` collation, which compares texts character by character.
 
@@ -3843,172 +3853,217 @@ The ids link the items to the records of the [registry service](#322-write-side-
 
 ### 4.6 Validations
 
-A validation is the check of a rule that the data must meet, such as that a security is issued before it matures. The rules on the data of the registry are checked in up to three (3) places:
+A validation is the check of a rule that the data must meet, such as that a [security](#211-loan-and-security) is issued before it matures. finmathly checks the data before it stores it, and each request for a price before it calculates. The sections below explain, in this order:
 
-1. the backend of the [registry service](#322-write-side-the-registry-service) checks every rule, every time the data it involves is created, changed or deleted, and stores nothing of a change that breaks one. It checks the rules before it writes the change, except the limit on the size of a [snapshot](#432-snapshots), the copy that it sends to the calculation service, which it checks right after, as explained in [4.7.1](#471-the-transaction-of-a-call);
-2. PostgreSQL enforces again each rule that a [constraint](#42-conventions), a rule that it checks on every row written, can state: the rules on the values of one (1) row, the keys and the foreign keys;
+1. [where each rule is checked](#461-where-a-rule-is-checked), and which error a broken rule causes;
+2. the rules that [PostgreSQL enforces](#462-rules-that-postgresql-enforces), which the backend checks too;
+3. those that the backend checks on a whole security and on [the other data](#464-rules-of-modalities-indexes-and-index-values);
+4. those by which the [calculation service](#323-read-side-the-calculation-service) [rejects a request](#465-rejected-price-queries-and-calculations) or stops a calculation.
+
+#### 4.6.1 Where a rule is checked
+
+A wrong record would give wrong prices, so finmathly checks its data before storing it. A check in the frontend tells the user of a mistake while typing, one in the backend gives the caller of the API a clear error, and one in the database keeps a wrong record out of it. The rules on the data of the registry are therefore checked in up to three (3) places:
+
+1. the backend of the [registry service](#322-write-side-the-registry-service) checks every rule, every time the data it involves is created, changed or deleted, and stores nothing of a change that breaks one. The one (1) exception is a check that needs a calculation, which the calculation service makes later, as explained in [4.6.3](#463-rules-of-a-security). It checks the rules before it writes the change, except one: the limit on the size of a [snapshot](#432-snapshots). It checks that limit right after writing, and undoes the change if the copy is too large, as explained in [4.7.1](#471-the-transaction-of-a-call);
+2. PostgreSQL checks again part of the rules, through its [constraints](#421-tables-keys-and-constraints), which it applies to every row written. They cover the values of one (1) row, the keys and the foreign keys;
 3. the frontend also checks part of the rules before it sends anything, as explained below.
 
-Two (2) kinds of rule cannot be stated as a constraint, so PostgreSQL does not check them, and the backend does: (i) a rule that compares a row with another, such as a security with its modality or an event with the dates of its security; and (ii) a rule that depends on the clock or on the [holiday calendar](#222-day-count-conventions-and-holiday-calendar), the list of national holidays that finmathly packages with its code.
+PostgreSQL does not check the other rules, which are of kinds such as these four (4):
 
-This section lists the rules that PostgreSQL enforces, explains which error a broken rule causes, and then lists the rules that the backend checks on a whole security and on the other data. The requests of the calculation service are checked too, by rules of their own, listed at the end.
+1. a rule that compares the values of several rows, other than one that asks for a value to be unique, such as a [security](#211-loan-and-security) with its [modality](#232-modalities) or a payment with the dates of its security;
+2. a rule that depends on the clock or on the [holiday calendar](#222-day-count-conventions-and-holiday-calendar);
+3. the limit on the size of a snapshot, as listed in [4.6.3](#463-rules-of-a-security);
+4. the maximum length of a decimal.
 
-PostgreSQL enforces these rules:
+The backend checks the rules of PostgreSQL too, and before it writes, so that a request that breaks one gets an error of the API, as listed in [3.8.8](#388-errors), and not a failure of the database.
+
+Part of the rules is also written in the contract of the API, the document that describes each operation exactly. Its schemas, the parts that describe the data, explained in [3.8.3](#383-the-contract-openapi-and-swagger), carry groups of rules such as these six (6):
+
+1. the fields that are always required, as required properties that cannot be `null`;
+2. the rules of the code and the name of a security, a modality or an index, as a pattern and a minimum and a maximum length of each text;
+3. the values of each enumeration, such as the three (3) types of [event](#215-events-and-interest-periods) of a security, as the list of the values allowed;
+4. the limits of the numbers of a modality that set decimal places: the least value of the [input limit](#252-input-limit-intermediate-cut-rule-and-output-cut-rule), and the least and the greatest number of places of each [cut rule](#25-cut-rules);
+5. the form of a decimal and its maximum length, as explained in [3.9.1](#391-values-in-the-api-and-in-the-messages);
+6. the form of a date, as explained in [3.9.1](#391-values-in-the-api-and-in-the-messages).
+
+The error of a request that breaks a rule depends on whether the contract carries that rule. Each error has a status and a `type`, the field that names it, as listed in [3.8.8](#388-errors):
+
+1. the backend checks the rules of the contract as it reads a request. A request that breaks one is malformed and gets the status 400 with the `type` `/problems/invalid-request`, which every malformed request shares, instead of a `type` that names the rule;
+2. every other rule, except those of the next item, gets the status 422 with the `type` that names it, or with the one (1) `type` that every contradiction between the rules of a modality shares;
+3. a code already taken gets the status 409, and so does the change or the deletion of a [locked](#447-locked-modalities-and-indexes) record, one that can no longer change because others use it. A value whose [index](#224-index-and-index-values) of the market, such as inflation, is not registered gets the status 404. One added for a date that already has a value gets the status 412.
+
+The frontend checks at the field, before it sends anything, rules that depend only on the value of that field, such as the pattern of a code and a rate greater than $-1$. It also checks there the input limit of the modality and the range that the type of an index allows, and asks for the fields that the modality or an event makes required, such as the [contractual rate](#223-contractual-rate-and-rate-factor). Where only some values are allowed, as in an enumeration, it offers only those.
+
+The cost of checking a rule in several places is that each copy is written apart: in a migration of the registry service, in the backend or the contract, and in the frontend. A change to a rule must therefore change every copy, and no build finds every copy left behind. The tests check the copies of the backend and of the database, but not that of the frontend, which has no tests, as explained in [5.5](#55-tests).
+
+The [calculation service](#323-read-side-the-calculation-service) checks other rules, by which it refuses a request for a price, as listed in [4.6.5](#465-rejected-price-queries-and-calculations).
+
+#### 4.6.2 Rules that PostgreSQL enforces
+
+The backend checks the rules of this section before it writes, but a defect in its code, or a write made without it, could still store a wrong row. PostgreSQL therefore enforces, with its [constraints](#421-tables-keys-and-constraints), part of the rules on every row written. These rules depend only on the values of one (1) row, on the keys and on the foreign keys. They are:
 
 1. `NOT NULL` on the columns that are always required;
-2. the primary keys and the unique constraints, as explained in [4.4.7](#447-database-indexes);
-3. `CHECK` constraints on the values of every enumeration. For the [day count conventions](#222-day-count-conventions-and-holiday-calendar), they accept all four (4) values for the contractual rate and only the three (3) with a fixed base for the market rate, as explained in [2.2.2](#222-day-count-conventions-and-holiday-calendar);
+2. the primary keys and the unique constraints, as explained in [4.2.1](#421-tables-keys-and-constraints) and listed for each table in [4.4](#44-registry-tables);
+3. `CHECK` constraints on the values of every enumeration. For the [day count conventions](#222-day-count-conventions-and-holiday-calendar), they accept all four (4) values for the [contractual rate](#223-contractual-rate-and-rate-factor), which the contract sets, and only the three (3) with a fixed base for the [market rate](#244-unit-price-pu-and-market-rate), which a buyer requires;
 4. `CHECK` constraints on the code of each [security](#211-loan-and-security), [modality](#232-modalities) and [index](#224-index-and-index-values). A code, such as `NTN-B-150531`, has from one (1) to 30 characters, each a capital letter from A to Z, a digit or a hyphen. It neither starts nor ends with a hyphen and never has two (2) hyphens in a row;
 5. `CHECK` constraints on the name of each security, modality and index. A name has from one (1) to 200 characters, neither starts nor ends with a blank, and has no line break;
 6. `CHECK` constraints on each [modality](#232-modalities):
    1. the [index factor application](#2252-index-factor-application) is filled if, and only if, the modality is [floating-rate](#231-categories) or [hybrid](#231-categories);
    2. a floating-rate modality is without a [contractual rate](#223-contractual-rate-and-rate-factor), and a hybrid one has one;
-   3. a modality without a [source of interest](#232-modalities), that is, a modality without a contractual rate whose index factor application is not `RATE_FACTOR`, allows no [interest payment](#215-events-and-interest-periods) and no [interest capitalization](#215-events-and-interest-periods);
-   4. a fixed-rate modality without a contractual rate allows no intermediate amortization, because it is without a contractual remuneration, as explained in [2.3.2](#232-modalities);
+   3. a modality without a [source of interest](#228-compounding-factor-of-a-security), that is, a modality without a contractual rate whose index factor application is not `RATE_FACTOR`, allows no [interest payment](#215-events-and-interest-periods) and no [interest capitalization](#215-events-and-interest-periods);
+   4. a [fixed-rate](#231-categories) modality without a contractual rate allows no [intermediate amortization](#214-amortizations), because it is without a contractual remuneration;
    5. the day count convention of the contractual rate is filled if, and only if, the modality has a contractual rate;
    6. the day count convention of the market rate is filled if, and only if, the modality is fixed-rate;
-   7. the decimal places of each cut rule are filled if, and only if, that rule is not `NONE`;
-   8. every number of decimal places is not negative, that of each cut rule is at most $34$, and the input limit, when set, is at least $2$, as explained in [2.5.2](#252-input-limit-intermediate-cut-rule-and-output-cut-rule);
+   7. the decimal places of each [cut rule](#25-cut-rules), which says where a calculated value is cut, are filled if, and only if, that rule is not `NONE`, the value for no cut;
+   8. every number of decimal places is not negative, that of each cut rule is at most $34$, and the [input limit](#252-input-limit-intermediate-cut-rule-and-output-cut-rule), when set, is at least $2$, as explained in [2.5.2](#252-input-limit-intermediate-cut-rule-and-output-cut-rule);
 7. `CHECK` constraints on each [security](#211-loan-and-security):
    1. the [issue date](#212-dates) and the [compounding start date](#212-dates) are before the [maturity date](#212-dates);
    2. the [adjustment start date](#212-dates), when present, is not after the compounding start date;
-   3. the contractual rate, when present, is greater than $-1$, as explained in [2.4.2](#242-payment-schedule);
+   3. the contractual rate, when present, is greater than $-1$;
    4. the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) is greater than $0$;
-   5. the index percentage, when present, is greater than $0$;
+   5. the [index percentage](#2251-index-percentage-and-period-factor), when present, is greater than $0$;
    6. the index and the index percentage are both present or both absent;
    7. the adjustment start date requires an index;
-8. `CHECK` constraints on each [event](#215-events-and-interest-periods). The [amortization fraction](#214-amortizations) is present if, and only if, the event is an `AMORTIZATION`, and it is greater than $0$ and less than $1$, since an intermediate amortization repays only part of the face value, as explained in [2.1.4](#214-amortizations);
-9. foreign keys, which refuse a row that refers to a record that does not exist, such as a security whose modality or index does not exist. With `ON DELETE RESTRICT`, they also refuse the deletion of a record that another row refers to, as explained in [4.2](#42-conventions).
+8. `CHECK` constraints on each [event](#215-events-and-interest-periods). The [amortization fraction](#214-amortizations) is present if, and only if, the event is an `AMORTIZATION`, and it is greater than $0$ and less than $1$, since an intermediate amortization repays only part of the [face value](#213-face-value-and-face-value-at-issue-vne);
+9. foreign keys, which refuse a row that refers to a record that does not exist, such as a security whose modality or index does not exist. With `ON DELETE RESTRICT`, they also refuse the deletion of a record that another row refers to, as explained in [4.2.1](#421-tables-keys-and-constraints).
 
-The rules of the code and of the name use three (3) words in a precise sense: (i) a character is a Unicode character, so the emoji 😀 counts as one (1); (ii) a blank is any character that Unicode classes as white space, such as a space or a tab; and (iii) a line break is a line feed, a carriage return, a next line (U+0085), a line separator (U+2028) or a paragraph separator (U+2029).
+The rules of the code and of the name use three (3) words in a precise sense:
+
+1. a character is a Unicode character, so the emoji 😀 counts as one (1);
+2. a blank is any character that Unicode classes as white space, such as a space or a tab;
+3. a line break is a line feed, a carriage return, a next line (U+0085), a line separator (U+2028) or a paragraph separator (U+2029).
 
 Since a code holds no lowercase letter, two (2) codes never differ only in case. The unique constraint of the code therefore works as if it ignored case, as the search of a list does, as explained in [3.8.6](#386-lists-pages-search-and-filters).
 
-The backend checks these rules before it writes, so that a request that breaks one gets an error of the API, as listed in [3.8.8](#388-errors), and not a failure of the database.
+#### 4.6.3 Rules of a security
 
-Part of these rules is also written in the contract of the API, the document that describes each operation exactly. Its schemas, the parts that describe the data, explained in [3.8.3](#383-the-contract-openapi-and-swagger), carry four (4) groups of rules:
+A [security](#211-loan-and-security) is valid only as a whole: its dates, its events and the rules of its [modality](#232-modalities), which all the securities of its kind share, must agree. The backend of the [registry service](#322-write-side-the-registry-service) therefore validates the whole security every time it is created or changed. When the security moves to another modality, the rules are those of the new one.
 
-1. the fields that are always required, as required properties that cannot be `null`;
-2. the rules of the code and the name, as a pattern and a minimum and a maximum length of each text;
-3. the values of each enumeration, such as the three (3) conventions of the market rate, as the list of the values allowed;
-4. the least number of decimal places of the input limit and of each cut rule, and the greatest of each cut rule, as a minimum or a maximum of each number.
+The rules of [4.6.2](#462-rules-that-postgresql-enforces), such as an [issue date](#212-dates) before the [maturity date](#212-dates), look at one (1) row and at its keys. Those below compare the values of the security with those of other records, with its own events and with a limit on its size:
 
-The error of a request that breaks a rule depends on whether the contract carries that rule. Each error has a status and a `type`, the field that names it, as listed in [3.8.8](#388-errors):
-
-1. the classes that the backend generates from the contract check the four (4) groups as they read a request. A request that breaks one is malformed and gets the status 400 with the `type` `/problems/invalid-request`, which every malformed request shares, instead of a `type` that names the rule;
-2. every other rule, except those of the next item, gets the status 422 with the `type` that names it, or with the one (1) `type` that every contradiction between the rules of a modality shares;
-3. a code already taken or a locked record gets the status 409, and an index value whose index does not exist gets the status 404.
-
-The frontend checks the four (4) groups at the field, or offers only the values allowed, before it sends anything, so it never sends a request that breaks one of them.
-
-The cost of checking a rule in several places is that each copy is written apart: in a migration of the registry service, in the backend or the contract, and in the frontend. No build compares the copies, so a change to a rule must change every copy, and the tests of each part check its own.
-
-The backend validates the whole security every time it is created or changed. It checks the security against its own dates and events and against the rules of its modality, which is the new one when the security moves to another:
-
-1. a fixed-rate security is without an index and an index percentage, and a floating-rate or hybrid security has an [index](#224-index-and-index-values) and an [index percentage](#2251-index-percentage-and-period-factor);
-2. the contractual rate is present if, and only if, the modality has a contractual rate;
-3. the adjustment start date is present if, and only if, the index factor application of the modality is `OUTSTANDING_FACE_VALUE`, as explained in [4.4.2](#442-security);
-4. the face value at issue (VNE), the contractual rate, the index percentage and each amortization fraction have no more decimal places than the input limit of the modality, when it has one, as explained in [2.5.2](#252-input-limit-intermediate-cut-rule-and-output-cut-rule);
-5. every event is of a type that the modality allows;
-6. an interest payment and an interest capitalization never fall on the same date, as explained in [2.4.2](#242-payment-schedule);
-7. the snapshot of the security, serialized as JSON, does not exceed 350 KB, as explained in [4.5](#45-calculation-tables-items-partition-keys-and-sort-keys);
-8. every event falls after the issue date and the compounding start date, and before the maturity date;
-9. the intermediate amortizations never repay the whole face value, which only the final amortization does. In a schedule without interest capitalization, the [amortization fractions](#214-amortizations) on the face value at issue (VNE) therefore add up to less than $1$. The cases that this sum leaves out are explained below;
-10. the [amortization base](#214-amortizations) is present if, and only if, the event schedule contains an amortization, as explained in [4.4.2](#442-security);
-11. for an index of [monthly index numbers](#224-index-and-index-values), every event date and the maturity date fall on a monthly anniversary of the date from which the months are counted, since finmathly accepts only whole months, as explained in [2.2.4](#224-index-and-index-values). That date is the adjustment start date when the index factor multiplies the outstanding face value (VNe), and the compounding start date when it multiplies the rate factor;
-12. when the convention of the contractual rate is business days over a semiannual period, every [interest period](#228-compounding-factor-of-a-security) lasts exactly six (6) months, from a monthly anniversary to the sixth one after it, as explained in [2.2.2](#222-day-count-conventions-and-holiday-calendar). The anniversaries are taken from the date from which the months are counted, for an index of monthly index numbers, or from the compounding start date otherwise.
+1. a [fixed-rate](#231-categories) security is without an index and an [index percentage](#2251-index-percentage-and-period-factor), and a [floating-rate or hybrid](#231-categories) security has an [index](#224-index-and-index-values) and an index percentage;
+2. the [contractual rate](#223-contractual-rate-and-rate-factor) is present if, and only if, the modality has a contractual rate;
+3. the [adjustment start date](#212-dates) is present if, and only if, the [index factor application](#2252-index-factor-application) of the modality is `OUTSTANDING_FACE_VALUE`, as explained in [4.4.2](#442-security);
+4. the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE), the contractual rate, the index percentage and each [amortization fraction](#214-amortizations) have no more decimal places than the [input limit](#252-input-limit-intermediate-cut-rule-and-output-cut-rule) of the modality, when it has one, as explained in [2.5.2](#252-input-limit-intermediate-cut-rule-and-output-cut-rule);
+5. every [event](#215-events-and-interest-periods) is of a type that the modality allows;
+6. an [interest payment](#215-events-and-interest-periods) and an [interest capitalization](#215-events-and-interest-periods) never fall on the same date, as explained in [2.4.1](#241-accrued-interest-and-kept-interest);
+7. the [snapshot](#432-snapshots) of the security, serialized as JSON, does not exceed 350 KB, as explained in [4.5](#45-calculation-tables-items-partition-keys-and-sort-keys);
+8. every event falls after the issue date and the [compounding start date](#212-dates), and before the maturity date;
+9. the [intermediate amortizations](#214-amortizations) never repay the whole [face value](#213-face-value-and-face-value-at-issue-vne), which only the [final amortization](#214-amortizations) does. In a schedule without interest capitalization, the amortization fractions on the face value at issue (VNE) therefore add up to less than $1$. The cases that this sum leaves out are explained below;
+10. the [amortization base](#214-amortizations) is present if, and only if, the [event schedule](#215-events-and-interest-periods) contains an amortization, as explained in [4.4.2](#442-security);
+11. for an index of [monthly index numbers](#224-index-and-index-values), every event date and the maturity date fall on a [monthly anniversary](#2253-lag-monthly-anniversaries-and-partial-months) of the date from which the months are counted, since finmathly accepts only whole months, as explained in [2.2.5.3](#2253-lag-monthly-anniversaries-and-partial-months). That date is the adjustment start date when the [index factor](#225-index-percentage-and-index-factor) multiplies the [outstanding face value](#216-outstanding-face-value-vne) (VNe), and the compounding start date when it multiplies the [rate factor](#223-contractual-rate-and-rate-factor);
+12. when the convention of the contractual rate is [business days over a semiannual period](#222-day-count-conventions-and-holiday-calendar), every [interest period](#215-events-and-interest-periods) lasts exactly six (6) months, from a monthly anniversary to the sixth one after it, as explained in [2.2.2](#222-day-count-conventions-and-holiday-calendar). The anniversaries are taken from the date from which the months are counted, for an index of monthly index numbers, or from the compounding start date otherwise.
 
 The sum of rule 9 leaves out two (2) cases:
 
-1. a fraction on the [outstanding face value](#216-outstanding-face-value-vne) (VNe) is already less than $1$, so it needs no sum;
-2. in a schedule with interest capitalization, the sum alone no longer tells whether the face value is repaid, because an interest capitalization changes the outstanding face value (VNe), and positive interest raises it, as explained in [2.4.2](#242-payment-schedule). The calculation service refuses instead a calculation that would leave the outstanding face value (VNe) zero or negative, as listed at the end of this section.
+1. a fraction on the outstanding face value (VNe) is already less than $1$, so it needs no sum;
+2. in a schedule with interest capitalization, the sum alone no longer tells whether the face value is repaid, because an interest capitalization changes the outstanding face value (VNe), and positive interest raises it, as explained in [2.4.2](#242-payment-schedule). That check is made later, by the [calculation service](#323-read-side-the-calculation-service), when it calculates a price: it refuses a calculation that would leave the outstanding face value (VNe) zero or negative, as listed in [4.6.5](#465-rejected-price-queries-and-calculations).
 
-The backend also validates four (4) rules of the other data:
+#### 4.6.4 Rules of modalities, indexes and index values
 
-1. a modality or an index is changed or deleted only while it is not locked, that is, while no other record references it, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value);
-2. the reference date of an index value is the first day of a month for a monthly index number and a business day for a daily rate, as explained in [2.2.4](#224-index-and-index-values). Its value is greater than $0$ for a monthly index number and greater than $-1$ for a daily rate;
-3. the reference date of a daily rate falls inside the years that the [holiday calendar](#222-day-count-conventions-and-holiday-calendar) covers, because outside them the registry service cannot tell whether that date is a business day, as explained in [2.2.2](#222-day-count-conventions-and-holiday-calendar);
-4. the reference date of an index value is not in the future, in the time of Brasília: a daily rate is for a day up to today, and a monthly index number for a month before the current one, because a value is known only once it is published, as explained in [2.2.4](#224-index-and-index-values), and finmathly does not project values.
+This section lists the rules that keep three (3) kinds of record valid, since a price is calculated from them. A [modality](#232-modalities) is the set of rules shared by a kind of [security](#211-loan-and-security). An [index](#224-index-and-index-values) is an indicator of the market, such as inflation, and an index value is what it is worth on one (1) [reference date](#224-index-and-index-values).
 
-A correction of an index value can change its value and nothing else, because the API offers no way to change the rest: the index and the reference date are in the path of the correction, as explained in [3.8.5](#385-rest-resources-and-the-names-of-their-fields), and its body carries only the value. The pair of index and date is the key of the value in DynamoDB, as explained in [4.5](#45-calculation-tables-items-partition-keys-and-sort-keys), so a change of that pair would create another item and leave the old one in place.
+PostgreSQL does not check some of their rules in full, such as one that depends on the clock, so the backend of the [registry service](#322-write-side-the-registry-service) checks them. Besides those of [4.6.2](#462-rules-that-postgresql-enforces) and those on the form of a decimal or a date, as explained in [3.9.1](#391-values-in-the-api-and-in-the-messages), there are four (4):
 
-The rules of the [calculation service](#323-read-side-the-calculation-service) are about the request for a price, which names a security and a calculation date and may carry a market rate. The service rejects a request, before it calculates, when:
+1. a modality or an index is changed or deleted only while it is not locked, that is, while no other record references it, as explained in [4.4.7](#447-locked-modalities-and-indexes). PostgreSQL refuses only the deletion;
+2. the [reference date](#224-index-and-index-values) of an [index value](#224-index-and-index-values) is the first day of a month for a [monthly index number](#224-index-and-index-values) and a business day for a [daily rate](#224-index-and-index-values), as explained in [2.2.4](#224-index-and-index-values). Its value is greater than $0$ for a monthly index number and greater than $-1$ for a daily rate;
+3. the reference date of a daily rate falls inside the years that the [holiday calendar](#222-day-count-conventions-and-holiday-calendar) covers, because outside them the registry service cannot tell whether that date is a business day;
+4. the reference date of an index value is not in the future, in the time of Brasília. A daily rate is for a day up to today, and a monthly index number for a month before the current one. A value is known only once it is published, as explained in [2.2.4](#224-index-and-index-values), and finmathly does not project values.
 
-1. the calculation date is before the issue date or the compounding start date, or not before the maturity date, as explained in [2.1.2](#212-dates);
-2. the security is indexed to a monthly index number and the calculation date is not a monthly anniversary, as explained in [2.2.4](#224-index-and-index-values);
-3. a market rate, which asks for a unit price (PU), comes for a security that is not fixed-rate, as explained in [2.4.4](#244-unit-price-pu-and-market-rate);
-4. a request without a market rate, which asks only for the par unit price (PU par), names a fixed-rate security without a contractual rate, which has no par unit price (PU par), as explained in [2.4.3](#243-par-unit-price-pu-par) and [3.8.5](#385-rest-resources-and-the-names-of-their-fields);
-5. the market rate is less than or equal to $-1$, as explained in [2.4.4](#244-unit-price-pu-and-market-rate);
-6. the market rate has more decimal places than the input limit of the modality allows, as explained in [2.5.2](#252-input-limit-intermediate-cut-rule-and-output-cut-rule).
+A correction of an index value can change its value and nothing else. The index and the reference date are in the path of the correction, as explained in [3.8.5](#385-rest-resources-and-the-names-of-their-fields), and its body carries only the value.
+
+That limit protects the copy that the [calculation service](#323-read-side-the-calculation-service) keeps in its own database, [DynamoDB](#45-calculation-tables-items-partition-keys-and-sort-keys). There, the index and the date together identify each value. A correction that changed one of them would add a second value to the copy and leave the wrong one in place.
+
+#### 4.6.5 Rejected price queries and calculations
+
+The [calculation service](#323-read-side-the-calculation-service) refuses what it cannot calculate, instead of answering with a wrong price. Its rules are about the [price query](#323-read-side-the-calculation-service), which names a [security](#211-loan-and-security) and a [calculation date](#212-dates) and may carry a [market rate](#244-unit-price-pu-and-market-rate). The service rejects a request, before it calculates, when:
+
+1. the calculation date is before the [issue date](#212-dates) or the [compounding start date](#212-dates), or not before the [maturity date](#212-dates);
+2. the security is indexed to a [monthly index number](#224-index-and-index-values) and the calculation date is not a [monthly anniversary](#2253-lag-monthly-anniversaries-and-partial-months);
+3. a market rate, which asks for a [unit price](#244-unit-price-pu-and-market-rate) (PU), comes for a security that is not [fixed-rate](#231-categories);
+4. a request without a market rate, which asks only for the [par unit price](#243-par-unit-price-pu-par) (PU par), names a fixed-rate security without a [contractual rate](#223-contractual-rate-and-rate-factor), which has no par unit price (PU par);
+5. the market rate is less than or equal to $-1$;
+6. the market rate has more decimal places than the [input limit](#252-input-limit-intermediate-cut-rule-and-output-cut-rule) of the [modality](#232-modalities) of the security allows.
+
+A malformed request and a security that the service does not hold are refused before these rules, with the errors of [3.8.8](#388-errors).
 
 It also stops a calculation, and returns an error, when:
 
-1. the calculation needs an index value that the calculation service does not hold. That value is not yet published, or it was published but never registered, as explained in [2.4.3](#243-par-unit-price-pu-par), or it was registered but has not yet reached the calculation service, as explained in [3.2.4](#324-synchronization-snapshots-and-the-queue);
-2. a count of [business days](#222-day-count-conventions-and-holiday-calendar), by a day count convention or by the [index factor](#225-index-percentage-and-index-factor) of a daily rate, needs a date outside the years that the [holiday calendar](#222-day-count-conventions-and-holiday-calendar) covers, as explained in [2.2.2](#222-day-count-conventions-and-holiday-calendar);
-3. an intermediate amortization that the calculation processes would leave the outstanding face value (VNe) zero or negative, or the debt negative. A [compounding factor of the security](#228-compounding-factor-of-a-security) less than $1$, an interest capitalization or the intermediate cut rule can cause it, as explained in [2.4.2](#242-payment-schedule);
-4. a period factor of the index is less than or equal to $0$, as explained in [2.2.4](#224-index-and-index-values);
-5. a value by which the calculation divides, such as a factor, becomes $0$ after the intermediate cut rule, as explained in [2.5.2](#252-input-limit-intermediate-cut-rule-and-output-cut-rule).
+1. the calculation needs an [index value](#224-index-and-index-values) that the calculation service does not hold. That value is not yet published, or it was published but never registered, or it was registered but has not yet reached the calculation service, as explained in [3.2.4](#324-synchronization-snapshots-and-the-queue);
+2. a count of [business days](#222-day-count-conventions-and-holiday-calendar), by a [day count convention](#222-day-count-conventions-and-holiday-calendar) or by the [index factor](#225-index-percentage-and-index-factor) of a [daily rate](#224-index-and-index-values), needs a date outside the years that the [holiday calendar](#222-day-count-conventions-and-holiday-calendar) covers;
+3. an [intermediate amortization](#214-amortizations) that the calculation processes would leave the [outstanding face value](#216-outstanding-face-value-vne) (VNe) zero or negative, or the [debt](#241-accrued-interest-and-kept-interest) negative. A [compounding factor of the security](#228-compounding-factor-of-a-security) less than $1$, an [interest capitalization](#215-events-and-interest-periods) or the [intermediate cut rule](#252-input-limit-intermediate-cut-rule-and-output-cut-rule) can cause it, as explained in [2.4.2](#242-payment-schedule);
+4. a [period factor](#2251-index-percentage-and-period-factor) of the index is less than or equal to $0$;
+5. a factor by which the calculation divides becomes $0$ after the intermediate cut rule.
 
 ### 4.7 Transactions
 
-One (1) change can take several writes. A change to a security, for example, writes the security, its events and a new row of its history, and a failure between two (2) of these writes would leave the change half saved. A [transaction↗](https://www.postgresql.org/docs/current/tutorial-transactions.html) prevents that. It is a group of operations that a database applies as a whole or not at all.
+One (1) change can take several writes. A change to a [security](#211-loan-and-security), for example, writes the security, its [events](#215-events-and-interest-periods) and a new row of its history, and a failure between two (2) of these writes would leave the change half saved. A [transaction↗](https://www.postgresql.org/docs/current/tutorial-transactions.html) prevents that. It is a group of operations that a database applies as a whole or not at all.
 
 While a transaction runs, nobody else sees what it has written. It ends in one (1) of two (2) ways: (i) a commit, which makes all its operations permanent and visible at once; or (ii) a rollback, which undoes them all, as if the transaction had never started.
 
-The [registry service](#322-write-side-the-registry-service) handles each call of its API in a transaction, as explained in [4.7.1](#471-the-transaction-of-a-call). Two (2) of these transactions can need the same row at the same time, and a row lock makes them take turns, as explained in [4.7.2](#472-row-locks).
+The [registry service](#322-write-side-the-registry-service) handles each call of its API in a transaction, as explained in [4.7.1](#471-the-transaction-of-a-call). Two (2) of these transactions can need the same row at the same time, and a row lock makes them take turns, as explained in [4.7.2](#472-row-locks-and-the-isolation-level).
 
-The [relay](#332-solution-the-outbox-and-the-relay), the part of the registry service that publishes the snapshots to the queue, works in transactions too, one (1) for each round, as explained in [3.3.2](#332-solution-the-outbox-and-the-relay). The [calculation service](#323-read-side-the-calculation-service) needs none: it writes each snapshot in a single operation, which DynamoDB applies only if none is stored or its version is higher than the stored one, as explained in [3.2.4](#324-synchronization-snapshots-and-the-queue).
+The registry service also sends copies of the securities and of the [values of the indexes](#224-index-and-index-values) to the [calculation service](#323-read-side-the-calculation-service), which calculates the prices. The part that sends these copies, the [relay](#332-solution-the-outbox-and-the-relay), works in transactions too, one (1) for each round of sending.
+
+The calculation service needs no transaction, because it stores each [snapshot](#432-snapshots) with a single write in its own database, [DynamoDB](#348-databases-backups-and-restore). One (1) write cannot be left half done. A condition on that write keeps an older snapshot from replacing a newer one, as explained in [3.2.5](#325-idempotency-message-order-and-the-dead-letter-queue).
 
 #### 4.7.1 The transaction of a call
 
-The registry service handles each call of the API in one (1) transaction. Only after a race between two (2) calls over a new code or date does a second transaction follow, as explained below.
+A call of the API that failed halfway could leave a change half saved, such as a [security](#211-loan-and-security) without its events. The [registry service](#322-write-side-the-registry-service) therefore handles each call in one (1) [transaction](#47-transactions). This section follows a call through its transaction, and ends with two (2) cases that need a second transaction and with what the response needs.
 
 Some checks come before the transaction, so a call that one (1) of them refuses never reaches the database:
 
-1. the service checks the access token, as explained in [3.10.7](#3107-check-of-the-access-token);
-2. it reads the body against the contract;
-3. it checks that a change carries its condition, as explained in [3.8.7](#387-changes-optimistic-locking-and-idempotency): that the record is still at the version that the user read or, for a new index value, that its date has no value yet;
-4. for a new modality, it also checks its rules, as it reads the body.
+1. the service checks the [access token](#3103-access-token-jwt-refresh-token-and-id-token), as explained in [3.10.7](#3107-check-of-the-access-token);
+2. it reads the parts of the call, such as its path and its body, against the [contract of the API](#383-the-contract-openapi-and-swagger);
+3. it checks that a `PUT` carries its condition, as explained in [3.8.7](#387-changes-optimistic-locking-and-idempotency): that the record is still at the version that the user read or, for a new [index value](#224-index-and-index-values), that its date has no value yet;
+4. for a new [modality](#232-modalities), it also checks its rules, as it reads the body.
 
 A call that changes a record then does, inside its transaction, the steps that its change needs, in this order:
 
-1. it reads the record that it changes or deletes with a [row lock](#472-row-locks), which keeps other transactions from changing that record before this one ends. It reads the index of an index value with a row lock too. A call that creates a record has none yet to read;
-2. for a [modality](#232-modalities) or an index, it checks that the record is not locked, that is, that no other record references it, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value);
-3. for a change, it checks that the condition holds;
-4. it checks the rules of [4.6](#46-validations) that the [contract of the API](#383-the-contract-openapi-and-swagger) does not carry, except the one that step 5 checks. For a security, it first reads its modality and its index, with a row lock on each, so that neither changes before the transaction ends;
-5. it saves the record or deletes it. When the version of a security or of an index value is set or increased, it also saves the new row of its history table, which is also its message in the [outbox](#33-transactional-outbox), the table from which the relay publishes. Only here does it check that the [snapshot](#432-snapshots) of a security, the copy that this message carries, does not exceed 350 KB. The snapshot holds the new version of the security, which rises only when the security is written.
+1. it reads the record that it changes or deletes with a [row lock](#472-row-locks-and-the-isolation-level), which keeps other transactions from changing that record before this one ends. A value of an [index](#224-index-and-index-values) of the market, such as inflation, belongs to the record of its index, and the transaction reads that record with a row lock too. A call that creates a record has none yet to read;
+2. for a modality or an index, it checks that the record is not locked, that is, that no other record references it, as explained in [4.4.7](#447-locked-modalities-and-indexes);
+3. for a `PUT`, it checks that the condition holds;
+4. it checks the other rules of [4.6](#46-validations) on the data of the change, except the one that step 5 checks. For a security, it first reads its modality and its index, with a row lock on each, so that neither changes before the transaction ends;
+5. it saves the record or deletes it. A new version of a security or of an index value also gets a row in its history table, with its [snapshot](#432-snapshots). That table is the [outbox](#33-transactional-outbox), from which another part of the service, the [relay](#332-solution-the-outbox-and-the-relay), later sends each snapshot. The size of the snapshot of a security, at most 350 KB, is checked only here. The snapshot carries the new version number, which exists only once the security is written.
 
-If a step fails, such as a rule that the change breaks, the transaction rolls back, and the call answers with the [error](#388-errors) of that step. A change is therefore never half saved: a security or an index value never gets a new version without the snapshot that carries it to the calculation service, which is the atomicity of [3.1.3](#313-consistency).
+If a step fails, such as a rule that the change breaks, the transaction rolls back, and the call answers with the [error](#388-errors) of that step. A change is therefore never half saved: a security or an index value never gets a new version without the snapshot that carries it to the [calculation service](#323-read-side-the-calculation-service), which is the atomicity of [3.1.3](#313-consistency).
 
-Two (2) calls can also race over a row that does not exist yet, which no row lock can hold. It happens in two (2) cases: (i) two (2) calls give the same code to a record, by creating it or by changing its code; or (ii) two (2) calls add the value of the same index on the same date. Both calls find the code or the date free, and the unique constraint of PostgreSQL refuses the second one when it saves, so its transaction rolls back.
+Two (2) calls can also race over a row that does not exist yet, which no row lock can hold. It happens in two (2) cases: (i) two (2) calls give the same code to two (2) records of one (1) kind, by creating them or by changing their code; or (ii) two (2) calls add the value of the same index on the same date. Both calls find the code or the date free, and the unique constraint of PostgreSQL refuses the second one when it saves, so its transaction rolls back.
 
-The service then reads, in a new transaction, the record that the first call saved, and answers with the error that the second call would have received had it come later: the status 409 of a code already taken, or the status 412 of a value that already exists.
+The service then reads, in a second transaction, the record that the first call saved, and answers with the error that the second call would have received had it come later. That is the status 409 of a code already taken, or the status 412 of a value that already exists.
 
-The response is written after the transaction has ended, so the transaction must read everything that the response needs. [JPA](#422-from-classes-to-tables-jpa-hibernate-and-migrations) reads the database through a session, which holds what it has read during a call. Spring Boot has an option that keeps that session open while the response is written, and the service turns it off, so JPA cannot then read anything that the transaction left unread.
+The response is written after the transaction has ended, so the transaction must read everything that the response needs. The service reads its database through [JPA](#422-from-classes-to-tables-jpa-hibernate-and-migrations). In finmathly, JPA completes the objects that it read only while the transaction is open, so afterwards they cannot bring anything that the transaction left unread.
 
-A security is therefore read whole, with its modality, its index and its event schedule, because its attributes check themselves against the rules of its modality each time they are read, also while the response is written.
+A call that returns one (1) security therefore reads it whole inside the transaction, with its modality, its index and its [event schedule](#215-events-and-interest-periods). The response carries only the id of the modality, but the whole modality is needed. The class that holds the attributes of a security, `SecurityAttributes`, refuses attributes that break a rule of the modality. The service creates an object of that class also to write the response, so the check runs again there.
 
-#### 4.7.2 Row locks
+#### 4.7.2 Row locks and the isolation level
 
-Two (2) calls can arrive at the same time, each in a transaction of its own, and a rule that each one checks alone can then be broken by the two together. One (1) call changes a [modality](#232-modalities), after it checks that no security references that modality. The other creates a security under the same modality, after it checks the security against the rules of that modality. Both checks pass, and the registry would keep a security that was never checked against the rules that its modality now has.
+Two (2) calls can arrive at the same time, each in a [transaction](#47-transactions) of its own, and a rule that each one checks alone can then be broken by the two together. A row lock prevents that, by making one of them wait.
 
-A [row lock↗](https://www.postgresql.org/docs/current/explicit-locking.html#LOCKING-ROWS) prevents it. It is a hold that a transaction takes on a row when it reads it, and keeps until it ends. A transaction that asks for a lock that conflicts with one already held waits for the other transaction to end, and then sees what that transaction saved.
+Take two (2) calls about one (1) [modality](#232-modalities). One (1) call changes the modality, after it checks that no [security](#211-loan-and-security) references it. The other creates a security under the same modality, after it checks the security against the rules of that modality. Both checks pass, and the registry would keep a security that was never checked against the rules that its modality now has.
 
-What it then sees follows from the isolation level of the registry service, the rule that says what one (1) transaction sees of the others while they run. The registry service keeps the level that PostgreSQL uses by default, [read committed↗](https://www.postgresql.org/docs/current/transaction-iso.html#XACT-READ-COMMITTED), which has two (2) effects here: (i) a `SELECT` that waited for a row lock returns the row as the other transaction left it, and not as it was when the `SELECT` started; and (ii) each statement that comes after it sees what the other transactions had saved when that statement starts, which then includes what the other transaction saved.
+A [row lock↗](https://www.postgresql.org/docs/current/explicit-locking.html#LOCKING-ROWS) is a hold that a transaction takes on a row, when it changes the row or asks for the lock while reading it, and keeps until the transaction ends. A transaction that asks for a lock that conflicts with one already held waits for the other transaction to end, and then sees what that transaction saved.
+
+What it then sees follows from the isolation level of the [registry service](#322-write-side-the-registry-service), the rule that says what one (1) transaction sees of the others while they run. The registry service keeps the level that PostgreSQL uses by default, [read committed↗](https://www.postgresql.org/docs/current/transaction-iso.html#XACT-READ-COMMITTED), which has two (2) effects here:
+
+1. a `SELECT` that waited for a row lock returns the row as the transaction that held the lock left it, and not as it was when the `SELECT` started;
+2. each later statement of the same transaction sees everything that was already saved when that statement starts, the changes of the transaction that held the lock included.
 
 The registry service asks for a row lock by adding a clause to the `SELECT` that reads the row, and uses three (3) of them:
 
-1. `FOR NO KEY UPDATE` is the lock of a transaction that will change the row. Only one (1) transaction holds it on a row at a time. A call that changes or deletes a record takes it on the row of that record;
-2. `FOR SHARE` is the lock of a transaction that only needs the row to stay as it is. Many transactions hold it on a row at the same time, but none takes `FOR NO KEY UPDATE` on that row while another holds `FOR SHARE`, and the other way round. A call that creates or changes a security takes it on the rows of its modality and of its index, and a call that adds or corrects an [index value](#224-index-and-index-values) takes it on the row of its index;
-3. `FOR UPDATE` is the strongest lock, which conflicts with every other. The [relay](#332-solution-the-outbox-and-the-relay) takes it on the rows that it is about to publish, with the option `SKIP LOCKED`. The option makes a transaction skip the rows that another holds, in place of waiting for them, so two (2) relays never take the same row at the same time, as explained in [3.3.2](#332-solution-the-outbox-and-the-relay).
+1. `FOR NO KEY UPDATE` is the lock of a transaction that will change the row. Only one (1) transaction holds it on a row at a time. A call that changes or deletes a record takes it on the row of that record. When the call deletes the row, or changes a unique column of it, such as the code, PostgreSQL then takes `FOR UPDATE`, the third lock below;
+2. `FOR SHARE` is the lock of a transaction that only needs the row to stay as it is. Many transactions hold it on a row at the same time, but none takes `FOR NO KEY UPDATE` on that row while another holds `FOR SHARE`, and the other way round. An example is a security, which takes its rules from a [modality](#232-modalities) and may follow an [index](#224-index-and-index-values) of the market, such as inflation. A call that creates or changes a security takes the lock on the rows of these two (2), and a call that adds or corrects an [index value](#224-index-and-index-values) takes it on the row of its index;
+3. `FOR UPDATE` is the strongest lock, which conflicts with every other. The [relay](#332-solution-the-outbox-and-the-relay) takes it on the rows that it is about to send. It uses the option `SKIP LOCKED`, which makes a transaction skip the rows that another holds, in place of waiting for them, so two (2) relays never take the same row at the same time.
 
-In the example above, the two (2) calls ask for locks that conflict on the row of the modality, so one (1) of them waits for the other. If the change to the modality comes first, the security is checked against the new rules. If the security comes first, the change finds a security that references the modality, and is refused, as explained in [4.4.1](#441-modality).
+In the example above, the two (2) calls ask for locks that conflict on the row of the modality, so one (1) of them waits for the other. If the change to the modality comes first, the security is checked against the new rules, because the row that it waited for comes back as changed, the first effect above. If the security comes first, the change is refused, as explained in [4.4.7](#447-locked-modalities-and-indexes), because its search for securities, a later statement, already finds the one just saved, the second effect.
 
-PostgreSQL also takes locks by itself, but they would not prevent the problem of the example. When a row is added with a [foreign key](#421-tables-keys-and-constraints), PostgreSQL takes `FOR KEY SHARE` on the row that it references. That lock does not conflict with `FOR NO KEY UPDATE`, which is weaker than `FOR UPDATE`, the lock that PostgreSQL takes for a deletion or for a change of a unique column. The foreign key alone would therefore not stop a security from being created under a modality being changed, so the call that creates the security asks for `FOR SHARE`, which does conflict with `FOR NO KEY UPDATE`.
+PostgreSQL also takes locks by itself, but they would not prevent the problem of the example. When the new security is saved, PostgreSQL takes a fourth lock, `FOR KEY SHARE`, on the row of its modality, because the [foreign key](#421-tables-keys-and-constraints) of the security refers to that row. That lock protects only the key of the row. The change of a rule of the modality leaves that key as it is, and takes `FOR NO KEY UPDATE`. The two do not conflict, so neither call would wait for the other.
 
-A row lock is not the lock of a modality or of an index, explained in [4.4.1](#441-modality) and in [4.4.5](#445-index-and-index_value). That lock is a business rule, which refuses to change or delete a record that others reference, for as long as they reference it. A row lock lasts only until its transaction ends, and only makes two (2) transactions take turns.
+That is why the call that creates the security asks for `FOR SHARE`, which does conflict.
 
-A row lock does not replace the [optimistic locking](#387-changes-optimistic-locking-and-idempotency) either, the check of the version that the user read, and the two (2) work together. When two (2) users change the same record at the same time, the row lock makes their calls take turns, and the version check then refuses the second call, because the version that its user read is no longer the current version.
+A row lock is not the lock of a modality or of an index, explained in [4.4.7](#447-locked-modalities-and-indexes). That lock is a business rule, which refuses to change or delete a record that others reference, for as long as they reference it. A row lock lasts only until its transaction ends, and only makes two (2) transactions take turns.
+
+A row lock does not replace the [optimistic locking](#387-changes-optimistic-locking-and-idempotency) either, the check of the version that the user read, and the two (2) work together. When two (2) users change the same record at the same time, the row lock makes their calls take turns. The version check then refuses the second call, because the version that its user read is no longer the current one.
 
 Without the row lock, both calls could check the version before either saved. The second save would then be refused by [JPA](#422-from-classes-to-tables-jpa-hibernate-and-migrations), which writes a change only where the row still holds the version that it read. The call would answer with the status 500, in place of the status 412 that tells the user who saved first.
 
@@ -5075,7 +5130,7 @@ Each name in it does one (1) part of the work:
 
 In the registry service, a test that calls the database directly, such as a test of the tables, of a [repository](#542-repository), of the [relay](#332-solution-the-outbox-and-the-relay) or of the [republishing routine](#333-republishing-routine), runs inside a [transaction](#47-transactions) of its own, a group of operations that the database applies as a whole or not at all. `@Transactional` opens the transaction and rolls it back when the test ends, so nothing the test saved remains.
 
-In a class of such tests, a test that needs two (2) transactions of its own cannot use that transaction. An example is the test in which a relay skips the rows that another relay holds: the transaction of the second relay would not see rows that the transaction of the test never commits. Such a test saves its rows outside that transaction and deletes them when it ends. The test of the [row locks](#472-row-locks), in which a second call runs in another thread at the same time, saves its rows outside a transaction for the same reason.
+In a class of such tests, a test that needs two (2) transactions of its own cannot use that transaction. An example is the test in which a relay skips the rows that another relay holds: the transaction of the second relay would not see rows that the transaction of the test never commits. Such a test saves its rows outside that transaction and deletes them when it ends. The test of the [row locks](#472-row-locks-and-the-isolation-level), in which a second call runs in another thread at the same time, saves its rows outside a transaction for the same reason.
 
 A test of the API cannot run inside a transaction of its own either. The transaction of the service would join it and stay open until the test ends. A response that needs data that the service did not read would then still be built inside that open transaction, and the test would pass while the real call fails, as explained in [4.7.1](#471-the-transaction-of-a-call).
 

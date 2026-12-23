@@ -114,7 +114,7 @@ paths:
       operationId: replaceModality
       summary: Change a modality
       description: |
-        Replaces every attribute of a modality that is not locked (README 4.4.1). `If-Match` carries the
+        Replaces every attribute of a modality that is not locked (README 4.4.7). `If-Match` carries the
         version that the user read, and the call fails with 412 when the stored version is different
         (README 3.8.7). A call that changes nothing keeps the version.
       security:
@@ -148,7 +148,7 @@ paths:
       tags: [Modalities]
       operationId: deleteModality
       summary: Delete a modality
-      description: Deletes a modality that is not locked (README 4.2).
+      description: Deletes a modality that is not locked (README 4.4.7).
       security:
         - accessToken: ['registry:write']
       responses:
@@ -240,7 +240,7 @@ paths:
       operationId: replaceIndex
       summary: Change an index
       description: |
-        Replaces every attribute of an index that is not locked (README 4.4.5). `If-Match` carries the
+        Replaces every attribute of an index that is not locked (README 4.4.7). `If-Match` carries the
         version that the user read, and the call fails with 412 when the stored version is different
         (README 3.8.7). A call that changes nothing keeps the version.
       security:
@@ -273,7 +273,7 @@ paths:
       tags: [Indexes]
       operationId: deleteIndex
       summary: Delete an index
-      description: Deletes an index that is not locked (README 4.2).
+      description: Deletes an index that is not locked (README 4.4.7).
       security:
         - accessToken: ['registry:write']
       responses:
@@ -460,7 +460,7 @@ paths:
       tags: [Securities]
       operationId: createSecurity
       summary: Register a security
-      description: Registers a security as version 1, validated against the rules of its modality (README 4.6).
+      description: Registers a security as version 1, validated against the rules of its modality (README 4.6.3).
       security:
         - accessToken: ['registry:write']
       requestBody:
@@ -810,7 +810,7 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/RuleProblem' }
     NotCalculable:
-      description: The calculation service rejects the request for a reason of README 4.6.
+      description: The calculation service rejects the request for a reason of README 4.6.5.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/CalculationProblem' }
@@ -832,7 +832,7 @@ components:
     Code:
       type: string
       description: |
-        The code of a security, a modality or an index (README 4.6): one (1) to 30 characters, each a capital
+        The code of a security, a modality or an index (README 4.6.2): one (1) to 30 characters, each a capital
         letter from A to Z, a digit or a hyphen, with no hyphen at its start or its end and never two (2) in a
         row. It holds no lowercase letter, so its uniqueness ignores case, as the search by code does
         (README 3.8.6). A code that breaks this makes the request malformed (README 3.8.8).
@@ -843,7 +843,7 @@ components:
     Name:
       type: string
       description: |
-        The name of a security, a modality or an index (README 4.6): one (1) to 200 Unicode characters, with no
+        The name of a security, a modality or an index (README 4.6.2): one (1) to 200 Unicode characters, with no
         character that Unicode classes as white space at its start or its end, and no line break (LF, CR, U+0085,
         U+2028, U+2029). A name that breaks this makes the request malformed (README 3.8.8).
       minLength: 1
@@ -950,7 +950,7 @@ components:
               description: Serves only the optimistic locking of a change, sent back in `If-Match` (README 3.8.7).
             locked:
               type: boolean
-              description: Whether securities refer to the modality, so that it can be neither changed nor deleted (README 4.4.1).
+              description: Whether securities refer to the modality, so that it can be neither changed nor deleted (README 4.4.7).
         - $ref: '#/components/schemas/ModalityInput'
         - $ref: '#/components/schemas/Audit'
     ModalitySummary:
@@ -993,7 +993,7 @@ components:
               description: Serves only the optimistic locking of a change, sent back in `If-Match` (README 3.8.7).
             locked:
               type: boolean
-              description: Whether values or securities refer to the index, so that it can be neither changed nor deleted (README 4.4.5).
+              description: Whether values or securities refer to the index, so that it can be neither changed nor deleted (README 4.4.7).
             latestReferenceDate:
               type: [string, 'null']
               format: date
@@ -1521,7 +1521,7 @@ components:
             - `/problems/date-not-monthly-anniversary`: `date`, `monthCountStartDate`, the date from which the months are counted (README 2.2.5.3), `indexCode`;
             - `/problems/interest-period-not-semiannual`: `interestPeriodStartDate`, `interestPeriodEndDate`, `modalityCode`;
             - `/problems/snapshot-too-large`;
-            - `/problems/modality-rule-inconsistent`, one (1) type for every contradiction between the rules of a modality in README 4.6, whose fields the frontend offers only in valid combinations: `field`, the field that breaks the rule;
+            - `/problems/modality-rule-inconsistent`, one (1) type for every contradiction between the rules of a modality in README 4.6.2, whose fields the frontend offers only in valid combinations: `field`, the field that breaks the rule;
             - `/problems/reference-date-not-first-of-month`: `referenceDate`, `indexCode`;
             - `/problems/reference-date-not-business-day`: `referenceDate`, `indexCode`;
             - `/problems/reference-date-in-future`, the value cannot be published yet: `referenceDate`, `indexCode`, `latestAllowedReferenceDate`, today for a daily rate or the first day of the previous month for a monthly index number, in the time of Brasília;
@@ -1552,7 +1552,7 @@ components:
         - $ref: '#/components/schemas/Problem'
         - type: object
           description: |
-            A reason of README 4.6 for which the calculation service rejects a request. Every problem carries
+            A reason of README 4.6.5 for which the calculation service rejects a request. Every problem carries
             `securityCode` and `calculationDate`, and the fields that come with each `type`:
 
             - `/problems/calculation-date-before-issue`: `issueDate`;
