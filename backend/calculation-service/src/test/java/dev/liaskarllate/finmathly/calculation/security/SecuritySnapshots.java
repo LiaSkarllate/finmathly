@@ -49,7 +49,7 @@ public final class SecuritySnapshots {
     private SecuritySnapshots() {
     }
 
-    /** The NTN-B maturing on 15 May 2031, the security snapshot of README 4.5.2. */
+    /** The NTN-B maturing on 15 May 2031, the security snapshot of README 4.3.2. */
     public static SecuritySnapshots ntnB2031() {
         SecuritySnapshots ntnB = new SecuritySnapshots();
         ntnB.code = "NTN-B-150531";

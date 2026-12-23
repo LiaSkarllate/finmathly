@@ -14,7 +14,7 @@ import dev.liaskarllate.finmathly.calculation.security.Category;
 import dev.liaskarllate.finmathly.calculation.security.SecuritySnapshot;
 
 /**
- * The rules of README 4.6 that a request for a price is checked against
+ * The rules of README 4.6.5 that a request for a price is checked against
  * before anything is calculated: those of the calculation date first, then
  * those of the market rate.
  */

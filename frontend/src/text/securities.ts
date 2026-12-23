@@ -9,8 +9,8 @@ export const SECURITY_NOTES = {
     ],
     index: (code: string): Pair => [`${code} is a fixed-rate modality, so this security has no index.`, `${code} é uma modalidade prefixada, então este título não tem indexador.`],
     noEvents: (code: string): Pair => [
-        `${code} allows no event, so this security has none: on the maturity date, the issuer pays any interest still owed and repays the rest of the face value.`,
-        `${code} não permite evento, então este título não tem nenhum: na data de vencimento, o emissor paga os juros ainda devidos e o restante do valor nominal.`,
+        `${code} allows no event, so this security has none: on the maturity date, the issuer pays any accrued interest and repays the rest of the face value.`,
+        `${code} não permite evento, então este título não tem nenhum: na data de vencimento, o emissor paga os juros acumulados, se houver, e o restante do valor nominal.`,
     ],
     empty: ['No event is registered for this security.', 'Nenhum evento está cadastrado para este título.'] as Pair,
 };

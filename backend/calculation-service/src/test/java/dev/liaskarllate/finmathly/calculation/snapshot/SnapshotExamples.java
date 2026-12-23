@@ -5,7 +5,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 
-/** The two examples of README 4.5.2, copied as they are into the resources of the tests. */
+/** The two examples of README 4.3.2, copied as they are into the resources of the tests. */
 public final class SnapshotExamples {
 
     private SnapshotExamples() {

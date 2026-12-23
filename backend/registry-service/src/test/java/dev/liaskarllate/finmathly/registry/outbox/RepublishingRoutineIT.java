@@ -40,7 +40,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The republishing routine of README 3.4.4, the script that a person runs
+ * The republishing routine of README 3.3.3, the script that a person runs
  * against the registry database, here against PostgreSQL and the stand-in
  * for SQS of the environment.
  */

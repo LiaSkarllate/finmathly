@@ -160,7 +160,7 @@ manager.events.addAccessTokenExpiring(() => {
     if (!ended) void renew().catch(() => undefined);
 });
 
-// The session ends only when the refresh token is gone or the provider refuses it (README 3.10.6). A renewal that got
+// The session ends only when the refresh token is gone or the provider refuses it (README 3.10.8). A renewal that got
 // no answer keeps the tokens, so the call fails as any call that got no answer, and the next one tries to renew again.
 export async function renewAccessToken(): Promise<string> {
     if (ended) expire();

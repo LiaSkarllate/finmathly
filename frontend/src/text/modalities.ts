@@ -60,14 +60,17 @@ export const MODALITY = {
         'A unit price (PU) is calculated only for a fixed-rate modality, so only it has a day count convention for the market rate.',
         'O preço unitário (PU) só é calculado para modalidade prefixada, então só ela tem convenção de contagem de dias da taxa de mercado.',
     ],
-    inputNote: ['At least 2. Leave it empty to accept any number.', 'Pelo menos 2. Deixe vazio para aceitar qualquer número.'],
+    inputNote: [
+        'Leave it empty for no limit. A limit is at least 2, so that a whole percentage fits, such as 13%, which is 0.13.',
+        'Deixe vazio para não ter limite. Um limite é de pelo menos 2, para caber um percentual inteiro, como 13%, que é 0,13.',
+    ],
     applicationFirst: [
         'Choose the index factor application first: it decides whether this modality has a source of interest.',
         'Escolha a incidência do fator do indexador primeiro: ela decide se esta modalidade tem fonte de juros.',
     ],
     fixedHasNoRemuneration: [
-        'A fixed-rate modality has no index, so, without a contractual rate, it has no contractual remuneration: it allows no interest payment, no amortization and no interest capitalization, and its securities repay their face value at issue (VNE) at maturity.',
-        'Uma modalidade prefixada não tem indexador, então, sem taxa do contrato, não tem remuneração do contrato: não permite pagamento de juros, amortização nem incorporação de juros, e seus títulos pagam o valor nominal de emissão (VNE) no vencimento.',
+        'A fixed-rate modality has no index, so, without a contractual rate, it has no source of interest: it allows no interest payment and no interest capitalization. It allows no amortization either: its securities repay the whole face value at issue (VNE) on the maturity date.',
+        'Uma modalidade prefixada não tem indexador, então, sem taxa do contrato, não tem fonte de juros: não permite pagamento nem incorporação de juros. Também não permite amortização: seus títulos pagam o valor nominal de emissão (VNE) inteiro na data de vencimento.',
     ],
     floatingHasNoInterest: [
         'Without a contractual rate, and with the index factor on the outstanding face value (VNe), not on the rate factor, this modality has no source of interest: it allows no interest payment and no interest capitalization.',

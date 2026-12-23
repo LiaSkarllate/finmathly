@@ -101,8 +101,8 @@ function problemText(problem: Problem, language: Language, security?: Calculable
             const modality = text(problem.modalityCode);
             const places = Number(problem.intermediateDecimalPlaces);
             return notCalculated + L(
-                `the calculation of ${code} would divide by a value, such as a factor or a discount, that becomes 0 once the intermediate cut rule of its modality, ${modality}, cuts it at ${placesText(places, 'en-US')}. Please move ${code} to a modality with more intermediate decimal places.`,
-                `o cálculo de ${code} dividiria por um valor, como um fator ou um desconto, que fica 0 quando a regra de corte intermediária da sua modalidade, ${modality}, o corta em ${placesText(places, 'pt-BR')}. Mova ${code} para uma modalidade com mais casas decimais intermediárias.`,
+                `the calculation of ${code} would divide by a factor that becomes 0 once the intermediate cut rule of its modality, ${modality}, cuts it at ${placesText(places, 'en-US')}. Please move ${code} to a modality with more intermediate decimal places.`,
+                `o cálculo de ${code} dividiria por um fator que fica 0 quando a regra de corte intermediária da sua modalidade, ${modality}, o corta em ${placesText(places, 'pt-BR')}. Mova ${code} para uma modalidade com mais casas decimais intermediárias.`,
             );
         }
         case '/problems/market-rate-too-low':

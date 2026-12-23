@@ -51,7 +51,7 @@ export const VALUE_LIST = {
     notLoaded: recordsNotLoaded(VALUES, ending),
     moreNotLoaded: moreRecordsNotLoaded(VALUES, ending),
     didNotLoad: ['The values did not load.', 'Os valores não carregaram.'],
-    noValues: ['This index has no values yet. Once it has one, nobody can change or delete it.', 'Este indexador ainda não tem valores. Depois que tiver um, ninguém poderá alterá-lo nem excluí-lo.'],
+    noValues: ['This index has no values yet. Once it has one, nobody can change or delete the index.', 'Este indexador ainda não tem valores. Depois que tiver um, ninguém poderá alterar nem excluir o indexador.'],
     backToIndex: ['Back to index', 'Voltar ao indexador'],
     referenceDate: ['Reference date', 'Data de referência'],
     referenceMonth: ['Reference date (month)', 'Data de referência (mês)'],

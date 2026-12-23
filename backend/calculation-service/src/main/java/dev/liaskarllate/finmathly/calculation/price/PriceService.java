@@ -31,7 +31,7 @@ public class PriceService {
      *
      * @param marketRate null to ask for the par unit price (PU par) alone
      * @throws SecurityNotFoundException when no snapshot of the security has arrived
-     * @throws dev.liaskarllate.finmathly.calculation.rejection.NotCalculableException for a reason of README 4.6
+     * @throws dev.liaskarllate.finmathly.calculation.rejection.NotCalculableException for a reason of README 4.6.5
      */
     public PriceResult calculate(UUID securityId, LocalDate calculationDate, @Nullable BigDecimal marketRate) {
         SecuritySnapshot security = securitySnapshots.find(securityId).orElseThrow(() -> new SecurityNotFoundException(securityId));

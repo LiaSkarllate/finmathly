@@ -1,8 +1,8 @@
-# The continuous integration (README 3.7.5): on each pull request to dev or
+# The continuous integration (README 3.7.7): on each pull request to dev or
 # to main that changes the code, the contract of the API or a workflow, it
 # builds both services and runs their tests, and it builds the frontend and
 # runs its linter. The ruleset of dev and main requires its two jobs, backend
-# and frontend, to pass before the merge (README 3.7).
+# and frontend, to pass before the merge (README 3.7.1).
 name: CI
 
 on:

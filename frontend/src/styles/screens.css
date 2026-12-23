@@ -258,7 +258,8 @@ tbody tr.link:active {
     visibility: hidden;
 }
 
-.grid>.note, .grid>div>.note {
+/* A note in the place of a field, or of a read-only value. A note below a field is not one of them. */
+.grid>.note, .grid>div:not(.field)>.note {
     --label-height: calc(var(--font-size-small) * var(--line-height-table) + var(--space-4));
     --reference-height: 0rem;
     align-self: start;
@@ -274,6 +275,13 @@ tbody tr.link:active {
 
 .grid:has(>.check)>.note {
     min-height: var(--height-control);
+}
+
+/* Beside a field, the text of the note is centered on the box of that field, and not on its label. */
+@media (min-width:56em) {
+    .grid:not(:has(>.check))>.note:not(:only-child), .grid>div:not(.field)>.note {
+        padding: var(--label-height) 0 var(--reference-height);
+    }
 }
 
 .evtable table {

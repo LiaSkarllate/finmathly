@@ -10,15 +10,15 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
-import dev.liaskarllate.finmathly.calculation.index.IndexValueReader;
+import dev.liaskarllate.finmathly.calculation.index.LatestReferenceDateReader;
 
 @Service
 public class CalculableSecurityService {
 
     private final SecuritySnapshotLister securitySnapshots;
-    private final IndexValueReader indexValues;
+    private final LatestReferenceDateReader indexValues;
 
-    public CalculableSecurityService(SecuritySnapshotLister securitySnapshots, IndexValueReader indexValues) {
+    public CalculableSecurityService(SecuritySnapshotLister securitySnapshots, LatestReferenceDateReader indexValues) {
         this.securitySnapshots = securitySnapshots;
         this.indexValues = indexValues;
     }
