@@ -30,7 +30,7 @@ tags:
   - name: Securities
     description: The securities, their event schedules and their versions (README 2.1 and 4.4.2).
   - name: Prices
-    description: The securities that the calculation service can calculate, and their prices (README 2.4 and 3.2.3).
+    description: The securities that the calculation service has received, and their prices (README 2.4 and 3.2.3).
 security:
   - accessToken: []
 
@@ -604,11 +604,11 @@ paths:
     get:
       tags: [Prices]
       operationId: listCalculableSecurities
-      summary: List the securities that the calculation service can calculate
+      summary: List the securities that the calculation service has received
       description: |
         Every security whose snapshot has reached the calculation service, in the order of its code, each
         with the rules of its modality and with its index (README 3.2.3). The list comes whole, without
-        pages, so that the user can choose a security by typing (README 3.2.5).
+        pages, so that the user can choose a security by typing (README 3.2.6).
       security:
         - accessToken: ['calculation:read']
       responses:
@@ -1055,7 +1055,7 @@ components:
         publishedAt:
           type: [string, 'null']
           format: date-time
-          description: When the snapshot of this version was sent to the calculation service, or `null` while it waits.
+          description: When the snapshot of this version was sent to the queue that leads to the calculation service, or `null` while it waits.
 
     Event:
       type: object
@@ -1140,7 +1140,7 @@ components:
         publishedAt:
           type: [string, 'null']
           format: date-time
-          description: When the snapshot of this version was sent to the calculation service, or `null` while it waits.
+          description: When the snapshot of this version was sent to the queue that leads to the calculation service, or `null` while it waits.
     SecuritySnapshot:
       type: object
       description: The security snapshot of README 4.5.2.
