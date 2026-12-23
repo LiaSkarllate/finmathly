@@ -26,7 +26,7 @@ tags:
   - name: Modalities
     description: The rules of each kind of security (README 2.3.2 and 4.4.1).
   - name: Indexes
-    description: The indexes and their values (README 2.2.5 and 4.4.5).
+    description: The indexes and their values (README 2.2.4 and 4.4.5).
   - name: Securities
     description: The securities, their event schedules and their versions (README 2.1 and 4.4.2).
   - name: Prices
@@ -1023,7 +1023,7 @@ components:
       properties:
         value:
           $ref: '#/components/schemas/Decimal'
-          description: A monthly index number, or a daily rate as a decimal (README 2.2.5), with any number of places (README 2.5).
+          description: A monthly index number, or a daily rate as a decimal (README 2.2.4), with any number of places (README 2.5).
     IndexValue:
       allOf:
         - type: object
@@ -1391,7 +1391,7 @@ components:
         Each schema below fixes its `type` with `const`: one (1) for each of 400, 401, 403, 404, 412, 428 and 500,
         and two (2) for 409. RuleProblem and CalculationProblem, the 422 of each service, list their types and
         the fields of each in their descriptions. Both list `/problems/date-outside-holiday-calendar`, because
-        both services apply the rule of the holiday calendar (README 2.2.3).
+        both services apply the rule of the holiday calendar (README 2.2.2).
       required: [type, title, status]
       properties:
         type: { type: string, format: uri-reference, examples: ['/problems/calculation-date-not-before-maturity'] }
@@ -1516,14 +1516,14 @@ components:
             - `/problems/payment-and-capitalization-on-same-date`: `eventDate`;
             - `/problems/amortizations-repay-face-value`;
             - `/problems/amortization-base-required` and `/problems/amortization-base-not-allowed`;
-            - `/problems/date-not-monthly-anniversary`: `date`, `monthCountStartDate`, the date from which the months are counted (README 2.2.5), `indexCode`;
+            - `/problems/date-not-monthly-anniversary`: `date`, `monthCountStartDate`, the date from which the months are counted (README 2.2.5.3), `indexCode`;
             - `/problems/interest-period-not-semiannual`: `interestPeriodStartDate`, `interestPeriodEndDate`, `modalityCode`;
             - `/problems/snapshot-too-large`;
             - `/problems/modality-rule-inconsistent`, one (1) type for every contradiction between the rules of a modality in README 4.6, whose fields the frontend offers only in valid combinations: `field`, the field that breaks the rule;
             - `/problems/reference-date-not-first-of-month`: `referenceDate`, `indexCode`;
             - `/problems/reference-date-not-business-day`: `referenceDate`, `indexCode`;
             - `/problems/reference-date-in-future`, the value cannot be published yet: `referenceDate`, `indexCode`, `latestAllowedReferenceDate`, today for a daily rate or the first day of the previous month for a monthly index number, in the time of Brasília;
-            - `/problems/date-outside-holiday-calendar`, the reference date of a daily rate falls outside the years of the holiday calendar, so it cannot be told to be a business day (README 2.2.3): `date`, the reference date, `firstCoveredDate`, `lastCoveredDate`;
+            - `/problems/date-outside-holiday-calendar`, the reference date of a daily rate falls outside the years of the holiday calendar, so it cannot be told to be a business day (README 2.2.2): `date`, the reference date, `firstCoveredDate`, `lastCoveredDate`;
             - `/problems/index-value-out-of-range`: `indexCode`, `valueType`.
           properties:
             modalityCode: { type: string }
@@ -1563,7 +1563,7 @@ components:
               - `date`, the date that needs that value;
               - `latestReferenceDate`, the reference date of the latest value held, `null` when there is none;
               - `latestUsableDate`, the latest calculation date whose values are all held, `null` when there is none;
-            - `/problems/date-outside-holiday-calendar`, a count of business days needs a date outside the years of the holiday calendar (README 2.2.3): `date`, the first such date that the count reaches, `firstCoveredDate`, `lastCoveredDate`;
+            - `/problems/date-outside-holiday-calendar`, a count of business days needs a date outside the years of the holiday calendar (README 2.2.2): `date`, the first such date that the count reaches, `firstCoveredDate`, `lastCoveredDate`;
             - `/problems/market-rate-not-allowed`: `modalityCode`;
             - `/problems/market-rate-too-low`;
             - `/problems/market-rate-too-many-decimal-places`: `inputDecimalPlaces`;
@@ -1597,10 +1597,10 @@ components:
     FirstCoveredDate:
       type: string
       format: date
-      description: The first day of the first year that the holiday calendar covers (README 2.2.3).
+      description: The first day of the first year that the holiday calendar covers (README 2.2.2).
       examples: ['2001-01-01']
     LastCoveredDate:
       type: string
       format: date
-      description: The last day of the last year that the holiday calendar covers (README 2.2.3).
+      description: The last day of the last year that the holiday calendar covers (README 2.2.2).
       examples: ['2099-12-31']
