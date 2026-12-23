@@ -10,7 +10,7 @@ info:
     calculation service (README 3.4.6).
 
     The API has no version of its own: its version is the version of the system, set by the build
-    (README 3.7.1), so the build fills in `info.version` and the paths carry no version.
+    (README 3.7.3), so the build fills in `info.version` and the paths carry no version.
 
     Every decimal is a JSON string holding a plain decimal number, every rate and percentage is a decimal,
     every date is a `full-date` and every date with a time is a `date-time` in UTC (README 3.9). Every
