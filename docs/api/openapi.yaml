@@ -514,7 +514,7 @@ paths:
       summary: Change a security
       description: |
         Replaces the whole contract of a security, its event schedule included, which makes a new version
-        (README 4.5.2). `If-Match` carries the version that the user read, and the call fails with 412 when
+        (README 4.3.1). `If-Match` carries the version that the user read, and the call fails with 412 when
         the stored version is different. A call that changes nothing keeps the version.
       security:
         - accessToken: ['registry:write']
@@ -584,7 +584,7 @@ paths:
       tags: [Securities]
       operationId: getSecurityVersion
       summary: Read a version of a security
-      description: The security snapshot of that version, as it was stored and published (README 4.5.2).
+      description: The security snapshot of that version, as it was stored and published (README 4.3.2).
       security:
         - accessToken: ['registry:read']
       responses:
@@ -878,7 +878,7 @@ components:
 
     Audit:
       type: object
-      description: The audit attributes of README 4.2.
+      description: The audit attributes of README 4.2.5.
       required: [createdAt, createdBy, updatedAt, updatedBy]
       properties:
         createdAt: { type: string, format: date-time }
@@ -1145,7 +1145,7 @@ components:
           description: When the snapshot of this version was sent to the queue that leads to the calculation service, or `null` while it waits.
     SecuritySnapshot:
       type: object
-      description: The security snapshot of README 4.5.2.
+      description: The security snapshot of README 4.3.2.
       required:
         - securityId
         - version

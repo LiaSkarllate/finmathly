@@ -34,7 +34,7 @@ class SecuritySnapshotTest {
         return json.readTree(json.writeValueAsString(SecuritySnapshot.of(security)));
     }
 
-    /** The example of README 4.5.2, with its ids. */
+    /** The example of README 4.3.2, with its ids. */
     @Test
     void theSnapshotOfAnNtnBIsTheExampleOfTheReadme() {
         Modality ntnB = withId(Modalities.ntnB(), "0192f49f-1a2b-7c3d-8e4f-5a6b7c8d9e01");

@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
-/** Gives each of the two tables of README 4.5.1 as the environment of the service holds it. */
+/** Gives each of the two tables of README 4.5 as the environment of the service holds it. */
 @Component
 class SnapshotTables {
 
