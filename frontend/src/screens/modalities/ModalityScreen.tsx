@@ -84,7 +84,7 @@ const hasInterest = (f: Pick<Form, 'category' | 'hasContractualRate' | 'indexFac
     !((f.category === 'FIXED_RATE' && !f.hasContractualRate) || (f.category === 'FLOATING_RATE' && f.indexFactorApplication === 'OUTSTANDING_FACE_VALUE'));
 
 const LEAST_INPUT_PLACES = 2;
-// The working precision of every calculation (README 2.5).
+// The working precision of every calculation (README 2.5.2).
 const MOST_CUT_PLACES = 34;
 
 function placesError(text: string, required: boolean, label: Pair, least = 0, most = Infinity): Pair | undefined {
