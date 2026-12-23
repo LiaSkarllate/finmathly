@@ -26,7 +26,7 @@ tags:
   - name: Modalities
     description: The rules of each kind of security (README 2.3.2 and 4.4.1).
   - name: Indexes
-    description: The indexes and their values (README 2.1.6 and 4.4.5).
+    description: The indexes and their values (README 2.2.5 and 4.4.5).
   - name: Securities
     description: The securities, their event schedules and their versions (README 2.1 and 4.4.2).
   - name: Prices
@@ -1023,7 +1023,7 @@ components:
       properties:
         value:
           $ref: '#/components/schemas/Decimal'
-          description: A monthly index number, or a daily rate as a decimal (README 2.1.6), with any number of places (README 2.5).
+          description: A monthly index number, or a daily rate as a decimal (README 2.2.5), with any number of places (README 2.5).
     IndexValue:
       allOf:
         - type: object
@@ -1516,7 +1516,7 @@ components:
             - `/problems/payment-and-capitalization-on-same-date`: `eventDate`;
             - `/problems/amortizations-repay-face-value`;
             - `/problems/amortization-base-required` and `/problems/amortization-base-not-allowed`;
-            - `/problems/date-not-monthly-anniversary`: `date`, `monthCountStartDate`, the date from which the months are counted (README 2.1.6), `indexCode`;
+            - `/problems/date-not-monthly-anniversary`: `date`, `monthCountStartDate`, the date from which the months are counted (README 2.2.5), `indexCode`;
             - `/problems/interest-period-not-semiannual`: `interestPeriodStartDate`, `interestPeriodEndDate`, `modalityCode`;
             - `/problems/snapshot-too-large`;
             - `/problems/modality-rule-inconsistent`, one (1) type for every contradiction between the rules of a modality in README 4.6, whose fields the frontend offers only in valid combinations: `field`, the field that breaks the rule;
