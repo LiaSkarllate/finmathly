@@ -7,7 +7,7 @@ info:
     The contract of the API of finmathly, designed consumer first, from what the frontend needs, before any
     code of the services (README 3.8.4). One (1) document covers both services: a rule of the load balancer, or of Traefik, sends every path that
     starts with `/registry` to the registry service and every path that starts with `/calculation` to the
-    calculation service (README 3.4.2).
+    calculation service (README 3.4.6).
 
     The API has no version of its own: its version is the version of the system, set by the build
     (README 3.7.1), so the build fills in `info.version` and the paths carry no version.

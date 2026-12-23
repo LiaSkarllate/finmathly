@@ -75,20 +75,23 @@ This document explains, in five (5) chapters, the approach behind finmathly, the
     - [3.3.2 Solution: the outbox and the relay](#332-solution-the-outbox-and-the-relay)
     - [3.3.3 Republishing routine](#333-republishing-routine)
   - [3.4 Production on AWS](#34-production-on-aws)
-    - [3.4.1 Containers on Kubernetes](#341-containers-on-kubernetes)
-    - [3.4.2 Load balancing](#342-load-balancing)
-    - [3.4.3 Scaling](#343-scaling)
-    - [3.4.4 Databases](#344-databases)
-    - [3.4.5 Network](#345-network)
-    - [3.4.6 Path of a registration](#346-path-of-a-registration)
-    - [3.4.7 Path of a price query](#347-path-of-a-price-query)
+    - [3.4.1 Network: VPC, subnets, routes and NAT Gateway](#341-network-vpc-subnets-routes-and-nat-gateway)
+    - [3.4.2 Images and containers](#342-images-and-containers)
+    - [3.4.3 Kubernetes: cluster, nodes, pods, deployments and Services](#343-kubernetes-cluster-nodes-pods-deployments-and-services)
+    - [3.4.4 Nodes of production: Amazon EKS](#344-nodes-of-production-amazon-eks)
+    - [3.4.5 Health checks and probes](#345-health-checks-and-probes)
+    - [3.4.6 Load balancing and Ingress](#346-load-balancing-and-ingress)
+    - [3.4.7 Autoscaling of pods and nodes](#347-autoscaling-of-pods-and-nodes)
+    - [3.4.8 Databases, backups and restore](#348-databases-backups-and-restore)
+    - [3.4.9 Path of a registration](#349-path-of-a-registration)
+    - [3.4.10 Path of a price query](#3410-path-of-a-price-query)
   - [3.5 Staging](#35-staging)
-    - [3.5.1 What it shares with production](#351-what-it-shares-with-production)
+    - [3.5.1 k3s and what staging shares with production](#351-k3s-and-what-staging-shares-with-production)
     - [3.5.2 What differs from production](#352-what-differs-from-production)
     - [3.5.3 Instance and network](#353-instance-and-network)
-    - [3.5.4 Pods](#354-pods)
-    - [3.5.5 Traefik](#355-traefik)
-    - [3.5.6 Frontend settings, CORS and HTTPS](#356-frontend-settings-cors-and-https)
+    - [3.5.4 Pods of staging: the services and what stands in for AWS](#354-pods-of-staging-the-services-and-what-stands-in-for-aws)
+    - [3.5.5 Traefik, the ingress controller of k3s](#355-traefik-the-ingress-controller-of-k3s)
+    - [3.5.6 CORS and HTTPS](#356-cors-and-https)
   - [3.6 Local environment](#36-local-environment)
     - [3.6.1 What it shares with staging](#361-what-it-shares-with-staging)
     - [3.6.2 What differs from staging](#362-what-differs-from-staging)
@@ -1034,9 +1037,9 @@ Production runs on [Amazon Web Services (AWS)↗](https://docs.aws.amazon.com/wh
 
 Three (3) things hold for all of them:
 
-1. each environment has its own copy of the system: its frontend calls its own API, and its services use their own databases, and their own queue, which carries the data from the registry service to the calculation service. The frontend of staging never calls the API of production, and the other way round. Production and staging share a few things outside that copy, such as the accounts of the users, as explained in [3.5.1](#351-what-it-shares-with-production);
+1. each environment has its own copy of the system: its frontend calls its own API, and its services use their own databases, and their own queue, which carries the data from the registry service to the calculation service. The frontend of staging never calls the API of production, and the other way round. Production and staging share a few things outside that copy, such as the accounts of the users, as explained in [3.5.1](#351-k3s-and-what-staging-shares-with-production);
 2. they run the same code. The code of the services holds no address and no password of any environment: each environment hands its services their [settings](#364-settings), values such as the address of a database, when it starts them;
-3. the two (2) services run in [containers](#341-containers-on-kubernetes), programs isolated from the others of the same machine. [Kubernetes](#341-containers-on-kubernetes) is the program that keeps the containers running.
+3. the two (2) services run in [containers](#342-images-and-containers), programs isolated from the others of the same machine. [Kubernetes](#343-kubernetes-cluster-nodes-pods-deployments-and-services) is the program that keeps the containers running.
 
 ### 3.1 Quality requirements
 
@@ -1054,20 +1057,20 @@ These requirements apply to production. Staging gives up the first two (2) in fu
 
 Availability means that the system answers when someone needs it. Its absence shows as a system that is down. The usual cause is a single point of failure: a component without a substitute, such as one (1) database running in a single data center.
 
-The principle that removes this cause is redundancy, which gives each component a substitute. Production runs on Amazon Web Services (AWS), the cloud of Amazon, whose data centers are grouped in [availability zones](#345-network), so that a failure of one zone does not reach the others. Production uses two (2) of them.
+The principle that removes this cause is redundancy, which gives each component a substitute. Production runs on Amazon Web Services (AWS), the cloud of Amazon, whose data centers are grouped in [availability zones](#341-network-vpc-subnets-routes-and-nat-gateway), so that a failure of one zone does not reach the others. Production uses two (2) of them.
 
 finmathly is made of a web frontend and two (2) services, each with its database. The [registry service](#322-write-side-the-registry-service) records the data, and the [calculation service](#323-read-side-the-calculation-service) calculates the prices. The pieces listed below run in both zones, as explained in [3.4](#34-production-on-aws), so that one zone can take the place of the other:
 
-1. the [pods](#341-containers-on-kubernetes) of both services, which are their running copies, run in both zones;
-2. the [database](#344-databases) of the registry service has a standby in the second zone, a second instance with a synchronized copy of the data. AWS calls this arrangement a Multi-AZ deployment;
-3. the [Application Load Balancer](#342-load-balancing), which spreads the calls of the API among the pods, runs on a machine in each zone;
-4. each zone has its own [NAT Gateway](#345-network), through which its pods reach the Internet.
+1. the [pods](#343-kubernetes-cluster-nodes-pods-deployments-and-services) of both services, which are their running copies, run in both zones;
+2. the [database](#348-databases-backups-and-restore) of the registry service has a standby in the second zone, a second instance with a synchronized copy of the data. AWS calls this arrangement a Multi-AZ deployment;
+3. the [Application Load Balancer](#346-load-balancing-and-ingress), which spreads the calls of the API among the pods, runs on a machine in each zone;
+4. each zone has its own [NAT Gateway](#341-network-vpc-subnets-routes-and-nat-gateway), through which its pods reach the Internet.
 
 Among the other components are four (4) services that AWS itself spreads over availability zones:
 
-1. [DynamoDB](#344-databases) keeps every table in several of them;
+1. [DynamoDB](#348-databases-backups-and-restore) keeps every table in several of them;
 2. [SQS](#324-synchronization-snapshots-and-the-queue) stores each message in several of them;
-3. [Amazon EKS](#341-containers-on-kubernetes) (Amazon Elastic Kubernetes Service), which runs the pods, keeps what controls them in three (3);
+3. [Amazon EKS](#344-nodes-of-production-amazon-eks) (Amazon Elastic Kubernetes Service), which runs the pods, keeps what controls them in three (3);
 4. [Amazon S3](#34-production-on-aws), which stores the files of the frontend, keeps each file in several of them.
 
 An update could also take the system down. In production, a new version of a service replaces the running one through a zero-downtime update, during which the service keeps answering, as explained in [3.7.6](#376-updates-of-production-and-staging).
@@ -1080,9 +1083,9 @@ The absence of scalability shows as slow answers or errors when the price querie
 
 Three (3) resources of production are examples:
 
-1. the [pods](#341-containers-on-kubernetes) of each service, its running copies, which go from a minimum to a maximum number as the load of the service grows. The [calculation service](#323-read-side-the-calculation-service) answers the price queries, so its minimum and its maximum are twice those of the [registry service](#322-write-side-the-registry-service), which receives the changes, as explained in [3.4.3](#343-scaling);
-2. the EC2 instances, the machines on which the pods run. An instance is added when a pod no longer fits in the existing ones, as explained in [3.4.3](#343-scaling);
-3. [DynamoDB](#344-databases), which scales by itself.
+1. the [pods](#343-kubernetes-cluster-nodes-pods-deployments-and-services) of each service, its running copies, which go from a minimum to a maximum number as the load of the service grows. The [calculation service](#323-read-side-the-calculation-service) answers the price queries, so its minimum and its maximum are twice those of the [registry service](#322-write-side-the-registry-service), which receives the changes, as explained in [3.4.7](#347-autoscaling-of-pods-and-nodes);
+2. the EC2 instances, the machines on which the pods run. An instance is added when a pod no longer fits in the existing ones, as explained in [3.4.7](#347-autoscaling-of-pods-and-nodes);
+3. [DynamoDB](#348-databases-backups-and-restore), which scales by itself.
 
 The database of the registry service is not elastic: one (1) instance answers all its calls, and its size, which finmathly chose, does not change with the load. The second instance only waits to replace the first, as explained in [3.1.1](#311-availability), and takes no load from it. The price queries must therefore stay away from it, and the pattern that keeps them away is [CQRS](#32-cqrs). The price queries and the changes are handled by different services, each with its own database, so the price queries never reach the registry service and its database.
 
@@ -1108,7 +1111,7 @@ The last cause has sources such as these, explained in [3.2.5](#325-idempotency-
 
 1. the queue may deliver a message twice or out of order;
 2. the [relay](#332-solution-the-outbox-and-the-relay) may publish a message again, or two (2) of its copies may publish two (2) versions of one (1) record out of order;
-3. the [pods](#341-containers-on-kubernetes) of the calculation service, its running copies, process messages in parallel.
+3. the [pods](#343-kubernetes-cluster-nodes-pods-deployments-and-services) of the calculation service, its running copies, process messages in parallel.
 
 Three (3) principles answer the first cause and the last. The first principle answers the dual write, and the other two (2) answer the messages processed more than once or out of order:
 
@@ -1126,7 +1129,7 @@ The second cause is left to a person. A message that keeps failing goes to a [de
 
 CQRS is the first of the two (2) architecture patterns of finmathly. It divides the work between the two (2) services: the [registry service](#322-write-side-the-registry-service) receives the changes, and the [calculation service](#323-read-side-the-calculation-service) answers the price queries from a copy of the data. It is there for the [price queries](#323-read-side-the-calculation-service), which finmathly expects to far outnumber the changes. They must not weigh on the database of the registry service, whose size is fixed, as explained in [3.1.2](#312-scalability). This section explains what CQRS is, the role of each service in it, how the changes reach that copy, and what the pattern costs.
 
-It holds for the three (3) environments, because they run the same code. The text names the queue and the databases of production, which are services of AWS. Staging and the local environment run other programs in their place, each in a [pod](#341-containers-on-kubernetes), as explained in [3.5.2](#352-what-differs-from-production) and in [3.6.1](#361-what-it-shares-with-staging).
+It holds for the three (3) environments, because they run the same code. The text names the queue and the databases of production, which are services of AWS. Staging and the local environment run other programs in their place, each in a [pod](#343-kubernetes-cluster-nodes-pods-deployments-and-services), as explained in [3.5.2](#352-what-differs-from-production) and in [3.6.1](#361-what-it-shares-with-staging).
 
 #### 3.2.1 Commands and queries
 
@@ -1142,7 +1145,7 @@ The registry service is the write side of [CQRS](#32-cqrs). It receives the comm
 2. creating, changing and deleting [modalities](#232-modalities), each the set of rules shared by a kind of security;
 3. creating, changing and deleting [indexes](#224-index-and-index-values), such as one of inflation, and adding or correcting their values.
 
-It validates the data it receives, as listed in [4.6](#46-validations), and stores it in a [relational database](#344-databases). It is the source of truth of the system. The [calculation service](#323-read-side-the-calculation-service), which answers the price queries, keeps a copy of a part of this data, made from it.
+It validates the data it receives, as listed in [4.6](#46-validations), and stores it in a [relational database](#348-databases-backups-and-restore). It is the source of truth of the system. The [calculation service](#323-read-side-the-calculation-service), which answers the price queries, keeps a copy of a part of this data, made from it.
 
 The tables of the records are in normalized form: each fact is stored once in them. The history tables repeat data of those tables: they keep a [snapshot](#452-versioning-and-the-snapshots) of each version of a security and of an [index value](#224-index-and-index-values), as explained in [3.3.2](#332-solution-the-outbox-and-the-relay).
 
@@ -1161,7 +1164,7 @@ The calculation service is the read side of [CQRS](#32-cqrs). The changes go to 
 1. the price query, which asks for the [par unit price](#243-par-unit-price-pu-par) (PU par), the [unit price](#244-unit-price-pu-and-market-rate) (PU) or both of a [security](#211-loan-and-security) on a given date;
 2. the list of the securities that it has received, which the price calculation screen of the frontend shows. Each one comes with the rules of its [modality](#232-modalities) that the calculation needs, and with its [index](#224-index-and-index-values) of the market, such as inflation, if it has one. A newly saved security enters that list only once its copy arrives, as explained in [3.2.4](#324-synchronization-snapshots-and-the-queue).
 
-Of the two (2) databases, it reads only [its own](#344-databases), and it never calls the API of the registry service. Its own database holds the latest [snapshot](#452-versioning-and-the-snapshots) of each security and of each [index value](#224-index-and-index-values). A snapshot is a complete copy, in one (1) record, so a query finds together all the data that it needs of the security, and reads besides it only the index values, as explained in [3.2.6](#326-why-cqrs-and-its-cost).
+Of the two (2) databases, it reads only [its own](#348-databases-backups-and-restore), and it never calls the API of the registry service. Its own database holds the latest [snapshot](#452-versioning-and-the-snapshots) of each security and of each [index value](#224-index-and-index-values). A snapshot is a complete copy, in one (1) record, so a query finds together all the data that it needs of the security, and reads besides it only the index values, as explained in [3.2.6](#326-why-cqrs-and-its-cost).
 
 Prices are not stored. Each price is calculated and returned on request, so no stored price can become outdated.
 
@@ -1182,13 +1185,13 @@ A snapshot reaches the copy in three (3) steps:
 
 1. the registry service saves the snapshot in the same transaction as its change;
 2. the registry service publishes the snapshot as one (1) message to an SQS queue;
-3. the calculation service reads the queue and stores the snapshot in [DynamoDB](#344-databases), its database.
+3. the calculation service reads the queue and stores the snapshot in [DynamoDB](#348-databases-backups-and-restore), its database.
 
 The first two (2) steps are the [transactional outbox](#33-transactional-outbox), the second architecture pattern of finmathly. In the third, a newer snapshot replaces the stored one, so the calculation service keeps only the latest snapshot of each security and of each index value. The history of the versions stays in the registry service, in the history tables, as explained in [3.3.2](#332-solution-the-outbox-and-the-relay).
 
 The queue of production is [Amazon SQS↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html) (Amazon Simple Queue Service), a service that AWS manages in full. SQS is a message queue: each message exists to be processed once and then deleted, and the consumers, the programs that read the queue, compete for the messages, in the [competing consumers↗](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CompetingConsumers.html) pattern. It differs from an event streaming platform, such as [Apache Kafka↗](https://kafka.apache.org/intro), which keeps the messages in a log after they are read, so that every group of consumers reads all of them. finmathly needs only a queue: no service other than the calculation service reads the messages, and the history of the versions already stays in the registry service.
 
-The queue consumer is the part of the calculation service that reads the queue. It runs in every [pod](#341-containers-on-kubernetes), that is, in every running copy of the service. The queue hands a message to a pod and hides it from the others for a time, and the pod deletes the message after processing it. If its [visibility timeout↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html), the time for which it stays hidden, expires first, as when the pod stops, the message becomes visible again for another pod. A queue of this kind may also, now and then, hand one (1) message to two (2) pods, as explained in [3.2.5](#325-idempotency-message-order-and-the-dead-letter-queue).
+The queue consumer is the part of the calculation service that reads the queue. It runs in every [pod](#343-kubernetes-cluster-nodes-pods-deployments-and-services), that is, in every running copy of the service. The queue hands a message to a pod and hides it from the others for a time, and the pod deletes the message after processing it. If its [visibility timeout↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html), the time for which it stays hidden, expires first, as when the pod stops, the message becomes visible again for another pod. A queue of this kind may also, now and then, hand one (1) message to two (2) pods, as explained in [3.2.5](#325-idempotency-message-order-and-the-dead-letter-queue).
 
 While a message is hidden, the other messages stay visible, so the pods process different messages in parallel and the queue never waits for a hidden message. Two (2) pods may still handle the same security or index value at the same time, with a repeated message or with two (2) of its versions. How the copy stays right even so is explained in [3.2.5](#325-idempotency-message-order-and-the-dead-letter-queue).
 
@@ -1215,7 +1218,7 @@ The version of each snapshot makes repeated and late messages harmless. The [ver
 
 A message that fails the condition is therefore taken as an old or a repeated one, so it is discarded and not treated as an error.
 
-The condition is evaluated by [DynamoDB](#344-databases), and not by an `if` in the code. The queue consumer runs in every [pod](#341-containers-on-kubernetes), that is, in every running copy of the service. Two (2) pods holding two (2) versions of the same security could both read the stored version and both pass the check, and the older version could be written last, replacing the newer. In a [DynamoDB conditional write↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/WorkingWithItems.html#WorkingWithItems.ConditionalUpdate), DynamoDB evaluates the condition and writes as one (1) atomic operation, so no other write comes between the two. It is sent by the method `putIfNewer`, part of which is shown in [5.3.5](#535-comments-that-say-what-the-code-cannot).
+The condition is evaluated by [DynamoDB](#348-databases-backups-and-restore), and not by an `if` in the code. The queue consumer runs in every [pod](#343-kubernetes-cluster-nodes-pods-deployments-and-services), that is, in every running copy of the service. Two (2) pods holding two (2) versions of the same security could both read the stored version and both pass the check, and the older version could be written last, replacing the newer. In a [DynamoDB conditional write↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/WorkingWithItems.html#WorkingWithItems.ConditionalUpdate), DynamoDB evaluates the condition and writes as one (1) atomic operation, so no other write comes between the two. It is sent by the method `putIfNewer`, part of which is shown in [5.3.5](#535-comments-that-say-what-the-code-cannot).
 
 SQS also has a kind of queue that keeps the order of the messages of each group, such as the versions of one (1) security: the [SQS FIFO queue↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-fifo-queues.html). It also drops a message that enters the queue twice within a few minutes. It would not make the version unnecessary, because the messages may already enter the queue out of order. Two (2) [relays](#332-solution-the-outbox-and-the-relay) may publish two (2) versions of one (1) record at the same time, and a version whose publication failed may be published again only after newer ones. A FIFO queue would also add a limit: each group is processed one (1) message at a time and waits behind a message that fails. finmathly therefore uses a standard queue.
 
@@ -1227,11 +1230,11 @@ A message that expires there never reaches the calculation service. A person the
 
 #### 3.2.6 Why CQRS, and its cost
 
-[CQRS](#32-cqrs) gives the changes to the data to one (1) service and the price queries to another, each with its own database. finmathly uses it for [scalability](#312-scalability): the [price queries](#323-read-side-the-calculation-service) read only the database of the [calculation service](#323-read-side-the-calculation-service), so in production each service grows with its own load, and no price query reaches the [registry database](#344-databases), whose size is fixed. This section explains the alternative that finmathly set aside, what the copy gains and gives up, and what the pattern costs.
+[CQRS](#32-cqrs) gives the changes to the data to one (1) service and the price queries to another, each with its own database. finmathly uses it for [scalability](#312-scalability): the [price queries](#323-read-side-the-calculation-service) read only the database of the [calculation service](#323-read-side-the-calculation-service), so in production each service grows with its own load, and no price query reaches the [registry database](#348-databases-backups-and-restore), whose size is fixed. This section explains the alternative that finmathly set aside, what the copy gains and gives up, and what the pattern costs.
 
 Another way to keep the price queries away from the registry database would be [Amazon RDS read replicas↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html), read-only copies of it that RDS, the service of [AWS](#34-production-on-aws) that runs that database, offers. They would leave two (2) problems:
 
-1. each replica is a database server of fixed capacity, as the registry database is. The calculation service instead keeps its copy in DynamoDB, which grows with the requests, as explained in [3.4.4](#344-databases);
+1. each replica is a database server of fixed capacity, as the registry database is. The calculation service instead keeps its copy in DynamoDB, which grows with the requests, as explained in [3.4.8](#348-databases-backups-and-restore);
 2. each replica keeps the tables of the records in normalized form, with each fact stored once, as explained in [3.2.2](#322-write-side-the-registry-service), so a price calculated from those tables would still join four (4) of them: [`security`](#442-security), [`event`](#443-event), [`modality`](#441-modality) and [`index`](#445-index-and-index_value).
 
 The copy of the calculation service has the shape of the queries instead. It is made of [snapshots](#452-versioning-and-the-snapshots), and a [security](#211-loan-and-security) snapshot holds, in one (1) [item](#45-calculation-tables), the record of DynamoDB, what the calculation needs from those four (4) tables. A price query reads that item and then, for a security with an index, the [index values](#224-index-and-index-values) that the calculation needs.
@@ -1288,7 +1291,7 @@ A change therefore reaches the calculation service in three (3) steps:
 2. the relay, in a round, publishes the row to the queue and fills its publication time;
 3. the queue delivers the message to the calculation service, which writes the snapshot to its own database. The queue may repeat a message or change the order, so the service writes a snapshot only if none is stored or its version is higher than the stored one, as explained in [3.2.5](#325-idempotency-message-order-and-the-dead-letter-queue).
 
-The relay runs in every [pod](#341-containers-on-kubernetes) of the registry service, that is, in every running copy of it, so the relays split the pending rows among themselves. Each one takes a [row lock](#472-row-locks) on the rows it selects, and the others skip them, through [`FOR UPDATE SKIP LOCKED`↗](https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE) of PostgreSQL. The lock keeps two (2) relays from taking the same row at the same time, as the queue hides a message from the other pods of the calculation service while one (1) processes it, as explained in [3.2.4](#324-synchronization-snapshots-and-the-queue).
+The relay runs in every [pod](#343-kubernetes-cluster-nodes-pods-deployments-and-services) of the registry service, that is, in every running copy of it, so the relays split the pending rows among themselves. Each one takes a [row lock](#472-row-locks) on the rows it selects, and the others skip them, through [`FOR UPDATE SKIP LOCKED`↗](https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE) of PostgreSQL. The lock keeps two (2) relays from taking the same row at the same time, as the queue hides a message from the other pods of the calculation service while one (1) processes it, as explained in [3.2.4](#324-synchronization-snapshots-and-the-queue).
 
 To find the pending rows quickly, each outbox has a [partial index](#43-database-indexes), a database index that contains only some of the rows of a table: here, those without a publication time, ordered by their creation date. The relay reads the pending rows from it without going through the published ones, and the partial index stays small, because almost every row has already been published.
 
@@ -1301,277 +1304,120 @@ The calculation service tolerates repeated messages through the version of each 
 
 #### 3.3.3 Republishing routine
 
-The [calculation service](#323-read-side-the-calculation-service) calculates prices from a copy of the data that the [registry service](#322-write-side-the-registry-service) records. That copy can lose data in ways that the [relay](#332-solution-the-outbox-and-the-relay) does not repair by itself. The republishing routine rebuilds it from the [registry database](#344-databases). This section holds for the three (3) environments, which run the same code.
+The [calculation service](#323-read-side-the-calculation-service) calculates prices from a copy of the data that the [registry service](#322-write-side-the-registry-service) records. That copy can lose data in ways that the [relay](#332-solution-the-outbox-and-the-relay) does not repair by itself. The republishing routine rebuilds it from the [registry database](#348-databases-backups-and-restore). This section holds for the three (3) environments, which run the same code.
 
 A change that the calculation needs reaches the copy in a message, which the relay publishes to the [queue](#324-synchronization-snapshots-and-the-queue). A message that was published can still fail to arrive, in ways such as these two (2):
 
 1. in production, it expires in the [dead-letter queue](#325-idempotency-message-order-and-the-dead-letter-queue), where the messages that keep failing go, before a person handles it;
-2. in staging and in the local environment, the queue is a program that keeps its messages in memory, so it loses them when it restarts, as explained in [3.5.4](#354-pods).
+2. in staging and in the local environment, the queue is a program that keeps its messages in memory, so it loses them when it restarts, as explained in [3.5.4](#354-pods-of-staging-the-services-and-what-stands-in-for-aws).
 
-The relay does not publish such a message again, because it publishes only what is pending. Each message is a row of an [outbox](#332-solution-the-outbox-and-the-relay), a table of the registry database, and a row is pending while it has no publication time. That of a published message already has one. The whole copy could also be lost, or, in production, become newer than the registry after a restore of the registry database, as explained in [3.4.4](#344-databases).
+The relay does not publish such a message again, because it publishes only what is pending. Each message is a row of an [outbox](#332-solution-the-outbox-and-the-relay), a table of the registry database, and a row is pending while it has no publication time. That of a published message already has one. The whole copy could also be lost, or, in production, become newer than the registry after a restore of the registry database, as explained in [3.4.8](#348-databases-backups-and-restore).
 
-A person then runs the routine. After a restore, the routine alone is not enough, as explained in [3.4.4](#344-databases). The routine clears the publication time of the latest [version](#452-versioning-and-the-snapshots) of every [security](#211-loan-and-security) and of every [index value](#224-index-and-index-values), and only of the latest, since the calculation service holds no other. Those rows become pending again, and the relay publishes their [snapshots](#452-versioning-and-the-snapshots) in its next rounds, as it publishes any other. A snapshot that had already arrived does no harm, because the calculation service discards one that is not newer than its own, as explained in [3.2.5](#325-idempotency-message-order-and-the-dead-letter-queue).
+A person then runs the routine. After a restore, the routine alone is not enough, as explained in [3.4.8](#348-databases-backups-and-restore). The routine clears the publication time of the latest [version](#452-versioning-and-the-snapshots) of every [security](#211-loan-and-security) and of every [index value](#224-index-and-index-values), and only of the latest, since the calculation service holds no other. Those rows become pending again, and the relay publishes their [snapshots](#452-versioning-and-the-snapshots) in its next rounds, as it publishes any other. A snapshot that had already arrived does no harm, because the calculation service discards one that is not newer than its own, as explained in [3.2.5](#325-idempotency-message-order-and-the-dead-letter-queue).
 
 The routine is a SQL script that a person runs against the registry database. It is kept beside the [migrations](#42-conventions) of the registry service, in `backend/registry-service/src/main/resources/db/routine`. An integration test runs it, so a change to the outboxes that breaks it fails the integration tests, which the continuous integration runs on each pull request to `dev` or to `main` that changes the code, as explained in [3.7.5](#375-from-a-pull-request-to-production).
 
 ### 3.4 Production on AWS
 
-Production is the environment that must meet the [quality requirements](#31-quality-requirements), and two (2) of them explain most of its structure:
+Production is the environment that must meet the [quality requirements](#31-quality-requirements). It runs on Amazon Web Services (AWS), the cloud of Amazon, which offers machines, databases and other services in data centers of its own. A region is a part of the world where AWS has data centers. Production runs in the region `us-east-1` and uses two (2) of its [availability zones](#341-network-vpc-subnets-routes-and-nat-gateway), separate groups of those data centers.
 
-1. [availability](#311-availability) asks for redundancy, so each of two (2) availability zones, separate groups of data centers of AWS, holds [pods](#341-containers-on-kubernetes) of both services, which are their running copies, and an instance of the [registry database](#344-databases);
-2. [scalability](#312-scalability) asks for elasticity, so the number of pods follows the load, and so does the number of [nodes](#341-containers-on-kubernetes), the machines that run them.
+The two (2) services of finmathly run there. The [registry service](#322-write-side-the-registry-service) records the data, and the [calculation service](#323-read-side-the-calculation-service) calculates the prices. Each running copy of a service is called a [pod](#343-kubernetes-cluster-nodes-pods-deployments-and-services).
 
-The third, [consistency](#313-consistency), comes mostly from the code of the services. It also comes from SQS, the queue that carries data from one (1) service to the other, which stores each message in several availability zones, as explained in [3.1.1](#311-availability), and keeps it for up to four (4) days, as explained in [3.2.4](#324-synchronization-snapshots-and-the-queue).
+Two (2) of the requirements explain most of the structure of production:
 
-The diagram below shows the production environment of finmathly on AWS and the two (2) paths that cross it: the [path of a registration](#346-path-of-a-registration) and the [path of a price query](#347-path-of-a-price-query). The numbers mark the steps of each path, and their color tells the two (2) paths apart. How each step crosses the network is explained in [3.4.5](#345-network).
+1. [availability](#311-availability) asks that every piece has a substitute, so each zone holds pods of both services and an instance of the [registry database](#348-databases-backups-and-restore);
+2. [scalability](#312-scalability) asks that the capacity follows the load, so the number of pods changes with it, and so does the number of [nodes](#343-kubernetes-cluster-nodes-pods-deployments-and-services), the machines that run them.
 
-The diagram has two (2) kinds of arrow. A solid arrow is a request or a flow of data: what happens while finmathly answers a call, such as the call itself, a write to a database or a message of the queue. A dashed arrow is a delivery of the software: how the code reaches the place where it runs, such as an image that the [CI/CD](#37-cicd) publishes or that a node downloads.
+The third, [consistency](#313-consistency), asks that the two (2) services agree on the data that both hold. It comes mostly from their code, and also from SQS, the queue that carries data from the [registry service](#322-write-side-the-registry-service) to the [calculation service](#323-read-side-the-calculation-service). SQS stores each message in several availability zones, as explained in [3.1.1](#311-availability), and keeps it for up to four (4) days, as explained in [3.2.5](#325-idempotency-message-order-and-the-dead-letter-queue).
+
+The diagram below shows the production environment of finmathly on AWS and the two (2) paths that cross it: the [path of a registration](#349-path-of-a-registration) and the [path of a price query](#3410-path-of-a-price-query). The numbers mark the steps of each path, and their color tells the two (2) paths apart. How the network lets each step through is explained in [3.4.1](#341-network-vpc-subnets-routes-and-nat-gateway).
+
+The diagram has two (2) kinds of arrow. A solid arrow is a request or a flow of data, such as a call, a write to a database or a message of the queue. A dashed arrow is a delivery of the software: how the code reaches the place where it runs, such as an [image](#342-images-and-containers) that the [CI/CD](#37-cicd) publishes or that a node downloads.
 
 The diagram also has two (2) kinds of box, and the legend names each box:
 
-1. a box with a solid line is a resource that someone creates and that has a boundary, such as the [Amazon VPC↗](https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html) (Virtual Private Cloud, a private network in AWS) of production, a subnet, which is a part of that [network](#345-network), the [cluster](#341-containers-on-kubernetes), a node or a pod;
-2. a box with a dashed line is a place or a group, and not a resource. The region and an availability zone are places where the resources stay. The box of the [node pool](#341-containers-on-kubernetes) is the group of nodes that the node pool allows, which grows and shrinks, as explained in [3.4.3](#343-scaling).
+1. a box with a solid line is a resource that someone creates and that has a boundary. The largest is the [VPC](#341-network-vpc-subnets-routes-and-nat-gateway), the private network of production, and inside it are its parts, the subnets, and the machines and pods that they hold. The small box with the name of a service, beside the [load balancer](#346-load-balancing-and-ingress), is its [target group](#346-load-balancing-and-ingress), the list of the pods among which the load balancer spreads the calls of that service;
+2. a box with a dashed line is a place or a group, and not a resource. The region and an availability zone are places where the resources stay. The box of the [node pool](#344-nodes-of-production-amazon-eks) stands for the nodes of the [cluster](#343-kubernetes-cluster-nodes-pods-deployments-and-services) created from it, a group that grows and shrinks with the load, as explained in [3.4.7](#347-autoscaling-of-pods-and-nodes).
 
 The outer box, of the AWS Cloud, is an exception: it has a solid line, but it is not a resource. It holds what runs in AWS.
 
 ![Architecture of the production environment of finmathly on AWS](docs/architecture-production.svg)
 
-The pieces of the diagram are explained below from the outside in: (i) those outside AWS; (ii) those in AWS but outside the VPC; and (iii) those inside the VPC.
+Read from the outside in, the diagram has three (3) groups of pieces. The first is outside AWS. Besides those who call finmathly, the users and the bank systems, it has two (2) pieces:
 
-Two (2) pieces that finmathly uses are outside AWS. [GitHub Actions](#37-cicd), which runs the CI/CD, puts each release into production, as detailed in [3.7.5](#375-from-a-pull-request-to-production). [Keycloak](#3108-keycloak), the [identity provider](#310-authentication-and-authorization), is there because a third party hosts it. In Keycloak, a user [signs in](#3103-authorization-code-flow) and a bank system [obtains its access token](#3104-client-credentials-flow), as explained in [3.10.1](#3101-user-and-machine-access).
+1. [GitHub Actions](#37-cicd) runs the CI/CD, the automation that puts each release into production, as explained in [3.7.5](#375-from-a-pull-request-to-production);
+2. [Keycloak](#3108-keycloak), hosted by a third party, is the [identity provider](#310-authentication-and-authorization), the system that checks who calls finmathly. A person signs in there, and the program of a bank obtains there its [access token](#3102-oauth-20-and-openid-connect), the proof that it presents to the API.
 
-The frontend is in AWS, but outside the VPC. It is a React application stored in Amazon S3 and delivered by Amazon CloudFront, which serves the files from [edge locations↗](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html), data centers of AWS close to the users. CloudFront is the only component of AWS outside the `us-east-1` region, because its edge locations are spread around the world.
+The second group is in AWS but outside the VPC. This section explains six (6) of its pieces, all of them services that AWS manages in full, so finmathly keeps no machine for them. The diagram draws the first five (5) and leaves out the last:
 
-All the other components of AWS run in the `us-east-1` region. Five (5) of them run outside the VPC:
+1. [Amazon S3↗](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html), a store of files, holds those of the frontend, which is a React application;
+2. [Amazon CloudFront↗](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html) delivers these files to the browsers from [edge locations↗](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html), data centers of AWS close to the users. It is the only piece of AWS outside the region of production, because its edge locations are spread around the world;
+3. [DynamoDB](#348-databases-backups-and-restore) is the database of the [calculation service](#323-read-side-the-calculation-service);
+4. [SQS](#324-synchronization-snapshots-and-the-queue) is the queue between the two (2) services;
+5. [Amazon ECR](#342-images-and-containers) stores the images that the CI/CD builds;
+6. the [control plane](#343-kubernetes-cluster-nodes-pods-deployments-and-services) of [Amazon EKS](#344-nodes-of-production-amazon-eks) is the set of programs that command the nodes.
 
-1. S3, with the files of the frontend;
-2. DynamoDB, the database of the [calculation service](#323-read-side-the-calculation-service);
-3. SQS, the queue between the two (2) services;
-4. Amazon ECR, which stores the images that the CI/CD builds;
-5. the [control plane](#341-containers-on-kubernetes) of [Amazon EKS](#341-containers-on-kubernetes), the programs that command the nodes. EKS runs the images of ECR in containers, as explained in [3.4.1](#341-containers-on-kubernetes).
+The third group is inside the VPC, in two (2) availability zones. For the redundancy of [3.1.1](#311-availability), both zones hold the same kinds of pieces, each zone in two (2) [subnets](#341-network-vpc-subnets-routes-and-nat-gateway), the parts into which the VPC is divided:
 
-The remaining components run inside the VPC. The VPC spans two (2) availability zones, each with a public [subnet↗](https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html) and a private subnet, two (2) ranges of the addresses of the VPC. Only a public subnet can be reached from the Internet, as detailed in [3.4.5](#345-network).
+1. the public subnet, which the Internet reaches, holds the machine of the load balancer, which receives the API calls. It also holds a [NAT Gateway](#341-network-vpc-subnets-routes-and-nat-gateway), through which the pods call the Internet;
+2. the private subnet, which the Internet does not reach, holds an instance of the registry database and the nodes, with pods of both services.
 
-For the redundancy explained in [3.1.1](#311-availability), both zones hold the same kinds of components:
+Two (2) more pieces stand at the edge of the VPC. The [Internet Gateway](#341-network-vpc-subnets-routes-and-nat-gateway) connects it to the Internet. The [gateway endpoint](#341-network-vpc-subnets-routes-and-nat-gateway) takes the calls of the pods to DynamoDB, without the NAT Gateway.
 
-1. the public subnet holds one (1) [NAT Gateway](#345-network) and a node of the [load balancer](#342-load-balancing), both explained below;
-2. the private subnet holds an RDS instance of the registry database and EC2 instances that run pods of both services. Nothing in it has a [public IP address↗](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-ip-addressing.html).
+The diagram is simpler than the network in five (5) points:
 
-The diagram draws some steps of the paths in one (1) zone only, but the pods of both zones take these steps in the same way, each zone through its own NAT Gateway.
+1. it draws the path to SQS and [ECR](#342-images-and-containers) from the NAT Gateway straight to them, without the [Internet Gateway](#341-network-vpc-subnets-routes-and-nat-gateway), the door between the VPC and the Internet, through which that traffic also goes;
+2. it leaves out the paths from the nodes to the control plane of [EKS](#344-nodes-of-production-amazon-eks) and from the pods to the identity provider;
+3. it draws the load balancer once, between the zones, although it runs on at least one (1) machine in the public subnet of each zone;
+4. it draws the cluster with its nodes only, inside the VPC, without its control plane, which is outside it and receives the call that starts the rollouts;
+5. it leaves out the router of the VPC, explained in [3.4.1](#341-network-vpc-subnets-routes-and-nat-gateway).
 
-Three (3) kinds of gateway handle the traffic between the VPC and what lies outside it:
+It also draws the download of the images and some steps of the paths in one (1) zone only, but the nodes and the pods of both zones do the same.
+
+#### 3.4.1 Network: VPC, subnets, routes and NAT Gateway
+
+Production runs its two (2) services in [pods](#343-kubernetes-cluster-nodes-pods-deployments-and-services), their running copies, which must not be called from the Internet, and neither must the [registry database](#348-databases-backups-and-restore). The pods must still call what is outside their network, such as the queue between the two (2) services. The network of production allows the second without the first. This section explains how: it starts with the network and its subnets, goes on to the gateways that connect it to what lies outside, and ends with the routes that decide where each piece of traffic goes.
+
+AWS has data centers in several parts of the world, each part called an [AWS Region↗](https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html), and production runs in the region `us-east-1`. A region is divided into [availability zones↗](https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/availability-zones.html), each a group of one (1) or more data centers with power and network of its own, so that a failure of one zone does not reach another. Production uses two (2) of them, called zone a and zone b below.
+
+An [Amazon VPC↗](https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html) (Virtual Private Cloud) is a private network in AWS, with a range of IP addresses of its own. The VPC of production spans both zones, and holds the machines that run the pods, the registry database and the [load balancer](#346-load-balancing-and-ingress), which receives the calls of the API from the Internet and passes each one to a pod.
+
+A [subnet↗](https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html) is a part of the addresses of a VPC, inside one (1) zone. Each zone has two (2): (i) a public subnet, which can be reached from the Internet; and (ii) a private subnet, which cannot. The machines of the pods and the registry database are in the private subnets, and nothing there has a [public IP address↗](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-ip-addressing.html), an address that is valid on the Internet. The public subnets hold only the load balancer, which the Internet must reach, and the NAT Gateways, explained below.
+
+The private subnets exist for security. Only the load balancer has to receive calls from the Internet, so the pods and the registry database stay where such a call cannot arrive. The guide of AWS for a production environment does the same, and puts the servers in private subnets [for additional security↗](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-example-private-subnets-nat.html).
+
+Three (3) kinds of gateway connect the VPC to what lies outside it:
 
 1. the [Internet Gateway↗](https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html) connects the VPC to the Internet, in both directions;
-2. the NAT Gateway in the public subnet of each zone lets the instances of the private subnet of that zone reach the Internet, through the Internet Gateway, but not be reached from it;
-3. the [DynamoDB gateway endpoint↗](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-ddb.html) takes the traffic of the private subnets to DynamoDB straight to it, without the NAT Gateway.
+2. the [NAT Gateway↗](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html) (Network Address Translation) lets the machines of a private subnet call the Internet, but not be called from it. Each zone has one (1), in its public subnet;
+3. the [gateway endpoint↗](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-ddb.html) takes the traffic from the private subnets straight to [DynamoDB](#348-databases-backups-and-restore) without the NAT Gateway.
 
-The Application Load Balancer receives the API calls and distributes them among the healthy pods of both zones, as detailed in [3.4.2](#342-load-balancing). It has a node of its own in each public subnet, a machine that AWS manages and that is not a node of the cluster.
-
-#### 3.4.1 Containers on Kubernetes
-
-This section explains three (3) things, in this order: (i) how a service becomes a container; (ii) how Kubernetes keeps its containers running; and (iii) on which machines they run in production.
-
-A service needs more than its own code to run. The services are built with [Spring Boot↗](https://spring.io/projects/spring-boot), a Java framework, so each one also needs the Java runtime, the program that executes Java code. An image is a package of files that holds the service, the Java runtime and everything else that the service needs, so that it runs the same way on any machine.
-
-[Docker↗](https://docs.docker.com/engine/) is the program that builds each image. It follows a [`Dockerfile`↗](https://docs.docker.com/build/concepts/dockerfile/), a text file, kept with the code of the service, that says what goes into the image and which program the container starts. The [CI/CD](#37-cicd) publishes the images in ECR, the image registry of AWS: a store of images, from which each machine downloads those that it runs.
-
-An image is only a set of files, and a [container↗](https://docs.docker.com/learn/content/what-is-a-container/) is an image in execution. It is the program of the image, running on a machine but isolated from the other programs there: it sees the files of the image in place of those of the machine. The container stops when its program stops.
-
-The image never changes, whatever the program does while it runs. What the program writes stays inside its container, and a new container starts again from the files of the image. One container can therefore take the place of another at any time.
-
-A container is not a virtual machine. A virtual machine starts a whole operating system of its own, while a container uses the kernel, the core of the operating system, of the machine that runs it.
-
-finmathly runs several containers, on more than one (1) machine in production, so something must decide where each one runs and replace those that fail. [Kubernetes↗](https://kubernetes.io/docs/concepts/overview/), an open-source container orchestrator, does that work. The three (3) environments of finmathly run their containers on it, so the names explained below mean the same in production, in [staging](#35-staging) and in the [local environment](#36-local-environment).
-
-A [cluster↗](https://kubernetes.io/docs/concepts/architecture/) is a set of machines that Kubernetes treats as one. It has two (2) parts: (i) the nodes, the machines that run the containers; and (ii) the control plane, the programs that command the nodes. The control plane keeps what was asked of the cluster, decides what runs on each node, and corrects what differs from what was asked.
-
-A [pod↗](https://kubernetes.io/docs/concepts/workloads/pods/) is what Kubernetes runs on a node. It holds the containers that run inside it, and has a name and an address of its own. In finmathly, each pod holds one (1) container, so a pod of the registry service is one (1) running copy of that service.
-
-A [deployment↗](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) asks Kubernetes to run a service as pods. It has two (2) main parts: (i) the description of a pod, with the image of the service, its [settings](#364-settings), the memory that it reserves and the port that it listens on; and (ii) the number of replicas, which is how many pods of that description should run. The deployment keeps that number: if it asks for two (2) pods and one (1) is lost, as when its node fails, it creates another.
-
-A [rollout↗](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#updating-a-deployment) is how a change to the description of the pod reaches the pods that are running. When the description changes, as when it names the image of a new version, Kubernetes replaces the pods of the deployment with pods made from the new description, as detailed in [3.7.6](#376-updates-of-production-and-staging).
-
-Kubernetes also follows a change to the number of replicas, but without a rollout, because no pod needs to be replaced. If the number goes from two (2) to four (4), the two (2) pods that are running stay, and Kubernetes creates two (2) more from the same description. If the number goes down, it stops the pods in excess.
-
-A [Service↗](https://kubernetes.io/docs/concepts/services-networking/service/) solves a problem that these changes create: each new pod has a new address. The Service gives the pods of a deployment one (1) name and one (1) address inside the cluster, which stay the same, and it routes each call to a pod that is available.
-
-A Service, written here with a capital letter, is not the same as a service of finmathly, written here with a lowercase letter. Each service of finmathly has exactly one (1) deployment, which keeps its pods running, and one (1) Service, which groups those pods.
-
-Kubernetes calls each thing that a cluster keeps, such as a deployment or a Service, an object, and a [manifest↗](https://kubernetes.io/docs/concepts/overview/working-with-objects/) is the written description of one (1) object. The manifest of a deployment, for example, specifies the image and the number of replicas. A person or the CI/CD hands the manifests to the cluster, and Kubernetes then works to keep running what they describe.
-
-The manifests of finmathly are text files, in the folder `k8s/` of the repository, as detailed in [3.6.3](#363-manifests-and-kubectl). One (1) file can hold several manifests: each service has a file of its own, with the manifest of its deployment and that of its Service.
-
-Kubernetes decides which containers each node runs, but another program of the node runs them, its [container runtime↗](https://kubernetes.io/docs/setup/production-environment/container-runtimes/). It downloads each image, stores it on the disk of the node and starts the containers from it. The container runtime of production is [containerd↗](https://containerd.io/). Docker builds the images and containerd runs them, which works because the images follow the [OCI↗](https://opencontainers.org/) standard, a format that both programs read.
-
-In production, the cluster belongs to [Amazon EKS↗](https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html), the service of AWS that runs Kubernetes. EKS runs the control plane, on machines that finmathly does not manage, and [spreads it over three (3) availability zones↗](https://docs.aws.amazon.com/eks/latest/userguide/disaster-recovery-resiliency.html).
-
-The nodes also need someone to take care of them. finmathly leaves that to AWS too, through [EKS Auto Mode↗](https://docs.aws.amazon.com/eks/latest/userguide/automode.html), which takes on three (3) jobs that would otherwise fall to the owner of the cluster:
-
-1. it adds and removes nodes as the pods need them, as detailed in [3.4.3](#343-scaling);
-2. it keeps the operating system of the nodes up to date. Each node lives at most twenty-one (21) days. Auto Mode then replaces it with a new one, whose operating system is up to date, and the pods of the old node start again on other nodes;
-3. it runs the ingress controller, the program that creates the load balancer, as explained in [3.4.2](#342-load-balancing).
-
-The nodes are EC2 instances, in the private subnets of both zones. A [node pool↗](https://docs.aws.amazon.com/eks/latest/userguide/create-node-pool.html) describes the instances that Auto Mode may create. That of finmathly allows only [`t4g.medium`↗](https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html) instances, with 4 GiB of memory, the smallest size of their family that Auto Mode [creates↗](https://docs.aws.amazon.com/eks/latest/userguide/automode-learn-instances.html). Their processors are [AWS Graviton↗](https://aws.amazon.com/ec2/graviton/), of the ARM architecture rather than x86, so the images are built for ARM, as explained in [3.7](#37-cicd).
-
-The nodes belong to no service, and the same node can run pods of both. These pods share the memory of the node with its operating system and with Kubernetes. Each pod therefore reserves an amount of memory, its [memory request↗](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/), which its manifest sets, and Kubernetes places it only on a node where that amount is still free of other requests. The same amount is the memory limit of the pod, the most that it may use, so a pod never takes memory that another one reserved.
-
-In EKS, each pod receives an [IP address of the VPC↗](https://docs.aws.amazon.com/eks/latest/best-practices/networking.html), taken from the subnet of its node. The load balancer can therefore send its calls straight to each pod, by the address of the pod rather than that of its Service, as explained in [3.4.2](#342-load-balancing). Two (2) pods of the same service can also run on the same node, each listening on the same port, because their addresses differ.
-
-A new version of the registry service shows how these pieces work together. The CI/CD builds its image, publishes it in ECR and writes, in the deployment, the [digest](#374-releases-rebuilt-from-builds) of that image, a fingerprint that names it and no other. The description of the pod has changed, so a rollout starts, as explained in [3.7.6](#376-updates-of-production-and-staging). Kubernetes chooses a node for each new pod, and containerd, on that node, downloads the image and starts the container.
-
-That download goes from ECR to the node through the NAT Gateway of the zone of the node. The node talks to the control plane of EKS the same way, as explained in [3.4.5](#345-network).
-
-#### 3.4.2 Load balancing
-
-Each service of production runs in several pods, so each call must reach one (1) of them, and one that can answer it. The [Application Load Balancer↗](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html), introduced in [3.4](#34-production-on-aws), makes that choice: it receives every API call and spreads the calls among the healthy pods. This section explains three (3) things, in this order: (i) how a pod is found healthy; (ii) how the load balancer spreads the calls; and (iii) how the load balancer is created from the cluster.
-
-A pod may be running and still not be able to answer, as when its service is starting. A health check is a call that asks a service only whether it is running. Each service answers it at the path `/actuator/health`, which [Spring Boot Actuator↗](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html), the part of Spring Boot that reports the state of a running service, adds to it. A service that is up answers `{"status":"UP"}`.
-
-The health check leaves out the state of what the service depends on, such as its database. If it failed whenever the database is down, Kubernetes would restart containers that work, or take every pod out of use at once, and neither would bring the database back.
-
-On each node, the program that calls the health check is the [kubelet↗](https://kubernetes.io/docs/concepts/architecture/#kubelet), the part of Kubernetes that takes care of the pods of that node. The [control plane](#341-containers-on-kubernetes) decides which pods the node runs, and the kubelet carries that out. It has the [container runtime](#341-containers-on-kubernetes) start their containers, checks that they keep working, and reports their state to the control plane.
-
-The kubelet calls the health check through [probes↗](https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/). A probe is a check that the kubelet repeats on a pod at a fixed interval. It fails when no answer arrives in time or the answer is an error, and the kubelet reacts only after a number of failures in a row. Each pod has three (3) probes, which make the same call and differ in what a failure causes:
-
-1. the startup probe waits for the service to start. The other two (2) begin only after it passes, and if the service does not start, the kubelet restarts the container;
-2. the readiness probe says whether the pod can receive calls. A pod that fails it receives none until it passes again;
-3. the liveness probe says whether the service still answers. If it does not, the kubelet restarts the container.
-
-A restarted container stays in the same pod, with the same name and address. The manifest of each service sets its probes, so they are the same in the three (3) environments.
-
-A pod can fail in three (3) ways, each noticed by a different part of Kubernetes:
-
-1. the process of the service ends. The kubelet sees it at once, without a probe, and restarts the container;
-2. the process still runs, but no longer answers. The probes notice it, as above;
-3. the whole node fails, and its kubelet with it. The reports that this kubelet sent at regular intervals stop, and the control plane notices the failure by that silence. The deployment then creates new pods, with new addresses, on the other nodes.
-
-The load balancer keeps the pods in lists, called target groups. A [target group↗](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-target-groups.html) holds the addresses to which the load balancer may send one (1) kind of call, its targets, together with the way to test their health. In finmathly, each target is a pod, by its own IP address, as explained in [3.4.1](#341-containers-on-kubernetes).
-
-finmathly has one (1) target group per service, because each service receives a different kind of call. When a call arrives, a rule of the load balancer picks the target group by the URL path: a path that starts with `/calculation`, for example, leads to the calculation service. The load balancer then spreads the calls among the healthy pods of that target group, in either zone.
-
-The load balancer does not ask Kubernetes whether a pod is healthy. It tests each pod of a target group with [health checks↗](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html) of its own, at the same path as the probes, and sends calls only to the pods that pass. It therefore stops sending calls to a pod that no longer answers even before the pod leaves its target group, as when the node of the pod fails.
-
-The load balancer and its target groups are created from a description kept in the cluster. A [Service](#341-containers-on-kubernetes) gives its pods an address only inside the cluster, so a call from outside needs an entry to reach them. An [Ingress↗](https://kubernetes.io/docs/concepts/services-networking/ingress/) is the object of Kubernetes that describes that entry: it says which Service receives the calls of each URL path. It names Services and never a pod, and each Service leads to its own pods.
-
-An Ingress is only a description, and it receives no call. An [ingress controller↗](https://kubernetes.io/docs/concepts/services-networking/ingress-controllers/) is the program that carries out what an Ingress describes. It keeps watching the Ingress, so what it built changes whenever the Ingress changes.
-
-In production, the ingress controller is part of [EKS Auto Mode](#341-containers-on-kubernetes), and AWS manages it. It receives no call either. From the Ingress of finmathly, it creates the Application Load Balancer, its rules and one (1) target group for each Service, and the load balancer receives the calls.
-
-The load balancer is thus created from an object of the cluster, but it is not part of the cluster. It is a resource of AWS with a node of its own in each public subnet, while the nodes of the cluster run in the private subnets, as explained in [3.4](#34-production-on-aws).
-
-The ingress controller also keeps each target group up to date, with the pods that its Service groups. It adds a pod once the pod passes its readiness probe, and removes it when the pod is about to stop. The load balancer then sends that pod no new call and lets the calls in progress finish.
-
-In production, a Service is therefore used for the pods that it groups, and not for its address. The load balancer sends each call straight to the address of a pod, as explained in [3.4.1](#341-containers-on-kubernetes). No part of finmathly calls the address of a Service either: the databases and the queue of production lie outside the cluster, as drawn in [3.4](#34-production-on-aws), and neither service calls the API of the other, as explained in [3.2.3](#323-read-side-the-calculation-service).
-
-Kubernetes and the load balancer each judge a pod on their own, so one may take a pod as ready, or as stopped, before the other does. A [rollout](#341-containers-on-kubernetes) that replaces the pods without dropping calls therefore needs two (2) more protections, in the manifests of production:
-
-1. a [pod readiness gate↗](https://kubernetes-sigs.github.io/aws-load-balancer-controller/v3.1/deploy/pod_readiness_gate/), a condition that the controller adds to each new pod and fulfills only once the load balancer finds the pod healthy. Without it, Kubernetes could take a new pod as ready, and stop an old one, before the load balancer sends the new pod any call;
-2. a short wait before a pod stops, in a [preStop hook↗](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/), which keeps the pod answering while the load balancer stops sending it new calls. Without it, the pod could stop while the load balancer still sends it calls, and those calls would fail.
-
-#### 3.4.3 Scaling
-
-finmathly must handle more load without worse answers, as explained in [3.1.2](#312-scalability). For that, it scales horizontally: it adds pods and nodes as the load grows and removes them as it falls, and never makes a pod or a node larger.
-
-This happens at two (2) levels. The number of pods follows the load, and the number of nodes follows the number of pods, so that each pod has where to run. The pods are explained first below, and then the nodes.
-
-A [HorizontalPodAutoscaler↗](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/) is an object of Kubernetes that raises or lowers the number of replicas of a [deployment](#341-containers-on-kubernetes) by itself, between a minimum and a maximum. Each service has its own:
-
-1. the [registry service](#322-write-side-the-registry-service) runs from two (2) to four (4) pods;
-2. the [calculation service](#323-read-side-the-calculation-service) runs from four (4) to eight (8), twice as many, because finmathly expects it to receive far more calls, as explained in [3.1.2](#312-scalability).
-
-The HorizontalPodAutoscaler decides by how much processor the pods use. Each pod reserves a share of a processor through a processor request, as it reserves memory through its [memory request](#341-containers-on-kubernetes). For both services, the HorizontalPodAutoscaler keeps the average use of the pods near $70$ per cent of that share: it adds pods when the use is higher, and removes them when it is lower. It reads that use from the [Metrics Server↗](https://docs.aws.amazon.com/eks/latest/userguide/metrics-server.html), an add-on of the cluster that collects the processor and memory use of each pod.
-
-The pods of each service must also be in both zones, for the redundancy of [3.1.1](#311-availability). Each deployment asks Kubernetes to spread its pods evenly over the two (2) zones, through a [topology spread constraint↗](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/). When they are spread evenly, each zone has one (1) or two (2) pods of the registry service and two (2) to four (4) of the calculation service.
-
-That constraint is a preference, so the zones may be uneven. When only one (1) zone has room for a new pod, the pod runs there rather than wait for room in the other. Kubernetes also applies the constraint only when it places a pod. It does not move a running pod to restore the balance, so the zones may stay uneven after a zone recovers.
-
-A new pod needs a node with room for it: one that still has free both the memory and the share of a processor that the pod reserves. Kubernetes places pods only on the nodes that exist, and creates none. When no node has room, the pod waits, in the state that Kubernetes calls pending.
-
-[Karpenter↗](https://karpenter.sh/docs/) is the program that creates the missing node. The HorizontalPodAutoscaler is part of Kubernetes, and Karpenter is not: it is a separate open-source program, made to run in a cluster of Kubernetes. finmathly does not install it, because it comes with [EKS Auto Mode](#341-containers-on-kubernetes), and AWS runs it.
-
-Karpenter watches the cluster for pods that wait for room, and creates a node where they fit, in the zone that the pod asks for. The node is a new EC2 instance, of a type that the [node pool](#341-containers-on-kubernetes) allows. Kubernetes then places the pod on it.
-
-Karpenter also removes the nodes that are no longer needed. When the load falls, the HorizontalPodAutoscaler removes pods first, and Karpenter then removes the nodes that these pods left empty. It may also empty a node that is little used, by having its pods start again on the other nodes, as long as the pods stay spread over both zones.
-
-A growth of the price queries shows the two (2) levels at work:
-
-1. with the lowest load, each service runs its minimum number of pods, and each zone has one (1) node, with one (1) pod of the registry service and two (2) of the calculation service;
-2. the price queries grow, and the pods of the calculation service use more than $70$ per cent of the processor that they reserve. The HorizontalPodAutoscaler raises the number of replicas, and Kubernetes creates the new pods;
-3. the new pods that do not fit in the two (2) nodes wait, and Karpenter creates nodes for them;
-4. the price queries fall. The HorizontalPodAutoscaler removes pods, and Karpenter removes the nodes that are left empty.
-
-With the highest load, each service runs its maximum number of pods, twelve (12) in all. How many nodes they need depends on the memory and on the share of a processor that each pod reserves, which the [manifest](#341-containers-on-kubernetes) of each service sets. An update to a new version needs no extra node, as explained in [3.7.6](#376-updates-of-production-and-staging).
-
-Those nodes do not stay running all the time, because AWS charges for each node while it runs, and a node that the load does not use would cost without serving.
-
-Karpenter also creates nodes when the load does not grow, in two (2) cases: (i) when a zone fails, its pods run in the other, which then needs nodes for the pods of both; and (ii) when a node reaches the end of its lifetime, another takes its place, as explained in [3.4.1](#341-containers-on-kubernetes).
-
-#### 3.4.4 Databases
-
-Each service of production has a database of its own. This section explains three (3) things, in this order: (i) the database of the registry service; (ii) that of the calculation service; and (iii) how the second, which holds a copy of data of the first, is filled again when that copy is lost or when the first is restored.
-
-The [registry service](#322-write-side-the-registry-service) uses RDS for PostgreSQL, on instances of the type `db.t4g.micro`. An RDS instance, which is one (1) database server, runs in one (1) zone, so on its own it would be a single point of failure, a component without a substitute, as explained in [3.1.1](#311-availability). The registry database is therefore a [Multi-AZ deployment↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html) of two (2) instances in different zones: (i) the primary, which the registry service uses; and (ii) the standby, which receives no calls and keeps a copy of the data.
-
-RDS copies each write to the standby before confirming it. When the primary fails, RDS switches to the standby on its own, in a [failover↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.Failover.html). A failover therefore loses no confirmed change of the registry service, the source of truth of the system, as explained in [3.2.2](#322-write-side-the-registry-service).
-
-The registry database has no public IP address. It belongs to a [DB subnet group↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_VPC.WorkingWithRDSInstanceinaVPC.html), the set of subnets in which RDS may place its instances, made of the two (2) private subnets.
-
-The [backups of the registry database are automatic↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.html) and kept for seven (7) days, and a [restore↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIT.html) brings the database back to any moment of those days.
-
-The [calculation service](#323-read-side-the-calculation-service) uses DynamoDB in on-demand mode, which has no instance to manage and scales by itself, as explained in [3.1.2](#312-scalability). It holds two (2) tables, `security_snapshot` and `index_value_snapshot`, described in [4.5](#45-calculation-tables). The pods of the calculation service reach it through the gateway endpoint of the VPC, as explained in [3.4.5](#345-network).
-
-DynamoDB holds only a copy of data that the registry service also has, so it does not need backups of its own. If the copy were lost, the registry service could publish it again, through the republishing routine.
-
-The routine uses the two (2) [outboxes](#33-transactional-outbox), the history tables in which the registry service keeps the [snapshot](#452-versioning-and-the-snapshots) of each version of a [security](#211-loan-and-security) or of an [index value](#224-index-and-index-values). The [relay](#332-solution-the-outbox-and-the-relay), the part of the registry service that publishes to the queue, sends each snapshot whose [publication date](#332-solution-the-outbox-and-the-relay) is empty. The routine clears that date in the latest version of each security and of each index value, and the relay then sends these snapshots again, as explained in [3.3.2](#332-solution-the-outbox-and-the-relay).
-
-The routine is a SQL script that a person runs against the registry database. It is kept beside the [migrations](#42-conventions) of the registry service, in `backend/registry-service/src/main/resources/db/routine`. An integration test runs it, so a change to the outboxes that breaks it fails the integration tests, which the continuous integration runs on each pull request that changes the code, as explained in [3.7.5](#375-from-a-pull-request-to-production).
-
-After a restore of the registry database, the routine alone is not enough. The restore loses the versions written after the moment that it brings back, but DynamoDB may still hold them. Its [conditional write](#325-idempotency-message-order-and-the-dead-letter-queue), which accepts a snapshot only when its version is higher than the stored one, would then refuse the restored versions as old. For example, if a security was at version 3 at that moment and reached version 5 afterwards, DynamoDB holds version 5. The next change of the security, which the restored database numbers 4, is refused.
-
-The copy is therefore emptied and built again from the restored data, in four (4) steps:
-
-1. both services are stopped, so that nothing writes in the meantime;
-2. the queue and its [dead-letter queue](#325-idempotency-message-order-and-the-dead-letter-queue), which holds the messages that kept failing, are [purged↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_PurgeQueue.html), so that no message of the lost versions arrives later;
-3. both DynamoDB tables are emptied, so that every restored version is accepted;
-4. the services start again and the republishing routine runs, at least sixty (60) seconds after the purge. A purge takes up to sixty (60) seconds, and a message sent to the queue in that time may be deleted with the others.
-
-#### 3.4.5 Network
-
-This section explains the network of production, drawn in [3.4](#34-production-on-aws), in this order: (i) how the VPC decides where its traffic goes; (ii) what makes a subnet, a range of the addresses of the VPC inside one (1) availability zone, public or private; and (iii) the way that each step of the diagram takes.
-
-The VPC has a router, which sends each packet, a piece of the traffic, on its way. The router does not appear in the diagram because it is implicit. It decides by a [route table↗](https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Route_Tables.html), a list of routes. Each route pairs a destination, written as a range of IP addresses, with a target, such as a gateway. A range is written in CIDR (Classless Inter-Domain Routing) notation: 10.0.0.0/16 covers every address that starts with 10.0, and 10.0.1.0/24 every address that starts with 10.0.1.
+The gateways are the exits, and the VPC chooses one of them for each piece of traffic that leaves it. It has a router, which sends each packet, a piece of the traffic, on its way, and which the diagram of [3.4](#34-production-on-aws) leaves out because it is implicit. The router decides by a [route table↗](https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Route_Tables.html), a list of routes. Each route pairs a destination, written as a range of IP addresses, with a target, such as a gateway. A range is written in CIDR (Classless Inter-Domain Routing) notation: 10.0.0.0/16 covers every address that starts with 10.0, and 10.0.1.0/24 every address that starts with 10.0.1.
 
 For each packet, the router applies the route table of the subnet that the packet leaves from. Among the routes whose destination contains the address to which the packet goes, it picks the most specific one, which is the one with the smallest range. Two (2) routes show how this works:
 
-1. every route table has the route `local` to 10.0.0.0/16, the range of the VPC, so traffic between subnets stays inside the VPC;
+1. every route table has the route `local` to 10.0.0.0/16, the range of the VPC, so traffic between subnets stays inside the VPC. A call that the load balancer passes to a pod takes this route;
 2. the route to 0.0.0.0/0 contains every address, so it applies only when no more specific route does, which in practice means traffic to the Internet.
 
 The route table is what makes a subnet public or private:
 
 1. a public subnet has a route to 0.0.0.0/0 whose target is the Internet Gateway, so what it holds with a public IP address can reach the Internet and be reached from it;
-2. a private subnet has no route to the Internet Gateway. Its route to 0.0.0.0/0 targets the [NAT Gateway↗](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html) (Network Address Translation), which sits in a public subnet.
+2. a private subnet has no route to the Internet Gateway. Its route to 0.0.0.0/0 targets the NAT Gateway of its zone, which sits in the public subnet.
 
-The NAT Gateway lets an instance of a private subnet call the Internet. It replaces the private address of the instance with its own public IP address, and sends the traffic on through the route table of its public subnet to the Internet Gateway. The answers return through the NAT Gateway, but a connection started from the Internet does not reach the instance.
+The NAT Gateway replaces the private address of the machine that calls with its own public IP address, and sends the traffic on, through the route table of its public subnet, to the Internet Gateway. The answers return through the NAT Gateway, but a connection started from the Internet does not reach the machine.
 
 The two (2) public subnets, 10.0.1.0/24 in zone a and 10.0.3.0/24 in zone b, share one (1) route table. Each private subnet, 10.0.2.0/24 in zone a and 10.0.4.0/24 in zone b, has its own route table, so that its traffic to the Internet leaves through the NAT Gateway of the same zone. Losing one (1) zone therefore never cuts off the other.
 
 DynamoDB is outside the VPC, but the traffic to it does not need the NAT Gateway. The private route tables also have a route whose target is the gateway endpoint and whose destination is the DynamoDB [prefix list↗](https://docs.aws.amazon.com/vpc/latest/userguide/managed-prefix-lists.html), a set of IP ranges that AWS keeps with the addresses of DynamoDB in the region. This route is more specific than the route to 0.0.0.0/0, so traffic to DynamoDB goes straight to the gateway endpoint, which delivers it to DynamoDB without leaving the network of AWS.
 
-These routes explain how each step of the two (2) paths of the diagram, detailed in [3.4.6](#346-path-of-a-registration) and [3.4.7](#347-path-of-a-price-query), crosses the network. The numbers in parentheses are those of the diagram:
+Everything else that the pods and their machines call outside the VPC matches only the route to 0.0.0.0/0, so it leaves through the NAT Gateway. Examples of such destinations are:
 
-1. the call arrives from the Internet through the Internet Gateway at a node of the load balancer, in a public subnet (1, 2);
-2. the load balancer reaches the pods, at their addresses in the private subnets, through the route `local` (3, 8), and the registry service reaches RDS in the same way (4);
-3. the traffic to SQS (5, 6) matches only the route to 0.0.0.0/0 of the private route table, so it goes to the NAT Gateway of the zone, and from there to the Internet Gateway;
-4. the traffic to DynamoDB (7, 9) matches the route to the prefix list and goes through the gateway endpoint.
+1. SQS, the [queue](#324-synchronization-snapshots-and-the-queue) between the two (2) services;
+2. [ECR](#342-images-and-containers), the store of their [images](#342-images-and-containers);
+3. the [control plane](#343-kubernetes-cluster-nodes-pods-deployments-and-services) of the cluster, the programs that tell the machines of the pods what to run;
+4. the [identity provider](#310-authentication-and-authorization). The services fetch from it the public key with which they check the proof that each call carries, as explained in [3.10.5](#3105-check-of-a-call).
 
-Three (3) other destinations, which have no number in the diagram, are reached in the same way as SQS: (i) ECR; (ii) the control plane of EKS; and (iii) the [identity provider](#310-authentication-and-authorization), from which the services fetch its public key, as explained in [3.10.5](#3105-check-of-a-call).
-
-The diagram is simpler than the network in four (4) points:
-
-1. it draws the path to SQS and ECR from the NAT Gateway straight to them, without the Internet Gateway;
-2. it leaves out the paths to the control plane of EKS and to the identity provider;
-3. it draws the load balancer once, between the zones, rather than one (1) node in each public subnet;
-4. it draws the cluster with its nodes only, inside the VPC, without its control plane.
+The [path of a registration](#349-path-of-a-registration) and the [path of a price query](#3410-path-of-a-price-query) show the network at work, step by step.
 
 The table below lists all the routes.
 
@@ -1591,203 +1437,430 @@ The table below lists all the routes.
 
 </details>
 
-#### 3.4.6 Path of a registration
+#### 3.4.2 Images and containers
 
-A registration starts when the browser calls the API of the [registry service](#322-write-side-the-registry-service), for example, to register a [security](#211-loan-and-security). The registration of a security takes seven (7) steps, numbered below as in the diagram of [3.4](#34-production-on-aws):
+A service of finmathly must run in the same way on every machine that runs it: that of the developer, that of staging and each of those of production. Images and containers make it so, in the three (3) environments. This section explains what each one is.
+
+A service needs more than its own code to run. The services are built with [Spring Boot↗](https://spring.io/projects/spring-boot), a Java framework, so each one also needs the Java runtime, the program that executes Java code. An image is a package of files that holds a program and what it needs to run. That of a service holds its code and the Java runtime, so that it runs the same way on any machine with the family of processors for which it was built.
+
+[Docker↗](https://docs.docker.com/engine/) is the program that builds the images of finmathly. It follows a [`Dockerfile`↗](https://docs.docker.com/build/concepts/dockerfile/), a text file, kept with the code of each part of finmathly, that says what goes into the image. In the local environment, the developer builds the images, which stay on that machine, as explained in [3.6.2](#362-what-differs-from-staging). For staging and production, the [CI/CD](#37-cicd) builds them and publishes them in [Amazon ECR↗](https://docs.aws.amazon.com/AmazonECR/latest/userguide/what-is-ecr.html) (Amazon Elastic Container Registry), the image registry of AWS: a store of images, from which the machines of staging and production download them.
+
+An image registry is not to be confused with the [registry service](#322-write-side-the-registry-service), which records [securities](#211-loan-and-security).
+
+An image is only a set of files, and a [container↗](https://docs.docker.com/learn/content/what-is-a-container/) is an image in execution. It is the program of the image, running on a machine but isolated from the other programs there: it sees the files of the image in place of those of the machine. The container stops when its program stops.
+
+The image never changes, whatever the program does while it runs. What the program writes stays inside its container, unless the container is given a disk from outside, and a new container starts again from the files of the image. The two (2) services keep their data in their databases, outside the container, so one container of a service can take the place of another at any time.
+
+A container is not a virtual machine. A virtual machine starts a whole operating system of its own, while a container uses the kernel, the core of the operating system, of the machine that runs it.
+
+#### 3.4.3 Kubernetes: cluster, nodes, pods, deployments and Services
+
+finmathly runs the [containers](#342-images-and-containers) of its services on more than one (1) machine in production, so something must decide where each one runs and replace those that fail. [Kubernetes↗](https://kubernetes.io/docs/concepts/overview/), an open-source container orchestrator, does that work. The three (3) environments of finmathly run their containers on it, so the names explained below mean the same in production, in [staging](#35-staging) and in the [local environment](#36-local-environment).
+
+This section starts with the machines and what runs on them, and goes on to how Kubernetes keeps, updates and reaches what runs. It ends with the files in which a person describes all of it, and with the program that starts the containers.
+
+A [cluster↗](https://kubernetes.io/docs/concepts/architecture/) is a set of machines that Kubernetes treats as one. It has two (2) parts: (i) the nodes, the machines that run the containers; and (ii) the control plane, the programs that command the nodes. The control plane keeps what was asked of the cluster, decides what runs on each node, and corrects what differs from what was asked.
+
+A [pod↗](https://kubernetes.io/docs/concepts/workloads/pods/) is what Kubernetes runs on a node. It holds the containers that run inside it, and has a name and an address of its own. In finmathly, each pod holds one (1) container, so a pod of the [registry service](#322-write-side-the-registry-service) is one (1) running copy of that service.
+
+A [deployment↗](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) asks Kubernetes to run a service as pods. It has two (2) main parts:
+
+1. the description of a pod, with the [image](#342-images-and-containers) of the service, the package from which its containers start, its [settings](#364-settings), the memory that it reserves and the port that it listens on;
+2. the number of replicas, which is how many pods of that description should run.
+
+The deployment keeps that number: if it asks for two (2) pods and one (1) is lost, as when its node fails, it creates another.
+
+A [rollout↗](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#updating-a-deployment) is how a change to the description of the pod reaches the pods that are running. When the description changes, as when it names the image of a new version, Kubernetes replaces the pods of the deployment with pods made from the new description, as explained in [3.7.6](#376-updates-of-production-and-staging).
+
+Kubernetes also follows a change to the number of replicas, but without a rollout, because no pod needs to be replaced. If the number goes from two (2) to four (4), the two (2) pods that are running stay, and Kubernetes creates two (2) more from the same description. If the number goes down, it stops the pods in excess.
+
+A [Service↗](https://kubernetes.io/docs/concepts/services-networking/service/) solves a problem that these changes create: each new pod has a new address. The Service gives the pods of a deployment one (1) name and one (1) address inside the cluster, which stay the same, and it routes each call to a pod that is available.
+
+A Service, written here with a capital letter, is not the same as a service of finmathly, written here with a lowercase letter. Each service of finmathly has exactly one (1) deployment, which keeps its pods running, and one (1) Service, which groups those pods.
+
+Kubernetes also chooses the node of each pod, among those that have free what the pod reserves: memory and, in production, a share of a processor too, as explained in [3.4.7](#347-autoscaling-of-pods-and-nodes). Several pods can run on one (1) node, and the same node can run pods of both services. These pods share the memory of the node with its operating system and with Kubernetes. Each pod therefore reserves an amount of memory, its [memory request↗](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/), which the description of the pod in its deployment sets, and Kubernetes places it only on a node where that amount is still free of other requests. The same amount is the memory limit of the pod, the most that it may use, so a pod never takes memory that another one reserved.
+
+All of this has to be asked of the cluster in writing. Kubernetes calls each thing that a cluster keeps, such as a deployment or a Service, an object, and a [manifest↗](https://kubernetes.io/docs/concepts/overview/working-with-objects/) is the written description of one (1) object. The manifest of a deployment, for example, specifies the image that its pods run. Once a manifest is handed to the cluster, Kubernetes works to keep the cluster as it describes.
+
+The manifests of finmathly are text files, in the folder `k8s/` of the repository, as explained in [3.6.3](#363-manifests-and-kubectl). One (1) file can hold several manifests: each service has a file of its own, with the manifest of its deployment and that of its Service.
+
+Kubernetes decides which containers each node runs, but another program of the node runs them, its [container runtime↗](https://kubernetes.io/docs/setup/production-environment/container-runtimes/). It downloads each image that the node does not have yet, stores it on the disk of the node and starts the containers from it. The container runtime of production and of staging is [containerd↗](https://containerd.io/). That of the local environment is Docker itself, as explained in [3.6.2](#362-what-differs-from-staging). Docker, the program with which finmathly builds its images, and containerd, which runs them, are different programs, but they work together because the images follow the [OCI↗](https://opencontainers.org/) standard, a format that both programs read.
+
+#### 3.4.4 Nodes of production: Amazon EKS
+
+The [cluster](#343-kubernetes-cluster-nodes-pods-deployments-and-services) of production is a group of machines of two (2) kinds. Those of the control plane command the cluster, and the [nodes](#343-kubernetes-cluster-nodes-pods-deployments-and-services) run the [pods](#343-kubernetes-cluster-nodes-pods-deployments-and-services). Someone must create, update and replace these machines. This section explains who does it, which machines the nodes are and how a pod is reached there, and then follows a new version of a service from its [image](#342-images-and-containers) to its pods.
+
+In production, the cluster belongs to [Amazon EKS↗](https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html), the service of AWS that runs [Kubernetes](#343-kubernetes-cluster-nodes-pods-deployments-and-services). EKS runs the control plane, on machines that finmathly does not manage, and [spreads it over three (3) availability zones↗](https://docs.aws.amazon.com/eks/latest/userguide/disaster-recovery-resiliency.html).
+
+The nodes also need someone to take care of them. finmathly leaves that to AWS too, through [EKS Auto Mode↗](https://docs.aws.amazon.com/eks/latest/userguide/automode.html), which takes on jobs that would otherwise fall to the owner of the cluster, such as these three (3):
+
+1. it adds and removes nodes as the pods need them, as explained in [3.4.7](#347-autoscaling-of-pods-and-nodes);
+2. it keeps the operating system of the nodes up to date. Each node lives at most twenty-one (21) days. Auto Mode then replaces it with a new one, whose operating system is up to date, and the pods of the old node start again on other nodes;
+3. it runs the ingress controller, the program that creates the [load balancer](#346-load-balancing-and-ingress), as explained in [3.4.6](#346-load-balancing-and-ingress).
+
+The nodes are [Amazon EC2 instances↗](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Instances.html), virtual machines rented from AWS. They are in the two (2) [availability zones](#341-network-vpc-subnets-routes-and-nat-gateway) that production uses, so that the failure of one zone does not stop it, and in subnets that the Internet does not reach.
+
+A [node pool↗](https://docs.aws.amazon.com/eks/latest/userguide/create-node-pool.html) describes the instances that Auto Mode may create. That of finmathly allows only [`t4g.medium`↗](https://docs.aws.amazon.com/ec2/latest/instancetypes/instance-types.html) instances: `t4g` is the family, a line of machines with the same kind of processor, and `medium` is the size, the smallest of that family that Auto Mode [creates↗](https://docs.aws.amazon.com/eks/latest/userguide/automode-learn-instances.html). Their processors are [AWS Graviton↗](https://aws.amazon.com/ec2/graviton/), of the ARM architecture rather than x86, so the images are built for ARM, as explained in [3.7](#37-cicd).
+
+A pod on one of these machines must also be reached from outside it. In EKS, each pod receives an [IP address of the VPC↗](https://docs.aws.amazon.com/eks/latest/best-practices/networking.html), taken from the [subnet](#341-network-vpc-subnets-routes-and-nat-gateway) of its node. A VPC is a [private network in AWS](#341-network-vpc-subnets-routes-and-nat-gateway). The load balancer, which receives the calls of the API, can therefore send each one straight to a pod. Two (2) pods of the same service can also run on the same node, each listening on the same port, because their addresses differ.
+
+A new version of the [registry service](#322-write-side-the-registry-service) shows how these pieces work together. The [CI/CD](#37-cicd) builds its image and publishes it in [ECR](#342-images-and-containers), the store of the images. The [deployment](#343-kubernetes-cluster-nodes-pods-deployments-and-services) of the service is the object that describes its pods, and that description names the image that they run. The CI/CD changes it to name the new image, by its [digest](#373-tags).
+
+The description of the pods has changed, so Kubernetes replaces them with new ones, in a [rollout](#343-kubernetes-cluster-nodes-pods-deployments-and-services), as explained in [3.7.6](#376-updates-of-production-and-staging). It chooses a node for each new pod, and [containerd](#343-kubernetes-cluster-nodes-pods-deployments-and-services) downloads the image and starts the container.
+
+That download goes from ECR to the node through the [NAT Gateway](#341-network-vpc-subnets-routes-and-nat-gateway) of its zone, the exit of its network to the Internet.
+
+#### 3.4.5 Health checks and probes
+
+A [pod](#343-kubernetes-cluster-nodes-pods-deployments-and-services) can stop working while its machine still runs, and no call should reach it then. [Kubernetes](#343-kubernetes-cluster-nodes-pods-deployments-and-services) looks for such pods by asking the service at intervals. When needed, it restarts the [container](#342-images-and-containers) of the pod, the process of the service with its files. This section explains, for the three (3) environments: (i) the call that asks; (ii) how Kubernetes makes it, and what each kind of answer causes; and (iii) which part of Kubernetes notices a failure.
+
+The process of a service may exist and still not answer, as when the service is starting. A health check is a call that asks a service only whether it can answer. Each service receives it at the path `/actuator/health`. That path comes from [Spring Boot Actuator↗](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html), a part of [Spring Boot](#342-images-and-containers). A service that is up answers `{"status":"UP"}`.
+
+The pods run on machines called [nodes](#343-kubernetes-cluster-nodes-pods-deployments-and-services). On each node, the program that calls the health check is the [kubelet↗](https://kubernetes.io/docs/concepts/architecture/#kubelet), the part of Kubernetes that takes care of the pods of that node. The [control plane](#343-kubernetes-cluster-nodes-pods-deployments-and-services) decides which pods the node runs, and the kubelet carries that out. It has the [container runtime](#343-kubernetes-cluster-nodes-pods-deployments-and-services) start their containers, checks that they keep working, and reports their state to the control plane.
+
+The kubelet calls the health check through [probes↗](https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/). A probe is a check that the kubelet repeats on a pod at a fixed interval. It fails when no answer arrives in time or the answer is an error, and the kubelet reacts only after a number of failures in a row. Each pod of the two (2) services has three (3) probes, which make the same call and differ in when they run or in what a failure causes:
+
+1. the startup probe waits for the service to start. The other two (2) begin only after it passes, and if the service does not start, the kubelet restarts the container;
+2. the readiness probe says whether the pod can receive calls. A pod that fails it receives none until it passes again;
+3. the liveness probe says whether the service still answers. If it does not, the kubelet restarts the container.
+
+The health check leaves out the state of what the service depends on, such as its database. If it failed whenever the database is down, the liveness probe would restart containers that work, and the readiness probe would take every pod out of use at once. Neither would bring the database back.
+
+The probes of each service are set in its [manifest](#343-kubernetes-cluster-nodes-pods-deployments-and-services). The three (3) environments share that manifest, so the probes are the same in all of them.
+
+A pod can fail in ways such as these three (3):
+
+1. the process of the service ends. The kubelet sees it at once, without a probe, and restarts the container, which stays in the same pod, with the same name and address;
+2. the process still runs, but no longer answers. The probes notice it, as above;
+3. the whole node fails, and its kubelet with it. In production, the reports that this kubelet sent at regular intervals stop, and the control plane notices the failure by that silence. The [deployment](#343-kubernetes-cluster-nodes-pods-deployments-and-services), which keeps the number of pods of a service, then creates new pods, with new addresses, which start on another node. Staging and the local environment have one (1) node only, on which the control plane also runs, so there everything stops with it.
+
+#### 3.4.6 Load balancing and Ingress
+
+Each service of production runs in several [pods](#343-kubernetes-cluster-nodes-pods-deployments-and-services), its running copies. [Kubernetes](#343-kubernetes-cluster-nodes-pods-deployments-and-services) places them on the machines of a cluster, in two (2) [availability zones](#341-network-vpc-subnets-routes-and-nat-gateway), separate groups of data centers. Each call must therefore reach one (1) of them, and one that can answer it. The [Application Load Balancer↗](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html), a service of AWS, makes that choice: it receives every API call and spreads the calls among the healthy pods. This section explains how it finds the healthy pods, how it is created from a description kept in the cluster, and how a new version replaces the pods without dropping calls.
+
+The load balancer runs on machines of its own, which AWS manages, at least one (1) in each [public subnet](#341-network-vpc-subnets-routes-and-nat-gateway). AWS calls each of these machines a node of the load balancer, and it is not a node of the cluster, a machine that runs pods.
+
+The load balancer keeps the pods in lists, called target groups. A [target group↗](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-target-groups.html) is made for one (1) kind of call. It holds its targets, the addresses to which the load balancer may send that call, and the way to test their health. In finmathly, each target is a pod, by its own IP address, as explained in [3.4.4](#344-nodes-of-production-amazon-eks).
+
+finmathly has one (1) target group per service, because each service receives a different kind of call. When a call arrives, a rule of the load balancer picks the target group by the URL path: a path that starts with `/calculation`, for example, leads to the [calculation service](#323-read-side-the-calculation-service). The load balancer then spreads the calls among the healthy pods of that target group, in either zone.
+
+The load balancer does not ask Kubernetes whether a pod is healthy. It tests each pod of a target group with [health checks↗](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html) of its own, at the same path as the [probes](#345-health-checks-and-probes) and, while at least one passes, sends calls only to those that pass. It therefore stops sending calls to a pod that no longer answers even before the pod leaves its target group, as when the node of the pod fails.
+
+The load balancer and its target groups are created from a description kept in the cluster. A [Service](#343-kubernetes-cluster-nodes-pods-deployments-and-services) gives its pods an address only inside the cluster, so a call from outside needs an entry to reach them. An [Ingress↗](https://kubernetes.io/docs/concepts/services-networking/ingress/) is the object of Kubernetes that describes that entry: it says which Service receives the calls of each URL path. It names Services and never a pod, and each Service leads to its own pods.
+
+An Ingress is only a description, and it receives no call. An [ingress controller↗](https://kubernetes.io/docs/concepts/services-networking/ingress-controllers/) is the program that carries out what an Ingress describes. It keeps watching the Ingress, so what it built changes whenever the Ingress changes.
+
+In production, the ingress controller is part of [EKS Auto Mode](#344-nodes-of-production-amazon-eks), and AWS manages it. It receives no call either. From the Ingress of finmathly, it creates the Application Load Balancer, its rules and one (1) target group for each Service, and the load balancer receives the calls.
+
+The load balancer is thus created from an object of the cluster, but it is not part of the cluster. It is a resource of AWS, with its own nodes in the public subnets, while the nodes of the cluster run in the private subnets.
+
+The ingress controller also keeps each target group up to date, with the pods that its Service groups. It adds a pod once the pod passes its readiness probe, the check by which Kubernetes knows that a pod can receive calls, and removes it when the pod fails that probe or is about to stop. The load balancer then sends that pod no new call and lets the calls in progress finish.
+
+In production, a Service is therefore used for the pods that it groups, and not for its address. The load balancer sends each call straight to the address of a pod, as explained in [3.4.4](#344-nodes-of-production-amazon-eks). No part of finmathly calls the address of a Service either. The databases and the queue of production are outside the cluster, as drawn in [3.4](#34-production-on-aws). The two (2) services never call each other, since the data goes from one to the other through the queue, as explained in [3.2.4](#324-synchronization-snapshots-and-the-queue).
+
+Kubernetes and the load balancer each judge a pod on their own, so one may take a pod as ready, or as stopped, before the other does. A [rollout](#343-kubernetes-cluster-nodes-pods-deployments-and-services) that replaces the pods without dropping calls therefore needs two (2) more protections. The [manifests](#343-kubernetes-cluster-nodes-pods-deployments-and-services) of production, the texts that describe the pods to Kubernetes, ask for both:
+
+1. a [pod readiness gate↗](https://kubernetes-sigs.github.io/aws-load-balancer-controller/v3.1/deploy/pod_readiness_gate/), a condition that the controller adds to each new pod and fulfills only once the load balancer finds the pod healthy. Without it, Kubernetes could take a new pod as ready, and stop an old one, before the load balancer sends the new pod any call. The controller of [EKS Auto Mode adds it too↗](https://aws.amazon.com/blogs/containers/how-to-build-highly-available-kubernetes-applications-with-amazon-eks-auto-mode);
+2. a short wait before a pod stops, in a [preStop hook↗](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/), which keeps the pod answering while the load balancer stops sending it new calls. Without it, the pod could stop while the load balancer still sends it calls, and those calls would fail.
+
+#### 3.4.7 Autoscaling of pods and nodes
+
+Production must handle more load without worse answers, as explained in [3.1.2](#312-scalability). Its services run in [pods](#343-kubernetes-cluster-nodes-pods-deployments-and-services), their running copies. The machines on which the pods run are the [nodes](#343-kubernetes-cluster-nodes-pods-deployments-and-services), and together they form the cluster, which [Kubernetes](#343-kubernetes-cluster-nodes-pods-deployments-and-services) commands. Production scales horizontally: it adds pods and nodes as the load grows and removes them as it falls, and never makes a pod or a node larger.
+
+This happens at two (2) levels. The number of pods follows the load, and the number of nodes follows the number of pods, so that each pod has where to run. The pods are explained first below, and then the nodes.
+
+A [HorizontalPodAutoscaler↗](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/) is an object of Kubernetes that changes by itself the number of pods of a service, between a minimum and a maximum. It does so in the [deployment](#343-kubernetes-cluster-nodes-pods-deployments-and-services) of the service, the object that sets how many pods should run. Each service has its own:
+
+1. the [registry service](#322-write-side-the-registry-service) runs from two (2) to four (4) pods;
+2. the [calculation service](#323-read-side-the-calculation-service) runs from four (4) to eight (8), twice as many, because finmathly expects it to receive far more calls, as explained in [3.1.2](#312-scalability).
+
+The HorizontalPodAutoscaler decides by how much processor the pods use. Each pod reserves a share of a processor through a processor request, as it reserves memory through its [memory request](#343-kubernetes-cluster-nodes-pods-deployments-and-services). For both services, the HorizontalPodAutoscaler keeps the average use of the pods near $70$ per cent of that share: it adds pods when the use is higher, and removes them when it is lower. It reads that use from the [Metrics Server↗](https://docs.aws.amazon.com/eks/latest/userguide/metrics-server.html), an add-on of the cluster that collects the processor and memory use of each pod.
+
+Production uses two (2) [availability zones](#341-network-vpc-subnets-routes-and-nat-gateway), separate groups of data centers, so that the failure of one does not stop it. The pods of each service must therefore be in both, as explained in [3.1.1](#311-availability). Each deployment asks Kubernetes to spread its pods evenly over the two (2) zones, through a [topology spread constraint↗](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/). When they are spread evenly, each zone has one (1) or two (2) pods of the registry service and two (2) to four (4) of the calculation service.
+
+That constraint is a preference, so the zones may be uneven. When only one (1) zone has room for a new pod, the pod runs there rather than wait for room in the other. Kubernetes also applies the constraint only when it places a pod. It does not move a running pod to restore the balance, so the zones may stay uneven after a zone recovers.
+
+A new pod needs a node with room for it: one that still has free both the memory and the share of a processor that the pod reserves. Kubernetes places pods only on the nodes that exist, and creates none. When no node has room, the pod waits, in the state that Kubernetes calls pending.
+
+[Karpenter↗](https://karpenter.sh/docs/) is the program that creates the missing node. The HorizontalPodAutoscaler is part of Kubernetes, and Karpenter is not: it is a separate open-source program, made to run in a cluster of Kubernetes. finmathly does not install it, because it comes with [EKS Auto Mode](#344-nodes-of-production-amazon-eks), and AWS runs it.
+
+Karpenter watches the cluster for pods that wait for room, and creates a node where they fit, in the zone that keeps the pods spread. The node is a new EC2 instance, a virtual machine of AWS, of a type that the [node pool](#344-nodes-of-production-amazon-eks) allows. Kubernetes then places the pod on it.
+
+Karpenter also removes the nodes that are no longer needed. When the load falls, the HorizontalPodAutoscaler removes pods first, and Karpenter then removes the nodes that these pods left empty. It may also empty a node that is little used, by having its pods start again on the other nodes, as long as the pods stay spread over both zones.
+
+A growth of the price queries shows the two (2) levels at work:
+
+1. with the lowest load, each service runs its minimum number of pods, two (2) of the registry service and four (4) of the calculation service. They are spread over two (2) nodes, one (1) in each zone, and each node has room for its three (3) pods;
+2. the price queries grow, and the pods of the calculation service use more than $70$ per cent of the processor that they reserve. The HorizontalPodAutoscaler raises the number of pods, and Kubernetes creates the new pods;
+3. the new pods that do not fit in the two (2) nodes wait, and Karpenter creates nodes for them;
+4. the price queries fall. The HorizontalPodAutoscaler removes pods, and Karpenter removes the nodes that are left empty.
+
+With the highest load, each service runs its maximum number of pods, twelve (12) in all. How many nodes they need depends on the memory and on the share of a processor that each pod reserves, which the [manifest](#343-kubernetes-cluster-nodes-pods-deployments-and-services) of each service sets. These nodes do not stay running all the time, because AWS charges for each node while it runs, and a node that the load does not use would cost without serving.
+
+Karpenter also creates nodes when the load does not grow, in cases such as these two (2):
+
+1. when a zone fails, its pods run in the other, which then needs nodes for the pods of both;
+2. when a node reaches the end of its lifetime, another takes its place, as explained in [3.4.4](#344-nodes-of-production-amazon-eks).
+
+An update to a new version replaces the pods and does not raise their number, as explained in [3.7.6](#376-updates-of-production-and-staging).
+
+#### 3.4.8 Databases, backups and restore
+
+Each service of production has a database of its own, and production must not lose its data or stop when a machine fails. The [registry service](#322-write-side-the-registry-service) records the data, so its database has a second instance and backups. The database of the [calculation service](#323-read-side-the-calculation-service) is DynamoDB, which keeps each table in several availability zones, as explained in [3.1.1](#311-availability). It holds only a copy of a part of that data, which reaches it through a queue. Each message of the queue carries a [snapshot](#452-versioning-and-the-snapshots), the copy of one (1) record, with its [version](#452-versioning-and-the-snapshots), a number that rises with each change to that record.
+
+This section explains the two (2) databases, and then how the copy is built again when the first database is restored.
+
+The registry service uses [Amazon RDS for PostgreSQL↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_PostgreSQL.html), a PostgreSQL database managed by [Amazon RDS↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html) (Amazon Relational Database Service), on instances of the type `db.t4g.micro`. The type sets how much memory and processing each instance, which is one (1) database server, has.
+
+An instance runs in one (1) [availability zone](#341-network-vpc-subnets-routes-and-nat-gateway), a group of data centers. On its own, it would therefore be a component without a substitute, as explained in [3.1.1](#311-availability). The registry database is therefore a [Multi-AZ deployment↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html) of two (2) instances in different zones: (i) the primary, which the registry service uses; and (ii) the standby, which receives no calls and keeps a copy of the data.
+
+RDS copies each write to the standby before confirming it. When the primary fails, RDS switches to the standby on its own, in a [failover↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.Failover.html). A failover therefore loses no confirmed change of the registry service, the source of truth of the system, as explained in [3.2.2](#322-write-side-the-registry-service).
+
+The registry database has no public IP address. It belongs to a [DB subnet group↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_VPC.WorkingWithRDSInstanceinaVPC.html), the set of subnets in which RDS may place its instances. They are the two (2) [private subnets](#341-network-vpc-subnets-routes-and-nat-gateway), which the Internet does not reach.
+
+The [backups of the registry database are automatic↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.html) and kept for seven (7) days, and a [restore↗](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIT.html) creates another database as it was at any moment of those days.
+
+The calculation service uses [Amazon DynamoDB↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html), a key-value database that AWS manages in full: it finds each record by a key, and finmathly has no instance of it to choose or to manage. It runs in [on-demand mode↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html), in which DynamoDB follows the number of requests by itself and finmathly sets no capacity beforehand. An RDS instance, by contrast, keeps its size until someone changes it.
+
+DynamoDB holds two (2) tables, `security_snapshot` and `index_value_snapshot`, explained in [4.5](#45-calculation-tables). The [pods](#343-kubernetes-cluster-nodes-pods-deployments-and-services) of the calculation service, its running copies, reach it by a direct path of the network, as explained in [3.4.1](#341-network-vpc-subnets-routes-and-nat-gateway). The registry service also has the data of these tables, so they need no backups of their own.
+
+When only that copy is lost, the [republishing routine](#333-republishing-routine), which publishes the latest version of every [security](#211-loan-and-security) and of every [index value](#224-index-and-index-values) to the queue again, rebuilds it. After a restore of the registry database, that routine alone is not enough, because the restore loses the versions written after the moment that it brings back, but DynamoDB may still hold them. Its [conditional write](#325-idempotency-message-order-and-the-dead-letter-queue), which accepts a snapshot only when none is stored or its version is higher than the stored one, would then refuse the restored versions as old. For example, if a security was at version 3 at that moment and reached version 5 afterwards, DynamoDB holds version 5. The next change of the security, which the restored database numbers 4, is refused.
+
+The copy is therefore emptied and built again from the restored data, in four (4) steps:
+
+1. both services are stopped, so that nothing writes in the meantime;
+2. the queue and its [dead-letter queue](#325-idempotency-message-order-and-the-dead-letter-queue), which holds the messages that kept failing, are [purged↗](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_PurgeQueue.html), so that no message of the lost versions arrives later;
+3. both DynamoDB tables are emptied, so that every restored version is accepted;
+4. the services start again, the registry service with the address of the restored database, and the republishing routine runs, at least sixty (60) seconds after the purge. A purge takes up to sixty (60) seconds, and a message sent to the queue in that time may be deleted with the others.
+
+#### 3.4.9 Path of a registration
+
+A registration is a call that changes the data of finmathly, such as one that registers a [security](#211-loan-and-security). This section follows it through the pieces of production, to show what each one does. The call reaches the [registry service](#322-write-side-the-registry-service), which saves the change. When the calculation of the prices needs that change, as with a security, a copy of it then goes through a queue to the [calculation service](#323-read-side-the-calculation-service), which calculates the prices from it.
+
+Both services run in [pods](#343-kubernetes-cluster-nodes-pods-deployments-and-services), their running copies. The pods are inside the [VPC](#341-network-vpc-subnets-routes-and-nat-gateway). The queue, SQS, and the database of the calculation service, DynamoDB, are outside it. A pod reaches SQS by the general exit to the Internet, the [NAT Gateway](#341-network-vpc-subnets-routes-and-nat-gateway). It reaches DynamoDB by a direct path, the [gateway endpoint](#341-network-vpc-subnets-routes-and-nat-gateway).
+
+The registration of a security takes seven (7) steps, numbered as in the diagram of [3.4](#34-production-on-aws):
 
 1. the browser calls the API;
-2. the call enters the VPC through the Internet Gateway, which hands it to the load balancer;
-3. the load balancer picks, in the [target group](#342-load-balancing) of the registry service, the list of its pods, a healthy pod in either zone, and forwards the call to it;
-4. the registry service reads and writes RDS. It writes the new [version](#452-versioning-and-the-snapshots) of the security and its [snapshot](#452-versioning-and-the-snapshots), a complete copy of the security at that version, in a single [transaction](#47-transactions). The response returns along the same path, without waiting for the next steps;
-5. a [relay](#332-solution-the-outbox-and-the-relay), the part of the registry service that publishes the snapshots, sends the snapshot to the queue through the [NAT Gateway](#345-network) of its zone, as detailed in [3.3.2](#332-solution-the-outbox-and-the-relay);
-6. the [calculation service](#323-read-side-the-calculation-service) consumes the queue, also through the NAT Gateway;
-7. the calculation service updates its copy in DynamoDB through the gateway endpoint. It discards any snapshot that is not newer than the one that it already holds, as detailed in [3.2.4](#324-synchronization-snapshots-and-the-queue).
+2. the call enters the VPC through its door to the Internet, the [Internet Gateway](#341-network-vpc-subnets-routes-and-nat-gateway). It then reaches the [load balancer](#346-load-balancing-and-ingress);
+3. the load balancer picks a healthy pod of the registry service, in either of the two (2) [availability zones](#341-network-vpc-subnets-routes-and-nat-gateway) of production, its groups of data centers, and forwards the call to the address of that pod;
+4. the registry service checks the [access token](#3102-oauth-20-and-openid-connect) of the call, which says who makes it, as explained in [3.10.5](#3105-check-of-a-call). It then writes the new [version](#452-versioning-and-the-snapshots) of the security to its database, [RDS](#348-databases-backups-and-restore). In the same [transaction](#47-transactions), it writes a [snapshot](#452-versioning-and-the-snapshots). The response returns along the same path, without waiting for the next steps;
+5. the [relay](#332-solution-the-outbox-and-the-relay) sends the snapshot to the queue, through the NAT Gateway;
+6. the calculation service reads the snapshot from the queue, also through the NAT Gateway;
+7. the calculation service writes the snapshot to DynamoDB, through the gateway endpoint. It discards a snapshot that is not newer than the one that it already holds, as explained in [3.2.5](#325-idempotency-message-order-and-the-dead-letter-queue).
 
-The same process applies when a security is changed, and when an [index value](#224-index-and-index-values) is created or corrected.
+The same steps apply when a security is changed, and when an [index value](#224-index-and-index-values) is created or corrected.
 
-#### 3.4.7 Path of a price query
+#### 3.4.10 Path of a price query
 
-A price query is a call to the API of the [calculation service](#323-read-side-the-calculation-service). The numbers in parentheses are its steps in the diagram of [3.4](#34-production-on-aws). It enters the VPC in the same two (2) steps as a [registration](#346-path-of-a-registration): through the Internet Gateway to the load balancer (1, 2). The load balancer then picks, in the [target group](#342-load-balancing) of the calculation service, a healthy pod in either zone and forwards the call to it (8).
+A [price query](#323-read-side-the-calculation-service) is a call that asks the [calculation service](#323-read-side-the-calculation-service) for the prices of a [security](#211-loan-and-security). This section follows it through the pieces of production, by the numbers of the diagram of [3.4](#34-production-on-aws). It shares the first two (2) steps with the [path of a registration](#349-path-of-a-registration), which takes the numbers from 3 to 7, so its own steps are 8 and 9:
 
-To answer, the calculation service reads from DynamoDB, through the gateway endpoint, the [security snapshot](#452-versioning-and-the-snapshots) and the [index value snapshots](#452-versioning-and-the-snapshots) that it needs (9). The response returns along the same path.
+1. in steps 1 and 2, the browser or the program of a bank calls the API. The call enters the [VPC](#341-network-vpc-subnets-routes-and-nat-gateway). It reaches there the [load balancer](#346-load-balancing-and-ingress), which spreads the calls;
+2. in step 8, the load balancer picks a healthy [pod](#343-kubernetes-cluster-nodes-pods-deployments-and-services) and forwards the call to it;
+3. in step 9, the calculation service reads the data that it needs from its database, [DynamoDB](#348-databases-backups-and-restore). The database is outside the VPC, and the read goes by a direct path to it, the [gateway endpoint](#341-network-vpc-subnets-routes-and-nat-gateway).
+
+Before the read, the service checks the [access token](#3102-oauth-20-and-openid-connect) of the call, which says who makes it. What it reads are [snapshots](#452-versioning-and-the-snapshots), complete copies of records: that of the security and, when an [index](#224-index-and-index-values) such as inflation affects it, those of the values of that index that the calculation needs. It calculates the prices from them, and the response returns along the same path.
 
 ### 3.5 Staging
 
-Staging is the environment where each change to the code is tried before it reaches production. It runs on Kubernetes, as production does, as detailed in [3.5.1](#351-what-it-shares-with-production), but on one (1) EC2 instance. There, pods take the place of what AWS provides in production for the databases, the queue, the load balancer, and the storage and delivery of the frontend. The instance, its network and the registry of the images remain services of AWS.
+Staging is the environment where each change to the code is tried before it reaches production. As in production, [Kubernetes](#343-kubernetes-cluster-nodes-pods-deployments-and-services) runs the services there, in [pods](#343-kubernetes-cluster-nodes-pods-deployments-and-services). Two (2) things make staging smaller than production:
 
-On that instance, staging gives up the three (3) [quality requirements](#31-quality-requirements) of production, as detailed in [3.5.2](#352-what-differs-from-production): availability and scalability in full, since it has neither redundancy nor elasticity, and consistency in part, since its queue can lose messages.
+1. it has one (1) machine, an EC2 instance of AWS, and runs [k3s](#351-k3s-and-what-staging-shares-with-production);
+2. on that machine, pods also take the place of the services of AWS that production uses for the databases, the queue, the [load balancer](#346-load-balancing-and-ingress) and the frontend. What remains on AWS is, above all, the virtual machine, its network and the store of the [images](#342-images-and-containers).
+
+Staging therefore gives up the three (3) [quality requirements](#31-quality-requirements) of production, as explained in [3.5.2](#352-what-differs-from-production). It gives up availability in full, since nothing answers in the place of a piece that fails, and scalability too, since its capacity does not grow with the load. It gives up in part consistency, the agreement between the data of the [registry service](#322-write-side-the-registry-service) and that of the [calculation service](#323-read-side-the-calculation-service), since the queue that carries the changes from one to the other can lose messages.
 
 The diagram below shows staging. Its arrows and its boxes mean what they mean in the diagram of [3.4](#34-production-on-aws).
 
 ![Architecture of the staging environment of finmathly on AWS](docs/architecture-staging.svg)
 
-#### 3.5.1 What it shares with production
+#### 3.5.1 k3s and what staging shares with production
 
-This section goes through what staging shares with production, in this order: (i) the code that both run; (ii) the Kubernetes that runs it; and (iii) what each service needs around it, from its manifest to the identity provider.
+[Staging](#35-staging) is the environment where each change is tried before it reaches [production](#34-production-on-aws), and the trial is worth only as much as the two (2) have in common. This section goes through what they share, such as the code, the program that runs the services, which in staging is k3s, and the accounts of the users.
 
-Staging runs each [build](#371-version-numbers), a version made from `dev`, the [branch](#37-cicd) that receives each change. Production runs a release, a version built again from the code of a build that staging ran, as explained in [3.7.4](#374-releases-rebuilt-from-builds). The images of the services and the React files of the frontend that reach production therefore come from code that staging tried.
+Staging runs each [build](#371-version-numbers), a version made whenever the code changes. Production usually runs a release, a version built again from the code of a build that staging ran, as explained in [3.7.4](#374-releases-rebuilt-from-builds). The [images](#342-images-and-containers) of the services, the packages from which they run, and the files of the frontend that reach production therefore come from code that staging tried.
 
-Staging also runs that code on [Kubernetes](#341-containers-on-kubernetes), as production does, through [k3s↗](https://docs.k3s.io/), a light distribution of Kubernetes. A distribution is Kubernetes packaged with what a cluster needs to run, and k3s packages it as one (1) program for a small machine. The names of [3.4.1](#341-containers-on-kubernetes) therefore mean in staging what they mean in production: a pod, a deployment, a rollout, a Service and a manifest.
+Both environments run the two (2) services on [Kubernetes](#343-kubernetes-cluster-nodes-pods-deployments-and-services), the program that keeps the services running on a cluster, the group of machines that it commands. What differs is who packages Kubernetes. In staging, it is [k3s↗](https://docs.k3s.io/), one (1) program for a small machine that brings Kubernetes with what a cluster needs. In production, it is [EKS](#344-nodes-of-production-amazon-eks).
 
-k3s comes with its [container runtime](#341-containers-on-kubernetes), the program that runs the containers on a node, which is containerd, as in production. The instance of staging therefore needs no Docker: it downloads images that are already built, and containerd runs them.
+What Kubernetes calls each thing therefore means the same in both. A [pod](#343-kubernetes-cluster-nodes-pods-deployments-and-services) is a running copy of a service, and a deployment is the object that keeps the pods of a service running. The others are explained in [3.4.3](#343-kubernetes-cluster-nodes-pods-deployments-and-services).
 
-Staging and production describe the deployment of each service in the same [manifest](#341-containers-on-kubernetes), which every environment shares, as explained in [3.6.3](#363-manifests-and-kubectl). That manifest sets the [probes](#342-load-balancing) of the service, the checks that say whether its pod works, and its [memory request](#341-containers-on-kubernetes), the memory that the pod reserves.
+k3s comes with a [container runtime](#343-kubernetes-cluster-nodes-pods-deployments-and-services). It is [containerd](#343-kubernetes-cluster-nodes-pods-deployments-and-services), as in production. Docker, the program that builds the images, is therefore not installed on the machine of staging, which only receives images already built.
 
-The services receive their [settings](#364-settings), the values that change from one environment to another, in the same way in both: the deployment hands them to the service when it starts, as explained in [3.6.4](#364-settings).
+Staging and production describe the deployment of each service in the same [manifest](#343-kubernetes-cluster-nodes-pods-deployments-and-services), a text file that every environment shares, as explained in [3.6.3](#363-manifests-and-kubectl). That manifest sets, for example, how much memory each pod reserves and how Kubernetes checks that the pod works, through its [probes](#345-health-checks-and-probes).
 
-Production and staging also share two (2) things outside the cluster, as explained in [3](#3-system-design): (i) ECR, the registry of the images of finmathly; and (ii) the [realm](#3108-keycloak) of their identity provider, which holds the accounts of the users. The two (2) environments are also served over HTTPS, as explained in [3.5.6](#356-frontend-settings-cors-and-https).
+The services receive their [settings](#364-settings), the values that change from one environment to another, in the same way in both: the deployment hands them to the service when it starts.
+
+Outside the cluster, production and staging also share things such as these two (2):
+
+1. the store from which both download the images of finmathly, [ECR](#342-images-and-containers);
+2. the accounts of the users. They are kept in the [identity provider](#310-authentication-and-authorization), the system that checks who signs in, in one (1) space of it, called a [realm](#3108-keycloak). Each environment has there its own [clients](#3101-user-and-machine-access).
+
+The two (2) environments are also served over HTTPS, as explained in [3.5.6](#356-cors-and-https).
 
 #### 3.5.2 What differs from production
 
-Eight (8) things differ from the production of [3.4](#34-production-on-aws):
+[Staging](#35-staging), where each change is tried, costs much less than [production](#34-production-on-aws), because it runs on one (1) machine and does without what production has to stay up and to grow. What differs says what a trial in staging cannot show. In both, [Kubernetes](#343-kubernetes-cluster-nodes-pods-deployments-and-services) keeps the services running. Each service runs as one (1) or more [pods](#343-kubernetes-cluster-nodes-pods-deployments-and-services), its running copies, and the machines that run them are the [nodes](#343-kubernetes-cluster-nodes-pods-deployments-and-services).
 
-1. the cluster has one (1) node, a single EC2 instance in one (1) availability zone, where production has nodes in two (2) zones. k3s also runs the control plane on that instance, while [EKS](#341-containers-on-kubernetes) keeps it apart from the nodes, in three (3) zones;
-2. each deployment keeps one (1) replica. Staging has no [HorizontalPodAutoscaler](#343-scaling), and k3s creates no node, so the number of pods and of nodes never changes. The deployments therefore leave out what production adds for its scaling: the processor request and the topology spread constraint of [3.4.3](#343-scaling);
-3. PostgreSQL, DynamoDB local and ElasticMQ run as pods on the instance, in place of RDS, DynamoDB and SQS, as detailed in [3.5.4](#354-pods). PostgreSQL has no standby there, and ElasticMQ keeps its messages in memory;
-4. the frontend is a pod with a web server, in place of S3 and CloudFront, and [Traefik](#355-traefik), the ingress controller that comes with k3s, receives the calls in place of the Application Load Balancer. The deployments therefore leave out what production adds for its load balancer: the pod readiness gate and the wait before a pod stops of [3.4.2](#342-load-balancing);
-5. the network is one (1) public subnet, in a VPC apart from that of production, without a NAT Gateway, as detailed in [3.5.3](#353-instance-and-network);
-6. an update of a service stops its old pod before it starts the new one, where production replaces its pods a few at a time, as explained in [3.7.6](#376-updates-of-production-and-staging);
-7. the CI/CD starts each update through [AWS Systems Manager](#353-instance-and-network), so that the control plane of k3s, inside the instance, need not be open to the Internet, as detailed in [3.5.3](#353-instance-and-network);
-8. the [settings](#364-settings) have other values, such as the addresses of the pods of item 3 and the domains of staging, as detailed in [3.6.4](#364-settings).
+The main differences are eight (8):
+
+1. the machines. Staging has one (1) node, a virtual machine of AWS in a single [availability zone](#341-network-vpc-subnets-routes-and-nat-gateway), one of the groups of data centers of AWS. Production has nodes in two (2) zones. The programs that command the nodes, the control plane, also run on that one machine, and in production [EKS](#344-nodes-of-production-amazon-eks) keeps them apart, in three (3) zones;
+2. the number of pods. Each service keeps one (1), and the numbers of pods and of nodes never change. Production adds and removes both with the load, as explained in [3.4.7](#347-autoscaling-of-pods-and-nodes). The [manifests](#343-kubernetes-cluster-nodes-pods-deployments-and-services) of staging therefore leave out what serves only that growth or the spread of the pods over two (2) zones, such as the object that changes the number of pods;
+3. the databases and the queue. In production they are services of AWS. In staging, three (3) programs take their place, each in a pod: PostgreSQL, [DynamoDB local](#354-pods-of-staging-the-services-and-what-stands-in-for-aws) and the queue [ElasticMQ](#354-pods-of-staging-the-services-and-what-stands-in-for-aws), as explained in [3.5.4](#354-pods-of-staging-the-services-and-what-stands-in-for-aws). PostgreSQL has no second instance ready to replace it, and ElasticMQ keeps its messages in memory;
+4. the frontend and what receives the calls. The frontend is a pod with a web server, and in production two (2) services of AWS store and deliver its files, as explained in [3.4](#34-production-on-aws). The calls enter through [Traefik](#355-traefik-the-ingress-controller-of-k3s), a program that comes with [k3s](#351-k3s-and-what-staging-shares-with-production), the packaging of Kubernetes that staging uses, in place of the [load balancer](#346-load-balancing-and-ingress). The two (2) protections that production needs because of its load balancer, explained in [3.4.6](#346-load-balancing-and-ingress), are therefore left out;
+5. the network. It is one (1) [subnet](#341-network-vpc-subnets-routes-and-nat-gateway), and the Internet reaches the machine in it by a public address, while the nodes and the registry database of production are in subnets that it does not reach. That network is apart from the one of production, as explained in [3.5.3](#353-instance-and-network);
+6. the update of a service. Staging stops the old pod before it starts the new one, and production replaces its pods a few at a time, as explained in [3.7.6](#376-updates-of-production-and-staging);
+7. how the update arrives. The [CI/CD](#37-cicd) sends a command to the machine of staging through a service of AWS, as explained in [3.5.3](#353-instance-and-network). In production, it calls the control plane, which AWS offers as a service;
+8. the values of the [settings](#364-settings), such as the addresses of the pods of item 3 and the domains of staging.
 
 These differences give up the three (3) [quality requirements](#31-quality-requirements) of production, the first two (2) in full and the third in part:
 
-1. without redundancy, staging does not meet the [availability](#311-availability) requirement. It does not answer when the instance or its zone fails, and each service is down while it is updated;
-2. without elasticity, it does not meet the [scalability](#312-scalability) requirement. One (1) pod of each service answers every call, however many arrive;
-3. its [consistency](#313-consistency) depends on a queue that can lose messages, as explained in [3.5.4](#354-pods). The services apply the principles of [3.1.3](#313-consistency), since their code is the same, but a message lost with the pod of ElasticMQ leaves the copy of the calculation service behind until a person runs the republishing routine of [3.4.4](#344-databases).
+1. staging does not meet the [availability](#311-availability) requirement, because nothing has a substitute. It does not answer when the machine or its zone fails, and each service is down while it is updated;
+2. it does not meet the [scalability](#312-scalability) requirement, because its capacity is fixed. One (1) pod of each service answers every call, however many arrive;
+3. it meets the [consistency](#313-consistency) requirement only in part. The queue carries the changes from the [registry service](#322-write-side-the-registry-service), which records the data, to the copy from which the [calculation service](#323-read-side-the-calculation-service) calculates the prices. Messages are lost when ElasticMQ, the queue of staging, restarts. The copy then lacks the change of a lost message until the record changes again or a person runs the [republishing routine](#333-republishing-routine), which sends the records again.
 
-Staging can give them up because it only tries changes. A stop of staging interrupts a trial, and nothing in production, because each environment is complete, with services, databases and a queue of its own, as explained in [3](#3-system-design). It gives them up because one (1) machine costs much less than the structure of production.
+Staging can give them up because it only tries changes. A stop of staging interrupts a trial, and nothing in production, because each environment is complete, with services, databases and a queue of its own, as explained in [3](#3-system-design).
 
-With one (1) pod of each service and pods in place of services of AWS, staging cannot show four (4) things:
+Staging therefore cannot show things such as these four (4):
 
-1. how the pieces behave with several pods, such as the [relays](#332-solution-the-outbox-and-the-relay) splitting the rows of the outbox or two (2) consumers handling the same security;
+1. how the pieces behave with several pods, such as two (2) pods of the calculation service that receive two (2) changes to the same [security](#211-loan-and-security) at once;
 2. an update that replaces the pods a few at a time;
-3. the scaling;
-4. the services of AWS that its pods replace, such as RDS, SQS, DynamoDB, the load balancer and CloudFront.
+3. the growth with the load;
+4. the services of AWS that its pods replace, such as the load balancer and the databases.
 
-The [integration tests](#552-integration-tests) cover part of them, such as a relay that skips the rows that another relay holds, and production shows the rest.
+The [integration tests](#552-integration-tests) cover part of them, such as two (2) [transactions](#47-transactions) of the registry service that look for changes to publish at the same time, and production shows the rest.
 
 #### 3.5.3 Instance and network
 
-This section explains three (3) things, in this order: (i) the instance of staging and its network; (ii) what keeps staging away from the data of production; and (iii) how the images and the updates reach the instance.
+[Staging](#35-staging) runs whole on one (1) machine of AWS. That machine must be reached from the Internet, receive each new version and have no access to the data of production. This section explains how its network and its permissions do it.
 
-Staging runs on a single EC2 instance, a `t4g.medium`, the instance type of the nodes of production, as explained in [3.4.1](#341-containers-on-kubernetes). The instance has a public IP address and sits in the one (1) public subnet, 10.1.1.0/24, of a VPC of its own, 10.1.0.0/16. The route table of that subnet has only the route `local` and a route to 0.0.0.0/0 whose target is the Internet Gateway, so the instance reaches the Internet straight through the Internet Gateway, as explained in [3.4.5](#345-network).
+On that machine, each program of finmathly runs in a [pod](#343-kubernetes-cluster-nodes-pods-deployments-and-services), its running copy. What keeps the pods running is [k3s](#351-k3s-and-what-staging-shares-with-production). The machine with its pods is the cluster.
 
-Staging therefore has no NAT Gateway, which serves only a private subnet. It has no load balancer either. [Traefik](#355-traefik), the ingress controller of k3s, receives the calls at the public IP address of the instance, and the pods keep addresses only inside the cluster, as explained in [3.5.5](#355-traefik).
+The machine is an EC2 instance, a virtual machine rented from AWS. Its type, `t4g.medium`, is that of the machines of production, with a processor of the ARM family, as explained in [3.4.4](#344-nodes-of-production-amazon-eks). It is in a [VPC](#341-network-vpc-subnets-routes-and-nat-gateway) that only staging uses, with the addresses 10.1.0.0/16, that is, those that start with 10.1.
+
+That network has one (1) part, the subnet 10.1.1.0/24, which is public, and the instance in it has a public IP address, valid on the Internet. The routes of the subnet are two (2). One keeps the traffic to the addresses of the VPC inside it. The other sends all the rest to the [Internet Gateway](#341-network-vpc-subnets-routes-and-nat-gateway). The instance therefore reaches the Internet, and is reached from it, without any other piece.
+
+Staging therefore has no [NAT Gateway](#341-network-vpc-subnets-routes-and-nat-gateway), which lets machines without a public address call the Internet. It has no [load balancer](#346-load-balancing-and-ingress) either, the piece that in production receives the calls and spreads them among the pods. [Traefik](#355-traefik-the-ingress-controller-of-k3s) receives the calls at the public IP address of the instance, and the pods keep addresses only inside the cluster.
 
 Two (2) things keep staging away from the data of production:
 
-1. the VPC of staging is apart from the VPC of production, so nothing in staging can reach the registry database of production;
-2. the [AWS Identity and Access Management (IAM) role↗](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html) of the instance, the set of permissions that AWS gives it, grants no access to the tables or the queue of production. It is what keeps staging away from them, because DynamoDB and SQS are outside any VPC.
+1. the VPC of staging is apart from that of production, and the registry database of production has no address outside its own VPC, as explained in [3.4.8](#348-databases-backups-and-restore). Nothing in staging can therefore reach it;
+2. the permissions of the instance give no access to the data of production that is outside any VPC, such as that in DynamoDB, a [database](#348-databases-backups-and-restore), and in SQS, the [queue](#324-synchronization-snapshots-and-the-queue). In AWS, the instance has these permissions through its [Identity and Access Management (IAM) role↗](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html), and only they keep staging away from that data.
 
-The instance downloads the images of its pods through the Internet Gateway, from two (2) registries:
+The instance downloads the [images](#342-images-and-containers) of its pods, the packages from which they run, through the Internet Gateway. Those of the pieces of finmathly come from two (2) stores, called image registries:
 
-1. the images of finmathly come from ECR, whose credentials last twelve (12) hours. k3s therefore gets them through the [ECR credential provider↗](https://docs.k3s.io/cli/agent), a plugin installed on the instance, which asks for new credentials, with the IAM role of the instance, whenever they are needed;
-2. the images of PostgreSQL, DynamoDB local and ElasticMQ are public, and come from [Docker Hub↗](https://hub.docker.com/), the public image registry of Docker.
+1. the images of finmathly come from [ECR](#342-images-and-containers), the registry of AWS, whose credentials last twelve (12) hours. A plugin installed on the instance, the [ECR credential provider↗](https://docs.k3s.io/cli/agent), asks for new credentials whenever they are needed, with the IAM role of the instance;
+2. the images of the databases and of the queue of staging, listed in [3.5.4](#354-pods-of-staging-the-services-and-what-stands-in-for-aws), are public, and come from [Docker Hub↗](https://hub.docker.com/), the public image registry of Docker.
 
-The CI/CD updates staging by writing in each deployment the [digest](#374-releases-rebuilt-from-builds) of its new image, the fingerprint that names it, which starts a rollout, as explained in [3.7.6](#376-updates-of-production-and-staging). The control plane of k3s, which receives that change, stays inside the instance, and calling it directly would need its port open to the Internet.
+The updates come from the [CI/CD](#37-cicd). To update a service, it changes the description of the service in the cluster, so that it names the new image, as explained in [3.7.6](#376-updates-of-production-and-staging). The part of k3s that receives such a change, the control plane, runs inside the instance. To call it directly, the CI/CD would need a port of the instance open to the Internet, and through it anyone could try to command the cluster.
 
-The CI/CD therefore sends that change as a command through [AWS Systems Manager↗](https://docs.aws.amazon.com/systems-manager/latest/userguide/what-is-systems-manager.html), a service of AWS. An agent, a program installed on the instance, fetches the command over the Internet and runs it, so the instance needs no open port for the CI/CD. Production needs no such service, because EKS offers the control plane of its cluster as a service of AWS, which the CI/CD calls with its credentials of AWS.
+The CI/CD therefore sends that change as a command through [AWS Systems Manager↗](https://docs.aws.amazon.com/systems-manager/latest/userguide/what-is-systems-manager.html), a service of AWS. An agent, a program installed on the instance, fetches the command over the Internet and runs it, so the instance needs no open port for the CI/CD. Production needs no such service, because its control plane is itself a service of AWS, [EKS](#344-nodes-of-production-amazon-eks), which the CI/CD calls with its credentials of AWS.
 
-#### 3.5.4 Pods
+#### 3.5.4 Pods of staging: the services and what stands in for AWS
 
-Everything of finmathly runs as a pod on the instance, except the identity provider, which a third party hosts, as explained in [3.10.8](#3108-keycloak). Each pod has a deployment of its own:
+[Staging](#35-staging) runs on one (1) machine of [AWS](#34-production-on-aws). In production, services of AWS hold the databases and the queue and deliver the frontend. In staging, ordinary programs do that work on the same machine, which costs less. Everything of finmathly therefore runs on that machine. The one exception is the [identity provider](#310-authentication-and-authorization), the system that checks who signs in, which a third party hosts, as explained in [3.10.8](#3108-keycloak).
+
+The programs of finmathly run in [pods](#343-kubernetes-cluster-nodes-pods-deployments-and-services), on [Kubernetes](#343-kubernetes-cluster-nodes-pods-deployments-and-services), which [k3s](#351-k3s-and-what-staging-shares-with-production) brings to that machine. Some pods come with k3s, such as [Traefik](#355-traefik-the-ingress-controller-of-k3s), which receives the calls in place of the [load balancer](#346-load-balancing-and-ingress) of production. Those of finmathly are these, each with a [deployment](#343-kubernetes-cluster-nodes-pods-deployments-and-services) that keeps it running:
 
 1. the frontend, in a web server, as detailed below;
-2. the [registry service](#322-write-side-the-registry-service) and the [calculation service](#323-read-side-the-calculation-service), with one (1) replica each;
-3. PostgreSQL, in place of RDS;
-4. [DynamoDB local↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.html), the version of DynamoDB that AWS distributes to run locally, in place of DynamoDB;
-5. [ElasticMQ↗](https://github.com/softwaremill/elasticmq), an open-source queue that answers the API of SQS, in place of SQS.
+2. the [registry service](#322-write-side-the-registry-service) and the [calculation service](#323-read-side-the-calculation-service), with one (1) pod each;
+3. PostgreSQL, the database of the registry service, in place of [RDS](#348-databases-backups-and-restore), the service of AWS that runs it in production;
+4. [DynamoDB local↗](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.html), the database of the calculation service. It is the version of [DynamoDB](#348-databases-backups-and-restore) that AWS distributes to run on any machine;
+5. [ElasticMQ↗](https://github.com/softwaremill/elasticmq), the queue that carries the changes from the registry service to the calculation service. It is an open-source program that answers the calls that finmathly makes to [SQS](#324-synchronization-snapshots-and-the-queue), the queue of production.
 
-The web server of the frontend is [nginx↗](https://nginx.org/en/), an open-source program that answers the requests of a browser with files. The frontend needs no other program on a server, because its React files run in the browser, which downloads them. The image of the frontend therefore starts from the image of nginx and adds only those files and the settings of nginx.
+The web server of the frontend is [nginx↗](https://nginx.org/en/), an open-source program that answers the requests of a browser with files. The frontend needs no other program on a server, because its React files run in the browser, which downloads them. The [image](#342-images-and-containers) of the frontend, the package from which its pod runs, therefore starts from the image of nginx and adds only those files and the settings of nginx.
 
-Each service reaches the pods of PostgreSQL, DynamoDB local and ElasticMQ that it uses by the name of the [Service](#341-containers-on-kubernetes) of each, such as `postgres`. The Service is the object that gives a pod a name that does not change inside the cluster. In production, by contrast, no part of finmathly calls the address of a Service, as explained in [3.4.2](#342-load-balancing).
+Each service reaches the pods of PostgreSQL, DynamoDB local and ElasticMQ that it uses by the name of the [Service](#343-kubernetes-cluster-nodes-pods-deployments-and-services) of each, such as `postgres`. The name of a Service stays the same when its pod is replaced. In production, by contrast, no part of finmathly calls the address of a Service, as explained in [3.4.6](#346-load-balancing-and-ingress).
 
-PostgreSQL and DynamoDB local keep their data on the disk of the instance. Each asks the cluster for that storage through a [PersistentVolumeClaim↗](https://kubernetes.io/docs/concepts/storage/persistent-volumes/), an object that outlives the pods that use it, so the data stays when a pod is replaced.
+PostgreSQL and DynamoDB local keep their data on the disk of the machine. Each asks Kubernetes for that storage through a [PersistentVolumeClaim↗](https://kubernetes.io/docs/concepts/storage/persistent-volumes/), an object of Kubernetes that outlives the pods that use it, so the data stays when a pod is replaced.
 
-ElasticMQ keeps its messages in memory, so a message not yet consumed is lost if the pod of ElasticMQ restarts. SQS, in production, stores each message in several availability zones, as explained in [3.1.1](#311-availability), and keeps it for up to four (4) days, as explained in [3.2.4](#324-synchronization-snapshots-and-the-queue). Nothing signals the loss in staging, so a person who finds the copy of the calculation service behind rebuilds it with the republishing routine of [3.4.4](#344-databases).
+ElasticMQ keeps its messages in memory, so a message not yet consumed is lost if the pod of ElasticMQ restarts. SQS, in production, stores each message in several [availability zones](#341-network-vpc-subnets-routes-and-nat-gateway), so the failure of one does not lose it, as explained in [3.1.1](#311-availability). The calculation service keeps a copy of part of the data of the registry service, which these messages update, so the copy then lacks the change of a lost message. Nothing signals the loss in staging. A person who notices it runs the republishing routine of [3.3.3](#333-republishing-routine), which sends the data again.
 
-#### 3.5.5 Traefik
+#### 3.5.5 Traefik, the ingress controller of k3s
 
-In k3s, a pod has an address only inside the cluster, so a call from outside cannot reach it by itself: it needs an entry. In production, that entry has two (2) parts, as explained in [3.4.2](#342-load-balancing): (i) the ingress controller, which reads the [Ingress](#342-load-balancing), the object that says which Service receives each call, and creates the load balancer; and (ii) the load balancer, which receives the calls. [Traefik↗](https://docs.k3s.io/networking/networking-services), the ingress controller that comes with k3s, plays both parts: it reads the Ingress and also receives the calls, at the public IP address of the instance.
+[Staging](#35-staging) runs on one (1) machine with [k3s](#351-k3s-and-what-staging-shares-with-production), and each of its programs runs in a [pod](#343-kubernetes-cluster-nodes-pods-deployments-and-services). A pod has an address only inside the cluster, which is the machine with its pods, so a call from outside cannot reach it by itself: it needs an entry. In staging, that entry is Traefik, a program that receives every call from outside and passes each one to the right pod.
 
-Traefik is a [reverse proxy↗](https://en.wikipedia.org/wiki/Reverse_proxy), a server that passes a call on to another server and returns its answer. It picks that server in two (2) steps: (i) the domain of the call tells the frontend from the API; and (ii) in a call to the API, the URL path tells the registry service from the calculation service, as it does in production.
+What Traefik must do is written in an [Ingress](#346-load-balancing-and-ingress). The program that reads the Ingress and puts it into practice is called an ingress controller.
 
-The frontend and the API have a domain each, in staging as in production. The browser finds the server of a domain through the [DNS↗](https://developer.mozilla.org/en-US/docs/Glossary/DNS) (Domain Name System), which translates a domain into an IP address. In production, the two (2) domains lead to two (2) different places, CloudFront and the load balancer. In staging, both lead to the IP address of the instance, so the DNS does not separate them. Traefik does, because every call carries the domain that it is for, in the [`Host`↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Host) [header](#381-what-an-api-is).
+In production, the ingress controller creates a [load balancer](#346-load-balancing-and-ingress) and receives no call itself, since the load balancer receives them, as explained in [3.4.6](#346-load-balancing-and-ingress). In staging, [Traefik↗](https://docs.k3s.io/networking/networking-services), which comes with k3s, does both: it reads the Ingress and also receives the calls, at the public IP address of the machine.
+
+Traefik is a [reverse proxy↗](https://en.wikipedia.org/wiki/Reverse_proxy), a server that passes a call on to another server and returns its answer. It picks that server in two (2) steps:
+
+1. the domain of the call tells the frontend from the API;
+2. in a call to the API, the first part of the URL path names the service, as it does in production. `/registry` leads to the [registry service](#322-write-side-the-registry-service), which records the data. `/calculation` leads to the [calculation service](#323-read-side-the-calculation-service), which calculates the prices.
+
+The frontend and the API have a domain each, in staging as in production. The browser finds the server of a domain through the [DNS↗](https://developer.mozilla.org/en-US/docs/Glossary/DNS) (Domain Name System), which translates a domain into an IP address. In production, the two (2) domains lead to two (2) different places: [CloudFront](#34-production-on-aws), which delivers the files of the frontend, and the load balancer. In staging, both lead to the IP address of the one (1) machine, so the DNS does not separate them. Traefik does, because every call says which domain it is for, such as in the [`Host`↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Host) [header](#381-what-an-api-is) of HTTP/1.1.
 
 Traefik and the frontend are two (2) pods because each does one (1) thing. Traefik routes the calls and ends HTTPS: it receives each call encrypted and passes it on to its pod without encryption, over HTTP. It holds no file, and it is the entry of the frontend and of both services. The pod of the frontend only serves its files.
 
-The web server of that pod, [nginx](#354-pods), could also route, but k3s brings Traefik ready, and Traefik reads its routes from an Ingress, so the routes of staging are described as those of production are.
+The web server of that pod, [nginx](#354-pods-of-staging-the-services-and-what-stands-in-for-aws), could also route, but k3s brings Traefik ready, and Traefik reads its routes from an Ingress, so the routes of staging are described as those of production are.
 
-With these pieces, staging answers the same two (2) kinds of call that production does, by the steps of the [path of a registration](#346-path-of-a-registration) and of the [path of a price query](#347-path-of-a-price-query). What changes is the piece that takes each step:
+With these pieces, staging answers the same calls that production does. What changes is the piece that takes each step, as two (2) kinds of call show:
 
-1. in a registration, Traefik passes the call to the only pod of the registry service, which writes to the pod of PostgreSQL. The [relay](#332-solution-the-outbox-and-the-relay) then publishes the snapshot to ElasticMQ, and the calculation service consumes it and updates its copy in DynamoDB local;
-2. in a price query, Traefik passes the call to the only pod of the calculation service, which reads from DynamoDB local.
+1. in a call that changes data, such as one that registers a [security](#211-loan-and-security), Traefik passes the call to the pod of the registry service, which writes the change to the pod of PostgreSQL. When the calculation of the prices needs that change, the registry service then sends a copy of it to [ElasticMQ](#354-pods-of-staging-the-services-and-what-stands-in-for-aws). The calculation service reads it from there and stores it in [DynamoDB local](#354-pods-of-staging-the-services-and-what-stands-in-for-aws), its database;
+2. in a call that asks for a price, Traefik passes the call to the pod of the calculation service, which reads what it needs from DynamoDB local.
 
-After Traefik, every step stays inside the cluster, so none of them crosses the NAT Gateway or the gateway endpoint, which staging does not have.
+All these pieces are on one (1) machine, so these steps never leave it. In production, the queue and the database of the calculation service are outside the network of the pods, and the steps to them cross its gateways, as explained in [3.4.9](#349-path-of-a-registration).
 
-#### 3.5.6 Frontend settings, CORS and HTTPS
+#### 3.5.6 CORS and HTTPS
 
-The frontend runs in the browser, and calls the API from there. This section explains three (3) things that this requires, in this order: (i) how the frontend receives its settings; (ii) how the API allows calls from the page of the frontend; and (iii) why both are served over HTTPS. The first two (2) hold for the three (3) environments, each with values of its own. The third holds for production and staging, and the local environment needs no HTTPS, as explained in [3.6.2](#362-what-differs-from-staging).
+The frontend runs in the browser, and calls the API from there, at a domain that is not its own. This section explains two (2) things that this requires, in this order: (i) how the API allows calls from the page of the frontend; and (ii) why both are served over HTTPS. The first holds for the three (3) environments, each with values of its own. The second holds for production and staging, and the [local environment](#36-local-environment) needs no HTTPS, as explained in [3.6.2](#362-what-differs-from-staging).
 
-The frontend reads its settings, such as the address of its API, from a small configuration file that each environment serves next to the files of the frontend. The settings are listed in [3.6.4](#364-settings). Only that file belongs to an environment. The other files hold nothing of any environment, so the same files can run in staging and in production, as a [build promotion](#377-rollback-and-build-promotion) needs when it takes the files of staging to production.
+The frontend calls the API from another origin. An origin is the protocol, the domain and the port of an address, taken together, and the domains of the frontend and of the API differ, as explained in [3.5.5](#355-traefik-the-ingress-controller-of-k3s). By a rule of the browser, the [same-origin policy↗](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy), the code of a page cannot read the response to a call to another origin. The rule protects the user: without it, the page of a malicious site could call the site of a bank, with the session that the user has open there, and read the balance of the user.
 
-The files that [Vite](#365-build-tools), the build tool of the frontend, builds include a configuration file too, for the development server of Vite, and each environment replaces it with its own. Since that file belongs to its environment, it is not copied with the files of a [release](#371-version-numbers). It is also served without cache, so a change takes effect at once.
+A server lifts that rule for the origins that it chooses through [CORS↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS) (cross-origin resource sharing), a set of headers in its responses that tell the browser what it allows. The API of finmathly allows one (1) origin in each environment, that of its frontend. The local environment allows one (1) more, that of the server from which a developer tries a change to the frontend, as explained in [3.6.6](#366-how-to-run-it).
 
-The frontend calls the API from another origin. An origin is the protocol, the domain and the port of an address, taken together, and the domains of the frontend and of the API differ, as explained in [3.5.5](#355-traefik). By a rule of the browser, the [same-origin policy↗](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy), the code of a page cannot read the response to a call to another origin. The rule protects the user: without it, the page of a malicious site could call the site of a bank, with the session that the user has open there, and read the balance of the user.
+Only a browser applies the same-origin policy, so CORS does not protect the API from other programs. What protects the API is the [access token](#3102-oauth-20-and-openid-connect), as explained in [3.10.5](#3105-check-of-a-call).
 
-A server lifts that rule for the origins that it chooses through [CORS↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS) (cross-origin resource sharing), a set of headers in its responses that tell the browser what it allows. The API of finmathly allows one (1) origin in each environment, that of its frontend, and the local environment allows one (1) more, that of the development server of Vite, as explained in [3.6.6](#366-how-to-run-it). Only a browser applies the same-origin policy, so CORS does not protect the API from other programs. What protects the API is the access token, as explained in [3.10.5](#3105-check-of-a-call).
+Before a call to another origin, the browser asks the API whether it allows that call, unless it still holds a recent answer for that call or the call is a simple request, which goes straight to the API. A [simple request↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS#simple_requests) is a `GET`, a `HEAD` or a `POST` that carries only a few basic headers, such as `Accept`. If it has a body, the body is in a format that an HTML form sends, which JSON is not. No call of the frontend to the API is a simple request, not even a `GET`, because every one carries the `Authorization` header.
 
-Before a call to another origin, the browser asks the API whether it allows that call, unless it is a simple request, which goes straight to the API. A [simple request↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS#simple_requests) is a `GET`, a `HEAD` or a `POST` that carries only a few basic headers, such as `Accept`, and whose body, if it has one, is in a format that an HTML form sends, which JSON is not. No call of the frontend to the API is a simple request, not even a `GET`, because every one carries the `Authorization` header.
+The browser asks in a [preflight request↗](https://developer.mozilla.org/en-US/docs/Glossary/Preflight_request), a call with the method `OPTIONS` that names the origin of the page, the method of the call to come and those of its headers that are not basic. The browser makes that call only when the API allows all of them.
 
-The browser asks in a [preflight request↗](https://developer.mozilla.org/en-US/docs/Glossary/Preflight_request), a call with the method `OPTIONS` that names the origin of the page and the method and the headers of the call to come. The browser makes that call only when the API allows all three (3).
-
-The calculation service allows one (1) method, `GET`, and one (1) header, `Authorization`, which carries the access token. The registry service allows the methods `GET`, `POST`, `PUT` and `DELETE`, and four (4) headers:
+The API is answered by two (2) services. The [calculation service](#323-read-side-the-calculation-service) calculates prices and lists the [securities](#211-loan-and-security) that it has received, which changes nothing, so it allows one (1) method, `GET`, and one (1) header, `Authorization`, which carries the access token. The [registry service](#322-write-side-the-registry-service) reads and changes the data, so it allows the methods `GET`, `POST`, `PUT` and `DELETE`, and four (4) headers:
 
 1. `Authorization`, as in the calculation service;
 2. `Content-Type`, which says that the body of a `POST` or a `PUT` is JSON;
 3. `If-Match`, which carries the version of the record that a change expects, as explained in [3.8.7](#387-changes-and-concurrent-edits);
-4. `If-None-Match`, whose value `*` adds an index value only when none exists yet for its date, as explained in [3.8.7](#387-changes-and-concurrent-edits).
+4. `If-None-Match`, which makes the addition of a record fail when the record already exists. Only the addition of an [index value](#224-index-and-index-values), such as the value of an inflation index in a month, uses it, as explained in [3.8.7](#387-changes-and-concurrent-edits).
 
 The registry service also exposes two (2) headers of its responses, which the browser would otherwise hide from the code of another origin:
 
 1. `ETag`, which carries the version of a record, as explained in [3.8.7](#387-changes-and-concurrent-edits);
-2. `Location`, which carries the path of the record that a `POST` created.
+2. `Location`, which carries the path of the record that a `POST`, or the `PUT` that adds an index value, created.
 
 In production and in staging, both the frontend and the API are served over HTTPS, each for a reason of its own:
 
-1. the frontend needs it for the sign-in. [PKCE](#3103-authorization-code-flow), the part of the sign-in that proves that whoever finishes it is whoever started it, uses cryptography that a browser offers only to a [secure page↗](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts), a page received over HTTPS or from the machine itself;
+1. the frontend needs it for the sign-in. A part of it, [PKCE](#3103-authorization-code-flow), uses cryptography that a browser offers only to a [secure page↗](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts). A secure page is one received over HTTPS or from the machine itself;
 2. the API needs it because a browser does not let a page received over HTTPS call an API without HTTPS.
 
-The piece that receives the calls ends the HTTPS connection, which means that it decrypts them. In production, that piece is CloudFront for the frontend and the load balancer for the API. In staging, it is Traefik for both, as explained in [3.5.5](#355-traefik).
+The piece that receives the calls ends the HTTPS connection, which means that it decrypts them. In production, that piece is [CloudFront](#34-production-on-aws) for the frontend and the [load balancer](#346-load-balancing-and-ingress) for the API. In staging, it is [Traefik](#355-traefik-the-ingress-controller-of-k3s) for both, as explained in [3.5.5](#355-traefik-the-ingress-controller-of-k3s).
 
 ### 3.6 Local environment
 
 The local environment is finmathly on the machine of the developer. It is the first place where a change runs, before it reaches [staging](#35-staging), and it uses neither AWS nor the [CI/CD](#37-cicd): the developer starts it and stops it with one (1) command each.
 
-It is staging brought to the machine of the developer. It runs [k3s](#351-what-it-shares-with-production), the Kubernetes of staging, with the pods of staging, each with the memory that staging gives it. It changes only what that machine, outside AWS, lacks or needs, as detailed in [3.6.2](#362-what-differs-from-staging). A problem between two (2) pieces, such as a [snapshot](#452-versioning-and-the-snapshots) that the [calculation service](#323-read-side-the-calculation-service) cannot read, therefore shows up on that machine, before the CI/CD builds anything.
+It is staging brought to the machine of the developer. It runs [k3s](#351-k3s-and-what-staging-shares-with-production), the Kubernetes of staging, with the pods of staging, each with the memory that staging gives it. It changes only what that machine, outside AWS, lacks or needs, as detailed in [3.6.2](#362-what-differs-from-staging). A problem between two (2) pieces, such as a [snapshot](#452-versioning-and-the-snapshots) that the [calculation service](#323-read-side-the-calculation-service) cannot read, therefore shows up on that machine, before the CI/CD builds anything.
 
 The local environment needs three (3) things:
 
-1. the [manifests](#341-containers-on-kubernetes), the text files that describe its pieces to Kubernetes, as explained in [3.6.3](#363-manifests-and-kubectl);
+1. the [manifests](#343-kubernetes-cluster-nodes-pods-deployments-and-services), the text files that describe its pieces to Kubernetes, as explained in [3.6.3](#363-manifests-and-kubectl);
 2. the settings, which each piece receives when it starts, as explained in [3.6.4](#364-settings);
 3. the build tools, which turn the code into what the containers run, as explained in [3.6.5](#365-build-tools).
 
 The commands that use them are in [3.6.6](#366-how-to-run-it), which is about the local environment alone. The other three (3) sections hold for staging and production too, and each one says what changes there.
 
-The diagram below shows the seven (7) pods of the local environment and the calls between them. Its arrows and its boxes mean what they mean in the diagram of [3.4](#34-production-on-aws). It leaves out the calls that fetch the public key of Keycloak, explained in [3.10.5](#3105-check-of-a-call). The developer uses finmathly in the browser, as a test user, or calls the API directly, as the test client, as explained in [3.6.2](#362-what-differs-from-staging). As in staging, [Traefik](#355-traefik) receives the calls to the frontend and to the API.
+The diagram below shows the seven (7) pods of the local environment and the calls between them. Its arrows and its boxes mean what they mean in the diagram of [3.4](#34-production-on-aws). It leaves out the calls that fetch the public key of Keycloak, explained in [3.10.5](#3105-check-of-a-call). The developer uses finmathly in the browser, as a test user, or calls the API directly, as the test client, as explained in [3.6.2](#362-what-differs-from-staging). As in staging, [Traefik](#355-traefik-the-ingress-controller-of-k3s) receives the calls to the frontend and to the API.
 
 ![Architecture of the local environment of finmathly on the machine of the developer](docs/architecture-local.svg)
 
-The three (3) environments run the containers of the two (2) services on [Kubernetes](#341-containers-on-kubernetes), and differ in what surrounds them:
+The three (3) environments run the containers of the two (2) services on [Kubernetes](#343-kubernetes-cluster-nodes-pods-deployments-and-services), and differ in what surrounds them:
 
 | | Production | Staging | Local environment |
 | --- | --- | --- | --- |
-| The Kubernetes | [Amazon EKS](#341-containers-on-kubernetes) | [k3s](#351-what-it-shares-with-production) | k3s |
+| The Kubernetes | [Amazon EKS](#344-nodes-of-production-amazon-eks) | [k3s](#351-k3s-and-what-staging-shares-with-production) | k3s |
 | The nodes | EC2 instances that EKS adds and removes | one (1) EC2 instance | the machine of the developer |
-| The [container runtime](#341-containers-on-kubernetes) | containerd | containerd | Docker |
+| The [container runtime](#343-kubernetes-cluster-nodes-pods-deployments-and-services) | containerd | containerd | Docker |
 | The pods of each service | two (2) to four (4) of the registry service and four (4) to eight (8) of the calculation service | one (1) | one (1) |
-| What receives the calls | the Application Load Balancer, which the [ingress controller](#342-load-balancing) of EKS creates | [Traefik](#355-traefik) | Traefik |
+| What receives the calls | the Application Load Balancer, which the [ingress controller](#346-load-balancing-and-ingress) of EKS creates | [Traefik](#355-traefik-the-ingress-controller-of-k3s) | Traefik |
 | The protocol of the calls | HTTPS | HTTPS | HTTP |
 | The frontend | S3 and CloudFront | a pod with a web server | the same pod |
 | The databases and the queue | RDS, DynamoDB and SQS | pods of PostgreSQL, DynamoDB local and ElasticMQ | the same pods |
@@ -1797,19 +1870,19 @@ The three (3) environments run the containers of the two (2) services on [Kubern
 
 #### 3.6.1 What it shares with staging
 
-The local environment runs k3s, with [Traefik](#355-traefik) as its ingress controller, and on it the pods of staging, as explained in [3.5.4](#354-pods):
+The local environment runs k3s, with [Traefik](#355-traefik-the-ingress-controller-of-k3s) as its ingress controller, and on it the pods of staging, as explained in [3.5.4](#354-pods-of-staging-the-services-and-what-stands-in-for-aws):
 
-1. the frontend, in [nginx](#354-pods), a web server, with its React files;
+1. the frontend, in [nginx](#354-pods-of-staging-the-services-and-what-stands-in-for-aws), a web server, with its React files;
 2. the [registry service](#322-write-side-the-registry-service) and the [calculation service](#323-read-side-the-calculation-service), with one (1) pod each;
 3. PostgreSQL, the database of the registry service;
 4. DynamoDB local, the database of the calculation service;
 5. ElasticMQ, the queue between the two (2) services.
 
-These pods come from manifests that the two (2) environments share, as detailed in [3.6.3](#363-manifests-and-kubectl), so the local environment gives them what staging gives them: the routes of Traefik, the [probes](#342-load-balancing) of the services and the memory of each pod. An update also stops the old pod before it starts the new one, as explained in [3.7.6](#376-updates-of-production-and-staging).
+These pods come from manifests that the two (2) environments share, as detailed in [3.6.3](#363-manifests-and-kubectl), so the local environment gives them what staging gives them: the routes of Traefik, the [probes](#345-health-checks-and-probes) of the services and the memory of each pod. An update also stops the old pod before it starts the new one, as explained in [3.7.6](#376-updates-of-production-and-staging).
 
-PostgreSQL, DynamoDB local and ElasticMQ run from the same images as in staging. The images of the services and of the frontend are built from the same [Dockerfiles](#341-containers-on-kubernetes), but on the machine and from the code being changed, as detailed in [3.6.2](#362-what-differs-from-staging).
+PostgreSQL, DynamoDB local and ElasticMQ run from the same images as in staging. The images of the services and of the frontend are built from the same [Dockerfiles](#343-kubernetes-cluster-nodes-pods-deployments-and-services), but on the machine and from the code being changed, as detailed in [3.6.2](#362-what-differs-from-staging).
 
-PostgreSQL and DynamoDB local keep their data on the disk of the machine, through the [PersistentVolumeClaims](#354-pods) of staging, so the data stays when a pod is replaced. ElasticMQ keeps its messages in memory, as in staging.
+PostgreSQL and DynamoDB local keep their data on the disk of the machine, through the [PersistentVolumeClaims](#354-pods-of-staging-the-services-and-what-stands-in-for-aws) of staging, so the data stays when a pod is replaced. ElasticMQ keeps its messages in memory, as in staging.
 
 #### 3.6.2 What differs from staging
 
@@ -1817,8 +1890,8 @@ Eight (8) things differ from the staging of [3.5](#35-staging):
 
 1. the only node of the cluster is the machine of the developer, in place of an EC2 instance;
 2. Docker builds the images of the services and of the frontend on the machine itself, from the code that is there and for the processor of that machine. These images do not pass through ECR, and neither the [CI/CD](#37-cicd) nor [Systems Manager](#353-instance-and-network), through which it updates staging, takes part: the developer hands the manifests to the cluster, as explained in [3.6.3](#363-manifests-and-kubectl);
-3. the [container runtime](#341-containers-on-kubernetes) of k3s is Docker, in place of containerd. Each of these two (2) programs stores its images in a place of its own, and containerd looks for an image only there and in a registry, such as ECR. The images of item 2 are in neither, so containerd would not find them. Docker finds them, because it stored them when it built them, as shown in [3.6.6](#366-how-to-run-it);
-4. the domains are `finmathly.localhost`, of the frontend, and `api.finmathly.localhost`, of the API, and there is no HTTPS. `localhost` is the name by which a machine calls itself, and a name that ends in `.localhost` leads to that machine too, so these two (2) domains need no DNS. For the same reason, a browser treats their pages as [secure pages](#356-frontend-settings-cors-and-https), so the sign-in works without HTTPS;
+3. the [container runtime](#343-kubernetes-cluster-nodes-pods-deployments-and-services) of k3s is Docker, in place of containerd. Each of these two (2) programs stores its images in a place of its own, and containerd looks for an image only there and in a registry, such as ECR. The images of item 2 are in neither, so containerd would not find them. Docker finds them, because it stored them when it built them, as shown in [3.6.6](#366-how-to-run-it);
+4. the domains are `finmathly.localhost`, of the frontend, and `api.finmathly.localhost`, of the API, and there is no HTTPS. `localhost` is the name by which a machine calls itself, and a name that ends in `.localhost` leads to that machine too, so these two (2) domains need no DNS. For the same reason, a browser treats their pages as [secure pages](#356-cors-and-https), so the sign-in works without HTTPS;
 5. [Keycloak](#3108-keycloak), the identity provider, runs on the machine too, in a pod, with a [realm](#3108-keycloak) of its own, as explained below. In staging, a third party hosts it, so it is the only piece that staging does not run;
 6. four (4) pods are reached without Traefik, which routes calls only to the frontend and to the two (2) services. Each of the four (4) answers at a port of `localhost`, which only the machine itself can call: PostgreSQL, DynamoDB local and ElasticMQ, where the [integration tests](#552-integration-tests) reach them, and Keycloak, where the browser signs in;
 7. PostgreSQL holds a second database, which only the [integration tests](#552-integration-tests) use, apart from the database of the registry service. PostgreSQL creates it once, on its first start, as explained in [3.6.4](#364-settings), and keeps it from then on. The tests remove the rows that they save, as explained in [5.5.2](#552-integration-tests), and never the database;
@@ -1834,28 +1907,28 @@ The users and the [clients](#3101-user-and-machine-access), the applications tha
 
 Its clients are the frontend and the test client, named `finmathly-test-client`. The test client stands for a [bank system](#3101-user-and-machine-access), because no real one calls the local environment: with its client ID and its client secret, the developer calls the API as the program of a bank does, with no user and no sign-in page. It has the role `registrar`, so the developer can try any call this way.
 
-The developer can create other users, or change the roles of these, in the administration console of Keycloak, as explained in [3.10.8](#3108-keycloak). In the local environment, what is done in the console lasts only as long as the [container](#341-containers-on-kubernetes) of Keycloak, which keeps its data inside it, and not on a disk that outlives it. The container that takes its place starts with no data and reads the file again.
+The developer can create other users, or change the roles of these, in the administration console of Keycloak, as explained in [3.10.8](#3108-keycloak). In the local environment, what is done in the console lasts only as long as the [container](#342-images-and-containers) of Keycloak, which keeps its data inside it, and not on a disk that outlives it. The container that takes its place starts with no data and reads the file again.
 
 #### 3.6.3 Manifests and kubectl
 
-Kubernetes runs only what someone describes to it, and that description is written in [manifests](#341-containers-on-kubernetes), text files that say what the cluster must run. This section explains four (4) things about those of the local environment, in this order:
+Kubernetes runs only what someone describes to it, and that description is written in [manifests](#343-kubernetes-cluster-nodes-pods-deployments-and-services), text files that say what the cluster must run. This section explains four (4) things about those of the local environment, in this order:
 
 1. what they describe;
 2. how they are organized, so that no environment copies those of another;
 3. how the developer hands them to the cluster;
 4. where the images that they name come from.
 
-The first two (2) hold for staging and production too, whose services run from the same manifests, in the layers explained below. The other two (2) change there: the CI/CD updates what runs in the cluster, as explained in [3.7.6](#376-updates-of-production-and-staging), and the images of finmathly come from ECR, as explained in [3.4.1](#341-containers-on-kubernetes).
+The first two (2) hold for staging and production too, whose services run from the same manifests, in the layers explained below. The other two (2) change there: the CI/CD updates what runs in the cluster, as explained in [3.7.6](#376-updates-of-production-and-staging), and the images of finmathly come from ECR, as explained in [3.4.3](#343-kubernetes-cluster-nodes-pods-deployments-and-services).
 
-A manifest states a result, and not the steps that lead to it. That of PostgreSQL, for example, asks for one (1) pod that runs from the image of PostgreSQL. Kubernetes compares what the manifests ask for with what is running, and corrects what differs, as explained in [3.4.1](#341-containers-on-kubernetes).
+A manifest states a result, and not the steps that lead to it. That of PostgreSQL, for example, asks for one (1) pod that runs from the image of PostgreSQL. Kubernetes compares what the manifests ask for with what is running, and corrects what differs, as explained in [3.4.3](#343-kubernetes-cluster-nodes-pods-deployments-and-services).
 
 The manifests of finmathly are in the folder `k8s/`, written in [YAML↗](https://yaml.org/), a text format of names and values. For the local environment, they describe:
 
-1. a [deployment](#341-containers-on-kubernetes) for each piece, which keeps its pod running. It holds the image of the piece, its memory, its settings and, for the two (2) services, PostgreSQL and Keycloak, its [probes](#342-load-balancing), the checks that say whether the pod works;
-2. a [Service](#341-containers-on-kubernetes) for each piece, which gives its pod a name inside the cluster. The name stays the same when another pod takes the place of that one, so the registry service always calls PostgreSQL at the name `postgres`;
-3. one (1) [Ingress](#342-load-balancing), which says where each call from outside the cluster goes. It has three (3) routes, which [Traefik](#355-traefik) follows: one (1) for the domain of the frontend and two (2) for that of the API;
+1. a [deployment](#343-kubernetes-cluster-nodes-pods-deployments-and-services) for each piece, which keeps its pod running. It holds the image of the piece, its memory, its settings and, for the two (2) services, PostgreSQL and Keycloak, its [probes](#345-health-checks-and-probes), the checks that say whether the pod works;
+2. a [Service](#343-kubernetes-cluster-nodes-pods-deployments-and-services) for each piece, which gives its pod a name inside the cluster. The name stays the same when another pod takes the place of that one, so the registry service always calls PostgreSQL at the name `postgres`;
+3. one (1) [Ingress](#346-load-balancing-and-ingress), which says where each call from outside the cluster goes. It has three (3) routes, which [Traefik](#355-traefik-the-ingress-controller-of-k3s) follows: one (1) for the domain of the frontend and two (2) for that of the API;
 4. the [ConfigMaps](#364-settings), which hold the settings, and the [Secret](#364-settings), which holds those that nobody else may read, such as the passwords;
-5. a [PersistentVolumeClaim](#354-pods) each for PostgreSQL and DynamoDB local, which asks for storage that outlives the pod;
+5. a [PersistentVolumeClaim](#354-pods-of-staging-the-services-and-what-stands-in-for-aws) each for PostgreSQL and DynamoDB local, which asks for storage that outlives the pod;
 6. one (1) [namespace↗](https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/), `finmathly`, a name that groups all the objects above and keeps them apart from what k3s runs for itself, such as Traefik.
 
 The environments run many of the same pieces, and a copy of each manifest for each environment would have to change in every place at once. The folder `k8s/` therefore has three (3) layers, each built on the one before. Each manifest is written once, in the lowest layer that uses it:
@@ -1866,13 +1939,13 @@ The environments run many of the same pieces, and a copy of each manifest for ea
 
 The cluster knows nothing of these layers: it receives one (1) complete set of manifests. [Kustomize↗](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/) is the program that builds that set. Each of the three (3) folders holds a file named `kustomization.yaml`, which lists the manifests of the folder and, above `k8s/base`, names the folder that it builds on. Kustomize starts from `k8s/overlays/local`, goes from there to `k8s/k3s`, and from there to `k8s/base`, and joins what the three (3) describe.
 
-The set must then reach the cluster. [kubectl↗](https://kubernetes.io/docs/reference/kubectl/) is the program with which a person commands a cluster from a terminal. It runs no container: it takes each request to the [control plane](#341-containers-on-kubernetes), the part of Kubernetes that decides what runs, and shows the answer. k3s installs kubectl, and kubectl has Kustomize built in.
+The set must then reach the cluster. [kubectl↗](https://kubernetes.io/docs/reference/kubectl/) is the program with which a person commands a cluster from a terminal. It runs no container: it takes each request to the [control plane](#343-kubernetes-cluster-nodes-pods-deployments-and-services), the part of Kubernetes that decides what runs, and shows the answer. k3s installs kubectl, and kubectl has Kustomize built in.
 
 Three (3) names that look alike therefore do three (3) different jobs: (i) Kustomize builds the manifests; (ii) kubectl takes them to the cluster; and (iii) Kubernetes keeps running what they describe.
 
 The commands of kubectl, such as the one that hands the manifests to the cluster, are explained in [3.6.6](#366-how-to-run-it), each at the moment in which the developer runs it.
 
-A manifest names an image, but does not hold it. The images of the two (2) services and of the frontend are those that Docker builds on the machine, as shown in [3.6.6](#366-how-to-run-it). Those of the other four (4) pieces come from a [registry↗](https://docs.docker.com/learn/content/what-is-a-container/#where-images-come-from), a store of images, the role that ECR has for the images of finmathly in production and in staging, as explained in [3.4.1](#341-containers-on-kubernetes).
+A manifest names an image, but does not hold it. The images of the two (2) services and of the frontend are those that Docker builds on the machine, as shown in [3.6.6](#366-how-to-run-it). Those of the other four (4) pieces come from a [registry↗](https://docs.docker.com/learn/content/what-is-a-container/#where-images-come-from), a store of images, the role that ECR has for the images of finmathly in production and in staging, as explained in [3.4.3](#343-kubernetes-cluster-nodes-pods-deployments-and-services).
 
 The machine, as the node of the cluster, downloads from a registry the images that it does not have yet. They come from [Docker Hub](#353-instance-and-network), the public registry of Docker, as in staging, except that of Keycloak, which comes from [Quay↗](https://quay.io/repository/keycloak/keycloak), the registry in which the Keycloak project publishes it.
 
@@ -1884,9 +1957,9 @@ This section follows the settings of the local environment, from the file in whi
 
 A setting reaches a service as an [environment variable↗](https://en.wikipedia.org/wiki/Environment_variable), a named value that a program receives from whoever starts it. The setting is the value, and the environment variable is the way in which the value arrives.
 
-Inside the service, [Spring Boot](#341-containers-on-kubernetes), the framework of the services, reads its settings from a file, `application.properties`, which travels in the image. That file holds the values that every environment shares, such as the port of the service. Where a value changes from one (1) environment to another, the file names an environment variable in its place, as in `spring.datasource.password=${JDBC_DATABASE_PASSWORD}`, and Spring Boot puts the value of that variable there when the service starts.
+Inside the service, [Spring Boot](#342-images-and-containers), the framework of the services, reads its settings from a file, `application.properties`, which travels in the image. That file holds the values that every environment shares, such as the port of the service. Where a value changes from one (1) environment to another, the file names an environment variable in its place, as in `spring.datasource.password=${JDBC_DATABASE_PASSWORD}`, and Spring Boot puts the value of that variable there when the service starts.
 
-Whoever starts a container sets its variables. In the three (3) environments, that is a [deployment](#341-containers-on-kubernetes), which takes the values from two (2) kinds of object that it names: (i) a [ConfigMap↗](https://kubernetes.io/docs/concepts/configuration/configmap/), a list of names and values that are not secret, such as the address of a database; and (ii) a [Secret↗](https://kubernetes.io/docs/concepts/configuration/secret/), the same kind of list for the values that are, such as a password. The deployments of the two (2) services, in `k8s/base`, hold no setting of any environment, only the names of the ConfigMaps and of the Secret that each environment provides.
+Whoever starts a container sets its variables. In the three (3) environments, that is a [deployment](#343-kubernetes-cluster-nodes-pods-deployments-and-services), which takes the values from two (2) kinds of object that it names: (i) a [ConfigMap↗](https://kubernetes.io/docs/concepts/configuration/configmap/), a list of names and values that are not secret, such as the address of a database; and (ii) a [Secret↗](https://kubernetes.io/docs/concepts/configuration/secret/), the same kind of list for the values that are, such as a password. The deployments of the two (2) services, in `k8s/base`, hold no setting of any environment, only the names of the ConfigMaps and of the Secret that each environment provides.
 
 In the local environment, the two (2) services receive five (5) kinds of setting:
 
@@ -1894,7 +1967,7 @@ In the local environment, the two (2) services receive five (5) kinds of setting
 2. the address of the queue, which ElasticMQ holds, for both services;
 3. the address of DynamoDB local, for the calculation service;
 4. the three (3) values with which both services check a token, as explained in [3.10.5](#3105-check-of-a-call): the address of the public key of the identity provider, the token issuer and the audience;
-5. the origins of the frontend that the API allows, for both services, as explained in [3.5.6](#356-frontend-settings-cors-and-https).
+5. the origins of the frontend that the API allows, for both services, as explained in [3.5.6](#356-cors-and-https).
 
 The calculation service also receives the instruction to create its two (2) [tables](#451-keys-and-items) when it starts, if they are not there yet, because nothing else creates them in DynamoDB local.
 
@@ -1924,9 +1997,9 @@ The settings above arrive in environment variables. A setting can also arrive in
 3. ElasticMQ receives `elasticmq.conf`, with the queues that it creates when it starts;
 4. PostgreSQL receives `create-test-database.sql`, which creates the database of the integration tests on its first start.
 
-The frontend receives `config.js` in the three (3) environments, each with its own, as explained in [3.5.6](#356-frontend-settings-cors-and-https), and ElasticMQ receives its file in staging too. The other two (2) files belong to the local environment alone.
+The frontend receives `config.js` in the three (3) environments, each with its own, as explained in [3.5.6](#356-cors-and-https), and ElasticMQ receives its file in staging too. The other two (2) files belong to the local environment alone.
 
-The frontend needs a file because its code does not run in its container. The container only delivers the files of the frontend to the browser, and the code runs there, where the environment variables of the container do not reach. `config.js` is one of the files delivered, so the settings reach the browser together with the code, as explained in [3.5.6](#356-frontend-settings-cors-and-https). None of its three (3) values is a secret.
+The frontend needs a file because its code does not run in its container. The container only delivers the files of the frontend to the browser, and the code runs there, where the environment variables of the container do not reach. `config.js` is one of the files delivered, so the settings reach the browser together with the code, as explained in [3.5.6](#356-cors-and-https). None of its three (3) values is a secret.
 
 The file of the realm describes the test users, who have a password, and the test client, which has a client secret. The file is in the repository, so it cannot hold these two (2) values. In the place of each, it holds the name of an environment variable, as in `${KEYCLOAK_TEST_CLIENT_SECRET}`. The value itself is in `.env` and reaches Keycloak in that variable, by the same path as the password of PostgreSQL. When Keycloak reads the file, it puts the value in the place of the name.
 
@@ -1948,7 +2021,7 @@ Maven starts from `pom.xml`, the file that describes a project to it. That file 
 
 Every command of Maven below starts with `./mvnw`, and not with `mvn`, the command of a Maven installed on the machine. `mvnw` is the [Maven Wrapper↗](https://maven.apache.org/tools/wrapper/), a script that the repository holds in `backend/`. On its first run, it downloads the version of Maven that the repository names, and it runs that version from then on. Every developer therefore builds with the same Maven, and the machine needs only Java. The `./` tells the terminal to run the script of the current folder, so these commands run in `backend/`.
 
-The build of a service ends in a jar, one (1) file that holds the compiled code of the service and the libraries that it uses. The registry service shows the path from the code to the pod. The command `./mvnw package` compiles its code, runs its [unit tests](#551-unit-tests) and writes its jar. [Docker](#341-containers-on-kubernetes) then builds the image of the service with that jar inside, as shown in [3.6.6](#366-how-to-run-it), and the pod runs that image.
+The build of a service ends in a jar, one (1) file that holds the compiled code of the service and the libraries that it uses. The registry service shows the path from the code to the pod. The command `./mvnw package` compiles its code, runs its [unit tests](#551-unit-tests) and writes its jar. [Docker](#342-images-and-containers) then builds the image of the service with that jar inside, as shown in [3.6.6](#366-how-to-run-it), and the pod runs that image.
 
 A command of Maven says how far the build goes. Maven works in a fixed sequence of steps, called phases, which together form a [lifecycle↗](https://maven.apache.org/guides/introduction/introduction-to-the-lifecycle.html). The command names one (1) phase, and Maven runs every phase up to that one. finmathly uses three (3) of them, in this order:
 
@@ -1962,7 +2035,7 @@ What Maven builds stays in a folder named `target/`, inside the folder of each s
 
 The frontend is written in [TypeScript↗](https://www.typescriptlang.org/), a language that adds to JavaScript the type of each value. A browser runs JavaScript, and not TypeScript, so the build translates one into the other.
 
-The tools of the frontend run on [Node.js↗](https://nodejs.org/en/about), a program that runs JavaScript outside a browser. The frontend itself does not need it once it is built: in its pod, [nginx](#354-pods) delivers the files that the build wrote, and the browser runs their code.
+The tools of the frontend run on [Node.js↗](https://nodejs.org/en/about), a program that runs JavaScript outside a browser. The frontend itself does not need it once it is built: in its pod, [nginx](#354-pods-of-staging-the-services-and-what-stands-in-for-aws) delivers the files that the build wrote, and the browser runs their code.
 
 In the frontend, two (2) tools share the work that Maven does alone in the backend: Yarn downloads the libraries, and Vite builds.
 
@@ -1994,8 +2067,8 @@ Each block of commands below starts at the root folder of the repository.
 
 The first part prepares the machine, which needs four (4) things:
 
-1. [Docker](#341-containers-on-kubernetes), which builds the images and runs the containers;
-2. [k3s](#351-what-it-shares-with-production), the Kubernetes of this environment;
+1. [Docker](#342-images-and-containers), which builds the images and runs the containers;
+2. [k3s](#351-k3s-and-what-staging-shares-with-production), the Kubernetes of this environment;
 3. Java 21, which the [Maven Wrapper](#365-build-tools), the script that runs Maven, needs to build the services;
 4. [Node.js and Yarn](#365-build-tools), which build the frontend.
 
@@ -2067,7 +2140,7 @@ docker build -t finmathly/calculation-service:local backend/calculation-service
 `docker build` builds an image, and each command tells it two (2) things:
 
 1. `-t` gives the image its name and, after the colon, its [tag](#373-tags), a label that tells apart the images of the same name. The tag `local` marks the images built on the machine, and the manifests of the local environment ask for the images with it;
-2. the folder at the end, such as `backend/registry-service`, is where Docker finds the jar and the [`Dockerfile`](#341-containers-on-kubernetes), the file with the steps to build the image.
+2. the folder at the end, such as `backend/registry-service`, is where Docker finds the jar and the [`Dockerfile`](#342-images-and-containers), the file with the steps to build the image.
 
 The frontend takes the same two (2) steps, with Yarn and Vite in the place of Maven:
 
@@ -2130,7 +2203,7 @@ curl -H "Authorization: Bearer <access token>" http://api.finmathly.localhost/ca
 
 The fourth part is the work on the code. How a change reaches the environment depends on what changed: (i) the code of a service; (ii) a manifest or a setting; or (iii) the code of the frontend.
 
-After a change to the code of a service, the developer builds its jar and its image again, with the commands of the second part. The new image has the same name and the same tag as the old one, so no manifest changes, and Kubernetes keeps the pod that runs the old image. The command below therefore asks for a [rollout](#341-containers-on-kubernetes), the replacement of the pods of a deployment, and the new pod starts from the new image:
+After a change to the code of a service, the developer builds its jar and its image again, with the commands of the second part. The new image has the same name and the same tag as the old one, so no manifest changes, and Kubernetes keeps the pod that runs the old image. The command below therefore asks for a [rollout](#343-kubernetes-cluster-nodes-pods-deployments-and-services), the replacement of the pods of a deployment, and the new pod starts from the new image:
 
 ```sh
 kubectl -n finmathly rollout restart deployment/registry-service
@@ -2147,7 +2220,7 @@ cd frontend
 yarn dev
 ```
 
-That server answers at `http://localhost:3000`, and delivers only the files of the frontend. The API is still that of the environment, at `http://api.finmathly.localhost`, so the environment must be running. A page that comes from the server of Vite has another [origin](#356-frontend-settings-cors-and-https), the protocol, the domain and the port of its address, and the API of the local environment allows calls from that origin too, as explained in [3.5.6](#356-frontend-settings-cors-and-https). When the change is finished, the developer builds the image of the frontend again and asks for its rollout, as for a service.
+That server answers at `http://localhost:3000`, and delivers only the files of the frontend. The API is still that of the environment, at `http://api.finmathly.localhost`, so the environment must be running. A page that comes from the server of Vite has another [origin](#356-cors-and-https), the protocol, the domain and the port of its address, and the API of the local environment allows calls from that origin too, as explained in [3.5.6](#356-cors-and-https). When the change is finished, the developer builds the image of the frontend again and asks for its rollout, as for a service.
 
 When something does not work as expected, the list of the pods shows which piece has the problem, such as a pod that does not reach `1/1`. Two (2) more commands then help to find the cause. The first shows what that piece wrote while it ran, such as an error:
 
@@ -2259,7 +2332,7 @@ The branches follow a simplified [Git Flow↗](https://nvie.com/posts/a-successf
 
 In Git Flow, each release and each hotfix is also merged back into the branch of development. In finmathly, `main` receives only `dev`, so nothing has to be merged back.
 
-GitHub Actions runs what the workflows of the repository describe. A workflow is a file that says which jobs run on which trigger, such as a pull request or a merge. Each job runs on a runner, a machine that GitHub provides for the run. The jobs that build the images run on [ARM runners↗](https://docs.github.com/en/actions/reference/runners/github-hosted-runners), so that the images match the Graviton processors of the instances, which are also ARM, as explained in [3.4.1](#341-containers-on-kubernetes).
+GitHub Actions runs what the workflows of the repository describe. A workflow is a file that says which jobs run on which trigger, such as a pull request or a merge. Each job runs on a runner, a machine that GitHub provides for the run. The jobs that build the images run on [ARM runners↗](https://docs.github.com/en/actions/reference/runners/github-hosted-runners), so that the images match the Graviton processors of the instances, which are also ARM, as explained in [3.4.3](#343-kubernetes-cluster-nodes-pods-deployments-and-services).
 
 The workflows need access to AWS, where they publish the images and update the environments. They get it through OpenID Connect, the standard that tells an application who signed in, explained in [3.10.2](#3102-oauth-20-and-openid-connect), which [GitHub Actions supports↗](https://docs.github.com/en/actions/concepts/security/openid-connect) between GitHub and AWS. Here no person signs in. On each run, GitHub issues a token that names the repository and the branch of the run. AWS checks that token and gives back credentials that expire, by default, after one (1) hour, so no AWS key is stored in GitHub.
 
@@ -2331,14 +2404,14 @@ In finmathly, a fix to a release reaches production in the next release: a fix t
 A version number must lead to the code and to the images of that version, and tags make that link. A tag is a name attached to something. The versions that staging and production run have their numbers in two (2) kinds of tag:
 
 1. a [git tag↗](https://git-scm.com/book/en/v2/Git-Basics-Tagging), such as `v0.2.3`, marks the commit from which the version was built;
-2. an image tag, such as `0.2.3`, names the images of that version in ECR, the image registry explained in [3.4.1](#341-containers-on-kubernetes). An image registry stores images, and is not to be confused with the [registry service](#322-write-side-the-registry-service), which records securities.
+2. an image tag, such as `0.2.3`, names the images of that version in ECR, the image registry explained in [3.4.3](#343-kubernetes-cluster-nodes-pods-deployments-and-services). An image registry stores images, and is not to be confused with the [registry service](#322-write-side-the-registry-service), which records securities.
 
 Two (2) other image tags of ECR are not versions. Each is named after an environment, and moves from the images of one (1) version to those of another:
 
 1. `staging` moves to the images of each new build, and so names the images that [staging](#35-staging) must run;
 2. `production` moves to the images of each release, and so names the images that production must run. It also moves to the images of a promoted build, and back to the images of an earlier version in a rollback, as detailed in [3.7.7](#377-rollback-and-build-promotion).
 
-No [deployment](#341-containers-on-kubernetes), the object of Kubernetes that keeps the pods of a service running, names an image by either tag. At each update, the [workflow](#37-cicd) reads the image that the tag names and writes it in the deployment, as explained in [3.7.6](#376-updates-of-production-and-staging).
+No [deployment](#343-kubernetes-cluster-nodes-pods-deployments-and-services), the object of Kubernetes that keeps the pods of a service running, names an image by either tag. At each update, the [workflow](#37-cicd) reads the image that the tag names and writes it in the deployment, as explained in [3.7.6](#376-updates-of-production-and-staging).
 
 The git tags form one (1) sequence for the whole repository, such as `v0.3.0`, `v0.3.1`, `v0.3.2` and `v0.4.0`. The tags of the releases mark commits of `main`, and those of the builds mark commits of `dev`.
 
@@ -2371,17 +2444,17 @@ This section follows one (1) change from its pull request to production, through
 2. a merge into `dev` that changes `backend/`, `frontend/` or the contract of the API produces the next build, as explained in [3.7.1](#371-version-numbers). The workflow builds the jar of each service and the files of the frontend, and from them one (1) image per service and one (1) image of the frontend for staging. It publishes the images to ECR, the image registry, with the tag of the version and the tag `staging`, and adds the git tag to the commit. It also attaches the jars and the files of the frontend to a [pre-release of GitHub↗](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) with that version;
 3. the same workflow updates staging. It asks AWS Systems Manager, the service that runs commands on the instance of staging, to write the digest of each new image in the deployments of the services and of the frontend, as explained in [3.5.3](#353-instance-and-network). That change starts their rollouts. Each rollout stops the old pod before it starts the new one, which downloads the new image, as explained in [3.7.6](#376-updates-of-production-and-staging);
 4. a merge of `dev` into `main` that brings at least one (1) build since the latest release produces a release, as explained in [3.7.1](#371-version-numbers). The workflow runs the tests again and builds, from the code of `main`, the jar of each service, the files of the frontend and one (1) image per service. It publishes the images to ECR with the tag of the version and the tag `production`, and adds the git tag to the commit. It also attaches the jars and the files of the frontend to a release of GitHub with that version;
-5. the same workflow updates production, the services first and then the frontend. It starts a rollout of the deployment of each service, a rolling update detailed in [3.7.6](#376-updates-of-production-and-staging), whose new pods download the new images. Once every deployment runs the new version, the workflow copies the files of the frontend to S3, where production stores them. It leaves in place the configuration file of production, explained in [3.5.6](#356-frontend-settings-cors-and-https). It then tells CloudFront, which delivers those files to the browsers, to drop the files it keeps from the previous version, through an [invalidation↗](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html).
+5. the same workflow updates production, the services first and then the frontend. It starts a rollout of the deployment of each service, a rolling update detailed in [3.7.6](#376-updates-of-production-and-staging), whose new pods download the new images. Once every deployment runs the new version, the workflow copies the files of the frontend to S3, where production stores them. It leaves in place the configuration file of production, explained in [3.5.6](#356-cors-and-https). It then tells CloudFront, which delivers those files to the browsers, to drop the files it keeps from the previous version, through an [invalidation↗](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html).
 
 #### 3.7.6 Updates of production and staging
 
-An update replaces the running version of a service with a new one. It does so through a [rollout](#341-containers-on-kubernetes), in which Kubernetes replaces the pods of a deployment with pods made from its new description.
+An update replaces the running version of a service with a new one. It does so through a [rollout](#343-kubernetes-cluster-nodes-pods-deployments-and-services), in which Kubernetes replaces the pods of a deployment with pods made from its new description.
 
 This section holds for production and staging, which the CI/CD updates. They differ in how the pods are replaced. The local environment replaces its pods as staging does, but the developer asks for the update, as shown in [3.6.6](#366-how-to-run-it).
 
 The section explains three (3) things, in this order: (i) what starts a rollout; (ii) how production replaces its pods without stopping the service; and (iii) how staging replaces its own.
 
-A rollout starts when the description of the pods of a deployment changes. In an update, what changes is the image. The [workflow](#37-cicd) reads from ECR the [digest](#374-releases-rebuilt-from-builds) of the image that the tag `production`, or `staging`, names, and writes that digest in the deployment of the service. A digest, the fingerprint of an image, names [one (1) image only↗](https://kubernetes.io/docs/concepts/containers/images/), so every pod of that deployment, including those that [scaling](#343-scaling) adds later, runs that image.
+A rollout starts when the description of the pods of a deployment changes. In an update, what changes is the image. The [workflow](#37-cicd) reads from ECR the [digest](#374-releases-rebuilt-from-builds) of the image that the tag `production`, or `staging`, names, and writes that digest in the deployment of the service. A digest, the fingerprint of an image, names [one (1) image only↗](https://kubernetes.io/docs/concepts/containers/images/), so every pod of that deployment, including those that [scaling](#347-autoscaling-of-pods-and-nodes) adds later, runs that image.
 
 Moving the tag therefore changes nothing in an environment until the workflow writes the new digest, so every update, rollback and promotion includes that step for each deployment that it updates.
 
@@ -2397,7 +2470,7 @@ The rolling update of production is a zero-downtime update: the new version repl
 
 The update therefore needs no extra node. Kubernetes stops up to half of the old pods before it starts new ones in their place, so the pods never outgrow the nodes, even when the nodes are full.
 
-Two (2) protections, both explained in [3.4.2](#342-load-balancing), keep calls from being lost while the pods change. A new pod counts as ready only after it passes the readiness probe and the load balancer finds it healthy, through the pod readiness gate. An old pod waits before it stops, so that the load balancer stops sending it calls first. The service therefore keeps answering throughout the update, for a few minutes with fewer pods, but never with fewer than half of them.
+Two (2) protections, both explained in [3.4.6](#346-load-balancing-and-ingress), keep calls from being lost while the pods change. A new pod counts as ready only after it passes the readiness probe and the load balancer finds it healthy, through the pod readiness gate. An old pod waits before it stops, so that the load balancer stops sending it calls first. The service therefore keeps answering throughout the update, for a few minutes with fewer pods, but never with fewer than half of them.
 
 The database must also serve two (2) versions. During a rolling update, pods of the old and of the new version use the same PostgreSQL database, and a rollback, detailed in [3.7.7](#377-rollback-and-build-promotion), brings the old version back to the schema that the new one left behind. Every change to the schema of the [registry tables](#44-registry-tables) must therefore also work with the previous version, the same rule that the snapshots follow, as explained in [4.5.2](#452-versioning-and-the-snapshots).
 
@@ -2413,7 +2486,7 @@ A rollback goes back to a version that ran before, usually the previous release.
 
 1. it copies the files of the frontend of that version to S3, and CloudFront drops the files of the newer one. It takes them from the page of that version on GitHub, to which they were attached when the version was built, as explained in [3.7.5](#375-from-a-pull-request-to-production). The frontend goes first so that a newer frontend does not call an endpoint that the older API lacks;
 2. it moves the tag `production`, which names the images that production must run, back to the images of that version, which ECR keeps;
-3. it starts a [rollout](#341-containers-on-kubernetes) of the deployment of each service, with the images that the tag now names.
+3. it starts a [rollout](#343-kubernetes-cluster-nodes-pods-deployments-and-services) of the deployment of each service, with the images that the tag now names.
 
 A build promotion, an alternative flow, takes a build, such as one that fixes a release, to production. The build must hold only the fix on top of the latest release, such as the build 0.3.1 on top of the release 0.3.0. The person who runs the promotion checks that no other change reached `dev` since that release.
 
@@ -2470,9 +2543,9 @@ The contract lists twelve (12) statuses, which the two (2) services answer:
 11. [428 Precondition Required↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/428), the service demands a condition, and the request carried none. It answers a `PUT` that carries no condition, as explained in [3.8.7](#387-changes-and-concurrent-edits);
 12. [500 Internal Server Error↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/500), the service failed for a reason that the request did not cause, such as a defect.
 
-A client may also receive [502 Bad Gateway↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/502), [503 Service Unavailable↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/503) or [504 Gateway Timeout↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/504), when a service does not answer. These three do not come from the services, but from what receives the calls in front of them: the [load balancer](#342-load-balancing) in production, and [Traefik](#355-traefik) in staging and in the local environment. The contract describes them together as `5XX`, with no format for their body.
+A client may also receive [502 Bad Gateway↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/502), [503 Service Unavailable↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/503) or [504 Gateway Timeout↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/504), when a service does not answer. These three do not come from the services, but from what receives the calls in front of them: the [load balancer](#346-load-balancing-and-ingress) in production, and [Traefik](#355-traefik-the-ingress-controller-of-k3s) in staging and in the local environment. The contract describes them together as `5XX`, with no format for their body.
 
-A call that the contract does not describe may receive three (3) more statuses, which [Spring Boot](#341-containers-on-kubernetes), the framework of the services, answers on its own:
+A call that the contract does not describe may receive three (3) more statuses, which [Spring Boot](#342-images-and-containers), the framework of the services, answers on its own:
 
 1. [405 Method Not Allowed↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/405), the path exists and does not take that method;
 2. [406 Not Acceptable↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/406), the client accepts only a media type other than JSON;
@@ -2499,7 +2572,7 @@ A controller whose methods do not match the operations of the contract therefore
 
 One (1) document covers the two (2) services. Its paths carry no version number, because the API has one (1) version, the version of the system, as explained in [3.7.1](#371-version-numbers): a release that breaks the API raises the major version of the system.
 
-Each path starts with the name of the service that answers it: `/registry` or `/calculation`. What receives the calls reads that first part of the path to know which service each call is for. In production, a rule of the load balancer picks by it the target group of the service, the list of its pods, as explained in [3.4.2](#342-load-balancing). In staging and in the local environment, Traefik picks by it the service, as explained in [3.5.5](#355-traefik).
+Each path starts with the name of the service that answers it: `/registry` or `/calculation`. What receives the calls reads that first part of the path to know which service each call is for. In production, a rule of the load balancer picks by it the target group of the service, the list of its pods, as explained in [3.4.6](#346-load-balancing-and-ingress). In staging and in the local environment, Traefik picks by it the service, as explained in [3.5.5](#355-traefik-the-ingress-controller-of-k3s).
 
 #### 3.8.4 Consumer first
 
@@ -2707,7 +2780,7 @@ The contradictions between the rules of a modality, such as a [floating-rate](#2
 A 5xx comes from one (1) of two (2) places:
 
 1. a 500, `/problems/internal-error`, comes from the service, such as from a defect. It says nothing of the cause, which goes only to the logs, so that the response never shows the inside of the service;
-2. a 502, 503 or 504 comes from what receives the calls in front of the service, when the service does not answer: the [load balancer](#342-load-balancing) in production, or [Traefik](#355-traefik) in staging and in the local environment. Its body is not Problem Details, so a client reads only the status.
+2. a 502, 503 or 504 comes from what receives the calls in front of the service, when the service does not answer: the [load balancer](#346-load-balancing-and-ingress) in production, or [Traefik](#355-traefik-the-ingress-controller-of-k3s) in staging and in the local environment. Its body is not Problem Details, so a client reads only the status.
 
 After a 5xx, a client may send a `GET` again, because it changes nothing, and a change sent again is never applied twice, as explained in [3.8.7](#387-changes-and-concurrent-edits).
 
@@ -2877,7 +2950,7 @@ For authentication, each service checks six (6) things in the token:
 
 A call without a valid token receives the status 401, as explained in [3.8.2](#382-status-codes).
 
-The service does not call the provider for each check. The token holds the data that the check needs, and the service keeps the public key of the provider in a cache, fetching it again when a token names a key it does not know. The services therefore keep no session, that is, no record of who has signed in, so any [pod](#341-containers-on-kubernetes) can answer any call.
+The service does not call the provider for each check. The token holds the data that the check needs, and the service keeps the public key of the provider in a cache, fetching it again when a token names a key it does not know. The services therefore keep no session, that is, no record of who has signed in, so any [pod](#343-kubernetes-cluster-nodes-pods-deployments-and-services) can answer any call.
 
 This has a cost. Since the check does not ask the provider about the token, a service keeps accepting an access token until it expires, even one that the provider has already cancelled, which is why that token is valid for only a few minutes.
 
@@ -2897,7 +2970,7 @@ A client names the scopes that it asks for when it obtains a token, and the prov
 
 The frontend reads the scopes granted in the answer of step 4, so that it shows only what the user can do. That answer lists them whenever they differ from the ones asked for, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-5.1), so an answer without them grants the three. The services still check every call, because the frontend only shows and never grants.
 
-One (1) path of each service asks for no token: its health check, `/actuator/health`, explained in [3.4.2](#342-load-balancing), for three (3) reasons: (i) it is not an operation of the API; (ii) it answers only whether the service is up; and (iii) what calls it, the [load balancer](#342-load-balancing) or a [probe](#342-load-balancing) of Kubernetes, has no token to present.
+One (1) path of each service asks for no token: its health check, `/actuator/health`, explained in [3.4.6](#346-load-balancing-and-ingress), for three (3) reasons: (i) it is not an operation of the API; (ii) it answers only whether the service is up; and (iii) what calls it, the [load balancer](#346-load-balancing-and-ingress) or a [probe](#346-load-balancing-and-ingress) of Kubernetes, has no token to present.
 
 The registry service reads one (1) more value from the token: the name of the user, which it records in the audit attributes of every row that the call creates or changes, as explained in [4.2](#42-conventions). The standards do not require an access token to carry that name, and providers differ in the claim that holds it, so the claim is a [setting](#364-settings) of each environment. By default it is [`preferred_username`↗](https://openid.net/specs/openid-connect-core-1_0.html#StandardClaims), the claim that OpenID Connect, explained in [3.10.2](#3102-oauth-20-and-openid-connect), sets for the name by which the user is known. A token without the configured claim records its [`sub`↗](https://www.rfc-editor.org/rfc/rfc9068#section-2.2) claim instead, the identifier of the user, which RFC 9068 requires in every access token.
 
@@ -3080,7 +3153,7 @@ Hibernate does not create the tables. The migrations of the registry service do:
 
 In the prose of this chapter, a name in `PascalCase` is a class, a name in `camelCase` is an attribute, and a name in `snake_case` is the table or column it becomes, the form that constraints and database indexes use.
 
-Every table has a primary key called `id`, a [UUID version 7↗](https://www.postgresql.org/docs/current/datatype-uuid.html) stored in a PostgreSQL `uuid` column. The backend generates it with the `@UuidGenerator` of Hibernate in the `VERSION_7` style. That style is available from Hibernate 7, which comes with version 4 of [Spring Boot](#341-containers-on-kubernetes), the framework of the services.
+Every table has a primary key called `id`, a [UUID version 7↗](https://www.postgresql.org/docs/current/datatype-uuid.html) stored in a PostgreSQL `uuid` column. The backend generates it with the `@UuidGenerator` of Hibernate in the `VERSION_7` style. That style is available from Hibernate 7, which comes with version 4 of [Spring Boot](#342-images-and-containers), the framework of the services.
 
 The version of the UUID matters for the [database index](#43-database-indexes) of the primary key, the structure in which PostgreSQL finds a row by its id. Version 7 starts with the creation time, so new ids come out roughly in the order of creation, and that database index receives each new id at or near its end, as it would a sequential number. A UUID of version 4, which is random, would instead send each insert to a random place in it, which [RFC 9562↗](https://www.rfc-editor.org/rfc/rfc9562#section-2.1) calls poor database-index locality.
 
@@ -4626,7 +4699,7 @@ public class InMemorySecuritySnapshotReader implements SecuritySnapshotReader {
 }
 ```
 
-A unit test may start a part of [Spring Boot](#341-containers-on-kubernetes), the framework of the services, when the class that it checks works only inside it. The error handler of each service, the class that turns an error into the [Problem Details](#388-errors) of its response, is such a class. Its test starts the web layer alone, the part of Spring Boot that receives the calls, with `@WebMvcTest`, and sends it calls in memory, with no network and no other part of the service.
+A unit test may start a part of [Spring Boot](#342-images-and-containers), the framework of the services, when the class that it checks works only inside it. The error handler of each service, the class that turns an error into the [Problem Details](#388-errors) of its response, is such a class. Its test starts the web layer alone, the part of Spring Boot that receives the calls, with `@WebMvcTest`, and sends it calls in memory, with no network and no other part of the service.
 
 The tests include reference cases built from rates and prices published by the [Treasury](#212-dates), which check correctness against an outside source rather than against the opinion of the code itself. A price of finmathly may differ from the official price in its last decimal places, as explained in [2.5.2](#252-input-limit-intermediate-cut-rule-and-output-cut-rule), and such a test states that difference.
 
@@ -4685,7 +4758,7 @@ Each name in it does one (1) part of the work:
 
 `@ExtendWith(EmptyTables.class)` solves another problem: a test must start from tables that hold nothing of another test. How finmathly ensures it depends on the kind of test. The tests of the registry service that call the database directly come first below, then those of its API, and then the tests of the calculation service.
 
-In the registry service, a test that calls the database directly, such as a test of the tables, of a [repository](#542-repository), of the [relay](#332-solution-the-outbox-and-the-relay) or of the [republishing routine](#344-databases), runs inside a [transaction](#47-transactions) of its own, a group of operations that the database applies as a whole or not at all. `@Transactional` opens the transaction and rolls it back when the test ends, so nothing the test saved remains.
+In the registry service, a test that calls the database directly, such as a test of the tables, of a [repository](#542-repository), of the [relay](#332-solution-the-outbox-and-the-relay) or of the [republishing routine](#333-republishing-routine), runs inside a [transaction](#47-transactions) of its own, a group of operations that the database applies as a whole or not at all. `@Transactional` opens the transaction and rolls it back when the test ends, so nothing the test saved remains.
 
 In a class of such tests, a test that needs two (2) transactions of its own cannot use that transaction. An example is the test in which a relay skips the rows that another relay holds: the transaction of the second relay would not see rows that the transaction of the test never commits. Such a test saves its rows outside that transaction and deletes them when it ends. The test of the [row locks](#472-row-locks), in which a second call runs in another thread at the same time, saves its rows outside a transaction for the same reason.
 
