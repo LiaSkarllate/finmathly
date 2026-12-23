@@ -637,7 +637,7 @@ paths:
       summary: Calculate the prices of a security on a date
       description: |
         The par unit price (PU par) and, given a market rate, the unit price (PU) of a security on a
-        calculation date, with the payment schedule and the components of the par unit price. Prices are
+        calculation date, with the payment schedule and the components of the par unit price (PU par). Prices are
         calculated on request and never stored (README 3.2.3), so the call is a safe and idempotent `GET`.
       security:
         - accessToken: ['calculation:read']
@@ -822,7 +822,7 @@ components:
         and is refused when it has more places than the input limit of the modality. A value of the
         intermediate stage or of the output comes with all the places of its cut rule, completed with zeros,
         such as `"1004.570000"` under an output cut rule of six (6) places. An index value is accepted with any
-        number of places, and a value left uncut keeps its working precision (README 2.5). A decimal has at
+        number of places, and a value left uncut keeps its working precision (README 2.5.2). A decimal has at
         most 1000 characters, the most that the reading of JSON accepts in a number (README 3.9).
       pattern: '^-?(0|[1-9][0-9]*)(\.[0-9]+)?$'
       maxLength: 1000
@@ -862,7 +862,7 @@ components:
       enum: [BUSINESS_252, ACTUAL_365, ACTUAL_360]
     CutRule:
       type: string
-      description: How a value is cut to a number of decimal places, by rounding, by truncation or not at all (README 2.5).
+      description: How a value is cut to a number of decimal places, by rounding, by truncation or not at all (README 2.5.1).
       enum: [ROUND, TRUNCATE, NONE]
     EventType:
       type: string
@@ -1023,7 +1023,7 @@ components:
       properties:
         value:
           $ref: '#/components/schemas/Decimal'
-          description: A monthly index number, or a daily rate as a decimal (README 2.2.4), with any number of places (README 2.5).
+          description: A monthly index number, or a daily rate as a decimal (README 2.2.4), with any number of places (README 2.5.2).
     IndexValue:
       allOf:
         - type: object
@@ -1261,7 +1261,7 @@ components:
             - type: 'null'
     Payment:
       type: object
-      description: A payment of the payment schedule after the calculation date (README 2.4.1).
+      description: A payment of the payment schedule after the calculation date (README 2.4.2).
       required: [paymentDate, days, payment, presentValue]
       properties:
         paymentDate: { type: string, format: date }
@@ -1277,9 +1277,9 @@ components:
     ParUnitPriceComponents:
       type: object
       description: |
-        The values from which the par unit price (PU par) is built (README 2.4.2), each named with the words
-        of the README (README 3.8.5). The adjusted face value and the compounding factor are always present,
-        since the formula of the par unit price uses them, and the kept interest is `"0"` when there is none.
+        The values from which the par unit price (PU par) is built (README 2.4.3), each named with the words
+        of the README (README 3.8.5). The adjusted face value (VNA) and the compounding factor are always present,
+        since the formula of the par unit price (PU par) uses them, and the kept interest is `"0"` when there is none.
         Any other component that the security does not have, such as the index factor of a fixed-rate
         security, is `null`.
       required:
@@ -1319,7 +1319,7 @@ components:
       description: |
         The prices of a security on a calculation date, every value already cut by its cut rule when it has one: a
         value of the intermediate stage, such as a payment of the payment schedule, its present value or a component
-        of the par unit price (PU par), by the intermediate cut rule, and a price by the output cut rule (README 2.5
+        of the par unit price (PU par), by the intermediate cut rule, and a price by the output cut rule (README 2.5.2
         and 3.9).
         The frontend calculates nothing.
       required:
@@ -1346,20 +1346,20 @@ components:
         calculationDate: { type: string, format: date }
         marketRate: { $ref: '#/components/schemas/NullableDecimal' }
         unitPrice:
-          description: The unit price (PU), `null` without a market rate (README 2.4.3).
+          description: The unit price (PU), `null` without a market rate (README 2.4.4).
           $ref: '#/components/schemas/NullableDecimal'
         parUnitPrice:
-          description: The par unit price (PU par), `null` for a fixed-rate security without a contractual rate (README 2.4.2).
+          description: The par unit price (PU par), `null` for a fixed-rate security without a contractual rate (README 2.4.3).
           $ref: '#/components/schemas/NullableDecimal'
         reading:
           type: [string, 'null']
           enum: [AT_PAR, PREMIUM, DISCOUNT, null]
           description: |
             How the unit price (PU) reads against the par unit price (PU par), or against the face value at
-            issue (VNE) when the security has no par unit price, and `null` without a unit price (README 2.6).
+            issue (VNE) when the security has no par unit price (PU par), and `null` without a unit price (PU) (README 2.6).
         paymentSchedule:
           type: array
-          description: The payments after the calculation date, empty without a market rate (README 2.4.1).
+          description: The payments after the calculation date, empty without a market rate (README 2.4.2).
           items: { $ref: '#/components/schemas/Payment' }
         parUnitPriceComponents:
           oneOf:
@@ -1570,7 +1570,7 @@ components:
             - `/problems/outstanding-face-value-not-positive`: `eventDate`;
             - `/problems/debt-negative`: `eventDate`;
             - `/problems/index-period-factor-not-positive`: `indexCode`, `referenceDate`;
-            - `/problems/divisor-cut-to-zero`, a value by which the calculation divides becomes 0 after the intermediate cut rule (README 2.5): `modalityCode`, `intermediateDecimalPlaces`;
+            - `/problems/divisor-cut-to-zero`, a value by which the calculation divides becomes 0 after the intermediate cut rule (README 2.5.2): `modalityCode`, `intermediateDecimalPlaces`;
             - `/problems/par-unit-price-not-available`, a request without a market rate for a fixed-rate security without a contractual rate: `modalityCode`.
           required: [securityCode, calculationDate]
           properties:

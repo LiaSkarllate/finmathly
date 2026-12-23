@@ -89,7 +89,7 @@ public final class SecuritySnapshots {
         return bond;
     }
 
-    /** An NTN-F that pays 10% a year in semiannual coupons, the security of the example of README 2.5. */
+    /** An NTN-F that pays 10% a year in semiannual coupons, the security of the example of README 2.5.3. */
     public static SecuritySnapshots ntnF2029() {
         SecuritySnapshots ntnF = new SecuritySnapshots();
         ntnF.code = "NTN-F-010129";
