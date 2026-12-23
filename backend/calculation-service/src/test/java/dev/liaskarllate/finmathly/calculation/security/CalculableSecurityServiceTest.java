@@ -10,8 +10,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
-import dev.liaskarllate.finmathly.calculation.index.IndexValue;
-import dev.liaskarllate.finmathly.calculation.index.IndexValueReader;
+import dev.liaskarllate.finmathly.calculation.index.LatestReferenceDateReader;
 
 class CalculableSecurityServiceTest {
 
@@ -20,18 +19,9 @@ class CalculableSecurityServiceTest {
     private final List<UUID> indexesAsked = new ArrayList<>();
 
     // Holds values of the IPCA up to April 2026, and none of any other index.
-    private final IndexValueReader indexValues = new IndexValueReader() {
-
-        @Override
-        public List<IndexValue> findBetween(UUID indexId, LocalDate start, LocalDate end) {
-            throw new UnsupportedOperationException("The list reads no value, only the date of the latest one.");
-        }
-
-        @Override
-        public Optional<LocalDate> findLatestReferenceDate(UUID indexId) {
-            indexesAsked.add(indexId);
-            return indexId.equals(SecuritySnapshots.IPCA) ? Optional.of(APRIL) : Optional.empty();
-        }
+    private final LatestReferenceDateReader indexValues = indexId -> {
+        indexesAsked.add(indexId);
+        return indexId.equals(SecuritySnapshots.IPCA) ? Optional.of(APRIL) : Optional.empty();
     };
 
     private List<CalculableSecurity> listOf(SecuritySnapshot... snapshots) {
