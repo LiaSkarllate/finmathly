@@ -84,7 +84,7 @@ const hasInterest = (f: Pick<Form, 'category' | 'hasContractualRate' | 'indexFac
     !((f.category === 'FIXED_RATE' && !f.hasContractualRate) || (f.category === 'FLOATING_RATE' && f.indexFactorApplication === 'OUTSTANDING_FACE_VALUE'));
 
 const LEAST_INPUT_PLACES = 2;
-// The working precision of every calculation (README 2.5.3).
+// The working precision of every calculation (README 2.5).
 const MOST_CUT_PLACES = 34;
 
 function placesError(text: string, required: boolean, label: Pair, least = 0, most = Infinity): Pair | undefined {
@@ -252,7 +252,7 @@ function ModalityForm({ modality: m, afterSave = false, onSaved, onReload }: { m
     const hasContract = form.category === 'HYBRID' ? true : form.category === 'FLOATING_RATE' ? false : form.hasContractualRate;
     const interestShown = !!form.category && !(form.category === 'FLOATING_RATE' && !form.indexFactorApplication);
     const interest = hasInterest({ ...form, hasContractualRate: hasContract });
-    // A fixed-rate modality without a contractual rate has no contractual remuneration, so it allows no event (README 2.1.12).
+    // A fixed-rate modality without a contractual rate has no contractual remuneration, so it allows no event (README 2.3.2).
     const remuneration = !(fixed && !hasContract);
     const intermediateCut = !!form.intermediateCutRule && form.intermediateCutRule !== 'NONE';
     const outputCut = !!form.outputCutRule && form.outputCutRule !== 'NONE';

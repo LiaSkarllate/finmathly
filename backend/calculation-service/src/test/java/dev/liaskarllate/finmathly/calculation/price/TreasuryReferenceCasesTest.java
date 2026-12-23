@@ -13,7 +13,7 @@ import dev.liaskarllate.finmathly.calculation.index.IndexValueType;
 import dev.liaskarllate.finmathly.calculation.security.SecuritySnapshots;
 
 // The rates, the business days and the prices come from the examples of the
-// calculation methodology of the Treasury that README 2.5.3 cites, both
+// calculation methodology of the Treasury that README 2.5 cites, both
 // settled on 21 May 2008.
 class TreasuryReferenceCasesTest {
 
@@ -40,7 +40,7 @@ class TreasuryReferenceCasesTest {
 
     // The Treasury rounds the coupon at five places and each discounted
     // payment at nine, and finmathly has one cut rule for every intermediate
-    // value, so the two prices part in the last places (README 2.5.3).
+    // value, so the two prices part in the last places (README 2.5).
     @Test
     void theNtnFOfTheTreasuryMethodologyPartsFromItsPublishedUnitPriceOnlyInTheLastPlaces() {
         BigDecimal publishedUnitPrice = new BigDecimal("903.075616");
