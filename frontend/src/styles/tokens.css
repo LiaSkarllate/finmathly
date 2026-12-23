@@ -90,6 +90,7 @@
     --border-width-message: 4px;
     --border-width-current: 2px;
 
+    --delay-loading: 400ms;
     --duration-enter: 200ms;
     --duration-exit: 100ms;
     --duration-loop: 1.5s;
