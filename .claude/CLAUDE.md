@@ -26,6 +26,8 @@ Every change follows the strategic programming of [README 1](../README.md#1-appr
 
 Everything in the repository is written in English, even when the user talks in another language. Branches, commits and pull requests follow the `finmathly-committer` skill.
 
+A comment in the code may name a product that finmathly uses, such as PostgreSQL or SQS, when the behavior that it describes is of that product. It never names an AI product.
+
 ## Editing the README
 
 `README.md` is the documentation of finmathly and the material from which the user studies it. It is a lesson that also serves as a reference: the user reads it from start to end to learn, and opens a single section to look something up. Its goal is that each section can be trusted, holds what the reader came for and is understood in one (1) reading.
