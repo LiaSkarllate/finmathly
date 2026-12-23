@@ -31,7 +31,7 @@ const capitals = (text: string) =>
 
 export const sentCode = (text: string) => capitals(text.replace(BLANKS_AROUND, ''));
 
-/** The most characters that a code has, as set in README 4.6. */
+/** The most characters that a code has, as set in README 4.6.2. */
 export const CODE_LENGTH = 30;
 
 export function checkCode(text: string, required: Pair): Pair | undefined {
