@@ -117,20 +117,24 @@ This document explains, in five (5) chapters, the approach behind finmathly, the
     - [3.8.2 Status codes](#382-status-codes)
     - [3.8.3 The contract: OpenAPI and Swagger](#383-the-contract-openapi-and-swagger)
     - [3.8.4 Consumer first](#384-consumer-first)
-    - [3.8.5 Resources](#385-resources)
-    - [3.8.6 Lists](#386-lists)
-    - [3.8.7 Changes and concurrent edits](#387-changes-and-concurrent-edits)
+    - [3.8.5 REST: resources and the names of their fields](#385-rest-resources-and-the-names-of-their-fields)
+    - [3.8.6 Lists: pages, search and filters](#386-lists-pages-search-and-filters)
+    - [3.8.7 Changes, optimistic locking and idempotency](#387-changes-optimistic-locking-and-idempotency)
     - [3.8.8 Errors](#388-errors)
-  - [3.9 Formats](#39-formats)
+  - [3.9 Formats of values](#39-formats-of-values)
+    - [3.9.1 Values in the API and in the messages](#391-values-in-the-api-and-in-the-messages)
+    - [3.9.2 Values in the frontend](#392-values-in-the-frontend)
   - [3.10 Authentication and authorization](#310-authentication-and-authorization)
-    - [3.10.1 User and machine access](#3101-user-and-machine-access)
+    - [3.10.1 Clients and credentials](#3101-clients-and-credentials)
     - [3.10.2 OAuth 2.0 and OpenID Connect](#3102-oauth-20-and-openid-connect)
-    - [3.10.3 Authorization code flow](#3103-authorization-code-flow)
-    - [3.10.4 Client credentials flow](#3104-client-credentials-flow)
-    - [3.10.5 Check of a call](#3105-check-of-a-call)
-    - [3.10.6 Renewal and the session with the provider](#3106-renewal-and-the-session-with-the-provider)
-    - [3.10.7 CSRF and XSS](#3107-csrf-and-xss)
-    - [3.10.8 Keycloak](#3108-keycloak)
+    - [3.10.3 Access token (JWT), refresh token and ID token](#3103-access-token-jwt-refresh-token-and-id-token)
+    - [3.10.4 Scopes and roles](#3104-scopes-and-roles)
+    - [3.10.5 Authorization code flow and PKCE](#3105-authorization-code-flow-and-pkce)
+    - [3.10.6 Client credentials flow](#3106-client-credentials-flow)
+    - [3.10.7 Check of the access token](#3107-check-of-the-access-token)
+    - [3.10.8 Token renewal, session and sign-out](#3108-token-renewal-session-and-sign-out)
+    - [3.10.9 CSRF, XSS and the BFF](#3109-csrf-xss-and-the-bff)
+    - [3.10.10 Keycloak, the identity provider, and its realms](#31010-keycloak-the-identity-provider-and-its-realms)
 - [4. Data model](#4-data-model)
   - [4.1 Class diagram](#41-class-diagram)
   - [4.2 Conventions](#42-conventions)
@@ -781,7 +785,7 @@ The methodologies of the [Treasury](#212-dates) and of ANBIMA, the Brazilian Fin
 
 finmathly cuts values by [cut rules](#25-cut-rules), which say how a value is cut, at how many places and where. The point of the calculation at which a value is cut changes the result, so finmathly divides a calculation into three (3) stages, from what the user types to the price. Each stage has at most one (1) rule, set by the [modality](#232-modalities):
 
-1. the input is every decimal that the user types, when registering a [security](#211-loan-and-security) or asking for a price: the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE), the [contractual rate](#223-contractual-rate-and-rate-factor), the [index percentage](#2251-index-percentage-and-period-factor), the [amortization fraction](#214-amortizations) and the [market rate](#244-unit-price-pu-and-market-rate). Its rule is the input limit, a maximum number of decimal places, above which a value is refused. The limit refuses a value instead of cutting it, so it is not a cut rule. When the modality sets no limit, only the maximum length of a number in the API, explained in [3.9](#39-formats), limits its places;
+1. the input is every decimal that the user types, when registering a [security](#211-loan-and-security) or asking for a price: the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE), the [contractual rate](#223-contractual-rate-and-rate-factor), the [index percentage](#2251-index-percentage-and-period-factor), the [amortization fraction](#214-amortizations) and the [market rate](#244-unit-price-pu-and-market-rate). Its rule is the input limit, a maximum number of decimal places, above which a value is refused. The limit refuses a value instead of cutting it, so it is not a cut rule. When the modality sets no limit, only the maximum length of a number in the API, explained in [3.9.1](#391-values-in-the-api-and-in-the-messages), limits its places;
 2. the intermediate stage is every value calculated on the way to a price. Examples are the [term in years](#221-compound-interest-and-effective-annual-rates), the [variations](#224-index-and-index-values), the factors, the [outstanding face value](#216-outstanding-face-value-vne) (VNe), the [adjusted face value](#227-adjusted-face-value-vna) (VNA), the interest and the [present values](#221-compound-interest-and-effective-annual-rates), what each payment is worth on the date of the price. All of them are cut by the same rule, the intermediate cut rule: rounded or truncated at a number of decimal places, or left uncut;
 3. the output is the [par unit price](#243-par-unit-price-pu-par) (PU par) and the [unit price](#244-unit-price-pu-and-market-rate) (PU). Both are cut by the same rule, the output cut rule: rounded or truncated at a number of decimal places, or left uncut.
 
@@ -1036,7 +1040,7 @@ This chapter has four (4) parts, in this order:
 1. what production must guarantee, its three (3) [quality requirements](#31-quality-requirements), and the two (2) architecture patterns that help to meet them, [CQRS](#32-cqrs) and the [transactional outbox](#33-transactional-outbox);
 2. the three (3) environments in which finmathly runs: [production](#34-production-on-aws), [staging](#35-staging) and the [local environment](#36-local-environment);
 3. the [CI/CD](#37-cicd), the automation that tests every change to the code, builds it for staging, and builds each release again for production;
-4. the [API](#38-api), through which the frontend and other programs call the services: its [contract](#383-the-contract-openapi-and-swagger), the [formats](#39-formats) in which each value is written, such as a decimal or a date, and how each call is [authenticated and authorized](#310-authentication-and-authorization).
+4. the [API](#38-api), through which the frontend and other programs call the services: its [contract](#383-the-contract-openapi-and-swagger), the [formats](#39-formats-of-values) in which each value is written, such as a decimal or a date, and how each call is [authenticated and authorized](#310-authentication-and-authorization).
 
 Production runs on [Amazon Web Services (AWS)↗](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html), the cloud of Amazon, as explained in [3.4](#34-production-on-aws). Staging also runs on AWS, and is where each change is tried before it reaches production, as explained in [3.5](#35-staging). The local environment is finmathly on the machine of the developer, where a change runs first, before staging, as explained in [3.6](#36-local-environment).
 
@@ -1082,7 +1086,7 @@ An update could also take the system down. In production, a new version of a ser
 
 #### 3.1.2 Scalability
 
-Scalability means handling more load without worse answers. In finmathly, the load that is expected to grow is that of the [price queries](#323-read-side-the-calculation-service) made by analysts and by [bank systems](#3101-user-and-machine-access). finmathly expects many more of them than changes to its data. Those changes come only from the people who register the data: the [securities](#211-loan-and-security), the rules that they follow and the values of the indexes, such as inflation, on which some of them depend.
+Scalability means handling more load without worse answers. In finmathly, the load that is expected to grow is that of the [price queries](#323-read-side-the-calculation-service) made by analysts and by [bank systems](#3101-clients-and-credentials). finmathly expects many more of them than changes to its data. Those changes come only from the people who register the data: the [securities](#211-loan-and-security), the rules that they follow and the values of the indexes, such as inflation, on which some of them depend.
 
 The absence of scalability shows as slow answers or errors when the price queries grow. Its cause is fixed capacity: resources that cannot grow with the load. The principle that removes this cause is elasticity, by which the resources follow the load.
 
@@ -1154,7 +1158,7 @@ It validates the data it receives, as listed in [4.6](#46-validations), and stor
 
 The tables of the records are in normalized form: each fact is stored once in them. The history tables repeat data of those tables: they keep a [snapshot](#452-versioning-and-the-snapshots) of each version of a security and of an [index value](#224-index-and-index-values), as explained in [3.3.2](#332-solution-the-outbox-and-the-relay).
 
-The registry service also answers the reads of the registry screens of the frontend: a record, the version history of a security or of an index value, the lists of securities, modalities and indexes, and the values of an index. How a list comes in pages, and how it is searched and filtered, is explained in [3.8.6](#386-lists).
+The registry service also answers the reads of the registry screens of the frontend: a record, the version history of a security or of an index value, the lists of securities, modalities and indexes, and the values of an index. How a list comes in pages, and how it is searched and filtered, is explained in [3.8.6](#386-lists-pages-search-and-filters).
 
 These reads stay with the registry service because they need three (3) things that only it has:
 
@@ -1244,11 +1248,11 @@ Another way to keep the price queries away from the registry database would be [
 
 The copy of the calculation service has the shape of the queries instead. It is made of [snapshots](#452-versioning-and-the-snapshots), and a [security](#211-loan-and-security) snapshot holds, in one (1) [item](#45-calculation-tables), the record of DynamoDB, what the calculation needs from those four (4) tables. A price query reads that item and then, for a security with an index, the [index values](#224-index-and-index-values) that the calculation needs.
 
-Each side also uses the database that fits it. The [registry service](#322-write-side-the-registry-service), which receives the changes, needs integrity across tables, [transactions](#47-transactions) and varied queries, such as the search and the filters of its [lists](#386-lists), which call for a relational database. The calculation service needs none of the three (3): each snapshot is a complete copy, written as one (1) item, and its reads are few and always the same, as explained in [4.5](#45-calculation-tables).
+Each side also uses the database that fits it. The [registry service](#322-write-side-the-registry-service), which receives the changes, needs integrity across tables, [transactions](#47-transactions) and varied queries, such as the search and the filters of its [lists](#386-lists-pages-search-and-filters), which call for a relational database. The calculation service needs none of the three (3): each snapshot is a complete copy, written as one (1) item, and its reads are few and always the same, as explained in [4.5](#45-calculation-tables).
 
 DynamoDB grows by itself, but in exchange it limits how data is read. It reads an item by its key and joins nothing, and any other read of the tables of the calculation service goes through a whole table. The calculation service accepts that limit, because every read except one (1) goes by a key, as listed in [4.5](#45-calculation-tables).
 
-That one, the list of the securities that it has received, goes through a whole table. The price calculation screen loads that list whole, so that the user can choose a security by typing, and finmathly takes the list to be small enough to come whole. If the list grows much larger, it will need pages, as explained in [3.8.6](#386-lists).
+That one, the list of the securities that it has received, goes through a whole table. The price calculation screen loads that list whole, so that the user can choose a security by typing, and finmathly takes the list to be small enough to come whole. If the list grows much larger, it will need pages, as explained in [3.8.6](#386-lists-pages-search-and-filters).
 
 The cost of CQRS is a second copy of the data, which must agree with the first, and which agrees only after a short interval, as explained in [3.2.4](#324-synchronization-snapshots-and-the-queue). Keeping the two (2) in agreement is the [consistency](#313-consistency) requirement, met through the [transactional outbox](#33-transactional-outbox) and the version of each snapshot. It brings four (4) pieces of its own:
 
@@ -1351,7 +1355,7 @@ The outer box, of the AWS Cloud, is an exception: it has a solid line, but it is
 Read from the outside in, the diagram has three (3) groups of pieces. The first is outside AWS. Besides those who call finmathly, the users and the bank systems, it has two (2) pieces:
 
 1. [GitHub Actions](#372-workflows-and-their-access-to-aws) runs the CI/CD, the automation that puts each release into production, as explained in [3.7.7](#377-from-a-pull-request-to-production);
-2. [Keycloak](#3108-keycloak), hosted by a third party, is the [identity provider](#310-authentication-and-authorization), the system that checks who calls finmathly. A person signs in there, and the program of a bank obtains there its [access token](#3102-oauth-20-and-openid-connect), the proof that it presents to the API.
+2. [Keycloak](#31010-keycloak-the-identity-provider-and-its-realms), hosted by a third party, is the [identity provider](#310-authentication-and-authorization), the system that checks who calls finmathly. A person signs in there, and the program of a bank obtains there its [access token](#3103-access-token-jwt-refresh-token-and-id-token), the proof that it presents to the API.
 
 The second group is in AWS but outside the VPC. This section explains six (6) of its pieces, all of them services that AWS manages in full, so finmathly keeps no machine for them. The diagram draws the first five (5) and leaves out the last:
 
@@ -1420,7 +1424,7 @@ Everything else that the pods and their machines call outside the VPC matches on
 1. SQS, the [queue](#324-synchronization-snapshots-and-the-queue) between the two (2) services;
 2. [ECR](#342-images-and-containers), the store of their [images](#342-images-and-containers);
 3. the [control plane](#343-kubernetes-cluster-nodes-pods-deployments-and-services) of the cluster, the programs that tell the machines of the pods what to run;
-4. the [identity provider](#310-authentication-and-authorization). The services fetch from it the public key with which they check the proof that each call carries, as explained in [3.10.5](#3105-check-of-a-call).
+4. the [identity provider](#310-authentication-and-authorization). The services fetch from it the public key with which they check the proof that each call carries, as explained in [3.10.7](#3107-check-of-the-access-token).
 
 The [path of a registration](#349-path-of-a-registration) and the [path of a price query](#3410-path-of-a-price-query) show the network at work, step by step.
 
@@ -1649,7 +1653,7 @@ The registration of a security takes seven (7) steps, numbered as in the diagram
 1. the browser calls the API;
 2. the call enters the VPC through its door to the Internet, the [Internet Gateway](#341-network-vpc-subnets-routes-and-nat-gateway). It then reaches the [load balancer](#346-load-balancing-and-ingress);
 3. the load balancer picks a healthy pod of the registry service, in either of the two (2) [availability zones](#341-network-vpc-subnets-routes-and-nat-gateway) of production, its groups of data centers, and forwards the call to the address of that pod;
-4. the registry service checks the [access token](#3102-oauth-20-and-openid-connect) of the call, which says who makes it, as explained in [3.10.5](#3105-check-of-a-call). It then writes the new [version](#452-versioning-and-the-snapshots) of the security to its database, [RDS](#348-databases-backups-and-restore). In the same [transaction](#47-transactions), it writes a [snapshot](#452-versioning-and-the-snapshots). The response returns along the same path, without waiting for the next steps;
+4. the registry service checks the [access token](#3103-access-token-jwt-refresh-token-and-id-token) of the call, which says who makes it, as explained in [3.10.7](#3107-check-of-the-access-token). It then writes the new [version](#452-versioning-and-the-snapshots) of the security to its database, [RDS](#348-databases-backups-and-restore). In the same [transaction](#47-transactions), it writes a [snapshot](#452-versioning-and-the-snapshots). The response returns along the same path, without waiting for the next steps;
 5. the [relay](#332-solution-the-outbox-and-the-relay) sends the snapshot to the queue, through the NAT Gateway;
 6. the calculation service reads the snapshot from the queue, also through the NAT Gateway;
 7. the calculation service writes the snapshot to DynamoDB, through the gateway endpoint. It discards a snapshot that is not newer than the one that it already holds, as explained in [3.2.5](#325-idempotency-message-order-and-the-dead-letter-queue).
@@ -1664,7 +1668,7 @@ A [price query](#323-read-side-the-calculation-service) is a call that asks the 
 2. in step 8, the load balancer picks a healthy [pod](#343-kubernetes-cluster-nodes-pods-deployments-and-services) and forwards the call to it;
 3. in step 9, the calculation service reads the data that it needs from its database, [DynamoDB](#348-databases-backups-and-restore). The database is outside the VPC, and the read goes by a direct path to it, the [gateway endpoint](#341-network-vpc-subnets-routes-and-nat-gateway).
 
-Before the read, the service checks the [access token](#3102-oauth-20-and-openid-connect) of the call, which says who makes it. What it reads are [snapshots](#452-versioning-and-the-snapshots), complete copies of records: that of the security and, when an [index](#224-index-and-index-values) such as inflation affects it, those of the values of that index that the calculation needs. It calculates the prices from them, and the response returns along the same path.
+Before the read, the service checks the [access token](#3103-access-token-jwt-refresh-token-and-id-token) of the call, which says who makes it. What it reads are [snapshots](#452-versioning-and-the-snapshots), complete copies of records: that of the security and, when an [index](#224-index-and-index-values) such as inflation affects it, those of the values of that index that the calculation needs. It calculates the prices from them, and the response returns along the same path.
 
 ### 3.5 Staging
 
@@ -1698,7 +1702,7 @@ The services receive their [settings](#364-settings-environment-variables-config
 Outside the cluster, production and staging also share things such as these two (2):
 
 1. the store from which both download the images of finmathly, [ECR](#342-images-and-containers);
-2. the accounts of the users. They are kept in the [identity provider](#310-authentication-and-authorization), the system that checks who signs in, in one (1) space of it, called a [realm](#3108-keycloak). Each environment has there its own [clients](#3101-user-and-machine-access).
+2. the accounts of the users. They are kept in the [identity provider](#310-authentication-and-authorization), the system that checks who signs in, in one (1) space of it, called a [realm](#31010-keycloak-the-identity-provider-and-its-realms). Each environment has there its own [clients](#3101-clients-and-credentials).
 
 The two (2) environments are also served over HTTPS, as explained in [3.5.6](#356-cors-and-https).
 
@@ -1762,7 +1766,7 @@ The CI/CD therefore sends that change as a command through [AWS Systems Manager�
 
 #### 3.5.4 Pods of staging: the services and what stands in for AWS
 
-[Staging](#35-staging) runs on one (1) machine of [AWS](#34-production-on-aws). In production, services of AWS hold the databases and the queue and deliver the frontend. In staging, ordinary programs do that work on the same machine, which costs less. Everything of finmathly therefore runs on that machine. The one exception is the [identity provider](#310-authentication-and-authorization), the system that checks who signs in, which a third party hosts, as explained in [3.10.8](#3108-keycloak).
+[Staging](#35-staging) runs on one (1) machine of [AWS](#34-production-on-aws). In production, services of AWS hold the databases and the queue and deliver the frontend. In staging, ordinary programs do that work on the same machine, which costs less. Everything of finmathly therefore runs on that machine. The one exception is the [identity provider](#310-authentication-and-authorization), the system that checks who signs in, which a third party hosts, as explained in [3.10.10](#31010-keycloak-the-identity-provider-and-its-realms).
 
 The programs of finmathly run in [pods](#343-kubernetes-cluster-nodes-pods-deployments-and-services), on [Kubernetes](#343-kubernetes-cluster-nodes-pods-deployments-and-services), which [k3s](#351-k3s-and-what-staging-shares-with-production) brings to that machine. Some pods come with k3s, such as [Traefik](#355-traefik-the-ingress-controller-of-k3s), which receives the calls in place of the [load balancer](#346-load-balancing-and-ingress) of production. Those of finmathly are these, each with a [deployment](#343-kubernetes-cluster-nodes-pods-deployments-and-services) that keeps it running:
 
@@ -1814,7 +1818,7 @@ The frontend calls the API from another origin. An origin is the protocol, the d
 
 A server lifts that rule for the origins that it chooses through [CORS↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS) (cross-origin resource sharing), a set of headers in its responses that tell the browser what it allows. The API of finmathly allows one (1) origin in each environment, that of its frontend. The local environment allows one (1) more, that of the server from which a developer tries a change to the frontend, as explained in [3.6.8](#368-how-to-change-and-test-the-code).
 
-Only a browser applies the same-origin policy, so CORS does not protect the API from other programs. What protects the API is the [access token](#3102-oauth-20-and-openid-connect), as explained in [3.10.5](#3105-check-of-a-call).
+Only a browser applies the same-origin policy, so CORS does not protect the API from other programs. What protects the API is the [access token](#3103-access-token-jwt-refresh-token-and-id-token), as explained in [3.10.7](#3107-check-of-the-access-token).
 
 Before a call to another origin, the browser asks the API whether it allows that call, unless it still holds a recent answer for that call or the call is a simple request, which goes straight to the API. A [simple request↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS#simple_requests) is a `GET`, a `HEAD` or a `POST` that carries only a few basic headers, such as `Accept`. If it has a body, the body is in a format that an HTML form sends, which JSON is not. No call of the frontend to the API is a simple request, not even a `GET`, because every one carries the `Authorization` header.
 
@@ -1824,17 +1828,17 @@ The API is answered by two (2) services. The [calculation service](#323-read-sid
 
 1. `Authorization`, as in the calculation service;
 2. `Content-Type`, which says that the body of a `POST` or a `PUT` is JSON;
-3. `If-Match`, which carries the version of the record that a change expects, as explained in [3.8.7](#387-changes-and-concurrent-edits);
-4. `If-None-Match`, which makes the addition of a record fail when the record already exists. Only the addition of an [index value](#224-index-and-index-values), such as the value of an inflation index in a month, uses it, as explained in [3.8.7](#387-changes-and-concurrent-edits).
+3. `If-Match`, which carries the version of the record that a change expects, as explained in [3.8.7](#387-changes-optimistic-locking-and-idempotency);
+4. `If-None-Match`, which makes the addition of a record fail when the record already exists. Only the addition of an [index value](#224-index-and-index-values), such as the value of an inflation index in a month, uses it, as explained in [3.8.7](#387-changes-optimistic-locking-and-idempotency).
 
 The registry service also exposes two (2) headers of its responses, which the browser would otherwise hide from the code of another origin:
 
-1. `ETag`, which carries the version of a record, as explained in [3.8.7](#387-changes-and-concurrent-edits);
+1. `ETag`, which carries the version of a record, as explained in [3.8.7](#387-changes-optimistic-locking-and-idempotency);
 2. `Location`, which carries the path of the record that a `POST`, or the `PUT` that adds an index value, created.
 
 In production and in staging, both the frontend and the API are served over HTTPS, each for a reason of its own:
 
-1. the frontend needs it for the sign-in. A part of it, [PKCE](#3103-authorization-code-flow), uses cryptography that a browser offers only to a [secure page↗](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts). A secure page is one received over HTTPS or from the machine itself;
+1. the frontend needs it for the sign-in. A part of it, [PKCE](#3105-authorization-code-flow-and-pkce), uses cryptography that a browser offers only to a [secure page↗](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts). A secure page is one received over HTTPS or from the machine itself;
 2. the API needs it because a browser does not let a page received over HTTPS call an API without HTTPS.
 
 The piece that receives the calls ends the HTTPS connection, which means that it decrypts them. In production, that piece is [CloudFront](#34-production-on-aws) for the frontend and the [load balancer](#346-load-balancing-and-ingress) for the API. In staging, it is [Traefik](#355-traefik-the-ingress-controller-of-k3s) for both, as explained in [3.5.5](#355-traefik-the-ingress-controller-of-k3s).
@@ -1843,7 +1847,7 @@ The piece that receives the calls ends the HTTPS connection, which means that it
 
 The local environment is finmathly on the machine of the developer. It is the first place where a change runs, before it reaches [staging](#35-staging), and it uses neither [AWS](#34-production-on-aws) nor the [CI/CD](#37-cicd): the developer starts it and stops it by commands on that machine.
 
-It is staging brought to the machine of the developer. It runs the [pods](#343-kubernetes-cluster-nodes-pods-deployments-and-services) of staging and one (1) more, that of [Keycloak](#3108-keycloak), where the users sign in. As in staging, what keeps them running is [k3s](#351-k3s-and-what-staging-shares-with-production). The local environment changes only what that machine, outside AWS, lacks or needs, as explained in [3.6.2](#362-what-differs-from-staging).
+It is staging brought to the machine of the developer. It runs the [pods](#343-kubernetes-cluster-nodes-pods-deployments-and-services) of staging and one (1) more, that of [Keycloak](#31010-keycloak-the-identity-provider-and-its-realms), where the users sign in. As in staging, what keeps them running is [k3s](#351-k3s-and-what-staging-shares-with-production). The local environment changes only what that machine, outside AWS, lacks or needs, as explained in [3.6.2](#362-what-differs-from-staging).
 
 Because the pieces are the same, a problem between two (2) of them can show up on that machine, before the CI/CD builds anything. An example is a message that the [registry service](#322-write-side-the-registry-service) sends and that the [calculation service](#323-read-side-the-calculation-service) cannot read.
 
@@ -1857,7 +1861,7 @@ How to start, use, change and stop the environment is in the last four (4) secti
 
 The diagram below shows the seven (7) pods of finmathly in the local environment and the calls between them. [Traefik](#355-traefik-the-ingress-controller-of-k3s), which comes with k3s and receives the calls to the frontend and to the API, as in staging, is drawn apart from them.
 
-Its arrows and its boxes mean what they mean in the diagram of [3.4](#34-production-on-aws). It leaves out the calls by which the services fetch from Keycloak, the [identity provider](#310-authentication-and-authorization), the key with which they check who calls, explained in [3.10.5](#3105-check-of-a-call). The developer uses finmathly in the browser, as a test user, or calls the API directly, as the [test client](#362-what-differs-from-staging).
+Its arrows and its boxes mean what they mean in the diagram of [3.4](#34-production-on-aws). It leaves out the calls by which the services fetch from Keycloak, the [identity provider](#310-authentication-and-authorization), the key with which they check who calls, explained in [3.10.7](#3107-check-of-the-access-token). The developer uses finmathly in the browser, as a test user, or calls the API directly, as the [test client](#362-what-differs-from-staging).
 
 ![Architecture of the local environment of finmathly on the machine of the developer](docs/architecture-local.svg)
 
@@ -1904,7 +1908,7 @@ The [local environment](#36-local-environment) is [staging](#35-staging) on the 
 2. the [images](#342-images-and-containers) of the services and of the frontend are built on that machine, and do not come from [ECR](#342-images-and-containers);
 3. the [container runtime](#343-kubernetes-cluster-nodes-pods-deployments-and-services) of k3s is [Docker](#342-images-and-containers), in place of [containerd](#343-kubernetes-cluster-nodes-pods-deployments-and-services);
 4. the domains are `finmathly.localhost`, of the frontend, and `api.finmathly.localhost`, of the API, without HTTPS;
-5. [Keycloak](#3108-keycloak) runs in a [pod](#343-kubernetes-cluster-nodes-pods-deployments-and-services) of the machine, with users of its own, and is not hosted by a third party;
+5. [Keycloak](#31010-keycloak-the-identity-provider-and-its-realms) runs in a [pod](#343-kubernetes-cluster-nodes-pods-deployments-and-services) of the machine, with users of its own, and is not hosted by a third party;
 6. four (4) pods can be called from outside k3s without passing through [Traefik](#355-traefik-the-ingress-controller-of-k3s);
 7. PostgreSQL holds a second database, which only the [integration tests](#552-integration-tests) use;
 8. some [settings](#364-settings-environment-variables-configmaps-and-secrets) have other values, such as the domains of item 4;
@@ -1929,11 +1933,11 @@ The local environment therefore cannot show what staging cannot either, such as 
 3. the calls over HTTPS, to domains that the DNS translates;
 4. the Keycloak that the third party hosts.
 
-The Keycloak of item 5 has a [realm](#3108-keycloak) of its own, apart from the one that production and staging share. A file of the repository describes it, `k8s/overlays/local/finmathly-realm.json`, which Keycloak reads when it starts with no data. The [scopes](#3101-user-and-machine-access) have the same names in the two (2) realms, because the services run the same code in every environment and check those names. The [roles](#3101-user-and-machine-access) have the same names too.
+The Keycloak of item 5 has a [realm](#31010-keycloak-the-identity-provider-and-its-realms) of its own, apart from the one that production and staging share. A file of the repository describes it, `k8s/overlays/local/finmathly-realm.json`, which Keycloak reads when it starts with no data. The [scopes](#3104-scopes-and-roles) have the same names in the two (2) realms, because the services run the same code in every environment and check those names. The [roles](#3104-scopes-and-roles) have the same names too.
 
-The users and the [clients](#3101-user-and-machine-access) belong by contrast to one (1) realm, so those of the local environment exist only there. Its users are three (3) test users, one (1) for each role, each with the name of its role: `calculator`, who only calculates prices, `reader`, who also reads the data of the [registry service](#322-write-side-the-registry-service), and `registrar`, who also changes it.
+The users and the [clients](#3101-clients-and-credentials) belong by contrast to one (1) realm, so those of the local environment exist only there. Its users are three (3) test users, one (1) for each role, each with the name of its role: `calculator`, who only calculates prices, `reader`, who also reads the data of the [registry service](#322-write-side-the-registry-service), and `registrar`, who also changes it.
 
-Its clients are the frontend and the test client, named `finmathly-test-client`. The test client stands for a [bank system](#3101-user-and-machine-access), because no real one calls the local environment. With its [client ID and client secret](#3101-user-and-machine-access), the developer obtains an [access token](#3102-oauth-20-and-openid-connect) and calls the API with it, as such a program does, with no user and no sign-in page. The test client has the role `registrar`, so the developer can try any call this way.
+Its clients are the frontend and the test client, named `finmathly-test-client`. The test client stands for a [bank system](#3101-clients-and-credentials), because no real one calls the local environment. With its [client ID and client secret](#3101-clients-and-credentials), the developer obtains an [access token](#3103-access-token-jwt-refresh-token-and-id-token) and calls the API with it, as such a program does, with no user and no sign-in page. The test client has the role `registrar`, so the developer can try any call this way.
 
 The developer can create other users, or change the roles of these, in the administration console of Keycloak. In the local environment, what is done in the console lasts only as long as the [container](#342-images-and-containers) of Keycloak, which keeps its data inside it, and not on a disk that outlives it. The container that takes its place starts with no data and reads the file again.
 
@@ -1947,7 +1951,7 @@ A manifest states a result, and not the steps that lead to it. The one for the [
 
 The manifests are in the folder `k8s/`. They are written in [YAML↗](https://yaml.org/), a text format of names and values.
 
-The local environment has seven (7) pieces, each in a pod of its own: the frontend, the [registry service](#322-write-side-the-registry-service), the [calculation service](#323-read-side-the-calculation-service), PostgreSQL, [DynamoDB local](#354-pods-of-staging-the-services-and-what-stands-in-for-aws), [ElasticMQ](#354-pods-of-staging-the-services-and-what-stands-in-for-aws) and [Keycloak](#3108-keycloak). To run them, the folder `k8s/` gives Kubernetes these objects:
+The local environment has seven (7) pieces, each in a pod of its own: the frontend, the [registry service](#322-write-side-the-registry-service), the [calculation service](#323-read-side-the-calculation-service), PostgreSQL, [DynamoDB local](#354-pods-of-staging-the-services-and-what-stands-in-for-aws), [ElasticMQ](#354-pods-of-staging-the-services-and-what-stands-in-for-aws) and [Keycloak](#31010-keycloak-the-identity-provider-and-its-realms). To run them, the folder `k8s/` gives Kubernetes these objects:
 
 1. a deployment for each piece, which keeps its pod running;
 2. a [Service](#343-kubernetes-cluster-nodes-pods-deployments-and-services) for each piece, which gives its pod a name that stays the same;
@@ -2004,10 +2008,10 @@ Some settings have a default value in the code, which an environment may leave a
 1. the address of PostgreSQL, the database of the [registry service](#322-write-side-the-registry-service), with its user and its password, for that service;
 2. the address of the [queue](#324-synchronization-snapshots-and-the-queue) that joins the two (2) services, which the program [ElasticMQ](#354-pods-of-staging-the-services-and-what-stands-in-for-aws) holds, for both;
 3. the address of [DynamoDB local](#354-pods-of-staging-the-services-and-what-stands-in-for-aws), the database of the [calculation service](#323-read-side-the-calculation-service), for that service;
-4. the values with which both services check an [access token](#3102-oauth-20-and-openid-connect), as detailed below;
+4. the values with which both services check an [access token](#3103-access-token-jwt-refresh-token-and-id-token), as detailed below;
 5. the [origins](#356-cors-and-https) of the frontend that the API allows, for both services.
 
-The values of item 4 are three (3), and [3.10.5](#3105-check-of-a-call) explains how the services use them:
+The values of item 4 are three (3), and [3.10.7](#3107-check-of-the-access-token) explains how the services use them:
 
 1. the address of the public key of the identity provider, with which a service checks the signature of the token;
 2. the token issuer, the address of the provider that issued the token;
@@ -2028,7 +2032,7 @@ Five (5) values of the local environment stay out of the repository:
 
 1. the user of PostgreSQL;
 2. the password of PostgreSQL;
-3. the password of the administrator of [Keycloak](#3108-keycloak);
+3. the password of the administrator of [Keycloak](#31010-keycloak-the-identity-provider-and-its-realms);
 4. the password that the [test users](#362-what-differs-from-staging) share;
 5. the client secret of the [test client](#362-what-differs-from-staging), which is the password of a program that stands for that of a bank.
 
@@ -2038,8 +2042,8 @@ The password of PostgreSQL shows the path of these values. The developer writes 
 
 The settings above arrive in environment variables. A setting can also arrive in a file. A ConfigMap then holds the whole file, and the container finds it among its own files when it starts. Four (4) pieces of the local environment receive a file this way:
 
-1. the frontend receives `config.js`, with the address of the API, the address of the identity provider and the [client ID](#3101-user-and-machine-access) of the frontend;
-2. Keycloak receives `finmathly-realm.json`, which describes its [realm](#3108-keycloak), as explained in [3.6.2](#362-what-differs-from-staging);
+1. the frontend receives `config.js`, with the address of the API, the address of the identity provider and the [client ID](#3101-clients-and-credentials) of the frontend;
+2. Keycloak receives `finmathly-realm.json`, which describes its [realm](#31010-keycloak-the-identity-provider-and-its-realms), as explained in [3.6.2](#362-what-differs-from-staging);
 3. ElasticMQ receives `elasticmq.conf`, with the queues that it creates when it starts;
 4. PostgreSQL receives `create-test-database.sql`, which creates the database of the integration tests on its first start.
 
@@ -2210,7 +2214,7 @@ kubectl -n finmathly get pods
 
 `get` asks the cluster for a list, and `pods` is the kind of object to list. `-n` gives the [namespace](#363-manifests-kustomize-and-kubectl) in which the command acts, here `finmathly`, the name that groups the objects of the system. Without it, kubectl looks in a namespace named `default`, where finmathly has no pod. `kubectl apply` needs no `-n`, because the manifests already say their namespace.
 
-The answer has one (1) line for each pod. There are seven (7): the six (6) listed in [3.6.1](#361-what-it-shares-with-staging) and that of [Keycloak](#3108-keycloak), the [identity provider](#310-authentication-and-authorization). The environment is ready when each one shows `1/1` under `READY`, which means that one (1) container is ready, of the one (1) that the pod has. The first start takes longer, because the machine downloads the images of the four (4) pods that it did not build: PostgreSQL, [DynamoDB local](#354-pods-of-staging-the-services-and-what-stands-in-for-aws), [ElasticMQ](#354-pods-of-staging-the-services-and-what-stands-in-for-aws) and Keycloak.
+The answer has one (1) line for each pod. There are seven (7): the six (6) listed in [3.6.1](#361-what-it-shares-with-staging) and that of [Keycloak](#31010-keycloak-the-identity-provider-and-its-realms), the [identity provider](#310-authentication-and-authorization). The environment is ready when each one shows `1/1` under `READY`, which means that one (1) container is ready, of the one (1) that the pod has. The first start takes longer, because the machine downloads the images of the four (4) pods that it did not build: PostgreSQL, [DynamoDB local](#354-pods-of-staging-the-services-and-what-stands-in-for-aws), [ElasticMQ](#354-pods-of-staging-the-services-and-what-stands-in-for-aws) and Keycloak.
 
 Until then, the column `RESTARTS` may show that some containers restarted, which is no sign of a problem. Kubernetes starts the pods in no set order, so a service may start before its database. The service then stops, and Kubernetes restarts its container, after a longer wait each time, until the database answers.
 
@@ -2234,11 +2238,11 @@ kubectl -n finmathly top pods
 
 Once the environment is running, as shown in [3.6.6](#366-how-to-start-it), the developer uses finmathly in two (2) ways: (i) in the browser, as a user; and (ii) from a terminal, as the program of a bank does.
 
-In the browser, finmathly opens at `http://finmathly.localhost`. Its sign-in page is that of [Keycloak](#3108-keycloak), the [identity provider](#310-authentication-and-authorization). The developer signs in as one (1) of the [test users](#362-what-differs-from-staging), `calculator`, `reader` or `registrar`, with the password chosen for them in `.env`, the file of the values that stay out of the repository, as explained in [3.6.4](#364-settings-environment-variables-configmaps-and-secrets).
+In the browser, finmathly opens at `http://finmathly.localhost`. Its sign-in page is that of [Keycloak](#31010-keycloak-the-identity-provider-and-its-realms), the [identity provider](#310-authentication-and-authorization). The developer signs in as one (1) of the [test users](#362-what-differs-from-staging), `calculator`, `reader` or `registrar`, with the password chosen for them in `.env`, the file of the values that stay out of the repository, as explained in [3.6.4](#364-settings-environment-variables-configmaps-and-secrets).
 
-Keycloak also has an [administration console](#3108-keycloak), where the developer sees and changes the users and the [clients](#3101-user-and-machine-access). It opens at `http://localhost:8090`, for the user `admin`, with the password of the administrator chosen in `.env`.
+Keycloak also has an [administration console](#31010-keycloak-the-identity-provider-and-its-realms), where the developer sees and changes the users and the [clients](#3101-clients-and-credentials). It opens at `http://localhost:8090`, for the user `admin`, with the password of the administrator chosen in `.env`.
 
-The developer can also call the API from a terminal, without the browser, as the program of a bank does. The API answers only a call that carries an [access token](#3102-oauth-20-and-openid-connect), which shows what the caller may do. Two (2) calls are therefore needed: one (1) to Keycloak, to obtain the token, and one (1) to the API, with the token.
+The developer can also call the API from a terminal, without the browser, as the program of a bank does. The API answers only a call that carries an [access token](#3103-access-token-jwt-refresh-token-and-id-token), which shows what the caller may do. Two (2) calls are therefore needed: one (1) to Keycloak, to obtain the token, and one (1) to the API, with the token.
 
 The call to Keycloak is made in the name of the [test client](#362-what-differs-from-staging), which stands for the program of a bank in this environment. The client secret chosen in `.env` takes the place of `<client secret>`:
 
@@ -2248,10 +2252,10 @@ curl -d grant_type=client_credentials -d client_id=finmathly-test-client -d clie
 
 [`curl`](#366-how-to-start-it) makes a call to an address from a terminal. The address at the end is the one at which Keycloak gives tokens. Each `-d` sends one (1) value in the body of the call:
 
-1. `grant_type` is the way to obtain the token, here the [client credentials flow](#3104-client-credentials-flow), in which a program presents credentials of its own, without a user;
+1. `grant_type` is the way to obtain the token, here the [client credentials flow](#3106-client-credentials-flow), in which a program presents credentials of its own, without a user;
 2. `client_id` is the name of the test client;
 3. `client_secret` is its secret, which proves that the call comes from it;
-4. `scope` is the [scope](#3101-user-and-machine-access) asked for, a permission that the token will carry. `calculation:read` lets the caller use the [calculation service](#323-read-side-the-calculation-service), which calculates the prices.
+4. `scope` is the [scope](#3104-scopes-and-roles) asked for, a permission that the token will carry. `calculation:read` lets the caller use the [calculation service](#323-read-side-the-calculation-service), which calculates the prices.
 
 The answer holds the access token, in the field `access_token`. The call to the API carries it in the place of `<access token>`:
 
@@ -2259,7 +2263,7 @@ The answer holds the access token, in the field `access_token`. The call to the 
 curl -H "Authorization: Bearer <access token>" http://api.finmathly.localhost/calculation/securities
 ```
 
-`-H` adds a header to the call, here `Authorization`, in which the API expects the word `Bearer` followed by the token, as explained in [3.10.5](#3105-check-of-a-call). The address is that of the [securities](#211-loan-and-security), so the answer is their list. The list is empty at first. A security appears in it after someone registers it in the [registry service](#322-write-side-the-registry-service), which sends a copy to the calculation service. The token is valid for a few minutes, and after that the call to Keycloak obtains another.
+`-H` adds a header to the call, here `Authorization`, in which the API expects the word `Bearer` followed by the token, as explained in [3.10.7](#3107-check-of-the-access-token). The address is that of the [securities](#211-loan-and-security), so the answer is their list. The list is empty at first. A security appears in it after someone registers it in the [registry service](#322-write-side-the-registry-service), which sends a copy to the calculation service. The token is valid for a few minutes, and after that the call to Keycloak obtains another.
 
 #### 3.6.8 How to change and test the code
 
@@ -2335,7 +2339,7 @@ kubectl -n finmathly scale deployment --all --replicas=0
 
 [kubectl](#363-manifests-kustomize-and-kubectl) is the program that commands k3s, and `-n finmathly` names the namespace, the group that holds all the objects of finmathly. `scale` with `--replicas=0` asks a deployment, the object that keeps a pod running, for no pod, as explained in [3.6.8](#368-how-to-change-and-test-the-code). `--all` takes every deployment of the namespace. `kubectl apply -k k8s/overlays/local`, the command that hands the descriptions of the pieces to k3s, starts the pods again, as explained in [3.6.6](#366-how-to-start-it).
 
-What a piece keeps of its data while it is stopped depends on where its data is. PostgreSQL and [DynamoDB local](#354-pods-of-staging-the-services-and-what-stands-in-for-aws), the two (2) databases, keep theirs, which is on the disk. [ElasticMQ](#354-pods-of-staging-the-services-and-what-stands-in-for-aws), the queue, loses its messages, which are in memory, as explained in [3.5.4](#354-pods-of-staging-the-services-and-what-stands-in-for-aws). [Keycloak](#3108-keycloak), the [identity provider](#310-authentication-and-authorization), whose data is in its container, loses the users created in its console and goes back to those of its file, as explained in [3.6.2](#362-what-differs-from-staging).
+What a piece keeps of its data while it is stopped depends on where its data is. PostgreSQL and [DynamoDB local](#354-pods-of-staging-the-services-and-what-stands-in-for-aws), the two (2) databases, keep theirs, which is on the disk. [ElasticMQ](#354-pods-of-staging-the-services-and-what-stands-in-for-aws), the queue, loses its messages, which are in memory, as explained in [3.5.4](#354-pods-of-staging-the-services-and-what-stands-in-for-aws). [Keycloak](#31010-keycloak-the-identity-provider-and-its-realms), the [identity provider](#310-authentication-and-authorization), whose data is in its container, loses the users created in its console and goes back to those of its file, as explained in [3.6.2](#362-what-differs-from-staging).
 
 The second stops k3s too, and what is kept and what is lost are the same. It takes two (2) commands, because each pod is made of [containers](#342-images-and-containers), which on this machine are run by Docker. When k3s stops, it leaves them running in Docker. `sudo systemctl`, explained in [3.6.6](#366-how-to-start-it), controls the programs that Linux runs in the background:
 
@@ -2480,7 +2484,7 @@ The number of a build never changes once the build is made, and the number of a 
 
 The frontend and the backend do not have separate versions because two (2) numbers are useful only when the two (2) parts can be released and changed independently, and here they cannot. Both live in the same repository, are built from the same commit and are released together, so each version has exactly one (1) frontend and one (1) backend that work with each other. Separate numbers would add a table of which frontend works with which backend, to be kept and checked, with nothing to gain while the system is released as a whole. What can break a client is the API, and the major version already tracks it, except after a [build promotion](#379-rollback-and-build-promotion).
 
-The [bank systems](#3101-user-and-machine-access) are clients of the API that finmathly does not release. They already call the API, and a release that breaks it can also break them, since no earlier version of the API keeps running beside the new one. finmathly accepts this: the major version tells them of the break.
+The [bank systems](#3101-clients-and-credentials) are clients of the API that finmathly does not release. They already call the API, and a release that breaks it can also break them, since no earlier version of the API keeps running beside the new one. finmathly accepts this: the major version tells them of the break.
 
 The decision to keep one (1) number would be reviewed in two (2) cases: (i) if the frontend started to be released on its own, at a different pace from the backend; or (ii) if the bank systems had to keep working across releases. In both cases, the API would need a version of its own before the frontend would, since the API is what can break a client.
 
@@ -2623,58 +2627,66 @@ In the example above, a promotion makes no release, so the latest release is sti
 
 ### 3.8 API
 
-This section explains what an API is, how the API of finmathly is described in a contract, how that contract was written, and the conventions that every operation follows. The contract is the document [`docs/api/openapi.yaml`](docs/api/openapi.yaml), which describes each operation, and this section explains its decisions.
+The API is how other programs use finmathly: the frontend calls it for the data of its screens, and a bank system calls it to get prices. This section explains what an API is, the statuses with which it answers, how that of finmathly is described in a contract, how that contract was written, and the conventions that its operations follow. The contract is the document [`docs/api/openapi.yaml`](docs/api/openapi.yaml), which describes each operation, and this section explains its decisions.
 
-The section holds for the three (3) environments, which run the same code. What changes is the piece that receives the calls in front of the services, as explained in [3.8.2](#382-status-codes). Who may call the API, and how a call proves it, is explained in [3.10](#310-authentication-and-authorization).
+The section holds for the three (3) environments, which run the same code. The piece that receives the calls in front of the services is the [load balancer](#346-load-balancing-and-ingress) in production, and [Traefik](#355-traefik-the-ingress-controller-of-k3s) in staging and in the [local environment](#36-local-environment). Who may call the API, and how a call proves it, is explained in [3.10](#310-authentication-and-authorization).
 
 #### 3.8.1 What an API is
 
-An API (application programming interface) is the set of operations that a program offers to other programs, with the rules for calling each of them. A screen is made for a person, and an API is made for a program. The API of finmathly is the set of operations of its two (2) services: the frontend calls them on behalf of a user, and a bank system calls those of the calculation service on its own behalf, as explained in [3.10.1](#3101-user-and-machine-access).
+An API (application programming interface) is the set of operations that a program offers to other programs, with the rules for calling each of them. A screen is made for a person, and an API is made for a program. The API of finmathly is the set of operations of its two (2) services. The [registry service](#322-write-side-the-registry-service) records the data, and the [calculation service](#323-read-side-the-calculation-service) calculates prices from it. The frontend calls both on behalf of a user, and a bank system calls the calculation service on its own behalf, as explained in [3.10.1](#3101-clients-and-credentials).
+
+Most of the examples below are about a [security](#211-loan-and-security), which in finmathly is a tradable loan, such as a government bond, and has nothing to do with protection.
 
 The API works over [HTTP↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview), the protocol of the web. Each call is a request, which the client sends, followed by a response, which the service returns. A request has:
 
 1. a method, the verb that says what the call does, such as `GET`, which reads, or `PUT`, which replaces;
 2. a path, which names what the call acts on, such as `/registry/securities/{securityId}`, in which `{securityId}` stands for the id of one (1) security;
 3. a query string, an optional part after the path that starts with `?` and carries named values, the query parameters, such as `?calculationDate=2026-11-30`;
-4. headers, named values that travel with the request, such as `Authorization`, which carries the [access token](#3102-oauth-20-and-openid-connect), the proof of who calls and of what that caller may do, as explained in [3.10.5](#3105-check-of-a-call);
+4. headers, named values that travel with the request, such as `Authorization`, which carries the [access token](#3103-access-token-jwt-refresh-token-and-id-token), as explained in [3.10.7](#3107-check-of-the-access-token);
 5. a body, when the call sends data, such as the security that it saves.
 
 A response has a [status↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status), a number of three (3) digits that says how the call ended, such as 200 when it succeeded and 404 when nothing exists at that path, as listed in [3.8.2](#382-status-codes). It also has headers and, most of the time, a body.
 
-Every body of the API, in a request or in a response, is written in [JSON↗](https://www.rfc-editor.org/rfc/rfc8259), a text format for data, following the formats of [3.9](#39-formats). A header names the format of each body by its media type, such as `application/json`.
+Every body that an operation of the API receives or returns is written in [JSON↗](https://www.rfc-editor.org/rfc/rfc8259), a text format for data, following the formats of [3.9.1](#391-values-in-the-api-and-in-the-messages). A header names the format of each body by its media type, such as `application/json`.
 
 A method on a path, such as `GET /registry/securities`, which lists the securities, is an operation, also called an endpoint.
 
 #### 3.8.2 Status codes
 
-The status of a response is a number that HTTP defines, together with a name, and its first digit gives its class. The API of finmathly uses three (3) classes: (i) 2xx, the call succeeded; (ii) 4xx, the call failed because of the request, so the client has to change it before sending it again; and (iii) 5xx, the call failed on the side of the server.
+The status of a response is a number that HTTP defines, together with a name, and its first digit gives its class. The API of finmathly uses three (3) classes:
 
-The contract lists twelve (12) statuses, which the two (2) services answer:
+1. 2xx, the call succeeded;
+2. 4xx, the service refused the request, because of what it says or of what it asks for, such as a record that does not exist;
+3. 5xx, the call failed on the side of the server.
+
+The examples below come from the records of finmathly. A [security](#211-loan-and-security) is a tradable loan, such as a government bond. Its rules come from its [modality](#232-modalities), which all the securities of one (1) kind share. It may also follow an [index](#224-index-and-index-values), such as one of inflation, which has a value for each month or for each business day.
+
+The [contract](#383-the-contract-openapi-and-swagger) lists twelve (12) statuses, which the two (2) services answer:
 
 1. [200 OK↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/200), the call succeeded, and the body holds its result. It answers every read, every calculation and every `PUT` that replaces a record that exists;
-2. [201 Created↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/201), the call created a record. It answers the `POST` that registers a security, a modality or an index, and the `PUT` that adds an index value;
+2. [201 Created↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/201), the call created a record. It answers the `POST` that registers a security, a modality or an index, and the `PUT` that adds a value of an index;
 3. [204 No Content↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/204), the call succeeded, and the response has no body. It answers the `DELETE` of a modality or of an index;
 4. [400 Bad Request↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/400), the request is malformed, such as a date in another format;
-5. [401 Unauthorized↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401), the call did not prove who makes it. Despite its name, it is about [authentication](#310-authentication-and-authorization): the access token is missing or invalid;
-6. [403 Forbidden↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403), the service knows who calls, and that caller may not do this: the access token lacks the [scope](#3105-check-of-a-call) of the operation;
+5. [401 Unauthorized↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/401), the call did not prove who makes it. Despite its name, it is about [authentication](#310-authentication-and-authorization). The [access token](#3103-access-token-jwt-refresh-token-and-id-token) is missing or invalid;
+6. [403 Forbidden↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/403), the service knows who calls, and that caller may not do this: the access token lacks the [scope](#3104-scopes-and-roles) of the operation. A call from an [origin](#356-cors-and-https) that the API does not allow also gets it;
 7. [404 Not Found↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/404), nothing exists at that path, such as a security with an id that no record has;
 8. [409 Conflict↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/409), the change conflicts with the data that the service holds, such as a code that another record already has;
-9. [412 Precondition Failed↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/412), the request carried a condition, and the condition did not hold. In finmathly, the condition is that the record is still at the version that the user read, or, when an index value is added, that no value exists yet for its date. It fails when someone else saved the record in the meantime, as explained in [3.8.7](#387-changes-and-concurrent-edits);
-10. [422 Unprocessable Content↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422), the request is well formed, and the service understood it, but it breaks a rule of the domain, such as an event after the maturity date;
-11. [428 Precondition Required↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/428), the service demands a condition, and the request carried none. It answers a `PUT` that carries no condition, as explained in [3.8.7](#387-changes-and-concurrent-edits);
+9. [412 Precondition Failed↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/412), the request carried a condition, and the condition did not hold. In finmathly, the condition is that the record is still at the version that the user read, or, when a value of an index is added, that no value exists yet for its date. It fails, for example, when someone else saved the record in the meantime, as explained in [3.8.7](#387-changes-optimistic-locking-and-idempotency);
+10. [422 Unprocessable Content↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/422), the request is well formed, and the service understood it, but it breaks a rule of the domain, such as a payment of a security dated after the end of its contract;
+11. [428 Precondition Required↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/428), the service demands a condition, and the request carried none. It answers a `PUT` that carries no condition, as explained in [3.8.7](#387-changes-optimistic-locking-and-idempotency);
 12. [500 Internal Server Error↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/500), the service failed for a reason that the request did not cause, such as a defect.
 
 A client may also receive [502 Bad Gateway↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/502), [503 Service Unavailable↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/503) or [504 Gateway Timeout↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/504), when a service does not answer. These three do not come from the services, but from what receives the calls in front of them: the [load balancer](#346-load-balancing-and-ingress) in production, and [Traefik](#355-traefik-the-ingress-controller-of-k3s) in staging and in the local environment. The contract describes them together as `5XX`, with no format for their body.
 
-A call that the contract does not describe may receive three (3) more statuses, which [Spring Boot](#342-images-and-containers), the framework of the services, answers on its own:
+A call that the contract does not describe may receive three (3) more statuses, which [Spring Boot](#342-images-and-containers) answers on its own:
 
 1. [405 Method Not Allowed↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/405), the path exists and does not take that method;
 2. [406 Not Acceptable↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/406), the client accepts only a media type other than JSON;
-3. [415 Unsupported Media Type↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/415), the body of the request is not JSON.
+3. [415 Unsupported Media Type↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/415), the request declares a body in a format other than JSON.
 
-The body of each is a [Problem Details](#388-errors) object, the format of the errors of the API, without a `type`, the field that names the error, so the status alone names it. The contract leaves these three out, because a client that follows it never receives them.
+The body of each follows [Problem Details](#388-errors). It has no `type`, the field that names an error, so the status alone names it. The contract leaves these three out, because a client that follows it never receives them.
 
-The statuses of a change, with its condition, are detailed in [3.8.7](#387-changes-and-concurrent-edits), and the statuses of an error, with the body that comes with each, in [3.8.8](#388-errors).
+The statuses of a change, with its condition, are explained in [3.8.7](#387-changes-optimistic-locking-and-idempotency), and the statuses of an error, with the body that comes with each, in [3.8.8](#388-errors).
 
 #### 3.8.3 The contract: OpenAPI and Swagger
 
@@ -2682,107 +2694,113 @@ The contract of an API is the document that describes each operation exactly: it
 
 [OpenAPI↗](https://spec.openapis.org/oas/v3.1.0.html) is the specification of a format for such a contract, written in YAML or in JSON, which both people and tools read. finmathly writes its contract in OpenAPI 3.1, whose schemas, the parts that describe the data, are written in [JSON Schema↗](https://json-schema.org/).
 
-Swagger is the name that the same specification had up to its version 2.0, and today names a family of tools that read OpenAPI documents, such as [Swagger UI↗](https://swagger.io/tools/swagger-ui/), which turns a document into a page where each operation can be tried. OpenAPI is therefore the format, and Swagger is its former name and a set of tools.
+Swagger is the name that the same specification had up to its version 2.0. Today it names a family of tools that read OpenAPI documents, such as [Swagger UI↗](https://swagger.io/tools/swagger-ui/), which turns a document into a page where each operation can be tried. OpenAPI is therefore the format, and Swagger is its former name and a set of tools.
 
 The code follows the contract through generators, programs that write code from it:
 
 1. the backend generates, with [OpenAPI Generator↗](https://openapi-generator.tech/docs/generators/spring/), the Java interfaces of its controllers, which are the classes that receive the calls, and the classes of the bodies of those calls;
 2. the frontend generates its TypeScript types with [openapi-typescript↗](https://openapi-ts.dev/).
 
-A controller whose methods do not match the operations of the contract therefore does not compile. The compiler does not check what the controller answers, such as its status or its headers. The generated code is not committed, because the build produces it again from the contract.
+A controller that lacks an operation of the contract, or gives it other parameters, therefore does not compile. The compiler does not check the status and the headers with which the controller answers. The generated code is not committed, because the build produces it again from the contract.
 
-One (1) document covers the two (2) services. Its paths carry no version number, because the API has one (1) version, the version of the system, as explained in [3.7.3](#373-version-numbers-of-builds-and-releases): a release that breaks the API raises the major version of the system.
+One (1) document covers the two (2) services. Its paths carry no version number, because the API has one (1) version, the version of the system, as explained in [3.7.3](#373-version-numbers-of-builds-and-releases): a release that breaks the API raises the [major version](#373-version-numbers-of-builds-and-releases) of the system.
 
-Each path starts with the name of the service that answers it: `/registry` or `/calculation`. What receives the calls reads that first part of the path to know which service each call is for. In production, a rule of the load balancer picks by it the target group of the service, the list of its pods, as explained in [3.4.6](#346-load-balancing-and-ingress). In staging and in the local environment, Traefik picks by it the service, as explained in [3.5.5](#355-traefik-the-ingress-controller-of-k3s).
+Each path starts with the name of the service that answers it: `/registry` or `/calculation`. What receives the calls reads that first part of the path to know which service each call is for. In production, the receiver is the [load balancer](#346-load-balancing-and-ingress), which sends the call to one (1) of the running copies of that service, as explained in [3.4.6](#346-load-balancing-and-ingress). In staging and in the local environment, it is [Traefik](#355-traefik-the-ingress-controller-of-k3s), a program that does the same work, as explained in [3.5.5](#355-traefik-the-ingress-controller-of-k3s).
 
 #### 3.8.4 Consumer first
 
-An API can be designed in one (1) of three (3) ways, which differ in what comes first:
+The [contract](#383-the-contract-openapi-and-swagger) of the API, the document that describes each of its operations, has to be designed from something: from the services that answer the calls, or from the clients that make them. The choice decides whether the API gives its clients what they need, or only what the services happen to have. There are three (3) ways, which differ in what comes first:
 
 1. in code first, the services are written first, and a tool generates the contract from their code;
 2. in contract first, also called design first, the contract is written before any code, and the code of the services and of the clients then follows it;
 3. in consumer first, a client of the API comes first, and the contract is designed from what that client needs, before the code of the services.
 
-finmathly designed its API consumer first. Its frontend came first, and each of its screens set the data that the contract delivers. Two (2) examples show it:
+finmathly designed its API consumer first. Its frontend came first, and its screens set the data that the contract delivers. Two (2) examples show it:
 
-1. an item of a list of securities, modalities or indexes holds only the fields that the list shows, as explained in [3.8.6](#386-lists);
-2. a price carries two (2) rules of the [modality](#232-modalities) of its security that its calculation used: the [index factor application](#2252-index-factor-application), which says where the index enters the calculation, and the [day count convention](#222-day-count-conventions-and-holiday-calendar) of the market rate. The landing page of the frontend, the page that opens before the sign-in, can therefore show a price saved from an earlier response without its modality, as explained in [3.8.5](#385-resources).
+1. the list of the [securities](#211-loan-and-security), for example, holds for each item only the id and the fields that the screen shows, as explained in [3.8.6](#386-lists-pages-search-and-filters);
+2. the result of a price calculation carries two (2) rules that belong to another record, the [modality](#232-modalities). One (1) says whether the growth of an [index](#224-index-and-index-values) of the market, such as inflation, corrects the value of the security or counts as interest, the [index factor application](#2252-index-factor-application). The other says how to count the days when the price is calculated at the [market rate](#244-unit-price-pu-and-market-rate). The screen of the price shows each step of the calculation, and these rules decide which steps there are and how the days are counted.
+
+The second example comes from one (1) screen, the landing page, which opens before the sign-in. It shows a price with its calculation, and a visitor who has not signed in cannot call the API to read the modality. The page therefore shows a result saved from an earlier response, which must hold all that the screen shows.
 
 The contract is written before the code of the services for two (2) reasons:
 
 1. once the contract exists, the two (2) services can be built at the same time, each against it, while the frontend, which already follows it, keeps changing. None of them waits for another;
 2. a change to the API is reviewed as a change to the contract, in a small diff that shows what the clients will see, before the code of the services is written.
 
-The contract must also always describe the API exactly, because the release compares it with the contract of the latest release to decide the major version, as explained in [3.7.3](#373-version-numbers-of-builds-and-releases).
+The contract must also always describe the API exactly, because the release compares it with the contract of the latest release to decide the [major version](#373-version-numbers-of-builds-and-releases), as explained in [3.7.3](#373-version-numbers-of-builds-and-releases).
 
-#### 3.8.5 Resources
+#### 3.8.5 REST: resources and the names of their fields
 
-The API follows [REST↗](https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm), a style of API in which the paths name things and the methods of HTTP say what to do with them. Each kind of record is a resource with its own path, read with `GET`, created with `POST`, replaced as a whole with `PUT` and deleted with `DELETE`. A path names the resource with a plural noun and its id, never with a verb.
+The API follows [REST↗](https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm), a style of API in which the paths name things and the methods of HTTP say what to do with them. A client that knows one (1) path of such an API can therefore guess how the others work. A resource is a thing with its own path, such as a security. `GET` reads it and, where the API allows it, `PUT` replaces it as a whole, `POST` creates it and `DELETE` deletes it. A path names the resource with a plural noun, never with a verb.
 
-This section explains four (4) things, in this order:
-
-1. the paths of the two (2) services, and how a price, an index value and an event schedule fit them;
-2. how the fields of the API are named;
-3. what a resource of the registry service returns besides its data;
-4. the permission that each operation needs.
+This section explains, in this order, the paths of the two (2) services, how the fields of the API are named, and what a resource of the [registry service](#322-write-side-the-registry-service) returns besides its data. Each operation also needs a permission, a [scope](#3104-scopes-and-roles).
 
 The registry service answers these paths:
 
-1. `/registry/modalities` and `/registry/modalities/{modalityId}`, the [modalities](#232-modalities);
-2. `/registry/indexes` and `/registry/indexes/{indexId}`, the [indexes](#224-index-and-index-values);
-3. `/registry/indexes/{indexId}/values` and `/registry/indexes/{indexId}/values/{referenceDate}`, the [index values](#224-index-and-index-values);
+1. `/registry/modalities` and `/registry/modalities/{modalityId}`, the [modalities](#232-modalities), each the set of rules shared by a kind of [security](#211-loan-and-security);
+2. `/registry/indexes` and `/registry/indexes/{indexId}`, the [indexes](#224-index-and-index-values), such as an inflation index;
+3. `/registry/indexes/{indexId}/values` and `/registry/indexes/{indexId}/values/{referenceDate}`, the [index values](#224-index-and-index-values), each published for a date, its [reference date](#224-index-and-index-values);
 4. `/registry/indexes/{indexId}/values/{referenceDate}/versions`, the history of each index value;
-5. `/registry/securities` and `/registry/securities/{securityId}`, the [securities](#211-loan-and-security) with their [event schedule](#215-events-and-interest-periods);
+5. `/registry/securities` and `/registry/securities/{securityId}`, the securities, such as government bonds. One (1) security comes with its [event schedule](#215-events-and-interest-periods), and the list leaves it out;
 6. `/registry/securities/{securityId}/versions` and `/registry/securities/{securityId}/versions/{version}`, the history of each security.
 
-The calculation service answers two (2) paths: (i) `/calculation/securities`, the securities it can calculate, as explained in [3.2.3](#323-read-side-the-calculation-service); and (ii) `/calculation/securities/{securityId}/prices`, the [par unit price](#243-par-unit-price-pu-par) (PU par) and the [unit price](#244-unit-price-pu-and-market-rate) (PU) of a security on a date.
+The [calculation service](#323-read-side-the-calculation-service) answers two (2) paths: (i) `/calculation/securities`, the securities that it has received, as explained in [3.2.3](#323-read-side-the-calculation-service); and (ii) `/calculation/securities/{securityId}/prices`, the [par unit price](#243-par-unit-price-pu-par) (PU par) and the [unit price](#244-unit-price-pu-and-market-rate) (PU) of a security on a date.
 
-A price is a query, which changes nothing and stores nothing, so it is a `GET`, a [safe↗](https://www.rfc-editor.org/rfc/rfc9110#name-safe-methods) method, with the calculation date and the market rate in its query string. A client can therefore repeat it at will, and the address of a price names that price, so it can be shared.
+The first of these prices is the value of a security under the rules of its contract, and the second is its value at the [market rate](#244-unit-price-pu-and-market-rate), the rate that a buyer requires. A price calculation is a query, which changes nothing and stores nothing, so it is a `GET`, a [safe↗](https://www.rfc-editor.org/rfc/rfc9110#name-safe-methods) method, with the [calculation date](#212-dates) and the market rate in its query string. A client can therefore repeat it at will, and its address, which names the security, the date and the market rate, can be shared.
 
-The market rate is optional. Without it, the request asks only for the par unit price (PU par), and with it, also for the unit price (PU). The market rate is accepted only for a [fixed-rate](#231-categories) security. A fixed-rate security without a [contractual rate](#223-contractual-rate-and-rate-factor) has no par unit price (PU par), so its request needs the market rate, as listed in [4.6](#46-validations).
+The market rate is optional, because only the unit price (PU) depends on it: without it, the request asks only for the par unit price (PU par). It is accepted only for a [fixed-rate](#231-categories) security, one without an index, since finmathly calculates the unit price (PU) of no other. When the contract of such a security sets no rate either, the security earns nothing under its contract, so it has no par unit price (PU par). Its request then needs the market rate, as listed in [4.6](#46-validations).
 
-A price also carries two (2) rules of the modality that its calculation used: (i) the [index factor application](#2252-index-factor-application), which says what the index factor multiplies; and (ii) the [day count convention](#222-day-count-conventions-and-holiday-calendar) of the market rate, which says how its days become years. A price can therefore be read without its modality, as the landing page of the frontend, the page that opens before the sign-in, reads a price saved from an earlier response.
+The result also carries the two (2) rules of the modality that a reader needs to follow the calculation, so it can be read without the modality, as explained in [3.8.4](#384-consumer-first).
 
-An index value has no id of its own in the API. The pair of its index and its reference date identifies it, as it does in PostgreSQL and in DynamoDB, as explained in [4.5.1](#451-keys-and-items), so that pair forms its path. The same `PUT` both adds a value and corrects it, as explained in [3.8.7](#387-changes-and-concurrent-edits).
+An index value has no id of its own in the API. The pair of its index and its reference date identifies it, as it does in the databases of the two (2) services, as explained in [4.5](#45-calculation-tables), so that pair forms its path. The same `PUT` both adds a value and corrects it, as explained in [3.8.7](#387-changes-optimistic-locking-and-idempotency).
 
 The event schedule belongs to its security: it is versioned with the security, as explained in [4.5.2](#452-versioning-and-the-snapshots), so it travels inside the body of the security and has no path of its own. A change to an event is a `PUT` of the whole security.
 
-The fields of a JSON body take their names from two (2) sources: (i) the [glossary](#28-glossary); and (ii) the attributes of the tables of the registry service, described in [4.4](#44-registry-tables). Some fields match no attribute of those tables, such as a field copied from another record. Their names are built from the same two (2) sources, in one (1) of five (5) ways:
+The fields of a JSON body that hold data of the domain, except those of an [error](#388-errors), take their names mostly from two (2) sources: (i) the [glossary](#28-glossary); and (ii) the attributes of the tables of the registry service, explained in [4.4](#44-registry-tables). A field that is not simply an attribute of its own record, such as one copied from another record, has a name built in ways such as these five (5):
 
 1. a field that refers to another record takes the name of that record followed by `Id`. The `modalityId` of a security, for example, is the id of its modality, stored in the column `modality_id`;
 2. a field copied from another record, and that describes only that record, takes the name of that record before its own. Examples are `modalityCode`, the `code` of the modality of a security, and `indexValueType`, the `valueType` of its index;
-3. a field copied from another record, and that also describes the record that receives it, keeps its own name. An example is the `category` of the modality in a [security snapshot](#452-versioning-and-the-snapshots), the complete copy of a security at one (1) version, because it is also the category of the security. Another is the `valueType` of the index in an index value snapshot, because it is also the type of that value;
-4. the list of securities of the calculation service groups the fields of the modality of each security in an object named `modality`, and those of its index in an object named `index`. Inside each object, the fields keep their own names. A price and a security snapshot instead carry the fields of another record side by side, named as in items 1 to 3, such as `securityId`, `securityCode` and `securityVersion` in a price;
+3. a field copied from another record, and that also describes the record that receives it, keeps its own name. An example is the `category` of the modality in a [security snapshot](#452-versioning-and-the-snapshots), because it is also the category of the security;
+4. the list of securities of the calculation service groups the fields of the modality of each security in an object named `modality`, and those of its index in an object named `index`. Inside each object, the fields keep their own names. The result of a price calculation and a security snapshot instead carry the fields of another record side by side, named as in items 1 to 3, such as `securityId`, `securityCode` and `securityVersion` in a result;
 5. a field that the service computes is named after what it computes, in the words of the README. Examples are `latestReferenceDate`, the most recent `referenceDate` among the values of an index, and `locked`, explained below.
 
-Whatever its origin, a name in the API never takes the `snake_case` of a column, such as `modality_id`. Its form depends on what it names: (i) a field or a query parameter is written in `camelCase`; (ii) a value of an enumeration keeps its name in code, in `UPPER_SNAKE_CASE`, such as `FIXED_RATE`; and (iii) the `type` of an [error](#388-errors) joins lowercase words with hyphens, such as `/problems/version-conflict`. The [scopes](#3105-check-of-a-call), the permissions that an access token carries, are the one (1) exception: each is named after the service it opens and what it allows there, such as `registry:read`.
+Whatever its origin, a name in the API never takes the `snake_case` of a column, such as `modality_id`. Most names take one (1) of three (3) forms:
 
-A resource of the registry service returns, besides its data, its four (4) [audit attributes](#42-conventions), which say when and by whom it was created and last changed. The lists of modalities, of indexes and of securities are shorter: each item returns only the two (2) of the last change, `updatedAt` and `updatedBy`.
+1. a field or a query parameter is written in `camelCase`;
+2. a value of an enumeration keeps its name in code, in `UPPER_SNAKE_CASE`, such as `FIXED_RATE`;
+3. the `type` of an [error](#388-errors) joins lowercase words with hyphens, such as `/problems/version-conflict`.
 
-Outside those lists, a modality and an index also return `locked`, which tells the frontend whether the record can still be changed or deleted: it cannot while other records refer to it, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value).
+The [scopes](#3104-scopes-and-roles) take another form: each is named after the service it opens and what it allows there, such as `registry:read`.
+
+A resource of the registry service returns, besides its data, its [version](#452-versioning-and-the-snapshots) and its four (4) [audit attributes](#42-conventions), which say when and by whom it was created and last changed. The lists of modalities, of indexes and of securities are shorter: each item returns no version, and only the two (2) audit attributes of the last change, `updatedAt` and `updatedBy`. An index also returns its `latestReferenceDate`, the reference date of its latest value.
+
+Outside those lists, a modality and an index also return `locked`, which tells the frontend whether the record can still be changed or deleted: it cannot while other records refer to it, as explained in [4.4.1](#441-modality).
 
 A version in the history of a security or of an index value returns its `publishedAt`, the time at which it was sent to the [queue](#324-synchronization-snapshots-and-the-queue) that leads to the calculation service, or `null` while it waits to be sent. It returns only two (2) of the four (4) audit attributes, `createdAt` and `createdBy`, which say when and by whom the version was saved. The other two (2), `updatedAt` and `updatedBy`, are left out because they record the change that fills its `publishedAt`, as explained in [4.4.4](#444-security_history) and [4.4.6](#446-index_value_history). One (1) version of a security, read on its own, also returns its security snapshot.
 
-Every operation needs one (1) of three (3) [scopes](#3105-check-of-a-call): (i) `registry:read`, for every `GET` of the registry service; (ii) `registry:write`, for every `POST`, `PUT` and `DELETE`; or (iii) `calculation:read`, for both paths of the calculation service. The contract lists that scope in the security requirement of the operation, the part of the operation that names how a call proves who makes it.
+#### 3.8.6 Lists: pages, search and filters
 
-The contract describes that proof as a bearer token, an access token sent after the word `Bearer` in the `Authorization` header, as explained in [3.10.5](#3105-check-of-a-call). OpenAPI has another way to describe it, the security scheme of [OAuth 2.0](#3102-oauth-20-and-openid-connect), the standard by which a client obtains the token. The contract does not use it, because that scheme names the addresses of the [identity provider](#310-authentication-and-authorization), which are not the same in every environment. OpenAPI 3.1 still lets each operation list, under the bearer token, the scopes that it needs.
+A list may hold more records than a screen shows, so the API gives the long ones in pages, parts with a limited number of records, and lets the client search them. This section explains how the pages work, how a list is searched and filtered, and which lists come whole instead.
 
-#### 3.8.6 Lists
+The [registry service](#322-write-side-the-registry-service), which records the data, has four (4) lists that come in pages:
 
-This section explains three (3) things, in this order: (i) how four (4) lists of the registry service come in pages; (ii) how a list is searched and filtered; and (iii) which lists come whole instead.
+1. the [securities](#211-loan-and-security), such as government bonds;
+2. the [modalities](#232-modalities), each the set of rules shared by a kind of security, such as [NTN-B](#232-modalities), a bond of the [Treasury](#212-dates);
+3. the [indexes](#224-index-and-index-values) of the market that a security may follow, such as the [IPCA](#224-index-and-index-values), the inflation index. They are not to be confused with a database index, explained below;
+4. the values of one (1) index, each published for a date, its [reference date](#224-index-and-index-values).
 
-The lists of securities, modalities and indexes of the registry service, and the values of an index, come in pages of at most fifty (50) records, and the parameter `limit` can ask for fewer. The frontend asks for the next page when the user scrolls near the end of the list.
+A page has at most fifty (50) records, and the parameter `limit` can ask for fewer. A screen that shows a list asks for the next page when the user scrolls near the end of it.
 
-An item of a list of securities, modalities or indexes holds only the fields that the list shows, such as the code, the name and the last change of the record, so that a page stays small. The whole record comes from its own path. An item of a list of index values is the whole value.
+An item of the first three (3) lists holds only its id and the fields that the list shows, such as the code, the name and the last change of the record, so that a page stays small. The whole record comes from its own path. An item of a list of [index values](#224-index-and-index-values) is the whole value.
 
-The lists of securities, modalities and indexes come in the order of the code. Each page starts after the code of the last record of the previous one, a method called [keyset pagination↗](https://use-the-index-luke.com/no-offset). It takes the place of an offset, which would skip a number of records to reach the page, and it has two (2) advantages:
+The lists of securities, modalities and indexes come in the order of the code. Each page starts after the code of the last record of the previous one, a method called [keyset pagination↗](https://use-the-index-luke.com/no-offset). The registry service asks for one (1) row more than the page holds, which tells whether another page follows. The method takes the place of an offset, which would skip a number of records to reach the page, and it has two (2) advantages:
 
-1. the registry service reads only the rows of the page, and one (1) more, which tells whether another page follows. It finds them through the database index of the unique code, a structure with which PostgreSQL finds rows without reading the whole table, as explained in [4.3](#43-database-indexes);
+1. without a search or a filter, PostgreSQL goes straight to the first row of the page, and does not read the rows of the pages before. It does so through the database index of the unique code, a structure with which PostgreSQL finds rows without reading the whole table, as explained in [4.3](#43-database-indexes);
 2. a page never repeats or skips a record when another one is added or deleted between two (2) pages.
 
 There is one (1) exception to the second advantage: a record whose code changes between two (2) pages. In the order of the list, it may move to the other side of the point where the page already read ended, so it may appear twice or not at all. A new search corrects it.
 
-The cost of the method is that a client cannot jump to a page by its number. The frontend never needs to, since it loads the pages as the user scrolls.
+The cost of the method is that a client cannot jump to a page by its number. The frontend never needs to, since it reads the pages in order, from the first one.
 
 The values of an index come from the most recent reference date backwards: each page starts before the reference date of the last value of the previous one. The parameter `referenceDate` finds the value of one (1) date. Both use the database index of the unique combination of index and reference date, as explained in [4.3](#43-database-indexes).
 
@@ -2792,17 +2810,17 @@ The lists of securities, modalities and indexes also take a search. The paramete
 
 A code holds only capital letters, digits and hyphens, as listed in [4.6](#46-validations). The registry service therefore puts the text typed in capital letters and compares it with the code as stored, through a second database index on the code, apart from the unique one, as explained in [4.3](#43-database-indexes). For the same reason, the uniqueness of the code already ignores case: two (2) codes that differ only in case cannot both exist, because one (1) of them would hold a lowercase letter.
 
-Apart from the capital letters, the text typed is matched as it is. A search by the start of a text in PostgreSQL reads `%` and `_` as wildcards and `\` as the escape character, so the registry service escapes these three (3) characters.
-
 The list of securities can also be filtered by modality and by index, with the parameters `modalityId` and `indexId`, alone or together with the search. The filters use the database indexes on the modality and on the index of a security. The check of whether a modality or an index is [locked](#441-modality) uses the same ones, as explained in [4.3](#43-database-indexes).
 
 A search or a filter that finds nothing returns an empty page with the status 200, not an error.
 
-Three (3) lists come whole, without pages. The first is the list of the calculation service. It comes whole because the price calculation screen loads it whole, so that the user can choose a security by typing, and finmathly takes that list to be small enough to come whole, as explained in [3.2.6](#326-why-cqrs-and-its-cost).
+Three (3) lists come whole, without pages. The first is the list of the securities that the [calculation service](#323-read-side-the-calculation-service) has received. It comes whole because the price calculation screen loads it whole, so that the user can choose a security by typing, and finmathly takes that list to be small enough to come whole, as explained in [3.2.6](#326-why-cqrs-and-its-cost).
 
-The other two (2) are the version histories of [3.8.5](#385-resources), of a security and of an index value, which come with the latest version first. They come whole because a history gains one (1) version only when a user saves a change, so it stays short. Each item of a history holds only the fields that the history shows.
+The other two (2) are the version histories of [3.8.5](#385-rest-resources-and-the-names-of-their-fields), of a security and of an index value, which come with the latest version first. They come whole because a history gains one (1) version only when a user saves a change, so it stays short. Each item of a history holds only the fields that the history shows.
 
-#### 3.8.7 Changes and concurrent edits
+#### 3.8.7 Changes, optimistic locking and idempotency
+
+A change of data can go wrong in ways that a read cannot: two (2) users may change the same record at once, and a client may send the same change twice. The changes of finmathly all go to the [registry service](#322-write-side-the-registry-service). Its main records are the [securities](#211-loan-and-security).
 
 This section explains five (5) things, in this order:
 
@@ -2812,137 +2830,174 @@ This section explains five (5) things, in this order:
 4. the order in which the service checks a change;
 5. what happens when a client sends the same change again.
 
-A `POST` creates a record and answers with the status 201, the record created and its path in the `Location` header. A `PUT` replaces the whole record with the body it carries, and a field that does not apply is sent as `null`, never omitted, as in the tables of [4.2](#42-conventions). A `DELETE` answers with the status 204 and no body.
-
-A `PUT` may carry the values already stored, and so change nothing. It then makes no new version of the record, explained below and in [4.5.2](#452-versioning-and-the-snapshots). It answers with the status 200 and the same version, and the client tells the user that nothing changed.
+A `POST` creates a record and answers with the status 201, the record created and its path in the `Location` header. A `PUT` replaces the whole record with the body it carries, and answers with the status 200 and the record. A field that does not apply is sent as `null`, never omitted, as in the tables of [4.4](#44-registry-tables). A `DELETE` answers with the status 204 and no body.
 
 Two (2) users can open the same record at the same time, change it on their own screens and save it. Since a `PUT` replaces the whole record, the second save would undo the first without anyone noticing, a problem called a lost update. finmathly prevents it with [optimistic locking↗](https://martinfowler.com/eaaCatalog/optimisticOfflineLock.html).
 
-Every record that a `PUT` changes, which is a security, an index value, a [modality](#232-modalities) or an index, has a version, a number that starts at $1$ and increases by $1$ with each change saved. A change is accepted only while the record is still at the version that the user read. Otherwise it is refused, and the user decides what to do.
+A `PUT` changes four (4) kinds of record:
+
+1. a security;
+2. a [modality](#232-modalities);
+3. an [index](#224-index-and-index-values), such as inflation;
+4. an [index value](#224-index-and-index-values), the value of an index on one (1) date.
+
+Each of these records has a version number, which starts at $1$ and increases by $1$ with each change saved. A `PUT` is accepted only while the record is still at the version that the user read. Otherwise it is refused, and the user decides what to do. A `DELETE` carries no version, so it is accepted at any version of a record that can still be deleted.
+
+A `PUT` may carry the values already stored, and so change nothing. When it passes the other checks, it then makes no new version of the record, as explained in [4.5.2](#452-versioning-and-the-snapshots), and is answered with the status 200 and the same version, and the frontend tells the user that nothing changed.
 
 The locking is called optimistic because it locks nothing while the user edits. It assumes that two (2) users rarely change the same record at once, and it only checks, when the change arrives, whether that happened.
 
 The check uses the conditional requests of HTTP, requests that carry in a header a condition that the service checks before it applies the change, as set in [RFC 9110↗](https://www.rfc-editor.org/rfc/rfc9110#name-conditional-requests). It takes three (3) steps:
 
-1. every response that carries a single record sends its version in the `ETag` header, written between quotes, such as `"3"`. The name is short for entity tag, which is what HTTP calls the version of what it sends. The list of the values of an index carries many records, so each value brings its version in a field, `version`;
+1. every response that carries the current state of a single record sends its version in the `ETag` header, written between quotes, such as `"3"`. The name is short for entity tag, which is what HTTP calls the version of what it sends. The list of the values of an index carries many records, so each value brings its version in a field, `version`;
 2. the `PUT` that changes the record sends that version back in the `If-Match` header, which means "apply this change only if the record is still at version 3";
 3. when the stored version is different, because someone saved the record after the user read it, the service refuses the change with the status 412, Precondition Failed. The body of the error names the version that the user read, the current version, and who saved it and when, so that the frontend can tell the user what happened.
 
 The `If-Match` header carries exactly one (1) version. HTTP also allows `*`, which matches any version, and a list of versions, but either would let a change skip the check. The service therefore refuses both as a malformed request, with the status 400 of [3.8.8](#388-errors).
 
-An index value is added with the same `PUT` that corrects it, as explained in [3.8.5](#385-resources). A value that does not exist yet has no version to send, so adding one carries another condition, the header `If-None-Match: *`, which means "apply this change only if no value exists yet for this date". When one already exists, because someone added it after the user looked, the service refuses the change with the status 412 as well, and the body names no version read, because the user read none.
+An index value is added with the same `PUT` that corrects it, as explained in [3.8.5](#385-rest-resources-and-the-names-of-their-fields). A value that does not exist yet has no version to send, so the request that adds one carries another condition, the header `If-None-Match: *`. It means "apply this change only if no value exists yet for this date", and the answer is the status 201. When one already exists, because someone added it after the user looked, the service refuses the change with the status 412 as well, and the body names no version read, because the user read none.
 
-A correction fails in the opposite case: as RFC 9110 defines, an `If-Match` for a value that does not exist gets the status 412 too, and the body names no current version. Only a defect of the client can cause it, since a value is never deleted, as explained in [4.2](#42-conventions).
+A correction fails in the opposite case: by RFC 9110, the condition of an `If-Match` never holds for a value that does not exist, so the change gets the status 412 too, and the body names no current version. Only a defect of the client can cause it, since a value is never deleted, as explained in [4.2](#42-conventions).
 
 A `PUT` without its condition is refused with the status 428, Precondition Required, so that no change can skip the check by accident.
 
-A modality and an index have a version only for this check. A locked one, which other records refer to, cannot be changed at all, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value), but while one is not locked, two (2) users can change it at the same time.
+A modality and an index have a version only for this check. A locked one, which other records refer to, cannot be changed at all, as explained in [4.4.1](#441-modality), but while one is not locked, two (2) users can change it at the same time.
 
-The version of a modality or of an index keeps no history and produces no [snapshot](#452-versioning-and-the-snapshots), the copy of a record that the registry service sends to the calculation service. A modality and an index reach that service only as copies inside the snapshots of other records, as explained in [4.4.1](#441-modality) and [4.4.5](#445-index-and-index_value). The frontend therefore never shows their version, and it tells the user of a conflict on one (1) of them by who saved the record and when.
+The version of a modality or of an index keeps no history and produces no [snapshot](#452-versioning-and-the-snapshots), the copy of a security or of an index value that the registry service sends to the [calculation service](#323-read-side-the-calculation-service), which calculates the prices. A modality and an index reach that service only as copies inside the snapshots of other records, as explained in [4.4.1](#441-modality). No earlier state exists that the number of their version could name, so the frontend never shows it, and it tells the user of a conflict on one (1) of them by who saved the record and when.
 
-A change can fail for more than one (1) reason, and the order of the checks decides which error it gets. After the [check of the access token](#3105-check-of-a-call), which answers 401 or 403, the service checks a change in this order, which the steps of [4.7.1](#471-the-transaction-of-a-call) follow:
+A change can fail for more than one (1) reason, and the order of the checks decides which error it gets. After the [check of the access token](#3107-check-of-the-access-token), which answers 401 or 403, the service checks a change in this order, which the steps of [4.7.1](#471-the-transaction-of-a-call) follow:
 
-1. a malformed body or header, with the status 400 of [3.8.8](#388-errors), because the service checks the body and the headers against the contract as it reads them;
-2. a missing condition, with the status 428;
-3. a record that does not exist, with the status 404;
-4. a modality or an index that is locked, with the status 409;
+1. a malformed path, body or header, with the status 400 of [3.8.8](#388-errors), because the service checks them as it reads them against the [contract](#383-the-contract-openapi-and-swagger);
+2. a missing condition, with the status 428. Only a `PUT` needs one, so a `POST` and a `DELETE` skip this check;
+3. a record that does not exist, with the status 404. An index value that does not exist is the exception: only its index is checked here, and the value itself falls under the condition of item 5;
+4. a modality or an index to be changed or deleted that is locked, with the status 409;
 5. a condition that does not hold, with the status 412;
-6. the rules of [4.6](#46-validations) that the contract does not carry, with the status 422, and a code already taken, with the status 409.
+6. the rules of [4.6](#46-validations) that the contract does not carry, such as a payment dated after the end of the security, which compares two (2) fields, with the status 422, and a code already taken, with the status 409. A security, a modality and an index each have a code, such as `IPCA`, and no two (2) records of one of these kinds have the same.
 
 A change to a locked modality therefore answers with the status 409 even when it carries an old version. A change that carries an old version answers with the status 412 even when its body breaks one (1) of the rules of the last step.
 
-RFC 9110 puts [before the condition↗](https://www.rfc-editor.org/rfc/rfc9110#name-when-to-evaluate) a failure that does not depend on the content of the request, such as a locked record. finmathly departs from it only in the first step: a request that breaks the contract, in its content or in its headers, is refused before the other checks.
+RFC 9110 puts [before the condition↗](https://www.rfc-editor.org/rfc/rfc9110#name-when-to-evaluate) a failure that does not depend on the content of the request, such as a locked record, and after it one that does. finmathly departs from it in two (2) cases:
 
-A client may send a change again, such as after its response was lost on the way. No change is ever applied twice, so every change of the API is idempotent, the principle that [3.1.3](#313-consistency) applies to the messages of the queue: doing it twice leaves the records as doing it once. [RFC 9110↗](https://www.rfc-editor.org/rfc/rfc9110#name-idempotent-methods) defines `PUT` and `DELETE` as idempotent, but not `POST`.
+1. a request whose content breaks the contract is refused before the other checks;
+2. the rules on the date of an index value are checked after the condition, although they do not depend on the content.
 
-When the first try was applied, finmathly refuses the repeat, instead of answering it as the first try, so that the client learns that the first try went through. What happens to the repeat depends on the change:
+A client may send a change again, such as after its response was lost on the way. The changes of the API are therefore idempotent, the principle explained in [3.1.3](#313-consistency): doing one twice leaves the records as doing it once, when nobody changed them in between. [RFC 9110↗](https://www.rfc-editor.org/rfc/rfc9110#name-idempotent-methods) defines `PUT` and `DELETE` as idempotent, but not `POST`.
+
+When nobody changed or [locked](#441-modality) the record between the two (2) tries, finmathly refuses the repeat of a try that changed something, and the client learns from the refusal that the first try went through. The answer depends on the change:
 
 1. a `PUT` that was saved raised the version of the record, and its repeat carries the same condition, so the repeat is refused with the status 412. The error names the user as the one who saved, so that the user recognizes the first try;
-2. a `PUT` that changed nothing changes nothing again;
+2. a `PUT` that changed nothing changes nothing again, and is answered with the status 200 as before;
 3. a `PUT` that added an index value is refused with the status 412 too, because its repeat finds the value that the first try added;
-4. a `POST` is refused because the code is already taken, with the status 409;
+4. a `POST` is refused because the code is already taken, with the status 409. This error too names who saved the record that has the code, and when;
 5. a `DELETE` finds no record and is refused with the status 404, as explained in [3.8.8](#388-errors).
 
-The discarded alternative was the `Idempotency-Key` header of an [IETF draft↗](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/). With it, the client sends a new key with each change, and the service stores the key with its answer, so that a repeat gets the first answer again. finmathly does not need it, because the unique code of a record and the version of a `PUT` already tell a repeat apart. The key would also add a table, and a time to discard its rows, to the registry service.
+When someone changed the record in the meantime, the repeat meets the new state. If the code of the record of a `POST` was changed, or the record deleted, for example, the code is free again, and the repeat creates another record.
+
+The discarded alternative was the `Idempotency-Key` header of an [IETF draft↗](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/). With it, the client sends a new key with each change, by which the service recognizes a repeat. finmathly does not need it, because the unique code of a record and the condition of a `PUT` already refuse a repeat.
 
 #### 3.8.8 Errors
 
-Every error that a service returns is a [Problem Details↗](https://www.rfc-editor.org/rfc/rfc9457) object, a JSON object in the format that RFC 9457 sets for the errors of an API, with the media type `application/problem+json`. Its `type` names the error, such as `/problems/calculation-date-not-before-maturity`, and decides which other fields come with it. Each of these fields holds one (1) value of the message that the user reads, such as `maturityDate`. Only the errors with the status 405, 406 or 415 have no `type`, as explained in [3.8.2](#382-status-codes).
+Every error of the operations of a service is a [Problem Details↗](https://www.rfc-editor.org/rfc/rfc9457) object, a JSON object in the format that RFC 9457 sets for the errors of an API, with the media type `application/problem+json`. A program that calls finmathly can therefore treat every error in the same way. Its `type` names the error, such as `/problems/calculation-date-not-before-maturity`, and decides which other fields come with it. These fields hold the values that the error speaks of, such as `maturityDate`. Only the errors with the status 405, 406 or 415 have no `type`, as explained in [3.8.2](#382-status-codes).
 
-The frontend writes that message from these fields, in the language of the user and in three (3) parts, as explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure). The `title` and the `detail` of the object are in English and serve the logs and the bank systems, never the screen. The contract lists every `type` and its fields.
+The frontend writes the message that the user reads from the `type` and these fields, in the language of the user and in three (3) parts, as explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure). The `title` and the `detail` of the object are in English and serve the logs and the bank systems, never the screen. The [contract](#383-the-contract-openapi-and-swagger) lists every `type` and its fields.
 
-The errors of the services are the same in production, in staging and in the local environment. What changes is the piece in front of the services, which answers with errors of its own, as explained at the end of this section.
+The errors of the services are the same in production, in staging and in the local environment. What changes is the piece in front of the services, which answers with errors of its own, such as those explained at the end of this section.
 
-The status of the response tells which kind of error it is:
+A call from an [origin](#356-cors-and-https) that the API does not allow is refused before the operations, and has another form: it gets the status 403 with a plain text.
 
-1. 400, `/problems/invalid-request`, the request is malformed, such as one with a missing field;
-2. 401, `/problems/unauthenticated`, and 403, `/problems/forbidden`, the access token is missing or invalid, or it lacks the scope of the operation, as explained in [3.10.5](#3105-check-of-a-call);
-3. 404, `/problems/not-found`, no record has that id, no index value has that reference date, no version has that number, or no resource has that path;
-4. 409, the change conflicts with another record. With `/problems/code-taken`, the code is already taken, and the body names the record that holds it, and who saved that record last and when. With `/problems/locked`, the modality or the index is locked;
-5. 412, `/problems/version-conflict`, the condition of the change failed, such as when the version that the user read is not the current one, and 428, `/problems/precondition-required`, the `PUT` carries no condition, as explained in [3.8.7](#387-changes-and-concurrent-edits);
-6. 422, the request is well formed but breaks a rule of [4.6](#46-validations) that the contract does not carry, other than the two (2) conflicts of item 4. Its `type` names that rule;
-7. 5xx, the server failed for a reason that the request did not cause.
+The status of the response, explained in [3.8.2](#382-status-codes), tells which kind of error it is, and most of the statuses have their own `type` or their own group of them. Some of them name records of finmathly. A [security](#211-loan-and-security) is a tradable loan, and the securities of one (1) kind share their rules, kept in a [modality](#232-modalities). An [index](#224-index-and-index-values) is an indicator of the market, such as inflation, whose values are published over time.
 
-The difference between 400 and 422 follows whether the contract carries the rule. A 400 breaks the contract, a mistake that a correct client never makes, because the contract tells it every rule that a 400 checks. A 422 breaks a rule of [4.6](#46-validations) that the contract does not carry, such as an event after the maturity date, which compares two (2) fields, and the data must change before the call can succeed.
+The statuses and their types are:
+
+1. 400 has `/problems/invalid-request`, for every malformed request;
+2. 401 has `/problems/unauthenticated`, and 403 has `/problems/forbidden`;
+3. 404 has `/problems/not-found`: no record has that id, no [index value](#224-index-and-index-values) has that [reference date](#224-index-and-index-values), no version has that number, or no resource has that path;
+4. 409 has two (2). With `/problems/code-taken`, the code is already taken, and the body names the record that holds it, and who saved that record last and when. With `/problems/locked`, the modality or the index is [locked](#441-modality): other records already use it, so it can no longer change;
+5. 412 has `/problems/version-conflict`, and 428 has `/problems/precondition-required`, both explained in [3.8.7](#387-changes-optimistic-locking-and-idempotency);
+6. 422 has a group of types, which name the rules of [4.6](#46-validations) that the contract does not carry and that get this status, as explained in [4.6](#46-validations);
+7. 500 has `/problems/internal-error`.
+
+The difference between 400 and 422 follows whether the contract carries the rule. A 400 breaks the contract, a mistake that a correct client never makes, because the contract tells it every rule that a 400 checks. A 422 breaks a rule of [4.6](#46-validations) that the contract does not carry. An example is a payment dated after the end of the security, a rule that compares two (2) fields.
 
 The causes of a 400 include:
 
 1. a missing field;
 2. a date in another format;
 3. a decimal written as a JSON number;
-4. a value that breaks a rule of [4.6](#46-validations) that the contract also carries, such as a code in lowercase. Another example is an [input limit](#252-input-limit-intermediate-cut-rule-and-output-cut-rule) below two (2) places, since that limit, the most decimal places that a modality accepts in a typed value, is at least two (2).
+4. a value that breaks a rule of [4.6](#46-validations) that the contract also carries, such as a code in lowercase.
 
 The body of a 400 lists each wrong field and why. Any of the first three (3) causes stops the reading of the request, so the body then lists that field alone.
 
-The `type` of a 422 names one (1) of two (2) things: (i) a rule of the registry service, such as `/problems/event-out-of-term` for an event after the maturity date; or (ii) a reason for which the calculation service rejects a calculation, such as `/problems/calculation-date-not-monthly-anniversary`. One (1) `type` can come from either service, `/problems/date-outside-holiday-calendar`, because both apply the rule of the [holiday calendar](#222-day-count-conventions-and-holiday-calendar), the list of holidays by which they count business days.
+The `type` of a 422 names one (1) of two (2) things:
 
-The contradictions between the rules of a modality, such as a [floating-rate](#231-categories) modality with a [contractual rate](#223-contractual-rate-and-rate-factor), are the exception: they all share one (1) `type`, `/problems/modality-rule-inconsistent`, and the body names the field in which the rules contradict each other.
+1. a rule of the [registry service](#322-write-side-the-registry-service), which records the data, such as `/problems/event-out-of-term` for that payment;
+2. a reason for which the [calculation service](#323-read-side-the-calculation-service), which calculates the prices, rejects a calculation, such as `/problems/calculation-date-not-before-maturity` for a price asked for a date on which the security has already ended.
+
+One (1) `type` can come from either service, `/problems/date-outside-holiday-calendar`, because both need the [holiday calendar](#222-day-count-conventions-and-holiday-calendar), a list of holidays that covers only certain years, to tell a [business day](#222-day-count-conventions-and-holiday-calendar). The date that they had to check is outside those years.
+
+Each rule usually has a `type` of its own. The exception is the contradictions between the rules of one (1) modality. A modality may say, for example, that its securities earn only what an index gives, and also ask them for a [contractual rate](#223-contractual-rate-and-rate-factor). The two (2) cannot both hold. All such contradictions share one (1) `type`, `/problems/modality-rule-inconsistent`, and the body names the field in which the rules contradict each other.
 
 A 5xx comes from one (1) of two (2) places:
 
 1. a 500, `/problems/internal-error`, comes from the service, such as from a defect. It says nothing of the cause, which goes only to the logs, so that the response never shows the inside of the service;
 2. a 502, 503 or 504 comes from what receives the calls in front of the service, when the service does not answer: the [load balancer](#346-load-balancing-and-ingress) in production, or [Traefik](#355-traefik-the-ingress-controller-of-k3s) in staging and in the local environment. Its body is not Problem Details, so a client reads only the status.
 
-After a 5xx, a client may send a `GET` again, because it changes nothing, and a change sent again is never applied twice, as explained in [3.8.7](#387-changes-and-concurrent-edits).
+After a 5xx, a client may send a `GET` again, because it changes nothing. What happens to a change sent again is explained in [3.8.7](#387-changes-optimistic-locking-and-idempotency).
 
-### 3.9 Formats
+### 3.9 Formats of values
 
-A format is how a value is written, such as a decimal or a date. This section sets two (2) groups of formats, in this order: (i) those of the values that the parts of finmathly exchange, through the API and the messages of the [queue](#324-synchronization-snapshots-and-the-queue), which carry the [snapshots](#452-versioning-and-the-snapshots), the copies of the records that the calculation service keeps; and (ii) those in which the frontend shows the values and accepts them typed.
+A value is written in more than one way: ten per cent is `0.10` in a message and `10%` on a screen. A format is how a value is written, and each part of finmathly must expect the format that the others use. The formats are in two (2) groups:
 
-The section does not say which fields carry those values. The fields of the API are set in its [contract](#383-the-contract-openapi-and-swagger), and those of a snapshot, in its [layout](#452-versioning-and-the-snapshots).
+1. those of the values that the parts of finmathly exchange, through the API and the messages of the [queue](#324-synchronization-snapshots-and-the-queue), as explained in [3.9.1](#391-values-in-the-api-and-in-the-messages);
+2. those in which the frontend shows the values and accepts them typed, as explained in [3.9.2](#392-values-in-the-frontend).
 
-Every rate, percentage and fraction is a decimal in the code, the databases, the messages and the API, as explained in [2.2](#22-interest-rates-and-indexes). For example, $10$ per cent is written as $0.10$. The only exception is what the user types and reads in the frontend: rates, percentages and [amortization fractions](#214-amortizations) appear there as percentages, the format the market reads. The frontend converts them to decimals before sending them to the backend.
+This section does not say which fields carry those values. The fields of the API are set in its [contract](#383-the-contract-openapi-and-swagger), and those of a [snapshot](#452-versioning-and-the-snapshots) in its [layout](#452-versioning-and-the-snapshots).
 
-Every JSON of finmathly, in the API and in the snapshots, carries every decimal as a JSON string, such as `"1004.567891"`. The string holds a plain decimal number: an optional minus, the digits of the integer part, with no zero at the left of another digit, and, when there are decimal places, a point followed by them. It has no thousands separator and no exponent. The [market rate](#244-unit-price-pu-and-market-rate) of a price request, which travels in the URL, follows the same format.
+#### 3.9.1 Values in the API and in the messages
+
+The programs that call the API, and the two (2) services between them, must read a number, a date or a time in the same way, or one would change the value that the other wrote. This section sets how each is written in the API. The same formats hold for the [snapshots](#452-versioning-and-the-snapshots), the copies of records that go from one service to the other.
+
+Every rate, percentage and fraction is a decimal in the code, the databases, the messages and the API, as explained in [2](#2-business-domain-fixed-income-mathematics). For example, $10$ per cent is written as $0.10$. The only exception is what the user types and reads in the frontend, as explained in [3.9.2](#392-values-in-the-frontend).
+
+Every JSON of finmathly, in the API and in the snapshots, carries every decimal as a JSON string, such as `"1004.567891"`. The string holds a plain decimal number: an optional minus, the digits of the integer part, with no zero at the left of another digit, and, when there are decimal places, a point followed by them. It has no thousands separator and no exponent. The [market rate](#244-unit-price-pu-and-market-rate) of a price query, which travels in the URL, follows the same format.
 
 A decimal travels as a string, and not as a JSON number, for two (2) reasons:
 
 1. JavaScript would read a JSON number as a binary floating-point number, which can lose digits;
 2. the JSON standard gives a number no places of its own, so a reader that takes it as a binary floating-point number, such as JavaScript, drops the zeros at the end. `1004.570000` would arrive as `1004.57`, and those zeros count as places, as explained in [2.5.2](#252-input-limit-intermediate-cut-rule-and-output-cut-rule).
 
-Both reasons hold for the security snapshots too, because the API returns the snapshot of each version of a security, which the frontend reads.
+Both reasons hold for the security snapshots too, because the API returns the snapshot of each version of a [security](#211-loan-and-security), which the frontend reads.
 
-A decimal of the API has at most 1000 characters, the most that the services accept in a JSON number, and a longer one gets the status 400.
+A decimal of the API has at most 1000 characters, and a longer one gets the status 400.
 
-The API keeps each value of the input, which the user types, with the places it was sent with, after checking it against the [input limit](#252-input-limit-intermediate-cut-rule-and-output-cut-rule), the most places that a modality accepts. The registry service stores it that way, and the calculation service returns the market rate that way. The values that the calculation service calculates, those of the intermediate stage and of the output, come instead with all the places at which their cut rule cuts them, completed with zeros, as explained in [2.5.2](#252-input-limit-intermediate-cut-rule-and-output-cut-rule).
+The API keeps each value of the input, which the user types, with the places it was sent with, after checking it against the [input limit](#252-input-limit-intermediate-cut-rule-and-output-cut-rule), when the [modality](#232-modalities) sets one. The values of an index are outside that limit. The [registry service](#322-write-side-the-registry-service) stores each value that way, and the [calculation service](#323-read-side-the-calculation-service) returns the market rate that way. The values that the calculation service calculates follow instead a [cut rule](#25-cut-rules), which says at which place a value is rounded or truncated. They usually come with that number of places, completed with zeros, or, when the rule leaves them uncut, with the places that the calculation gives.
 
-A date follows [ISO 8601↗](https://www.iso.org/iso-8601-date-and-time-format.html) as `YYYY-MM-DD`, the `full-date` of [RFC 3339↗](https://www.rfc-editor.org/rfc/rfc3339), such as `"2026-10-21"`. A date with a time, such as the audit attributes of [4.2](#42-conventions), follows the `date-time` of RFC 3339 in UTC, ending in `Z`, such as `"2026-10-21T14:30:15.123456Z"`.
+A date follows [ISO 8601↗](https://www.iso.org/iso-8601-date-and-time-format.html) as `YYYY-MM-DD`, the `full-date` of [RFC 3339↗](https://www.rfc-editor.org/rfc/rfc3339), such as `"2026-10-21"`. A date with a time, such as the moment in which a record was created, explained in [4.2](#42-conventions), follows the `date-time` of RFC 3339 in UTC, ending in `Z`, such as `"2026-10-21T14:30:15.123456Z"`.
 
 A time has at most six (6) decimal places of a second, which are microseconds, because PostgreSQL keeps a time in microseconds, as explained in [4.2](#42-conventions). The clock of each service ticks in microseconds too, so that every time of the API has the same precision.
 
-Errors that a service returns follow [Problem Details](#388-errors), the format of RFC 9457, with each value of the message in its own field, so that the frontend can build the message in the language of the user, as explained in [5.3.6](#536-errors-defined-out-of-existence-and-early-failure). An error of the load balancer or of Traefik, such as a 503, does not, as explained in [3.8.8](#388-errors).
+#### 3.9.2 Values in the frontend
 
-The formats from here on are those of the frontend. The frontend has two (2) languages, identified by [BCP 47↗](https://www.rfc-editor.org/info/bcp47) tags: Portuguese (`pt-BR`) and English (`en-US`). In each language, it uses the term of each concept in that language in the [glossary](#28-glossary), and it shows each value in the format of that language: `pt-BR` shows `1004,567891` and `21/10/2026`, and `en-US` shows `1004.567891` and `10/21/2026`.
+The frontend shows each value in the format that its user reads, and converts what the user types into the format of the API. This section sets its languages first, then how it shows a date, a number and a time, and last how it changes a value between the screen and the API.
 
-A month, such as the reference date of a [monthly index number](#224-index-and-index-values), shows in one (1) of two (2) forms: (i) by its name, in the messages and on the price calculation screen, as `outubro de 2026` in `pt-BR` and `October 2026` in `en-US`; or (ii) by its number, in the table of the values of an index and in the list of indexes, as `10/2026` in both languages.
+The frontend has two (2) languages, identified by [BCP 47↗](https://www.rfc-editor.org/info/bcp47) tags: Portuguese (`pt-BR`) and English (`en-US`). In each language, it uses the term of each concept in that language in the [glossary](#28-glossary), and it shows each value in the format of that language: `pt-BR` shows `1004,567891` and `21/10/2026`, and `en-US` shows `1004.567891` and `10/21/2026`.
 
-Numbers have no thousands separator in either language, because the thousands separator of one (1) language is the decimal separator of the other: `1,040` is one thousand and forty in `en-US`, but reads as one point zero four in `pt-BR`. The only mark in a number is therefore the decimal separator of the language. The frontend refuses a number typed with the mark of the other language, so that a user never sends one thousand and forty when meaning one point zero four.
+A month, such as that of an [inflation value](#224-index-and-index-values), shows in one (1) of two (2) forms, by where it appears:
+
+1. by its name, such as on the price calculation screen, as `outubro de 2026` in `pt-BR` and `October 2026` in `en-US`;
+2. by its number, such as in the table of the values of an index, as `10/2026` in both languages.
+
+Numbers have no thousands separator in either language, because the thousands separator of one (1) language is the decimal separator of the other: `1,040` is one thousand and forty in `en-US`, but reads as one point zero four in `pt-BR`. The only mark in a number is therefore its decimal separator. The frontend refuses a number typed with the mark of the other language, so that a user never sends one thousand and forty when meaning one point zero four.
 
 The frontend shows a date with a time in the time zone of the browser, such as `America/Sao_Paulo`, which the language tag does not determine. It shows the time in hours and minutes, on the 24-hour clock in `pt-BR` and on the 12-hour clock with AM or PM in `en-US`, followed by the offset of the time zone from UTC.
 
 For example, the time `"2026-10-21T14:30:15.123456Z"` shows as 11:30 (GMT-3) to a user in São Paulo and as 10:30 (GMT-4) to a user in Manaus, both in `pt-BR`. The two (2) users see different clock times for the same moment, and the offset tells each one how the clock time relates to UTC.
 
-The frontend changes the form of a value and never the value. It keeps every decimal place that the user types, zeros at the end included, because the input limit counts them, and checks the input limit before sending, so that the user learns of an extra place before sending. To a number typed, it does only five (5) things:
+Rates, percentages and [amortization fractions](#214-amortizations), which are decimals in the API, appear in the frontend as percentages, the format that the market reads. Below the field in which the user types one, the frontend also shows the decimal that the API will receive, as in `Decimal = 0.105`.
+
+The user types a date in the order of the language, as in `21/10/2026` in `pt-BR`, and a month as `10/2026`. The frontend sends the date as `2026-10-21`, and the month as its first day, `2026-10-01`.
+
+The frontend changes the form of a value and never the value. It keeps every decimal place that the user types, zeros at the end included. The [input limit](#252-input-limit-intermediate-cut-rule-and-output-cut-rule) counts those zeros too. When the [modality](#232-modalities) sets that limit, the frontend checks it before sending, so that the user learns at once of a number with too many places. To a number typed, it does only five (5) things:
 
 1. it removes the spaces before and after the number;
 2. it writes the minus sign `−` as the hyphen `-`, the only sign that the API takes before a negative number;
@@ -2950,201 +3005,275 @@ The frontend changes the form of a value and never the value. It keeps every dec
 4. it moves the point two (2) places to the left in a rate, a percentage or a fraction, so that `10,50` typed in `pt-BR` goes as `"0.1050"`, with two (2) places more than typed;
 5. it drops each zero at the left of another digit of the integer part, which carries no value and which the API refuses, so that `007,50` typed in `pt-BR` goes as `"7.50"`.
 
-In the other direction, the frontend shows each decimal that the API returns with every digit it comes with. It only writes the decimal separator of the language and, in a rate, a percentage or a fraction, moves the point two (2) places to the right and adds `%`, followed in a rate by `p.a.` in `en-US` or `a.a.` in `pt-BR`. So a market rate of `"0.105"` shows as `10.5% p.a.` in `en-US`, with two (2) places less than its decimal form.
+In the other direction, the frontend shows each decimal that the API returns with every digit it comes with. It only writes the decimal separator of the language. In a rate, a percentage or a fraction, it also moves the point two (2) places to the right. Outside a field to type in, it adds `%`, and a rate then takes the words "per year" in short, `p.a.` in `en-US` and `a.a.` in `pt-BR`. So a [market rate](#244-unit-price-pu-and-market-rate) of `"0.105"` shows as `10.5% p.a.` in `en-US`, with two (2) places less than its decimal form.
 
-The frontend calculates nothing. Every value it shows, totals included, comes ready from the API, cut by its [cut rule](#25-cut-rules) when it has one:
+The frontend calculates nothing. Every price, and every value on the way to it, totals included, comes ready from the API. A calculated value has more places than a price needs, so the service usually cuts it, that is, rounds or truncates it at a set place, by one (1) of two (2) [cut rules](#25-cut-rules):
 
-1. a value of the intermediate stage, such as a payment of the [payment schedule](#242-payment-schedule), its [present value](#221-compound-interest-and-effective-annual-rates) or a component of the [par unit price](#243-par-unit-price-pu-par) (PU par), is cut by the intermediate cut rule;
-2. a price, such as the total of the payment schedule, which is the [unit price](#244-unit-price-pu-and-market-rate) (PU), is cut by the output cut rule.
+1. the [intermediate cut rule](#252-input-limit-intermediate-cut-rule-and-output-cut-rule) cuts a value from which a price is calculated, such as each future payment of a [security](#211-loan-and-security), a tradable loan, and what that payment is worth on the date of the price;
+2. the [output cut rule](#252-input-limit-intermediate-cut-rule-and-output-cut-rule) cuts the price itself, such as the [unit price](#244-unit-price-pu-and-market-rate) (PU), which the screen shows as the total of what those payments are worth on that date.
 
 ### 3.10 Authentication and authorization
 
-Every call to an operation of the API of finmathly passes two (2) checks, in this order: (i) authentication, which establishes which user or bank system the call represents; and (ii) authorization, which decides whether that user or bank system may perform the operation that the call requests.
+In production and in staging, the API of finmathly is on the Internet, so anyone can call it. Each service must therefore find out, for every call, who makes it and what that caller may do. Every call to an operation of the API passes two (2) checks, in this order:
+
+1. authentication establishes which user or bank system the call represents;
+2. authorization decides whether that user or bank system may perform the operation that the call requests.
 
 Authentication starts from credentials, what a user or a bank system presents to prove who it is, such as a password. finmathly does not check credentials itself. It delegates that check to an identity provider, a separate system that checks credentials and issues tokens. The provider keeps an account for each user and a registration for each application allowed to call the API.
 
-A token is a string that the provider issues after it checks the credentials. The application that calls the API, called the client, as explained in [3.10.1](#3101-user-and-machine-access), then presents an [access token](#3102-oauth-20-and-openid-connect) instead of the credentials, and the services check that token, as detailed in [3.10.5](#3105-check-of-a-call).
+A token is a string that the provider issues after it checks the credentials. The application that calls the API, called the client, as explained in [3.10.1](#3101-clients-and-credentials), then presents an [access token](#3103-access-token-jwt-refresh-token-and-id-token) instead of the credentials, and the services check that token, as explained in [3.10.7](#3107-check-of-the-access-token).
 
-The identity provider of finmathly is [Keycloak](#3108-keycloak). Production and staging use one (1) Keycloak, which a third party hosts, and the local environment has its own. This section holds for the three (3) environments, and [3.10.8](#3108-keycloak) says what changes in each.
+The identity provider of finmathly is [Keycloak](#31010-keycloak-the-identity-provider-and-its-realms). Production and staging use one (1) Keycloak, which a third party hosts, and the [local environment](#36-local-environment) has its own. This section holds for the three (3) environments, and [3.10.10](#31010-keycloak-the-identity-provider-and-its-realms) says what changes in each.
 
-The first five (5) sections below follow the token from the credentials to the API: who calls the API ([3.10.1](#3101-user-and-machine-access)), how the caller obtains a token ([3.10.2](#3102-oauth-20-and-openid-connect) to [3.10.4](#3104-client-credentials-flow)) and how a service checks it ([3.10.5](#3105-check-of-a-call)). The other three (3) explain how a user stays signed in ([3.10.6](#3106-renewal-and-the-session-with-the-provider)), two (2) attacks on applications that run in a browser ([3.10.7](#3107-csrf-and-xss)) and how Keycloak is organized ([3.10.8](#3108-keycloak)).
+The sections below follow the token from the credentials to the API, and then the life of a user who stays signed in. They end with two (2) attacks and with the organization of Keycloak:
 
-#### 3.10.1 User and machine access
+1. [who calls the API](#3101-clients-and-credentials), and with which credentials;
+2. the [two (2) standards](#3102-oauth-20-and-openid-connect) by which a caller obtains tokens, and the [three (3) tokens](#3103-access-token-jwt-refresh-token-and-id-token) that they define;
+3. what a caller may do, which its [scopes and its role](#3104-scopes-and-roles) decide;
+4. how a [user](#3105-authorization-code-flow-and-pkce) and how a [bank system](#3106-client-credentials-flow) obtain a token, step by step;
+5. how a service [checks the token](#3107-check-of-the-access-token) of each call;
+6. how a user [stays signed in and signs out](#3108-token-renewal-session-and-sign-out), through the session, the record that the provider keeps of a browser that signed in;
+7. [two (2) attacks](#3109-csrf-xss-and-the-bff) on applications that run in a browser;
+8. how [Keycloak](#31010-keycloak-the-identity-provider-and-its-realms) is organized in realms, its spaces apart from each other.
 
-finmathly supports two (2) kinds of access: (i) user access, in which a person uses finmathly through the browser, and the frontend calls the API on behalf of that person; and (ii) machine access, also called machine-to-machine access, in which a bank system calls the API directly, with no person involved.
+#### 3.10.1 Clients and credentials
 
-The provider supports OAuth 2.0, an open standard that defines how an application obtains tokens to call an API, as detailed in [3.10.2](#3102-oauth-20-and-openid-connect). OAuth 2.0 calls that application a client. In finmathly, the frontend is the client in user access, and the bank system is the client in machine access. The frontend acts on behalf of a user, while the bank system acts on its own behalf.
+Before a program calls the API, it must prove who it is or for whom it acts. The proof starts from credentials, such as a password, which the program or its user presents to the [identity provider](#310-authentication-and-authorization), and never to the API. This section explains which programs call finmathly, called its clients, and which credentials serve each one.
 
-Each client has a registration with the provider, as explained in [3.10](#310-authentication-and-authorization). That registration gives the client a client ID, which identifies the application, and not a user. The frontend has one (1) client ID, the same for every user who signs in through it. What differs from one (1) user to another are the tokens that the provider issues to each, as explained in [3.10.2](#3102-oauth-20-and-openid-connect).
+finmathly supports two (2) kinds of access:
 
-The client ID is not a secret: it travels in the address that opens the sign-in page, as explained in [3.10.3](#3103-authorization-code-flow), and anyone who reads the code of the frontend can see it. It therefore identifies the client but does not authenticate it, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-2.2).
+1. in user access, a person uses finmathly through the browser, and the frontend calls the API on behalf of that person;
+2. in machine access, also called machine-to-machine access, a bank system calls the API directly, with no person involved.
 
-What authenticates a client is a client secret, which serves as its password. Only a client that can keep a secret has one, and whether it can depends on where the application runs. OAuth 2.0 therefore distinguishes two (2) kinds of client:
+The credentials go to the identity provider. It checks them and returns [tokens](#3103-access-token-jwt-refresh-token-and-id-token).
+
+The provider supports OAuth 2.0, an open standard that defines how an application obtains tokens to call an API, as explained in [3.10.2](#3102-oauth-20-and-openid-connect). OAuth 2.0 calls that application a client. In finmathly, the frontend is the client in user access, and the bank system is the client in machine access. The frontend acts on behalf of a user, while the bank system acts on its own behalf.
+
+Each client has a registration with the provider, as explained in [3.10](#310-authentication-and-authorization). That registration gives the client a client ID, which identifies the application, and not a user. The frontend of each environment has one (1) client ID, the same for every user who signs in through it. What differs from one (1) user to another are the tokens that the provider issues to each.
+
+The client ID is not a secret: it travels in the address that opens the sign-in page, as explained in [3.10.5](#3105-authorization-code-flow-and-pkce), and anyone who reads the code of the frontend can see it. It therefore identifies the client but does not authenticate it, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-2.2).
+
+In finmathly, what authenticates a client is a client secret, which serves as its password. Only a client that can keep a secret has one, and whether it can depends on where the application runs. OAuth 2.0 therefore distinguishes two (2) kinds of client:
 
 1. a confidential client runs on a server, so it can keep a secret, and it has a client secret besides its client ID. The bank system is a confidential client;
 2. a public client runs where anyone can read its code, such as a browser, so it cannot keep a secret and has none. The frontend is a public client.
 
 Each kind of access therefore has its own credentials. In user access, the user has user credentials: a username and a password. The frontend identifies itself only by its client ID, so the provider authenticates the user, not the frontend. In machine access, the bank system has machine credentials: its client ID and its client secret, which are the credentials of the client itself.
 
-In both kinds of access, the credentials go only to the provider, which returns tokens in exchange. Neither the frontend nor the two (2) services ever receive a password or a client secret.
+In both kinds of access, the credentials go only to the provider, which returns tokens in exchange. Neither the frontend nor the two (2) services ever receive the password of a user or a client secret.
 
 #### 3.10.2 OAuth 2.0 and OpenID Connect
 
-The identity provider supports two (2) open standards, so the frontend and the services can use libraries that already implement them: (i) OAuth 2.0, through which a client obtains the token that it presents to the API; and (ii) OpenID Connect, through which a client learns who signed in. This section explains them in this order, and then the three (3) types of tokens that they bring.
+The [identity provider](#310-authentication-and-authorization) is the system that checks who calls finmathly. The programs that call the API, such as the frontend, must speak with it to obtain their proof. They do it by two (2) open standards, so each of them can use a library that already implements these standards:
 
-[OAuth 2.0↗](https://oauth.net/2/) defines how a client obtains an access token to call an API, on behalf of a user or on its own behalf. An access token represents the access granted to that client. It carries the permissions that the provider grants to the user or to the bank system, which OAuth 2.0 calls [scopes](#3105-check-of-a-call), such as the permission to calculate prices. The API uses the access token in every call, both to authenticate and to authorize, as detailed in [3.10.5](#3105-check-of-a-call).
+1. through OAuth 2.0, a [client](#3101-clients-and-credentials) obtains the token that it presents to the API;
+2. through OpenID Connect, a client learns who signed in.
 
-OAuth 2.0 has more than one (1) way of obtaining a token. It calls each way a grant, and the steps of a grant are known as its flow. Which flow a client uses depends on whose behalf it acts on, so finmathly uses one (1) flow for each kind of access of [3.10.1](#3101-user-and-machine-access): (i) the authorization code flow, for user access, detailed in [3.10.3](#3103-authorization-code-flow); and (ii) the client credentials flow, for machine access, detailed in [3.10.4](#3104-client-credentials-flow).
+This section explains them in this order. The three (3) types of tokens that they bring are explained in [3.10.3](#3103-access-token-jwt-refresh-token-and-id-token).
 
-A flow is not a kind of access. The kind of access says who calls the API, a person through the frontend or a bank system, while the flow says how the client obtains the token. A flow is not a kind of client either: whether a client is confidential or public depends on where the application runs, and not on the flow that it uses.
+[OAuth 2.0↗](https://oauth.net/2/) defines how a client obtains an [access token](#3103-access-token-jwt-refresh-token-and-id-token) to call an API, on behalf of a user or on its own behalf. An access token represents the access granted to that client, and the client presents it to the API in every call.
 
-[OpenID Connect↗](https://openid.net/developers/how-connect-works/) is a layer on top of OAuth 2.0. OAuth 2.0 gives the client an access token, which is meant for the API, but does not define how the client learns who signed in. OpenID Connect adds the ID token, which is meant for the client and tells it who signed in. Of the two (2) flows, only the authorization code flow uses OpenID Connect, because the client credentials flow involves no person, as explained in [3.10.1](#3101-user-and-machine-access).
+OAuth 2.0 has more than one (1) way of obtaining a token. It calls each way a grant, and the steps of a grant are known as its flow. Which flow a client uses depends on whose behalf it acts on, so finmathly uses one (1) flow for each kind of access of [3.10.1](#3101-clients-and-credentials):
 
-The two (2) flows involve three (3) types of tokens:
+1. the authorization code flow is for user access, in which the frontend acts for a person, as explained in [3.10.5](#3105-authorization-code-flow-and-pkce);
+2. the client credentials flow is for machine access, in which the program of a bank acts for itself, as explained in [3.10.6](#3106-client-credentials-flow).
 
-1. the access token, which the client sends to the API in every call. It is valid for a few minutes, and both the frontend and the bank systems use it;
-2. the refresh token, which the frontend sends only to the provider, to obtain a new access token before the current one expires. It is valid for longer than the access token, for a time that the settings of the provider set, and exists only in the authorization code flow. In the client credentials flow, the bank system obtains a new access token with its machine credentials instead;
-3. the ID token, which comes from OpenID Connect and tells the frontend who signed in, so that the page can, for example, show the name of the user. It exists only in the authorization code flow and is never sent to the API.
+A flow is not a kind of access. The kind of access says who calls the API, a person through the frontend or a bank system, while the flow says how the client obtains the token. A flow is not a kind of client either. A client is confidential when it can keep a secret and public when it cannot, as explained in [3.10.1](#3101-clients-and-credentials), and that depends on where the application runs, and not on the flow that it uses.
 
-The access token is short-lived because a service keeps accepting an access token until it expires, even after the provider cancels it, as explained in [3.10.5](#3105-check-of-a-call). The refresh token exists so that the short life of the access token does not send the user back to the sign-in page every few minutes.
+[OpenID Connect↗](https://openid.net/developers/how-connect-works/) is a layer on top of OAuth 2.0. OAuth 2.0 gives the client an access token, which is meant for the API, but does not define how the client learns who signed in. OpenID Connect adds the ID token, which is meant for the client and tells it who signed in. Of the two (2) flows, only the authorization code flow uses OpenID Connect, because the client credentials flow involves no person, as explained in [3.10.1](#3101-clients-and-credentials).
 
-#### 3.10.3 Authorization code flow
+#### 3.10.3 Access token (JWT), refresh token and ID token
 
-The [authorization code flow↗](https://oauth.net/2/grant-types/authorization-code/) is the flow of OAuth 2.0 in which a client obtains tokens on behalf of a user, who signs in on the page of the provider. finmathly uses it for user access, in which the frontend is the client. It takes four (4) steps:
+The [identity provider](#310-authentication-and-authorization) gives tokens to whoever proves who they are. A token is a string that stands for that proof. The caller then shows a token to the API in the place of its password, so the password never leaves the caller and the provider. This section explains what each type of token is for, then what the access token is made of, and last why it is valid for so short a time.
 
-1. the frontend sends the browser to the sign-in page of the provider, which has its own address and is not a page of the frontend. The address that opens that page carries the client ID of the frontend and the [scopes](#3105-check-of-a-call), the permissions, that the frontend asks for;
+A caller obtains its tokens by one (1) of the two (2) [flows](#3102-oauth-20-and-openid-connect) of OAuth 2.0, the standard that defines them. In the authorization code flow, a user signs in through the frontend. In the client credentials flow, the program of a bank presents its own name and password.
+
+finmathly uses three (3) types of token, which differ in who reads each one:
+
+1. the access token, which the client sends to the API in every call. It says who calls and carries what that caller may do, its [scopes](#3104-scopes-and-roles). It is valid for a few minutes, and both the frontend and the bank systems use it;
+2. the refresh token, which the frontend sends only to the provider, to obtain a new access token before the current one expires. It is valid for longer than the access token, for a time that the settings of the provider set, and exists only in the authorization code flow. A bank system needs none, because it can present its name and password again;
+3. the ID token, which comes from OpenID Connect, the [standard](#3102-oauth-20-and-openid-connect) for signing users in, and tells the frontend who signed in, so that the page can, for example, show the name of the user. It exists only in the authorization code flow and is never sent to the API.
+
+The access token is a [JSON Web Token (JWT)↗](https://jwt.io/introduction), a string that holds data about the user or the bank system, and a signature. Each field of that data is called a claim. The provider signs the token with its private key, and publishes the matching public key, with which the signature is checked. Anyone can read the data, but only the provider can produce the signature.
+
+A service therefore checks an access token by itself, with the public key, and does not ask the provider about it. It does not learn that the provider cancelled a token, and keeps accepting that token until it expires, as explained in [3.10.7](#3107-check-of-the-access-token). The access token is short-lived for this reason: a stolen or cancelled one stops working within minutes. The refresh token exists so that the short life of the access token does not send the user back to the sign-in page every few minutes.
+
+#### 3.10.4 Scopes and roles
+
+Not everyone who signs in to finmathly may do everything: a user who only calculates prices should not be able to change the data from which they are calculated. Two (2) concepts decide what each one may do:
+
+1. the scope, a permission that a token carries, is what the services check;
+2. the role, a label that an account holds, decides the scopes of its tokens.
+
+This section explains them in this order, and then what they give to a bank system.
+
+A [scope↗](https://oauth.net/2/scope/) is a permission carried by an [access token](#3103-access-token-jwt-refresh-token-and-id-token). The name comes from OAuth 2.0, the [standard](#3102-oauth-20-and-openid-connect) by which a program obtains that token. finmathly has three (3), each named after the service it opens and what it allows there:
+
+1. `registry:read` allows its holder to read the data of the [registry service](#322-write-side-the-registry-service): the [securities](#211-loan-and-security) and the rules and market values from which their prices are calculated. Every `GET` that reads this data needs it;
+2. `registry:write` allows its holder to create and change this data, and to delete a part of it. Every `POST`, `PUT` and `DELETE` of that service needs it;
+3. `calculation:read` allows its holder to use the [calculation service](#323-read-side-the-calculation-service): to calculate prices and to list the securities that it has received. Both operations need it.
+
+Each scope is granted on its own, so that a user or a bank system does not receive every permission at once.
+
+A role is a label that [Keycloak](#31010-keycloak-the-identity-provider-and-its-realms) gives to an account, and it says what kind of user the account belongs to. Keycloak holds, for each scope, the list of the roles that may receive it, and grants a scope [only to a user with one (1) of those roles↗](https://www.keycloak.org/docs/latest/server_admin/#client-scopes-permissions). With the lists of finmathly, each role receives these scopes:
+
+1. `calculator`, for a user who only calculates prices, receives `calculation:read`;
+2. `reader`, for a user who calculates prices and reads the data of the registry service, receives `calculation:read` and `registry:read`;
+3. `registrar`, for a user who calculates prices, and reads and changes the data of the registry service, receives the three (3).
+
+Each role allows all that the one before it allows, and something more, but no role inherits from another. The role `reader` receives `calculation:read` because the list of that scope names `reader`, as it names `calculator` and `registrar`.
+
+The two (2) concepts are easy to confuse, because one leads to the other, but they live in different places. A role is given to an account and stays in Keycloak. A scope is carried by a token and reaches the services, which read the scopes and never learn the role.
+
+A user with the role `reader` shows how they work together. When that user signs in, the frontend asks for the three (3) scopes, as it does for every user, because it does not know the role yet. Keycloak looks up the role of the account, leaves out `registry:write`, which its list does not give to `reader`, and issues a token with the other two. If a call with that token then tried to change a security, the registry service does not find `registry:write` in the token and refuses the call.
+
+Only `registrar` receives `registry:write`, and always together with `registry:read`, because a change starts from what was read: the user changes a record from the screen that shows it. No role gives `registry:write` alone. If the lists of Keycloak were changed so that an account had it alone, the frontend would treat that account as one without access to the registry service.
+
+A bank system has no user to hold a role. Keycloak keeps for it a [service account↗](https://www.keycloak.org/docs/latest/server_admin/#_service_accounts), an account that stands for a program that signs in by itself, as explained in [3.10.6](#3106-client-credentials-flow), and the role is given to that account. The role of a bank system is `calculator`, because a bank system only calculates prices. The test client of the [local environment](#36-local-environment), which stands for a bank system there, is the exception: it has the role `registrar`, so that the developer can try any call, as explained in [3.6.2](#362-what-differs-from-staging).
+
+#### 3.10.5 Authorization code flow and PKCE
+
+The [authorization code flow↗](https://oauth.net/2/grant-types/authorization-code/) is the way in which a person signs in to finmathly. The frontend needs [tokens](#3103-access-token-jwt-refresh-token-and-id-token), one (1) of which it presents to the API as proof of who the user is, and must obtain them without ever seeing the password. The user therefore types it on a page of the [identity provider](#310-authentication-and-authorization).
+
+The flow belongs to OAuth 2.0, the [standard](#3102-oauth-20-and-openid-connect) by which an application, called a client, obtains tokens. In finmathly, the client is the frontend. The flow takes four (4) steps:
+
+1. the frontend sends the browser to the sign-in page of the provider, which has its own address and is not a page of the frontend. The address that opens that page carries the [client ID](#3101-clients-and-credentials). It also carries the permissions that the frontend asks for, the [scopes](#3104-scopes-and-roles);
 2. the user types the user credentials on that page, and the provider checks them;
 3. the provider sends the browser back to the frontend, with an authorization code in the address. The authorization code gives the flow its name, is short-lived and works only once;
-4. the frontend exchanges the authorization code for the three (3) tokens listed in [3.10.2](#3102-oauth-20-and-openid-connect), in a direct call to the provider.
+4. the frontend exchanges the authorization code for the three (3) tokens listed in [3.10.3](#3103-access-token-jwt-refresh-token-and-id-token), in a direct call to the provider.
 
 The tokens do not travel in the address of step 3, because the browser keeps addresses in its history. Once it has the tokens, the frontend removes the authorization code from the address with [`history.replaceState`↗](https://developer.mozilla.org/en-US/docs/Web/API/History/replaceState), so that the authorization code does not stay in the history either.
 
 Someone may still intercept the authorization code in step 3. Before it returns the tokens in step 4, the provider must therefore be sure that the authorization code comes from the frontend that started the sign-in. [PKCE (Proof Key for Code Exchange)↗](https://www.rfc-editor.org/rfc/rfc7636) gives that proof, and works in three (3) parts:
 
 1. at each sign-in, the frontend draws a code verifier, `code_verifier`, a random string of 43 to 128 characters, which it keeps in the tab until step 4, as explained below, and shows to no one before then;
-2. in step 1, it sends the code challenge, `code_challenge`: the SHA-256 hash of the code verifier, written in [Base64url↗](https://www.rfc-editor.org/rfc/rfc4648#section-5), with the parameter `code_challenge_method=S256`, which names that calculation;
+2. in step 1, it sends the code challenge, `code_challenge`: the SHA-256 hash of the code verifier, a fingerprint calculated from its text, written in [Base64url↗](https://www.rfc-editor.org/rfc/rfc4648#section-5), with the parameter `code_challenge_method=S256`, which names that calculation;
 3. in step 4, it sends the code verifier itself. The provider calculates the hash of that code verifier again, compares it with the code challenge of step 1, and returns the tokens only when the two match.
 
 Whoever intercepts the authorization code in step 3 lacks the code verifier, and cannot work it out from the code challenge, because a hash cannot be reversed. That is also why step 1 carries the hash and not the code verifier. The address of step 1 passes through the browser and can be read on its way, such as in the history of the browser, and the code verifier must stay unknown until step 4.
 
-PKCE belongs to the authorization code flow, and not to a kind of client: [RFC 9700↗](https://www.rfc-editor.org/rfc/rfc9700#section-2.1.1) makes it mandatory for a public client and recommends it for a confidential one. The client credentials flow does not use it, because it has no authorization code to protect, as explained in [3.10.4](#3104-client-credentials-flow).
+Whether PKCE is needed depends on whether the program can keep a secret. By that, there are two (2) kinds of [client](#3101-clients-and-credentials). A confidential client runs on a server and can keep a secret, its password. A public client runs where anyone can read its code, as the frontend does in the browser, and cannot. PKCE belongs to the authorization code flow, and not to a kind of client: [RFC 9700↗](https://www.rfc-editor.org/rfc/rfc9700#section-2.1.1) makes it mandatory for a public client and recommends it for a confidential one.
 
-PKCE does not replace the client secret, because the two prove different things: (i) the client secret authenticates the client, showing which application asks for the tokens; and (ii) PKCE shows that whoever exchanges the authorization code is whoever started that sign-in. The frontend presents only PKCE, because as a public client it has no secret, as explained in [3.10.1](#3101-user-and-machine-access). A confidential client that uses this flow presents its client secret in step 4 and, as recommended, PKCE as well. An example is the [BFF](#3107-csrf-and-xss), a server between a frontend and an API, which finmathly does not have.
+PKCE does not replace the secret of a client, because the two prove different things. The secret shows which application asks for the tokens, and PKCE shows that whoever exchanges the authorization code is whoever started that sign-in. The frontend presents only PKCE, because it has no secret. A confidential client that uses this flow presents its client secret in step 4 and, as recommended, PKCE as well. An example is the [BFF](#3109-csrf-xss-and-the-bff), which finmathly does not have.
 
-The trip to the provider happens in the tab of finmathly: in step 1, the page itself goes to the provider, and in step 3 it comes back. The frontend does not open a new tab or a pop-up window for it, because browsers block a pop-up window that a click did not open, and the frontend also starts this flow when it opens, with no click, as explained in [3.10.6](#3106-renewal-and-the-session-with-the-provider).
+The rest of this section says how the frontend takes the four (4) steps: where the sign-in page opens, what is kept meanwhile, and what the frontend asks for.
 
-Since the page leaves, its memory is lost in step 1, and the frontend needs two (2) values back in step 4: the code verifier and the address that the user opened. It keeps them in the [`sessionStorage`↗](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage) of the tab, which survives the trip to the provider and back but belongs to that tab alone, so that no other tab reads it. The frontend removes both from the `sessionStorage` as soon as it reads the answer of step 3, and keeps them only in the memory of the page for the exchange of step 4.
+The sign-in page opens in the tab of finmathly: in step 1, the page itself goes to the provider, and in step 3 it comes back. The frontend does not open a pop-up window, because browsers block one that a click did not open. The frontend also starts this flow with no click, when it opens, as explained in [3.10.8](#3108-token-renewal-session-and-sign-out).
+
+Since the page leaves, its memory is lost in step 1, and the frontend needs some values back in step 4, such as the code verifier and the address that the user opened. It keeps them in the [`sessionStorage`↗](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage) of the tab, which survives the trip to the provider and back but belongs to that tab alone, so that no other tab reads it. The frontend removes them from the `sessionStorage` as soon as it reads the answer of step 3, and keeps them only in the memory of the page for the exchange of step 4.
+
+What the frontend asks for, in step 1, are the three (3) scopes of [3.10.4](#3104-scopes-and-roles) and two (2) more, `openid` and `profile`. These two belong to OpenID Connect, the [standard](#3102-oauth-20-and-openid-connect) that tells an application who signed in. The first brings the [ID token](#3103-access-token-jwt-refresh-token-and-id-token), which says who the user is, and the second adds the name of the user.
+
+Of the three (3) scopes of finmathly, the provider grants only those that the [role](#3104-scopes-and-roles) of the user, a label that it gives to the account, allows.
+
+The frontend reads the scopes granted in the answer of step 4, so that it shows only what the user can do. That answer lists them whenever they differ from the ones asked for, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-5.1), so an answer without the list grants all that the frontend asked for.
 
 In step 1, the frontend also tells the provider the language that the user chose in finmathly, with the [`ui_locales`↗](https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest) parameter of OpenID Connect, so that the sign-in page opens in that language, as far as the provider offers it.
 
-#### 3.10.4 Client credentials flow
+#### 3.10.6 Client credentials flow
 
-The [client credentials flow↗](https://oauth.net/2/grant-types/client-credentials/) is the flow of OAuth 2.0 in which a client obtains an access token on its own behalf. It presents its own credentials, its client ID and its client secret, and not those of a user. These credentials of the client give the flow its name. finmathly uses it for machine access, in which the bank system is the client.
+The [client credentials flow↗](https://oauth.net/2/grant-types/client-credentials/) is the way in which the program of a bank, called a bank system, gets access to the API, with no person to sign in. The program needs an [access token](#3103-access-token-jwt-refresh-token-and-id-token) and obtains it from the [identity provider](#310-authentication-and-authorization).
 
-It takes one (1) step: the bank system presents its machine credentials to the provider, in a direct call, and receives an access token. It has none of the four (4) steps of the authorization code flow, because no person signs in: there is no browser, no sign-in page, no authorization code and therefore no PKCE. The bank system receives no refresh token and no ID token, as explained in [3.10.2](#3102-oauth-20-and-openid-connect).
+The flow belongs to OAuth 2.0, the [standard](#3102-oauth-20-and-openid-connect) by which an application, called a client, obtains tokens. Here the client acts on its own behalf. It presents its own credentials, its [client ID and its client secret](#3101-clients-and-credentials), which are its name and its password, and they give the flow its name.
 
-Only a confidential client may use this flow, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-4.4), because the client proves who it is with credentials that only a confidential client can keep.
+It takes one (1) step: the bank system presents these credentials to the provider, in a direct call that names the [scopes](#3104-scopes-and-roles) that it needs, and receives an access token. The [authorization code flow](#3105-authorization-code-flow-and-pkce), by which a person signs in, takes four (4) steps instead. The client credentials flow has none of them, because there is no person, no browser and no sign-in page. It also needs no [PKCE](#3105-authorization-code-flow-and-pkce). The bank system receives no refresh token and no ID token, as explained in [3.10.3](#3103-access-token-jwt-refresh-token-and-id-token).
 
-A confidential client that acts on behalf of a user does not use it either: the token would represent the client itself, and not the user, so the API could not tell which user made the call. Such a client uses the authorization code flow, as a BFF would, as explained in [3.10.7](#3107-csrf-and-xss).
+A client that can keep a secret, because it runs on a server, is called confidential. One that cannot, because it runs where anyone can read its code, is called public, as explained in [3.10.1](#3101-clients-and-credentials). Only a confidential client may use this flow, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-4.4), because its secret is all that proves who it is.
 
-Two (2) independent questions therefore place every client: (i) on whose behalf it acts, which decides the flow; and (ii) whether it can keep a secret, which decides the kind of client and, with it, what the client presents to the provider. The table crosses them:
+A confidential client that acts on behalf of a user does not use it either: the token would represent the client itself, and not the user, so the API could not tell which user made the call. Such a client uses the authorization code flow, as a [BFF](#3109-csrf-xss-and-the-bff) would, a server between a frontend and an API, which finmathly does not have.
+
+Two (2) questions therefore place every client: (i) on whose behalf it acts, which decides the flow; and (ii) whether it can keep a secret, which decides the kind of client. Together, they decide what the client presents to the provider. The table crosses them:
 
 | Flow | Public client | Confidential client |
 | --- | --- | --- |
-| Authorization code flow, on behalf of a user | the frontend of finmathly: client ID and PKCE | a [BFF](#3107-csrf-and-xss): client ID, client secret and, as recommended, PKCE (finmathly has none) |
+| Authorization code flow, on behalf of a user | the frontend of finmathly: client ID and PKCE | a [BFF](#3109-csrf-xss-and-the-bff): client ID, client secret and, as recommended, PKCE (finmathly has none) |
 | Client credentials flow, on its own behalf | not allowed | the bank system: client ID and client secret |
 
-#### 3.10.5 Check of a call
+#### 3.10.7 Check of the access token
 
-In both flows, the client sends the access token in the `Authorization` header of every call, as the word `Bearer` followed by the token, so the services check user access and machine access in the same way. This section explains that check in three (3) parts: (i) what the token holds; (ii) how a service authenticates the call; and (iii) how it authorizes the call.
+To find out who makes a call and what that caller may do, a service has only the [access token](#3103-access-token-jwt-refresh-token-and-id-token) that comes with the call: a signed text that says who the caller is and which scopes it has. This section explains how the token arrives, how a service authenticates the call and how it authorizes the call. It ends with two (2) particular cases: the calls that need no token, and the name that the [registry service](#322-write-side-the-registry-service) records.
 
-The access token is a [JSON Web Token (JWT)↗](https://jwt.io/introduction), a string that holds data about the user or the bank system, and a signature. Each field of that data is called a claim. The provider signs the token with its private key, and publishes the matching public key, with which the signature is checked. Anyone can read the data, but only the provider can produce the signature.
+A token reaches the caller in one (1) of two (2) ways, as explained in [3.10.2](#3102-oauth-20-and-openid-connect): a person signs in through the frontend, or the program of a bank presents its own credentials. In both, an [identity provider](#310-authentication-and-authorization) issues the token. In both, too, the caller sends the access token in the `Authorization` header of every call, as the word `Bearer` followed by the token, so the services check a person and a program in the same way.
 
 For authentication, each service checks six (6) things in the token:
 
-1. the signature, checked with that public key and only with the algorithm that the service expects. It shows that the provider issued the token and that nobody changed it;
-2. the expiry, the time until which the token is valid, and the not-before time, the time from which it is valid, when the token has one;
-3. the token issuer, the address that names who issued the token. It must be that of the [realm](#3108-keycloak) that the environment uses, the space inside Keycloak that holds the users and the clients of finmathly;
-4. the audience, the API for which the token was issued. It must be the API of that environment;
-5. the type that the token declares, when it declares one, which must be `JWT`;
-6. that the token is not bound to a client certificate, a digital document with which a program identifies itself when it connects. finmathly uses none, so a call never presents one.
+1. the signature. The provider signs each token with a private key, which only it has, and the service checks the signature with the matching [public key](#3103-access-token-jwt-refresh-token-and-id-token), and only with the algorithm that the service expects. It shows that the provider issued the token and that nobody changed it;
+2. the expiry, the time until which the token is valid, and the not-before time, the time from which it is valid, when the token has one. In both, the service allows for a difference of up to sixty (60) seconds between clocks;
+3. the token issuer, the address that names who issued the token. Each environment, such as production, has a setting with the address that it accepts;
+4. the audience, the API for which the token was issued. It must be the API of the environment that receives the call, so a token of staging does not open production;
+5. the type that the token declares, when it declares one, which must be `JWT`, the [format](#3103-access-token-jwt-refresh-token-and-id-token) of the token;
+6. that the token is not bound to a client certificate, a digital document with which a program identifies itself when it connects. A bound token is valid only in a call that presents that certificate. finmathly uses none, so a call never presents one.
 
 A call without a valid token receives the status 401, as explained in [3.8.2](#382-status-codes).
 
-The service does not call the provider for each check. The token holds the data that the check needs, and the service keeps the public key of the provider in a cache, fetching it again when a token names a key it does not know. The services therefore keep no session, that is, no record of who has signed in, so any [pod](#343-kubernetes-cluster-nodes-pods-deployments-and-services) can answer any call.
+The service does not call the provider for each check. The token holds the data that the check needs, and the service keeps the public key of the provider in a cache, fetching it again from time to time and when a token names a key it does not know. The services therefore keep no session, that is, no record of who has signed in, so any [pod](#343-kubernetes-cluster-nodes-pods-deployments-and-services) can answer any call.
 
-This has a cost. Since the check does not ask the provider about the token, a service keeps accepting an access token until it expires, even one that the provider has already cancelled, which is why that token is valid for only a few minutes.
+This has a cost. A service does not learn that the provider cancelled a token, and keeps accepting it until it expires. That is why an access token is valid for only a few minutes.
 
-Authorization depends on the scopes of the token. A [scope↗](https://oauth.net/2/scope/) is the name that OAuth 2.0 gives to a permission carried by a token. The provider grants three (3) scopes, each named after the service it opens and what it allows there:
+Authorization depends on the [scopes](#3104-scopes-and-roles) of the token, the permissions that it carries. The service reads them in the `scope` [claim](#3103-access-token-jwt-refresh-token-and-id-token), the field of the token that [RFC 9068↗](https://www.rfc-editor.org/rfc/rfc9068#section-2.2.3) sets for them, and compares them with the scope that the operation needs. A call without that scope receives the status 403, as explained in [3.8.2](#382-status-codes). The services make this check on every call to an operation of the API, even though the frontend hides what the user cannot do, because a call can also come from another program, without passing through the frontend.
 
-1. `registry:read`, to read securities, modalities, indexes and index values in the registry service;
-2. `registry:write`, to create and change them, and to delete a modality or an index;
-3. `calculation:read`, to use the calculation service: to calculate prices and to list the securities that it can calculate.
+A [preflight request](#356-cors-and-https), which the browser sends before a call of the frontend, carries no token, and the service answers it before this check. One (1) path of each service also asks for no token: its [health check](#345-health-checks-and-probes), `/actuator/health`, with which other programs ask whether the service can answer. There are three (3) reasons:
 
-The service reads the scopes in the `scope` claim, which [RFC 9068↗](https://www.rfc-editor.org/rfc/rfc9068#section-2.2.3) sets for them, and compares them with the scope that the operation needs. A call without that scope receives the status 403, as explained in [3.8.2](#382-status-codes).
+1. it is not an operation of the API;
+2. it answers only whether the service is up;
+3. what calls it has no token to present. It is called by [Kubernetes](#343-kubernetes-cluster-nodes-pods-deployments-and-services). In production, the [load balancer](#346-load-balancing-and-ingress), which spreads the calls, calls it too.
 
-Each scope is granted on its own, so that every user and every bank system receives only what it uses. A user who only calculates prices, for example, receives `calculation:read` and neither of the other two. What decides the scopes of each one is its [role](#3108-keycloak), a label that Keycloak gives to a user or to a bank system, as detailed in [3.10.8](#3108-keycloak).
+The registry service reads one (1) more value from the token: the name of the user, which it records in the audit attributes of every row that the call creates or changes, as explained in [4.2](#42-conventions). No standard requires an access token to carry that name, and providers differ in the claim that holds it, so the claim is a [setting](#364-settings-environment-variables-configmaps-and-secrets) of each environment. By default it is [`preferred_username`↗](https://openid.net/specs/openid-connect-core-1_0.html#StandardClaims), the claim that OpenID Connect, the [standard](#3102-oauth-20-and-openid-connect) for signing users in, sets for the name by which the user is known. A token without the configured claim records its [`sub`↗](https://www.rfc-editor.org/rfc/rfc9068#section-2.2) claim instead, the identifier of the user.
 
-No user and no bank system receives `registry:write` without `registry:read`, because the frontend offers every change from a screen that reads. A change of a record starts from the record that was read, whose version the `If-Match` header carries, as explained in [3.8.7](#387-changes-and-concurrent-edits), and creating or deleting a record starts from the list or the record that the user is reading. The frontend therefore treats an account that has `registry:write` alone as an account without access to the registry.
+#### 3.10.8 Token renewal, session and sign-out
 
-A client names the scopes that it asks for when it obtains a token, and the provider grants only those of the user or the bank system. In step 1 of [3.10.3](#3103-authorization-code-flow), the frontend asks for the three, together with `openid` and `profile`, the two (2) scopes of OpenID Connect that bring the ID token and the name of the user.
+A user who signs in to finmathly obtains an [access token](#3103-access-token-jwt-refresh-token-and-id-token). It is valid for only a few minutes, and a user may work for longer than that. The frontend must therefore obtain new ones from the [identity provider](#310-authentication-and-authorization), which is [Keycloak](#31010-keycloak-the-identity-provider-and-its-realms), without asking for the password of the user every time. This section explains how the frontend renews the tokens, how it obtains new ones after it loses them, and how a user signs out.
 
-The frontend reads the scopes granted in the answer of step 4, so that it shows only what the user can do. That answer lists them whenever they differ from the ones asked for, as set in [RFC 6749↗](https://www.rfc-editor.org/rfc/rfc6749#section-5.1), so an answer without them grants the three. The services still check every call, because the frontend only shows and never grants.
+The frontend keeps the tokens only in the memory of the page. Besides the access token, it holds the [refresh token](#3103-access-token-jwt-refresh-token-and-id-token), which serves only to obtain new tokens. One (1) minute before the access token expires, the frontend sends the refresh token to the provider and receives a new access token and a new refresh token. The user notices nothing. The frontend does this again for each new access token, while the refresh token is valid.
 
-One (1) path of each service asks for no token: its health check, `/actuator/health`, explained in [3.4.6](#346-load-balancing-and-ingress), for three (3) reasons: (i) it is not an operation of the API; (ii) it answers only whether the service is up; and (iii) what calls it, the [load balancer](#346-load-balancing-and-ingress) or a [probe](#346-load-balancing-and-ingress) of Kubernetes, has no token to present.
+The settings of the provider say that [a refresh token works once↗](https://www.keycloak.org/docs/latest/server_admin/#_timeouts). At each renewal, the provider cancels the refresh token that it receives and issues another, so the frontend runs one (1) renewal at a time.
 
-The registry service reads one (1) more value from the token: the name of the user, which it records in the audit attributes of every row that the call creates or changes, as explained in [4.2](#42-conventions). The standards do not require an access token to carry that name, and providers differ in the claim that holds it, so the claim is a [setting](#364-settings-environment-variables-configmaps-and-secrets) of each environment. By default it is [`preferred_username`↗](https://openid.net/specs/openid-connect-core-1_0.html#StandardClaims), the claim that OpenID Connect, explained in [3.10.2](#3102-oauth-20-and-openid-connect), sets for the name by which the user is known. A token without the configured claim records its [`sub`↗](https://www.rfc-editor.org/rfc/rfc9068#section-2.2) claim instead, the identifier of the user, which RFC 9068 requires in every access token.
-
-#### 3.10.6 Renewal and the session with the provider
-
-An access token is valid for only a few minutes, and a user may work for longer than that. This section explains three (3) things, in this order: (i) how the frontend renews the tokens; (ii) how it obtains new ones after it loses them, through the session with the provider; and (iii) how a user signs out.
-
-The frontend keeps the tokens only in the memory of the page. One (1) minute before the access token expires, the frontend sends the refresh token to the provider and receives a new access token and a new refresh token, which replaces the previous one, and the user notices nothing. The frontend does this again for each new access token, while the refresh token is valid. It runs one (1) renewal at a time, because the provider takes each refresh token only once, as set in [3.10.8](#3108-keycloak).
+When a refresh token that was already used arrives again, a second use may come from someone who stole it. The provider then refuses it and cancels every token that it issued to that frontend since the user signed in. The session, the record that the provider keeps of the browser where the user signed in, stays, so the user can obtain new tokens as explained below.
 
 When the API refuses an access token with the status 401, the frontend also renews the token and repeats the call once.
 
 Apart from the sign-out, explained below, the frontend loses the tokens in three (3) cases:
 
-1. the user closes, reloads or leaves the page, which erases the memory of the page. The frontend starts the authorization code flow again when the page opens, as explained below;
+1. the user closes, reloads or leaves the page, which erases the memory of the page. When the page opens again, the frontend starts again the [authorization code flow](#3105-authorization-code-flow-and-pkce), as explained below;
 2. the refresh token expires or is cancelled;
 3. the API refuses the access token again right after a renewal.
 
-In cases 2 and 3, the screen stays open, and the call that failed tells the user that the session ended. The user starts the authorization code flow again, from step 1 of [3.10.3](#3103-authorization-code-flow), with the button that signs in. The browser keeps nothing that the user typed, so the changes not yet saved on that screen are lost when the browser goes to the provider.
+In cases 2 and 3, the screen stays open, and the call that failed tells the user that the session ended, which here means that the frontend has no valid token left. The user starts the authorization code flow again, from step 1 of [3.10.5](#3105-authorization-code-flow-and-pkce), with the button that signs in. The browser keeps nothing that the user typed, so the changes not yet saved on that screen are lost when the browser goes to the provider.
 
-Starting the authorization code flow again does not always make the user type the user credentials again, because of the session with the provider. A session is the record that the provider keeps of a browser in which a user has signed in. The provider opens it on the first sign-in, and keeps it for a limited time, set in the configuration of the provider.
+Starting that flow again does not always make the user type the user credentials again, because of the session with the provider. The provider opens it on the first sign-in, and keeps it for a limited time, set in the settings of the provider.
 
 The browser keeps a cookie that identifies that session. The cookie belongs to the address of the provider, so the browser sends it back on every visit to the sign-in page, and neither the frontend nor the API ever receives it.
 
 When the authorization code flow starts again, the session decides whether the user types the user credentials:
 
-1. while the session is valid, the provider skips step 2 of [3.10.3](#3103-authorization-code-flow). It does not show the form, and sends the browser back at once with a new authorization code, which the frontend exchanges for new tokens. The browser goes to the sign-in page and comes back, and the user types nothing;
-2. when the session has expired, or the user never signed in, the provider shows the form, and the user types the user credentials again, as on the first sign-in.
+1. while the session is valid, the provider skips step 2 of [3.10.5](#3105-authorization-code-flow-and-pkce). It does not show the form, and sends the browser back at once with a new authorization code, which the frontend exchanges for new tokens. The browser goes to the sign-in page and comes back, and the user types nothing;
+2. when the session has expired, or the user never signed in, the provider shows the form, and the user types the user credentials.
 
-The frontend can also ask whether there is a valid session without showing the form to someone who has none. For that, it starts the authorization code flow with the `prompt=none` parameter of OpenID Connect, which asks the provider never to show its form. While the session is valid, the provider sends the browser back with an authorization code, as above. When there is no valid session, it sends the browser back at once with the error `login_required` instead of an authorization code.
+The frontend can also ask whether there is a valid session without showing the form to someone who has none. For that, it starts the authorization code flow with the parameter `prompt=none` of OpenID Connect, one of the two (2) [standards](#3102-oauth-20-and-openid-connect) by which the frontend speaks with the provider. It asks the provider never to show its form. While the session is valid, the provider sends the browser back with an authorization code, as above. When there is no valid session, it sends the browser back at once with the error `login_required` instead of an authorization code.
 
 When the frontend opens with no tokens, the address that the user opened decides how it starts the flow:
 
 1. the root address is the landing page of the frontend, so the frontend starts the flow with `prompt=none`. A user who is still signed in goes straight to finmathly, and any other user sees the landing page, from which the user starts the sign-in. The exception is when the provider sends the browser back to this address after a sign-out: the frontend then does not check the session;
-2. the address of any other screen, such as a link to a security that someone shared, starts the flow without `prompt=none`, because the user who opens that address wants that screen and not the landing page. The provider shows its form only when there is no valid session, and after step 4 of [3.10.3](#3103-authorization-code-flow) the frontend opens the address that the user opened;
+2. the address of any other screen, such as a link to a [security](#211-loan-and-security) that someone shared, starts the flow without `prompt=none`, because the user who opens that address wants that screen and not the landing page. The provider shows its form only when there is no valid session, and after step 4 of [3.10.5](#3105-authorization-code-flow-and-pkce) the frontend opens the address that the user opened;
 3. an address that names no screen of the frontend checks the session with `prompt=none`, as the root address does. The frontend then shows that the page does not exist, whether or not the user is signed in.
 
 Signing out ends the session with the provider too, and not only the tokens in the frontend. Otherwise, the next person to open finmathly in the same browser would enter without typing any credentials, because the session would still be valid. When the user signs out, the frontend does three (3) things:
 
 1. it tells every other tab of finmathly in the same browser to erase its tokens, through a [`BroadcastChannel`↗](https://developer.mozilla.org/en-US/docs/Web/API/BroadcastChannel);
-2. it asks the provider to cancel the access token and the refresh token, through the [revocation endpoint↗](https://www.rfc-editor.org/rfc/rfc7009) of OAuth 2.0;
-3. it erases its own tokens and sends the browser to the provider to end the session, as set in [RP-initiated logout↗](https://openid.net/specs/openid-connect-rpinitiated-1_0.html). It sends along the ID token, which shows the provider which session to end, and the address of finmathly to which the provider sends the browser back.
+2. it asks the provider to cancel the access token and the refresh token, through the [revocation endpoint↗](https://www.rfc-editor.org/rfc/rfc7009) of [OAuth 2.0](#3102-oauth-20-and-openid-connect);
+3. it erases its own tokens and sends the browser to the provider to end the session, as set in the standard for a sign-out that starts in the application, [RP-initiated logout↗](https://openid.net/specs/openid-connect-rpinitiated-1_0.html), in which RP, relying party, is the application. It sends along the [ID token](#3103-access-token-jwt-refresh-token-and-id-token), which says who signed in and so shows the provider which session to end, and the address of finmathly to which the provider sends the browser back.
 
-The two (2) cancelled tokens do not stop working at the same time. The provider refuses the refresh token from then on, so nobody obtains new tokens with it. The services do not ask the provider about an access token, so they would still accept the cancelled one until it expires, a few minutes later, as explained in [3.10.5](#3105-check-of-a-call).
+The two (2) cancelled tokens do not stop working at the same time. The provider refuses the refresh token from then on, so nobody obtains new tokens with it. The services do not ask the provider about an access token, so they would still accept the cancelled one until it expires, a few minutes later, as explained in [3.10.7](#3107-check-of-the-access-token).
 
-No other session exists in the authentication of finmathly: this one belongs to the provider, and the services keep none.
+After a sign-out, nothing else has to be ended. The session with the provider is the only one in the authentication of finmathly, because the services keep none, as explained in [3.10.7](#3107-check-of-the-access-token).
 
-All of this applies only to the authorization code flow. In the client credentials flow, the bank system has no refresh token and no session: when its access token expires, it repeats the one (1) step of [3.10.4](#3104-client-credentials-flow) and receives a new access token.
+All of this applies only to a person who signs in. The program of a bank has no refresh token and no session. When its access token expires, it presents its credentials again, as explained in [3.10.6](#3106-client-credentials-flow), and receives a new one.
 
-#### 3.10.7 CSRF and XSS
+#### 3.10.9 CSRF, XSS and the BFF
 
-This subsection covers two (2) attacks on applications that run in a browser: (i) CSRF, which the design of finmathly prevents; and (ii) XSS, which the frontend prevents and the design limits.
+The frontend of finmathly runs in a browser, beside pages that finmathly does not control, and holds an [access token](#3103-access-token-jwt-refresh-token-and-id-token). An attacker may try to use the access of the user in two (2) ways. In cross-site request forgery (CSRF), another site makes the browser call the API. In cross-site scripting (XSS), a script of the attacker runs inside the page. This section explains how finmathly answers each one, and then a server that some systems add against the second, the BFF.
 
-In [cross-site request forgery (CSRF)↗](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/CSRF), a page of another site makes the browser of a signed-in user call the API. The attacker never sees the credentials of the user, so the attack works only when the browser attaches a credential to the call by itself.
+In [cross-site request forgery (CSRF)↗](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/CSRF), a page of another site makes the browser of a signed-in user call the API. The [same-origin policy](#356-cors-and-https) of the browser keeps that page from reading the response, but it may let the call itself go, and the call is all that this attack needs. The attacker never sees the credentials of the user, so the attack works only when the browser attaches a credential to the call by itself.
 
 A browser attaches three (3) kinds of credentials by itself:
 
@@ -3152,64 +3281,66 @@ A browser attaches three (3) kinds of credentials by itself:
 2. [HTTP authentication↗](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Authentication), a username and a password that the user typed in a window of the browser itself, and that the browser repeats on every call to the same site;
 3. a [client certificate↗](https://en.wikipedia.org/wiki/Client_certificate) installed in the browser.
 
-The API of finmathly accepts none of these credentials. It accepts only the access token, which the browser never attaches by itself: only the frontend puts it in the call, as explained in [3.10.5](#3105-check-of-a-call). A call that another site makes through the browser therefore carries no token and, if it reaches the API, receives the status 401.
+The API of finmathly accepts none of these credentials. It accepts only the access token, which the browser never attaches by itself: only the frontend puts it in the call, as explained in [3.10.7](#3107-check-of-the-access-token). A call that another site makes through the browser therefore carries no token, and the API refuses it.
 
-The cookie of the session with the provider, described in [3.10.6](#3106-renewal-and-the-session-with-the-provider), does not change this, because the browser sends it only to the provider, never to the API.
+The browser does keep a cookie for the session. It belongs to the [identity provider](#310-authentication-and-authorization), which knows by it that the user has already signed in, as explained in [3.10.8](#3108-token-renewal-session-and-sign-out). The cookie does not change what is said above, because the browser sends it only to the provider, never to the API.
 
-In [cross-site scripting (XSS)↗](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS), an attacker exploits a flaw in a page to run a script inside it. An example is a text that contains a script, which the page later shows as code.
+In [cross-site scripting (XSS)↗](https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS), an attacker exploits a flaw in a page to run a script inside it. An example is a text typed by the attacker that contains a script. When another user opens the page that shows that text, the browser of that user runs the script.
 
-The frontend prevents it: it shows every text through React, which treats it as text and never as code, so such a script does not run. It also avoids the main cases in which React does not give this protection: it never uses `dangerouslySetInnerHTML` and never builds an address, such as `href`, that starts with a text received from outside.
+The frontend prevents it: it shows every text through React, which treats it as text and never as code, so such a script does not run. It also avoids the two (2) main cases in which React does not give this protection:
 
-If a flaw still let a script run, that script would act as the frontend, so it could read the tokens that the frontend keeps in the memory of the page, as explained in [3.10.6](#3106-renewal-and-the-session-with-the-provider). Two (2) facts limit the damage of a stolen token: (i) a stolen access token expires in a few minutes; and (ii) the provider can cancel a stolen refresh token once it detects its reuse, since each refresh token works only once, as explained in [3.10.8](#3108-keycloak).
+1. it never uses `dangerouslySetInnerHTML`, the property by which React puts a text in the page as HTML, scripts included;
+2. it never builds the address of a link, `href`, that starts with a text received from outside, because an address that starts with `javascript:` runs what follows it when the user clicks.
 
-Neither fact stops a script from starting a new authorization code flow: while the session with the provider is valid, the script obtains new tokens of its own. Stopping a script from obtaining tokens would take a server between the frontend and the API.
+If a flaw still let a script run, that script would act as the frontend, so it could read the tokens that the frontend keeps in the memory of the page, as explained in [3.10.8](#3108-token-renewal-session-and-sign-out). Two (2) facts can limit the damage of a stolen token:
 
-That server is called a [backend for frontend (BFF)↗](https://www.rfc-editor.org/rfc/rfc10017.html#section-6.1). It signs the user in with the same authorization code flow of [3.10.3](#3103-authorization-code-flow), but as a confidential client, with a client secret, as summarized in [3.10.4](#3104-client-credentials-flow). It keeps the tokens to itself, and gives the browser only a session cookie that scripts cannot read. The browser then sends every call to the BFF with that cookie, and the BFF calls the API with the access token.
+1. a stolen access token expires in a few minutes;
+2. a [refresh token](#3103-access-token-jwt-refresh-token-and-id-token), with which the frontend obtains new access tokens, works only once. If the frontend and the attacker both use a stolen one, the provider sees it a second time and cancels the tokens of that frontend, as explained in [3.10.8](#3108-token-renewal-session-and-sign-out). An access token already issued still works until it expires, and an attacker who keeps the frontend from using its token again escapes this protection.
 
-A BFF does not solve everything: (i) a script injected by XSS can still make calls through the page while the page is open, although it cannot take the tokens away; and (ii) the session cookie brings back the risk of CSRF, so the BFF needs its own protection against it.
+Neither fact stops a script from starting a new [authorization code flow](#3105-authorization-code-flow-and-pkce). While the session with the provider is valid, the script obtains new tokens of its own. Stopping a script from obtaining tokens would take a server between the frontend and the API.
 
-finmathly has no BFF: its frontend is a set of static files that calls the API directly, as explained in [3.4](#34-production-on-aws). That is a decision of scope: a BFF would add a server between the frontend and the API, with its own session and its own protection against CSRF, and finmathly leaves it out to keep the system limited.
+That server is called a [backend for frontend (BFF)↗](https://www.rfc-editor.org/rfc/rfc10017.html#section-6.1). It signs the user in with the same flow, but it runs on a server, so it can also keep a [client secret](#3101-clients-and-credentials) and present it to the provider. It keeps the tokens to itself, and gives the browser only a session cookie that scripts cannot read. The browser then sends every call to the BFF with that cookie, and the BFF calls the API with the access token.
 
-#### 3.10.8 Keycloak
+A BFF does not solve everything:
 
-The identity provider of finmathly is [Keycloak↗](https://www.keycloak.org/), an open-source program that does the work of an identity provider: it keeps the accounts, shows the sign-in page and issues the tokens. Keycloak is a program, so someone has to run it, as someone runs the services of finmathly. Keycloak does the same work in the three (3) environments. What changes from one (1) to another, as explained below, is who runs it, the clients and the users that it knows, and where it is managed.
+1. a script injected by XSS can still make calls through the page while the page is open, although it cannot take the tokens away;
+2. the session cookie brings back the risk of CSRF, so the BFF needs its own protection against it.
 
-For production and staging, [Cloud-IAM↗](https://www.cloud-iam.com/) runs it. Cloud-IAM is not an identity provider: it is a company that hosts Keycloak for its customers, which means that it provides the machines, runs Keycloak on them and keeps it up to date. finmathly therefore runs no identity provider on AWS. In the local environment, the developer hosts Keycloak, in a pod, as explained in [3.6.2](#362-what-differs-from-staging), and Cloud-IAM takes no part.
+finmathly has no BFF: its frontend is a set of static files that calls the API directly, as explained in [3.4](#34-production-on-aws). That is a limit that finmathly chose: a BFF would add a server between the frontend and the API, with its own session and its own protection against CSRF, and finmathly leaves it out.
 
-Neither the frontend nor the services depend on Keycloak itself. They use the two (2) standards of [3.10.2](#3102-oauth-20-and-openid-connect). The access token that they accept is a JWT signed with RS256, an algorithm of signature with a private key and a public key. It carries its scopes in the `scope` claim and declares the type `JWT`, or no type, as explained in [3.10.5](#3105-check-of-a-call). Their [settings](#364-settings-environment-variables-configmaps-and-secrets) hold the addresses of the provider, so another provider that issues such tokens could take its place.
+#### 3.10.10 Keycloak, the identity provider, and its realms
 
-Keycloak keeps what belongs to finmathly in a [realm↗](https://www.keycloak.org/docs/latest/server_admin/#core-concepts-and-terms). A realm is a space inside a Keycloak, with its own users, clients, scopes and roles, the labels explained below, apart from the other realms that the same Keycloak holds. One (1) Keycloak can therefore serve several systems, each in its own realm, and a user of one (1) realm does not exist in another.
+The [identity provider](#310-authentication-and-authorization) of finmathly is [Keycloak↗](https://www.keycloak.org/), an open-source program that does the work of an identity provider: it keeps the accounts, shows the sign-in page and issues the tokens. Keycloak is a program, so someone has to run it, as someone runs the services of finmathly. Keycloak does the same work in the three (3) environments. What changes from one (1) to another, as explained below, is who runs it, the space that it keeps for finmathly, with its clients and users, and where it is managed.
 
-A realm also has its own sign-in page, its own key to sign tokens and its own address, which ends in its name, as in `/realms/finmathly`. That address is the token issuer that the services check, as explained in [3.10.5](#3105-check-of-a-call).
+For production and staging, [Cloud-IAM↗](https://www.cloud-iam.com/) runs it. Cloud-IAM is not an identity provider: it is a company that hosts Keycloak for its customers, which means that it provides the machines, runs Keycloak on them and keeps it up to date. finmathly therefore runs no identity provider of its own in these two (2) environments. In the local environment, the developer runs Keycloak on the same machine as the rest of finmathly, as explained in [3.6.2](#362-what-differs-from-staging), and Cloud-IAM takes no part.
 
-finmathly has two (2) realms, both named `finmathly`. Production and staging share one (1), because the plan of Cloud-IAM that finmathly uses holds one (1) realm, and the local environment has the other, in its own Keycloak. Each of them holds four (4) things:
+Neither the frontend nor the services depend on Keycloak itself. They depend on two (2) open standards that Keycloak follows, [OAuth 2.0 and OpenID Connect](#3102-oauth-20-and-openid-connect), for obtaining tokens and for signing users in.
 
-1. the clients of [3.10.1](#3101-user-and-machine-access): for each environment that uses the realm, its frontend, a public client that signs in with the [authorization code flow](#3103-authorization-code-flow) and [PKCE](#3103-authorization-code-flow), and each bank system that calls the API of that environment, a confidential client that uses the [client credentials flow](#3104-client-credentials-flow). In the local environment, the [test client](#362-what-differs-from-staging) stands for a bank system;
-2. the three (3) scopes of [3.10.5](#3105-check-of-a-call);
-3. three (3) roles, `calculator`, `reader` and `registrar`, one (1) for each kind of user, as detailed below;
-4. the accounts of the users, each with one (1) role.
+The [access token](#3103-access-token-jwt-refresh-token-and-id-token) that the services accept, the proof that comes with every call to the API, is also of a standard kind, a JWT. It is signed with RS256, an algorithm in which the provider signs with a private key and the services check with the matching [public key](#3103-access-token-jwt-refresh-token-and-id-token). Its field `scope` holds its scopes, and it declares the type `JWT`, or no type, as explained in [3.10.7](#3107-check-of-the-access-token). The [settings](#364-settings-environment-variables-configmaps-and-secrets) of the frontend and of the services hold the addresses of the provider, so another provider that issues such tokens could take its place.
 
-A role is a label that Keycloak gives to a user, and it is not a scope: a role is given to an account, and a scope is carried by a token. The realm lists, for each scope, the roles that may receive it, and Keycloak grants a scope [only to a user with one (1) of those roles↗](https://www.keycloak.org/docs/latest/server_admin/#client-scopes-permissions). With the lists of finmathly, each role receives these scopes:
+Keycloak keeps what belongs to finmathly in a [realm↗](https://www.keycloak.org/docs/latest/server_admin/#core-concepts-and-terms). A realm is a space inside a Keycloak, with its own users, clients, [scopes and roles](#3104-scopes-and-roles), apart from the other realms that the same Keycloak holds. One (1) Keycloak can therefore serve several systems, each in its own realm, and a user of one (1) realm does not exist in another.
 
-1. `calculator`, for a user who only calculates prices, receives `calculation:read`;
-2. `reader`, for a user who calculates prices and reads the registry, receives `calculation:read` and `registry:read`;
-3. `registrar`, for a user who calculates prices, and reads and changes the registry, receives the three (3).
+A realm also has its own sign-in page, its own key to sign tokens and its own address, which ends in its name, as in `/realms/finmathly`. That address is the token issuer that the services check, as explained in [3.10.7](#3107-check-of-the-access-token).
 
-Each role allows all that the one before it allows, and something more, but no role inherits from another. The role `reader` receives `calculation:read` because the list of that scope names `reader`, as it names `calculator` and `registrar`.
+finmathly has two (2) realms, both named `finmathly`. Production and staging share one (1), because the plan of Cloud-IAM that finmathly uses holds one (1) realm, and the local environment has the other, in its own Keycloak. Each of them holds, among other things:
 
-The role therefore decides the scopes that the token carries. The frontend asks for the three (3) scopes for every user, and Keycloak leaves out those that the role of the user does not allow, such as `registry:write` for a user with the role `reader`.
+1. the [clients](#3101-clients-and-credentials) for each environment that uses the realm. They are its frontend, through which a user signs in, as explained in [3.10.5](#3105-authorization-code-flow-and-pkce), and each bank system that calls its API with credentials of its own, as explained in [3.10.6](#3106-client-credentials-flow). In the local environment, the [test client](#362-what-differs-from-staging) stands for a bank system;
+2. the three (3) scopes of [3.10.4](#3104-scopes-and-roles), the permissions that a token carries;
+3. the three (3) roles of [3.10.4](#3104-scopes-and-roles), the labels of the accounts that decide those scopes;
+4. the accounts of the users and of the bank systems, each with one (1) role.
 
-A bank system has no user to hold a role. Keycloak keeps for it a [service account↗](https://www.keycloak.org/docs/latest/server_admin/#_service_accounts), an account that stands for a confidential client in the [client credentials flow](#3104-client-credentials-flow), and the realm gives the role to that account. The role of a bank system is `calculator`, because a bank system only calculates prices.
+In the realm that production and staging share, each of these two (2) environments has its own clients, and a token names the API of the environment of its client as its audience. A service of production therefore refuses a token of staging, and the other way round, by the check of [3.10.7](#3107-check-of-the-access-token).
 
-Each realm also sets that [a refresh token works once↗](https://www.keycloak.org/docs/latest/server_admin/#_timeouts). At each renewal of [3.10.6](#3106-renewal-and-the-session-with-the-provider), Keycloak cancels the refresh token that it receives and issues another. When a refresh token that was already used arrives again, Keycloak refuses it and cancels every token that it issued to the client in that session, which is the detection of reuse of [3.10.7](#3107-csrf-and-xss). The session with the provider itself stays, so a new authorization code flow still obtains new tokens without the form.
+The account of a bank system belongs to its client, so each environment has its own too. The accounts of the users, the roles and the scopes, by contrast, are the same for both environments: a user signs in to both with the same account, and receives the same scopes in both. The [session](#3108-token-renewal-session-and-sign-out) with the provider belongs to the realm too, so a user who signs in to staging is signed in to production in the same browser, and a sign-out in either one ends the session of both.
 
-In the realm that production and staging share, each of these two (2) environments has its own clients, and a token names the API of the environment of its client as its audience. A service of production therefore refuses a token of staging, and the other way round, by the check of [3.10.5](#3105-check-of-a-call).
+The realm of the local environment is apart, so an account or a token of the local environment has no use in the other two. It has the same scopes and roles, and its users are three (3) test users, one (1) for each role, as explained in [3.6.2](#362-what-differs-from-staging).
 
-The accounts, the roles and the scopes, by contrast, belong to the realm, so production and staging share them: a user signs in to both with the same account, and receives the same scopes in both. The [session](#3106-renewal-and-the-session-with-the-provider) with the provider belongs to the realm too, so a user who signs in to staging is signed in to production in the same browser, and a sign-out in either one ends the session of both.
+Keycloak and Cloud-IAM each have a console, and the two manage different things:
 
-The realm of the local environment is apart, so an account or a token of the local environment has no use in the other two. It has the same scopes and roles, and its accounts are those of three (3) test users, one (1) for each role, as explained in [3.6.2](#362-what-differs-from-staging).
+1. the console of Cloud-IAM manages the hosting, such as the plan of finmathly and its use;
+2. the administration console of Keycloak manages the realm, that is, its users, roles, clients and scopes, such as which role each user and each bank system holds.
 
-Keycloak and Cloud-IAM each have a console, and the two manage different things: (i) the console of Cloud-IAM manages the hosting, that is, the Keycloak that it runs for finmathly, its plan and its use; and (ii) the administration console of Keycloak manages the realm, that is, its users, roles, clients and scopes, such as which role each user and each bank system holds. Production and staging have both. The local environment has only the console of Keycloak, as shown in [3.6.6](#366-how-to-start-it), because no company hosts its Keycloak.
+Production and staging have both. The local environment has only the console of Keycloak, as shown in [3.6.7](#367-how-to-use-it-in-the-browser-and-from-a-terminal), because no company hosts its Keycloak.
 
 ## 4. Data model
 
@@ -3288,9 +3419,9 @@ Rates and percentages are stored as decimals, such as $0.10$ for $10$ per cent, 
 
 Every table also has four (4) audit attributes: `createdAt` and `createdBy` record when and by whom a row was created, and `updatedAt` and `updatedBy` record when and by whom it was last changed. They are stored in the columns `created_at`, `created_by`, `updated_at` and `updated_by`. The [auditing of Spring Data JPA↗](https://docs.spring.io/spring-data/jpa/reference/auditing.html) fills them through the annotations `@CreatedDate`, `@CreatedBy`, `@LastModifiedDate` and `@LastModifiedBy`.
 
-The user comes from the access token of the call, the signed text that says who makes it. Each environment configures which claim, a field of that token, holds the name of the user, as explained in [3.10.5](#3105-check-of-a-call). Changes made by the system itself record the user `system`, such as those of the [relay](#332-solution-the-outbox-and-the-relay), the part of the registry service that publishes the snapshots.
+The user comes from the access token of the call, the signed text that says who makes it. Each environment configures which claim, a field of that token, holds the name of the user, as explained in [3.10.7](#3107-check-of-the-access-token). Changes made by the system itself record the user `system`, such as those of the [relay](#332-solution-the-outbox-and-the-relay), the part of the registry service that publishes the snapshots.
 
-The audit columns stay in the registry service and are not sent in messages. The API of the registry service returns them with each resource, and only `createdAt` and `createdBy` with each version of a history, as explained in [3.8.5](#385-resources).
+The audit columns stay in the registry service and are not sent in messages. The API of the registry service returns them with each resource, and only `createdAt` and `createdBy` with each version of a history, as explained in [3.8.5](#385-rest-resources-and-the-names-of-their-fields).
 
 Three (3) attributes hold a time: `createdAt`, `updatedAt` and the `publishedAt` of `SecurityHistory` and `IndexValueHistory`, stored in [`security_history`](#444-security_history) and [`index_value_history`](#446-index_value_history). They are of the Java type `Instant`, a point in time with no time zone, and are stored in `timestamptz` columns, which PostgreSQL keeps in UTC with microsecond precision. The clock of the registry service ticks in microseconds too, so every `Instant` that the service produces already has the precision that PostgreSQL keeps, and the value in memory and the value read back are the same.
 
@@ -3308,20 +3439,20 @@ A database index is a structure that PostgreSQL keeps to find rows without readi
 
 PostgreSQL automatically creates one (1) database index for each [primary key](#42-conventions) and for each [unique constraint](#42-conventions), on its columns, and these database indexes cover most of the searches.
 
-The unique database index of `code` holds the records in the order of the code. It therefore serves the pages of the lists of securities, modalities and indexes of finmathly, each of which starts after the code of the last record of the previous page, as explained in [3.8.6](#386-lists).
+The unique database index of `code` holds the records in the order of the code. It therefore serves the pages of the lists of securities, modalities and indexes of finmathly, each of which starts after the code of the last record of the previous page, as explained in [3.8.6](#386-lists-pages-search-and-filters).
 
 The unique constraints of [`event`](#443-event), [`index_value`](#445-index-and-index_value), [`security_history`](#444-security_history) and [`index_value_history`](#446-index_value_history) combine more than one (1) column. Their first column is the [foreign key](#42-conventions) that references the security, the index of finmathly or the index value, and their second column is a date or a version.
 
 A database index on several columns [also serves a search on its first column alone↗](https://www.postgresql.org/docs/current/indexes-multicolumn.html), and it holds the rows that it finds in the order of its second column. These four (4) database indexes therefore return:
 
-1. the values of an index of finmathly by reference date, which the pages of [3.8.6](#386-lists) need. With them comes the latest reference date of each index of finmathly, which the registry service returns with that index, as explained in [3.8.5](#385-resources);
+1. the values of an index of finmathly by reference date, which the pages of [3.8.6](#386-lists-pages-search-and-filters) need. With them comes the latest reference date of each index of finmathly, which the registry service returns with that index, as explained in [3.8.5](#385-rest-resources-and-the-names-of-their-fields);
 2. the events of a [security](#211-loan-and-security) by date;
 3. the versions of a security, or of an [index value](#224-index-and-index-values), by version.
 
 The other seven (7) database indexes are created explicitly, in the [migrations](#42-conventions). Two (2) of them are on `modality_id` and `index_id`, the two (2) foreign keys of `security`, because PostgreSQL creates no database index for a foreign key. They find the securities of a [modality](#232-modalities) or of an index of finmathly, a search made in three (3) cases:
 
 1. to check the [lock of a modality](#441-modality) and the [lock of an index of finmathly](#445-index-and-index_value), which can be neither changed nor deleted while a security references them;
-2. to filter the list of securities, as explained in [3.8.6](#386-lists);
+2. to filter the list of securities, as explained in [3.8.6](#386-lists-pages-search-and-filters);
 3. by PostgreSQL, to refuse the deletion of a modality or of an index of finmathly that a security references, as explained in [4.2](#42-conventions).
 
 The migration of the `security` table creates them:
@@ -3342,7 +3473,7 @@ CREATE INDEX index_value_history_pending_publication_idx
     ON index_value_history (created_at) WHERE published_at IS NULL;
 ```
 
-The last three (3) serve the search of the lists of securities, modalities and indexes of finmathly, which finds the codes that start with the text typed, without regard to case, as explained in [3.8.6](#386-lists). A code holds no lowercase letter, as listed in [4.6](#46-validations), so the registry service puts the text typed in capital letters and compares it with the code as stored, and not with a lowercase copy of it. A database index on the column `code` itself can therefore serve the search.
+The last three (3) serve the search of the lists of securities, modalities and indexes of finmathly, which finds the codes that start with the text typed, without regard to case, as explained in [3.8.6](#386-lists-pages-search-and-filters). A code holds no lowercase letter, as listed in [4.6](#46-validations), so the registry service puts the text typed in capital letters and compares it with the code as stored, and not with a lowercase copy of it. A database index on the column `code` itself can therefore serve the search.
 
 The unique database index of `code` is on that column, but it cannot serve this search in every database. The operator class of a database index tells it how to compare the values it holds. The default one, which the unique database index has, compares texts by the collation of the database, that is, the rules of its language for ordering texts. PostgreSQL uses such a database index for a search by the start of a text only when the database has the `C` collation, which compares texts character by character.
 
@@ -3364,7 +3495,7 @@ This section describes each table of the [registry service](#322-write-side-the-
 
 The `modality` table holds the [modalities](#232-modalities), the rules of each kind of [security](#211-loan-and-security). Its primary key is `id`, and its `code` is unique. This section describes its attributes first, and then why a modality that securities use can be neither changed nor deleted.
 
-Every modality has a `code`, a `name`, a [`category`](#231-categories) and a `version`. The category, which is `FIXED_RATE`, `FLOATING_RATE` or `HYBRID`, says how its securities are remunerated. The version serves only the [optimistic locking](#387-changes-and-concurrent-edits) of its changes, the check that refuses a change made over a version that is no longer the current one.
+Every modality has a `code`, a `name`, a [`category`](#231-categories) and a `version`. The category, which is `FIXED_RATE`, `FLOATING_RATE` or `HYBRID`, says how its securities are remunerated. The version serves only the [optimistic locking](#387-changes-optimistic-locking-and-idempotency) of its changes, the check that refuses a change made over a version that is no longer the current one.
 
 The [`indexFactorApplication`](#2252-index-factor-application) says what the index factor multiplies, the outstanding face value (VNe) or the rate factor, and is `OUTSTANDING_FACE_VALUE` or `RATE_FACTOR`. It is filled if, and only if, the modality is [floating-rate](#231-categories) or [hybrid](#231-categories), and is `null` for [fixed-rate](#231-categories) ones.
 
@@ -3444,7 +3575,7 @@ The rows without a `publishedAt` are the pending ones. The [relay](#332-solution
 
 #### 4.4.5 index and index_value
 
-The `index` table lists the [indexes](#224-index-and-index-values), with primary key `id` and a unique `code`. Every index has a `code`, a `name`, a `valueType` and a `version`, which serves only the [optimistic locking](#387-changes-and-concurrent-edits) of its changes, as for a modality.
+The `index` table lists the [indexes](#224-index-and-index-values), with primary key `id` and a unique `code`. Every index has a `code`, a `name`, a `valueType` and a `version`, which serves only the [optimistic locking](#387-changes-optimistic-locking-and-idempotency) of its changes, as for a modality.
 
 The `valueType` stores the [index value type](#224-index-and-index-values) of the index, either `MONTHLY_INDEX_NUMBER` or `DAILY_RATE`, which determines how the [index factor](#225-index-percentage-and-index-factor) is calculated, as explained in [2.2.4](#224-index-and-index-values).
 
@@ -3529,7 +3660,7 @@ A security and its [event schedule](#215-events-and-interest-periods), which say
 
 Versioning each value on its own keeps every correction apart, with its own history, and lets the calculation service replace one (1) value without receiving the whole index again. If the values were versioned with their index, every new daily rate would create a new version of the whole index, thousands over its life, and two (2) users who added values on the same day would conflict.
 
-An update that changes nothing produces no version. An update that changes only the decimal places of a value does produce one, because those places are part of what the user registers: the registry service stores each value of the input as the user typed it, as explained in [3.9](#39-formats). The same number saved with other decimal places, such as `1000.0` over `1000.00`, is therefore a change.
+An update that changes nothing produces no version. An update that changes only the decimal places of a value does produce one, because those places are part of what the user registers: the registry service stores each value of the input as the user typed it, as explained in [3.9](#39-formats-of-values). The same number saved with other decimal places, such as `1000.0` over `1000.00`, is therefore a change.
 
 The number of the version is the `@Version` attribute of [JPA](#42-conventions), the standard Java API that maps classes to tables. JPA increases it when it saves a change to the security. The service sets it to $1$ in a new security, because JPA would start it at $0$.
 
@@ -3537,7 +3668,7 @@ JPA does not increase the version when only the event schedule of the security c
 
 The service then saves the change and sends it to the database at once, an operation called a flush. It does so once per change, so JPA increases the version by exactly $1$ even when the security and its event schedule both change. Only then does the service read the version and build the snapshot, so the snapshot carries the new version.
 
-The version also provides [optimistic locking](#387-changes-and-concurrent-edits), the check that keeps two (2) concurrent edits of one (1) record from silently overwriting each other. Every update request carries the version that the user read, and the service rejects the update with a version conflict, the status 412 of [3.8.7](#387-changes-and-concurrent-edits), when the stored version is different.
+The version also provides [optimistic locking](#387-changes-optimistic-locking-and-idempotency), the check that keeps two (2) concurrent edits of one (1) record from silently overwriting each other. Every update request carries the version that the user read, and the service rejects the update with a version conflict, the status 412 of [3.8.7](#387-changes-optimistic-locking-and-idempotency), when the stored version is different.
 
 The other records with a version have the same `@Version` attribute:
 
@@ -3551,7 +3682,7 @@ Each row of a history table holds the snapshot of its version. A snapshot is a c
 1. the security snapshot carries the data of the security and its event schedule. It also carries the id and the code of its modality, with the rules of that modality that the calculation needs, and the id, the code and the [value type](#224-index-and-index-values) of its index;
 2. the index value snapshot carries the id and the code of the index, the [reference date](#224-index-and-index-values), the value type, the value and the version of an index value.
 
-Each snapshot is written as JSON, with every decimal as a JSON string, as detailed in [3.9](#39-formats). The registry service stores it in a history table and sends it to the [queue](#324-synchronization-snapshots-and-the-queue) as JSON. The calculation service then copies its fields into the attributes of an [item](#451-keys-and-items), a record of DynamoDB, in one (1) of its two (2) tables. The security snapshot goes through `security_history` and `security_snapshot`, and the index value snapshot through `index_value_history` and `index_value_snapshot`.
+Each snapshot is written as JSON, with every decimal as a JSON string, as detailed in [3.9](#39-formats-of-values). The registry service stores it in a history table and sends it to the [queue](#324-synchronization-snapshots-and-the-queue) as JSON. The calculation service then copies its fields into the attributes of an [item](#451-keys-and-items), a record of DynamoDB, in one (1) of its two (2) tables. The security snapshot goes through `security_history` and `security_snapshot`, and the index value snapshot through `index_value_history` and `index_value_snapshot`.
 
 Both kinds travel in the same queue, each snapshot as the body of one (1) message. The [queue consumer](#324-synchronization-snapshots-and-the-queue), the part of the calculation service that reads the queue, tells them apart by the id of the security, `securityId`, a field that only the security snapshot carries. An index value snapshot must therefore never gain a field with that name.
 
@@ -3645,7 +3776,7 @@ Two (2) kinds of change, a new field and a new value of an enumeration, need one
 
 With these rules, a change to a layout breaks neither service, so the snapshots carry no version of their layout.
 
-The security snapshot is also part of the API, which returns it when one (1) version of a security is read on its own, as explained in [3.8.5](#385-resources). A change to its layout is therefore also a change to the contract of the API, which the comparison of [3.7.3](#373-version-numbers-of-builds-and-releases) judges like any other.
+The security snapshot is also part of the API, which returns it when one (1) version of a security is read on its own, as explained in [3.8.5](#385-rest-resources-and-the-names-of-their-fields). A change to its layout is therefore also a change to the contract of the API, which the comparison of [3.7.3](#373-version-numbers-of-builds-and-releases) judges like any other.
 
 ### 4.6 Validations
 
@@ -3688,7 +3819,7 @@ PostgreSQL enforces these rules:
 
 The rules of the code and of the name use three (3) words in a precise sense: (i) a character is a Unicode character, so the emoji 😀 counts as one (1); (ii) a blank is any character that Unicode classes as white space, such as a space or a tab; and (iii) a line break is a line feed, a carriage return, a next line (U+0085), a line separator (U+2028) or a paragraph separator (U+2029).
 
-Since a code holds no lowercase letter, two (2) codes never differ only in case. The unique constraint of the code therefore works as if it ignored case, as the search of a list does, as explained in [3.8.6](#386-lists).
+Since a code holds no lowercase letter, two (2) codes never differ only in case. The unique constraint of the code therefore works as if it ignored case, as the search of a list does, as explained in [3.8.6](#386-lists-pages-search-and-filters).
 
 The backend checks these rules before it writes, so that a request that breaks one gets an error of the API, as listed in [3.8.8](#388-errors), and not a failure of the database.
 
@@ -3736,14 +3867,14 @@ The backend also validates four (4) rules of the other data:
 3. the reference date of a daily rate falls inside the years that the [holiday calendar](#222-day-count-conventions-and-holiday-calendar) covers, because outside them the registry service cannot tell whether that date is a business day, as explained in [2.2.2](#222-day-count-conventions-and-holiday-calendar);
 4. the reference date of an index value is not in the future, in the time of Brasília: a daily rate is for a day up to today, and a monthly index number for a month before the current one, because a value is known only once it is published, as explained in [2.2.4](#224-index-and-index-values), and finmathly does not project values.
 
-A correction of an index value can change its value and nothing else, because the API offers no way to change the rest: the index and the reference date are in the path of the correction, as explained in [3.8.5](#385-resources), and its body carries only the value. The pair of index and date is the key of the value in DynamoDB, as explained in [4.5.1](#451-keys-and-items), so a change of that pair would create another item and leave the old one in place.
+A correction of an index value can change its value and nothing else, because the API offers no way to change the rest: the index and the reference date are in the path of the correction, as explained in [3.8.5](#385-rest-resources-and-the-names-of-their-fields), and its body carries only the value. The pair of index and date is the key of the value in DynamoDB, as explained in [4.5.1](#451-keys-and-items), so a change of that pair would create another item and leave the old one in place.
 
 The rules of the [calculation service](#323-read-side-the-calculation-service) are about the request for a price, which names a security and a calculation date and may carry a market rate. The service rejects a request, before it calculates, when:
 
 1. the calculation date is before the issue date or the compounding start date, or not before the maturity date, as explained in [2.1.2](#212-dates);
 2. the security is indexed to a monthly index number and the calculation date is not a monthly anniversary, as explained in [2.2.4](#224-index-and-index-values);
 3. a market rate, which asks for a unit price (PU), comes for a security that is not fixed-rate, as explained in [2.4.4](#244-unit-price-pu-and-market-rate);
-4. a request without a market rate, which asks only for the par unit price (PU par), names a fixed-rate security without a contractual rate, which has no par unit price (PU par), as explained in [2.4.3](#243-par-unit-price-pu-par) and [3.8.5](#385-resources);
+4. a request without a market rate, which asks only for the par unit price (PU par), names a fixed-rate security without a contractual rate, which has no par unit price (PU par), as explained in [2.4.3](#243-par-unit-price-pu-par) and [3.8.5](#385-rest-resources-and-the-names-of-their-fields);
 5. the market rate is less than or equal to $-1$, as explained in [2.4.4](#244-unit-price-pu-and-market-rate);
 6. the market rate has more decimal places than the input limit of the modality allows, as explained in [2.5.2](#252-input-limit-intermediate-cut-rule-and-output-cut-rule).
 
@@ -3771,9 +3902,9 @@ The registry service handles each call of the API in one (1) transaction. Only a
 
 Some checks come before the transaction, so a call that one (1) of them refuses never reaches the database:
 
-1. the service checks the access token, as explained in [3.10.5](#3105-check-of-a-call);
+1. the service checks the access token, as explained in [3.10.7](#3107-check-of-the-access-token);
 2. it reads the body against the contract;
-3. it checks that a change carries its condition, as explained in [3.8.7](#387-changes-and-concurrent-edits): that the record is still at the version that the user read or, for a new index value, that its date has no value yet;
+3. it checks that a change carries its condition, as explained in [3.8.7](#387-changes-optimistic-locking-and-idempotency): that the record is still at the version that the user read or, for a new index value, that its date has no value yet;
 4. for a new modality, it also checks its rules, as it reads the body.
 
 A call that changes a record then does, inside its transaction, the steps that its change needs, in this order:
@@ -3814,7 +3945,7 @@ PostgreSQL also takes locks by itself, but they would not prevent the problem of
 
 A row lock is not the lock of a modality or of an index, explained in [4.4.1](#441-modality) and in [4.4.5](#445-index-and-index_value). That lock is a business rule, which refuses to change or delete a record that others reference, for as long as they reference it. A row lock lasts only until its transaction ends, and only makes two (2) transactions take turns.
 
-A row lock does not replace the [optimistic locking](#387-changes-and-concurrent-edits) either, the check of the version that the user read, and the two (2) work together. When two (2) users change the same record at the same time, the row lock makes their calls take turns, and the version check then refuses the second call, because the version that its user read is no longer the current version.
+A row lock does not replace the [optimistic locking](#387-changes-optimistic-locking-and-idempotency) either, the check of the version that the user read, and the two (2) work together. When two (2) users change the same record at the same time, the row lock makes their calls take turns, and the version check then refuses the second call, because the version that its user read is no longer the current version.
 
 Without the row lock, both calls could check the version before either saved. The second save would then be refused by [JPA](#42-conventions), which writes a change only where the row still holds the version that it read. The call would answer with the status 500, in place of the status 412 that tells the user who saved first.
 
@@ -4063,7 +4194,7 @@ The message of the error has three (3) parts: (i) what happened; (ii) why it hap
 
 > No IPCA value for September 2026, needed for 10/15/2026. The last published value is for August 2026. Please register the September value once it is published, or use a calculation date on a monthly anniversary up to 09/15/2026.
 
-The API returns the error as [Problem Details](#388-errors), the standard format of every error of a service, with each value of the message in its own field. The frontend then shows the message in the language of the user, with each date in the format of that language, as explained in [3.9](#39-formats).
+The API returns the error as [Problem Details](#388-errors), the standard format of every error of a service, with each value of the message in its own field. The frontend then shows the message in the language of the user, with each date in the format of that language, as explained in [3.9](#39-formats-of-values).
 
 #### 5.3.7 SOLID
 
@@ -4839,7 +4970,7 @@ To do so, the test starts a whole service and uses the pieces that the service u
 
 The service that a test starts prepares these pieces as it does in a pod of the local environment. The registry service runs its [migrations](#42-conventions) on the database of the tests, and the calculation service creates the [tables](#451-keys-and-items) of the tests, whose names start with `test_`. On the machine of the developer, the script `integration-test-variables.sh` gives the tests the addresses of the pieces and the user and the password of PostgreSQL, as explained in [3.6.6](#366-how-to-start-it). In the continuous integration, the pieces start empty on each run, so the services create those tables again, and the workflow itself gives the tests the same variables, with values of its own.
 
-A test of the API sends a request to the service in memory, through `MockMvc`, and checks each field of the response that it names against what the [contract of the API](#383-the-contract-openapi-and-swagger) says. It sends the request as a caller that has already passed the [check of the access token](#3105-check-of-a-call), so it needs no token.
+A test of the API sends a request to the service in memory, through `MockMvc`, and checks each field of the response that it names against what the [contract of the API](#383-the-contract-openapi-and-swagger) says. It sends the request as a caller that has already passed the [check of the access token](#3107-check-of-the-access-token), so it needs no token.
 
 Only the `AccessTokenCheckIT` of each service signs access tokens, with a key of the test that stands in for the [identity provider](#310-authentication-and-authorization), to check that the service accepts a valid token and refuses a token that it should refuse.
 
@@ -4874,7 +5005,7 @@ Each name in it does one (1) part of the work:
 2. `@AutoConfigureMockMvc` gives the test its `MockMvc`;
 3. `pathOfTheRegistered` registers the modality `NTN_B` and returns its path;
 4. `withName` gives the same modality another name;
-5. `register` sends a `POST` with the body of a modality on behalf of `maria`, a user that the test creates with the [scopes](#3105-check-of-a-call) `registry:read` and `registry:write`, the permissions to read and to change the registry;
+5. `register` sends a `POST` with the body of a modality on behalf of `maria`, a user that the test creates with the [scopes](#3107-check-of-the-access-token) `registry:read` and `registry:write`, the permissions to read and to change the registry;
 6. each `andExpect` checks one (1) part of the response: the status 409, the `type` of the error and its fields, as set in [3.8.8](#388-errors).
 
 `@ExtendWith(EmptyTables.class)` solves another problem: a test must start from tables that hold nothing of another test. How finmathly ensures it depends on the kind of test. The tests of the registry service that call the database directly come first below, then those of its API, and then the tests of the calculation service.
