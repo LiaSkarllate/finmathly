@@ -13,7 +13,7 @@ info:
     (README 3.7.3), so the build fills in `info.version` and the paths carry no version.
 
     Every decimal is a JSON string holding a plain decimal number, every rate and percentage is a decimal,
-    every date is a `full-date` and every date with a time is a `date-time` in UTC (README 3.9). Every
+    every date is a `full-date` and every date with a time is a `date-time` in UTC (README 3.9.1). Every
     error that a service returns is a Problem Details object (RFC 9457) whose values each come in a field of
     their own (README 5.3.6); a 502, 503 or 504 of the load balancer or of Traefik is not (README 3.8.8).
   license:
@@ -671,6 +671,8 @@ paths:
 
 components:
   securitySchemes:
+    # The scheme is a bearer token, and not an OAuth 2.0 flow, because the scheme of a flow would name
+    # the addresses of the identity provider, which change with the environment.
     accessToken:
       type: http
       scheme: bearer
@@ -745,7 +747,7 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/InvalidRequestProblem' }
     Unauthenticated:
-      description: The call has no valid access token (README 3.10.5).
+      description: The call has no valid access token (README 3.10.7).
       headers:
         WWW-Authenticate:
           description: The challenge of the bearer token, as RFC 6750 sets.
@@ -754,7 +756,7 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/UnauthenticatedProblem' }
     Forbidden:
-      description: The access token lacks the scope of the operation (README 3.10.5).
+      description: The access token lacks the scope of the operation (README 3.10.4).
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/ForbiddenProblem' }
@@ -817,13 +819,13 @@ components:
     Decimal:
       type: string
       description: |
-        A plain decimal number, with a point as the decimal separator and no thousands separator (README 3.9).
+        A plain decimal number, with a point as the decimal separator and no thousands separator (README 3.9.1).
         A value of the input, such as a rate that the user typed, travels with the places it was typed with,
         and is refused when it has more places than the input limit of the modality. A value of the
         intermediate stage or of the output comes with all the places of its cut rule, completed with zeros,
         such as `"1004.570000"` under an output cut rule of six (6) places. An index value is accepted with any
         number of places, and a value left uncut keeps its working precision (README 2.5.2). A decimal has at
-        most 1000 characters, the most that the reading of JSON accepts in a number (README 3.9).
+        most 1000 characters, the most that the reading of JSON accepts in a number (README 3.9.1).
       pattern: '^-?(0|[1-9][0-9]*)(\.[0-9]+)?$'
       maxLength: 1000
       examples: ['1004.567891', '0.142512']
@@ -1320,7 +1322,7 @@ components:
         The prices of a security on a calculation date, every value already cut by its cut rule when it has one: a
         value of the intermediate stage, such as a payment of the payment schedule, its present value or a component
         of the par unit price (PU par), by the intermediate cut rule, and a price by the output cut rule (README 2.5.2
-        and 3.9).
+        and 3.9.1).
         The frontend calculates nothing.
       required:
         - securityId
