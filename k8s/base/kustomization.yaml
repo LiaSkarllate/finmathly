@@ -1,4 +1,4 @@
-# What every environment runs (README 3.4.3): the two services. Each
+# What every environment runs (README 3.6.3): the two services. Each
 # environment adds, in its folder of k8s/overlays, what else it runs, and the
 # settings and the passwords that the services read.
 apiVersion: kustomize.config.k8s.io/v1beta1
