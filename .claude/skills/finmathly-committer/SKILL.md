@@ -238,7 +238,7 @@ Footer tokens use `-` in place of spaces, as in `Reviewed-by:`. Only `BREAKING C
 
 In finmathly, the version number does not come from commit types: builds count the merges into `dev` that change the code, and the major version goes up only when the OpenAPI comparison of [README 3.7.3](../../../README.md#373-version-numbers-of-builds-and-releases) finds a breaking change. `!` and `BREAKING CHANGE` document that change for readers; they do not set the number.
 
-The snapshots must stay backward compatible, as explained in [README 4.5.2](../../../README.md#452-versioning-and-the-snapshots), so a change to them is not breaking, and `BREAKING CHANGE` is never a way around that rule.
+The snapshots must stay backward compatible, as explained in [README 4.3.3](../../../README.md#433-changes-to-the-layout-of-a-snapshot), so a change to them is not breaking, and `BREAKING CHANGE` is never a way around that rule.
 
 ### 5.6 Examples
 

@@ -17,7 +17,7 @@ import tools.jackson.databind.module.SimpleModule;
 
 /**
  * The layout of the two snapshots, which the two services share (README
- * 4.5.2): each field under its name, a decimal and a date as a text,
+ * 4.3.3): each field under its name, a decimal and a date as a text,
  * and a field that does not apply as null. A field that this service does
  * not know is ignored, so that a newer registry service can add one. A
  * snapshot without a field that every security or index value has is
