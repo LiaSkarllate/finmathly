@@ -127,7 +127,7 @@ export const DAY_COUNT: Record<string, Pair> = {
     BUSINESS_252: ['Business days over 252', 'Dias úteis sobre 252'],
     ACTUAL_365: ['Calendar days over 365', 'Dias corridos sobre 365'],
     ACTUAL_360: ['Calendar days over 360', 'Dias corridos sobre 360'],
-    BUSINESS_SEMIANNUAL: ['Business days over a semiannual period', 'Dias úteis sobre período semestral'],
+    BUSINESS_SEMIANNUAL: ['Business days over 2 times the semiannual interest period', 'Dias úteis sobre 2 vezes o período de juros semestral'],
 };
 
 export const CUT_RULE: Record<string, Pair> = {

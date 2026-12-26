@@ -410,7 +410,7 @@ $$\text{term in years} = \frac{\text{days}}{\text{base}}$$
 
 finmathly supports four (4) conventions. Three (3) of them have a fixed base, the same for every term: (i) business days over $252$, the number of business days that the Brazilian market takes for a year; (ii) calendar days over $365$; and (iii) calendar days over $360$.
 
-The fourth, business days over a semiannual period, has a period base: its base is taken from the current [interest period](#215-events-and-interest-periods). The base is the business days of the whole interest period multiplied by the $2$ periods that make a year, and the days are counted from the start of the interest period:
+The fourth, business days over 2 times the semiannual interest period, has a period base: its base is taken from the current [interest period](#215-events-and-interest-periods). As its name says, the base is the business days of the whole interest period multiplied by $2$. The $2$ is the number of interest periods of six (6) months that make a year. The days are counted from the start of the interest period:
 
 $$\text{term in years} = \frac{\text{business days since the start of the interest period}}{\text{business days of the whole interest period} \cdot 2}$$
 
@@ -758,9 +758,9 @@ $$\text{present value}_j = \frac{\text{payment}_j}{(1 + \text{market rate})^{\te
 
 The [term in years](#221-compound-interest-and-effective-annual-rates) of a payment runs from the calculation date to the date of that payment, and is given by the [day count convention](#222-day-count-conventions-and-holiday-calendar) of the market rate, the rule that turns days into years. The [modality](#232-modalities) sets it.
 
-That convention is always one whose year has a fixed number of days, such as $252$ [business days](#222-day-count-conventions-and-holiday-calendar). The only other one, [business days over a semiannual period](#222-day-count-conventions-and-holiday-calendar), takes its year from the current [interest period](#215-events-and-interest-periods), so it measures only the time inside that period. A payment may come several interest periods after the calculation date, and that convention could not give its term.
+That convention is always one whose year has a fixed number of days, such as $252$ [business days](#222-day-count-conventions-and-holiday-calendar). The only other one, [business days over 2 times the semiannual interest period](#222-day-count-conventions-and-holiday-calendar), takes its year from the current [interest period](#215-events-and-interest-periods), so it measures only the time inside that period. A payment may come several interest periods after the calculation date, and that convention could not give its term.
 
-The [contractual rate](#223-contractual-rate-and-rate-factor) can use it, because its interest is calculated inside one (1) interest period at a time. A [security](#211-loan-and-security) may therefore count the days of its two (2) rates by different conventions. The [NTN-F](#232-modalities), for example, uses business days over a semiannual period for its contractual rate and $252$ business days a year for its market rate.
+The [contractual rate](#223-contractual-rate-and-rate-factor) can use it, because its interest is calculated inside one (1) interest period at a time. A [security](#211-loan-and-security) may therefore count the days of its two (2) rates by different conventions. The [NTN-F](#232-modalities), for example, uses business days over 2 times the semiannual interest period for its contractual rate and $252$ business days a year for its market rate.
 
 A [fixed-rate](#231-categories) security is one without an index, and some of them have no contractual rate either, only an amount to repay. Such a security has a single payment: the [final amortization](#214-amortizations), which repays the [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) at maturity. Its modality allows no other payment, as explained in [2.3.2](#232-modalities). The sum has only one (1) term, so the same formula becomes shorter: the unit price (PU) is the face value at issue (VNE) discounted from the [maturity date](#212-dates) to the calculation date:
 
@@ -839,7 +839,7 @@ Having only two (2) cut rules is a choice of finmathly. Modeling a cut rule for 
 
 An example shows where that difference comes from. Take a security with these rules:
 
-1. it pays interest every six (6) months, under [business days over a semiannual period](#222-day-count-conventions-and-holiday-calendar), so that the term in years of a whole [interest period](#215-events-and-interest-periods) is exactly $0.5$;
+1. it pays interest every six (6) months, under [business days over 2 times the semiannual interest period](#222-day-count-conventions-and-holiday-calendar), so that the term in years of a whole [interest period](#215-events-and-interest-periods) is exactly $0.5$;
 2. it is without [monetary adjustment](#226-adjustment-factor-and-monetary-adjustment);
 3. its [face value at issue](#213-face-value-and-face-value-at-issue-vne) (VNE) is $1000$, and its [contractual rate](#223-contractual-rate-and-rate-factor) is $10\%$ a year;
 4. its [intermediate cut rule](#252-input-limit-intermediate-cut-rule-and-output-cut-rule) truncates at fourteen (14) places, and its [output cut rule](#252-input-limit-intermediate-cut-rule-and-output-cut-rule) truncates at six (6).
@@ -954,8 +954,8 @@ The rows follow the alphabetical order of the English term. When a concept has m
 | [Base](#222-day-count-conventions-and-holiday-calendar) | Base | `base` | — |
 | [Borrower](#211-loan-and-security) | Devedor | — | — |
 | [Business days](#222-day-count-conventions-and-holiday-calendar) | Dias úteis | `businessDays` | — |
+| [Business days over 2 times the semiannual interest period](#222-day-count-conventions-and-holiday-calendar) | Dias úteis sobre 2 vezes o período de juros semestral | `BUSINESS_SEMIANNUAL` | `modality.contractual_rate_day_count_convention` |
 | [Business days over 252](#222-day-count-conventions-and-holiday-calendar) | Dias úteis sobre 252 | `BUSINESS_252` | `modality.contractual_rate_day_count_convention`, `modality.market_rate_day_count_convention` |
-| [Business days over a semiannual period](#222-day-count-conventions-and-holiday-calendar) | Dias úteis sobre período semestral | `BUSINESS_SEMIANNUAL` | `modality.contractual_rate_day_count_convention` |
 | [Calculation date](#212-dates) | Data do cálculo | `calculationDate` | — |
 | [Calendar days](#222-day-count-conventions-and-holiday-calendar) | Dias corridos | `calendarDays` | — |
 | [Calendar days over 360](#222-day-count-conventions-and-holiday-calendar) | Dias corridos sobre 360 | `ACTUAL_360` | `modality.contractual_rate_day_count_convention`, `modality.market_rate_day_count_convention` |
@@ -3537,7 +3537,7 @@ Its event schedule, `events`, holds ten (10) [interest payments](#215-events-and
 
 The [cut rules](#25-cut-rules) say at which decimal place each calculated value is cut, and `inputDecimalPlaces` how many places a typed value may have. These numbers are not of this bond alone: they come from its modality, for which a user chose them.
 
-The names of the fields are formed as those of the API are, as explained in [3.8.5](#385-rest-resources-and-the-names-of-their-fields), and what each one holds is explained in [4.4](#44-registry-tables). In the snapshot below, the [index percentage](#2251-index-percentage-and-period-factor) `1.00` is $100$ per cent. The [index factor application](#2252-index-factor-application) `OUTSTANDING_FACE_VALUE` makes the index correct the face value, and `BUSINESS_SEMIANNUAL` is the [day count convention](#222-day-count-conventions-and-holiday-calendar) of business days over a semiannual period:
+The names of the fields are formed as those of the API are, as explained in [3.8.5](#385-rest-resources-and-the-names-of-their-fields), and what each one holds is explained in [4.4](#44-registry-tables). In the snapshot below, the [index percentage](#2251-index-percentage-and-period-factor) `1.00` is $100$ per cent. The [index factor application](#2252-index-factor-application) `OUTSTANDING_FACE_VALUE` makes the index correct the face value, and `BUSINESS_SEMIANNUAL` is the [day count convention](#222-day-count-conventions-and-holiday-calendar) of business days over 2 times the semiannual interest period:
 
 ```json
 {
@@ -3663,6 +3663,8 @@ The [day count conventions](#222-day-count-conventions-and-holiday-calendar) tak
 
 1. `contractualRateDayCountConvention` is `BUSINESS_252`, `ACTUAL_365`, `ACTUAL_360` or `BUSINESS_SEMIANNUAL`, and is filled if, and only if, `hasContractualRate` is true;
 2. `marketRateDayCountConvention` is `BUSINESS_252`, `ACTUAL_365` or `ACTUAL_360`, and is filled if, and only if, the modality is fixed-rate.
+
+Each code starts with the type of day that it counts: `BUSINESS` for business days, and `ACTUAL` for calendar days. In a code that ends in a number, that number is the base, the days that make a year. `BUSINESS_SEMIANNUAL` ends in no number, because its base is taken from the current [interest period](#215-events-and-interest-periods), as explained in [2.2.2](#222-day-count-conventions-and-holiday-calendar). It ends in the length of that period instead, six (6) months.
 
 The [input limit and the cut rules](#25-cut-rules), which limit the decimal places of what the user types and cut those of what is calculated, take five (5) attributes:
 
@@ -3953,7 +3955,7 @@ The rules of [4.6.2](#462-rules-that-postgresql-enforces), such as an [issue dat
 9. the [intermediate amortizations](#214-amortizations) never repay the whole [face value](#213-face-value-and-face-value-at-issue-vne), which only the [final amortization](#214-amortizations) does. In a schedule without interest capitalization, the amortization fractions on the face value at issue (VNE) therefore add up to less than $1$. The cases that this sum leaves out are explained below;
 10. the [amortization base](#214-amortizations) is present if, and only if, the [event schedule](#215-events-and-interest-periods) contains an amortization, as explained in [4.4.2](#442-security);
 11. for an index of [monthly index numbers](#224-index-and-index-values), every event date and the maturity date fall on a [monthly anniversary](#2253-lag-monthly-anniversaries-and-partial-months) of the date from which the months are counted, since finmathly accepts only whole months, as explained in [2.2.5.3](#2253-lag-monthly-anniversaries-and-partial-months). That date is the adjustment start date when the [index factor](#225-index-percentage-and-index-factor) multiplies the [outstanding face value](#216-outstanding-face-value-vne) (VNe), and the compounding start date when it multiplies the [rate factor](#223-contractual-rate-and-rate-factor);
-12. when the convention of the contractual rate is [business days over a semiannual period](#222-day-count-conventions-and-holiday-calendar), every [interest period](#215-events-and-interest-periods) lasts exactly six (6) months, from a monthly anniversary to the sixth one after it, as explained in [2.2.2](#222-day-count-conventions-and-holiday-calendar). The anniversaries are taken from the date from which the months are counted, for an index of monthly index numbers, or from the compounding start date otherwise.
+12. when the convention of the contractual rate is [business days over 2 times the semiannual interest period](#222-day-count-conventions-and-holiday-calendar), every [interest period](#215-events-and-interest-periods) lasts exactly six (6) months, from a monthly anniversary to the sixth one after it, as explained in [2.2.2](#222-day-count-conventions-and-holiday-calendar). The anniversaries are taken from the date from which the months are counted, for an index of monthly index numbers, or from the compounding start date otherwise.
 
 The sum of rule 9 leaves out two (2) cases:
 
