@@ -293,8 +293,8 @@ function ruleText(p: Problem, language: Language, monthly: boolean): string | nu
             );
         case '/problems/interest-period-not-semiannual':
             return L(
-                `the interest period from ${d(p.interestPeriodStartDate)} to ${d(p.interestPeriodEndDate)} does not last six months, as ${m} counts business days over a semiannual period. Please correct the interest events.`,
-                `o período de juros de ${d(p.interestPeriodStartDate)} a ${d(p.interestPeriodEndDate)} não dura seis meses, e ${m} conta dias úteis sobre período semestral. Corrija os eventos de juros.`,
+                `the interest period from ${d(p.interestPeriodStartDate)} to ${d(p.interestPeriodEndDate)} does not last six months, as ${m} counts business days over 2 times the semiannual interest period. Please correct the interest events.`,
+                `o período de juros de ${d(p.interestPeriodStartDate)} a ${d(p.interestPeriodEndDate)} não dura seis meses, e ${m} conta dias úteis sobre 2 vezes o período de juros semestral. Corrija os eventos de juros.`,
             );
         case '/problems/snapshot-too-large':
             return L('the security has too many events to be stored. Please register fewer events.', 'o título tem eventos demais para ser guardado. Cadastre menos eventos.');
