@@ -275,7 +275,8 @@ public record SecurityAttributes(
                 throw new BrokenRuleException("interest-period-not-semiannual",
                         "The interest period from " + period.startDate() + " to " + period.endDate()
                                 + " does not last six months, and " + modality.getCode()
-                                + " counts business days over a semiannual period. Please correct the interest events.",
+                                + " counts business days over 2 times the semiannual interest period."
+                                + " Please correct the interest events.",
                         Map.of("interestPeriodStartDate", period.startDate(), "interestPeriodEndDate", period.endDate(),
                                 "modalityCode", modality.getCode()));
             }
