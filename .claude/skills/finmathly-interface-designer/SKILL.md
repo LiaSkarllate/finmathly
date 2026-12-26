@@ -300,6 +300,8 @@ A change of language changes texts, never the layout around them:
 
 The discarded alternative, for this last item, was to reserve for each of these texts the space of its longer version, which would leave empty space in the language with the shorter text.
 
+The text of a button, except a row button, is centered in that width, so that the shorter of its two (2) texts has the same space on both sides. This includes a link drawn as a button, such as "Register security", whose text a browser would otherwise align to the left.
+
 All visible text comes from the text catalog, the files in `frontend/src/text` that hold every text of the interface with its two (2) languages side by side, so that no screen has text written in its code and no text exists in only one (1) language. The usual name, message catalog, is not used, because here a message is only the text that reports what happened, as set in [2.6.2](#262-messages-and-notes), and the name dictionary is not used either, because a dictionary in code is any map of keys to values, and the README already has a [glossary](../../../README.md#28-glossary) of terms. Every label uses the term of the [glossary](../../../README.md#28-glossary) in its language, as set in [2.6.1](#261-voice). A code of the API, such as `BUSINESS_252`, is never shown as it comes: it has a label in each language, such as "Dias úteis sobre 252" and "Business days over 252".
 
 #### 2.6.4 Concept tips
