@@ -227,7 +227,7 @@ class SecurityAttributesTest {
     }
 
     @Test
-    void withBusinessDaysOverASemiannualPeriodEveryInterestPeriodLastsSixMonths() {
+    void withBusinessDaysOver2TimesTheSemiannualInterestPeriodEveryInterestPeriodLastsSixMonths() {
         assertBroken("interest-period-not-semiannual", Map.of("interestPeriodStartDate", date("2026-07-01"),
                 "interestPeriodEndDate", date("2027-07-01"), "modalityCode", "NTN-F"),
                 ntnF2029().withoutEventOn("2027-01-01")::build);
