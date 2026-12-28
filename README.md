@@ -135,6 +135,10 @@ This document explains, in five (5) chapters, the approach behind finmathly, the
     - [3.10.8 Token renewal, session and sign-out](#3108-token-renewal-session-and-sign-out)
     - [3.10.9 CSRF, XSS and the BFF](#3109-csrf-xss-and-the-bff)
     - [3.10.10 Keycloak, the identity provider, and its realms](#31010-keycloak-the-identity-provider-and-its-realms)
+  - [3.11 Distributed systems and microservices](#311-distributed-systems-and-microservices)
+    - [3.11.1 Distributed systems and partial failure](#3111-distributed-systems-and-partial-failure)
+    - [3.11.2 Microservices](#3112-microservices)
+    - [3.11.3 finmathly as a distributed system with microservices](#3113-finmathly-as-a-distributed-system-with-microservices)
 - [4. Data model](#4-data-model)
   - [4.1 Class diagram](#41-class-diagram)
   - [4.2 Conventions](#42-conventions)
@@ -1050,12 +1054,13 @@ The rows follow the alphabetical order of the English term. When a concept has m
 
 System design deals with how finmathly runs as a whole: on which machines, databases and networks, and how its two (2) services communicate. The [registry service](#322-write-side-the-registry-service) receives every change to the data, and the [calculation service](#323-read-side-the-calculation-service) calculates the prices from its own copy of the part of that data that it needs.
 
-This chapter has four (4) parts, in this order:
+This chapter has five (5) parts, in this order:
 
 1. what production must guarantee, its three (3) [quality requirements](#31-quality-requirements), and the two (2) architecture patterns that help to meet them, [CQRS](#32-cqrs) and the [transactional outbox](#33-transactional-outbox);
 2. the three (3) environments in which finmathly runs: [production](#34-production-on-aws), [staging](#35-staging) and the [local environment](#36-local-environment);
 3. the [CI/CD](#37-cicd), the automation that tests every change to the code, builds it for staging, and builds each release again for production;
-4. the [API](#38-api), through which the frontend and other programs call the services: its [contract](#383-the-contract-openapi-and-swagger), the [formats](#39-formats-of-values) in which each value is written, such as a decimal or a date, and how each call is [authenticated and authorized](#310-authentication-and-authorization).
+4. the [API](#38-api), through which the frontend and other programs call the services: its [contract](#383-the-contract-openapi-and-swagger), the [formats](#39-formats-of-values) in which each value is written, such as a decimal or a date, and how each call is [authenticated and authorized](#310-authentication-and-authorization);
+5. the two (2) concepts of the market that describe a system made of separate programs, [distributed systems and microservices](#311-distributed-systems-and-microservices), and what finmathly has of each.
 
 Production runs on [Amazon Web Services (AWS)↗](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html), the cloud of Amazon, as explained in [3.4](#34-production-on-aws). Staging also runs on AWS, and is where each change is tried before it reaches production, as explained in [3.5](#35-staging). The local environment is finmathly on the machine of the developer, where a change runs first, before staging, as explained in [3.6](#36-local-environment).
 
@@ -2488,7 +2493,7 @@ The number of a release depends on whether it breaks the API. To find out, the [
 
 The first release has no earlier contract to compare with, so it adds $1$ to the minor version.
 
-Only the API decides the major version. The two (2) services also exchange [snapshots](#432-snapshots), copies of the data that the calculation needs, whose layout is the list of their fields. A change to that layout breaks neither service, because every change to it is compatible in both directions, as explained in [4.3.3](#433-changes-to-the-layout-of-a-snapshot). The API also returns one (1) kind of snapshot, that of a [security](#211-loan-and-security). A change to its layout raises the major version when the comparison finds that it breaks the API.
+Only the API decides the major version. The registry service also sends the calculation service [snapshots](#432-snapshots), copies of the data that the calculation needs, whose layout is the list of their fields. A change to that layout breaks neither service, because every change to it is compatible in both directions, as explained in [4.3.3](#433-changes-to-the-layout-of-a-snapshot). The API also returns one (1) kind of snapshot, that of a [security](#211-loan-and-security). A change to its layout raises the major version when the comparison finds that it breaks the API.
 
 The number of a build never changes once the build is made, and the number of a release exists only once the release is made. finmathly starts at 0.0.0, before any build or release. For example:
 
@@ -2497,11 +2502,11 @@ The number of a build never changes once the build is made, and the number of a 
 3. two (2) more merges into `dev` produce 0.1.1 and 0.1.2, and the next merge into `main` produces 0.2.0;
 4. three (3) more merges into `dev` produce 0.2.1, 0.2.2 and 0.2.3, of which 0.2.2 breaks the API. The next merge into `main` produces 1.0.0, so the new major version is carried by the release, not by the build 0.2.2.
 
-The frontend and the backend do not have separate versions because two (2) numbers are useful only when the two (2) parts can be released and changed independently, and here they cannot. Both live in the same repository, are built from the same commit and are released together, so each version has exactly one (1) frontend and one (1) backend that work with each other. Separate numbers would add a table of which frontend works with which backend, to be kept and checked, with nothing to gain while the system is released as a whole. What can break a client is the API, and the major version already tracks it, except after a [build promotion](#379-rollback-and-build-promotion).
+The frontend and the backend do not have separate versions because two (2) numbers are useful only when the two (2) parts are released independently, and here they are not. Both live in the same repository, are built from the same commit and are released together, so each version has exactly one (1) frontend and one (1) backend that work with each other. Separate numbers would add a table of which frontend works with which backend, to be kept and checked, with nothing to gain while the system is released as a whole. What can break a client is the API, and the major version already tracks it, except after a [build promotion](#379-rollback-and-build-promotion).
 
 The [bank systems](#3101-clients-and-credentials) are clients of the API that finmathly does not release. They already call the API, and a release that breaks it can also break them, since no earlier version of the API keeps running beside the new one. finmathly accepts this: the major version tells them of the break.
 
-The decision to keep one (1) number would be reviewed in two (2) cases: (i) if the frontend started to be released on its own, at a different pace from the backend; or (ii) if the bank systems had to keep working across releases. In both cases, the API would need a version of its own before the frontend would, since the API is what can break a client.
+The decision to keep one (1) number would be reviewed in cases such as these two (2): (i) if the frontend started to be released on its own, at a different pace from the backend; or (ii) if the bank systems had to keep working across releases. In both cases, the API would need a version of its own before the frontend would, since the API is what can break a client.
 
 #### 3.7.4 Semantic Versioning
 
@@ -3356,6 +3361,68 @@ Keycloak and Cloud-IAM each have a console, and the two manage different things:
 2. the administration console of Keycloak manages the realm, that is, its users, roles, clients and scopes, such as which role each user and each bank system holds.
 
 Production and staging have both. The local environment has only the console of Keycloak, as shown in [3.6.7](#367-how-to-use-it-in-the-browser-and-from-a-terminal), because no company hosts its Keycloak.
+
+### 3.11 Distributed systems and microservices
+
+The [registry service](#322-write-side-the-registry-service), the [calculation service](#323-read-side-the-calculation-service), their databases and the [queue](#324-synchronization-snapshots-and-the-queue) between them are separate programs, which work together over a network. One of them may stop, or fail to answer, while the others go on. Several sections of this chapter deal with what follows from that. This section names the two (2) concepts of the market that describe such a system, and says what finmathly has of each. It explains, in this order:
+
+1. what a [distributed system](#3111-distributed-systems-and-partial-failure) is, and how a part of it fails;
+2. what [microservices](#3112-microservices) are, and why not every distributed system is made of them;
+3. why finmathly is a distributed system, and how far it uses microservices, in [3.11.3](#3113-finmathly-as-a-distributed-system-with-microservices).
+
+#### 3.11.1 Distributed systems and partial failure
+
+A program that runs whole in one (1) process fails whole: when the process stops, everything stops with it. A [distributed system↗](https://en.wikipedia.org/wiki/Distributed_computing) is different. Its parts are separate programs, usually on different computers, that work together by exchanging messages over a network. A part, or the communication between two (2) of them, may therefore fail while the rest goes on, which is a partial failure.
+
+A partial failure takes forms such as these two (2): (i) a part stops, while the others keep running; and (ii) every part keeps running, but the communication between two (2) of them fails.
+
+For a part that waits for an answer, both forms may look the same, because in both the answer may not come. The [registry service](#322-write-side-the-registry-service), for example, publishes a message to a [queue](#324-synchronization-snapshots-and-the-queue) and waits for the queue to confirm that it stored the message. When the confirmation does not come, the cause may be one such as these four (4):
+
+1. the message was lost on the way, and never reached the queue;
+2. the message reached the queue, which stopped before storing it;
+3. the queue stored the message, but the confirmation was lost on the way back;
+4. the queue stored the message, and the confirmation is only late.
+
+The registry service cannot tell these cases apart, so [it does not know↗](https://builder.aws.com/content/3F08f7GPFiZMCgXD8gny6OjxR0Z/challenges-with-distributed-systems) whether the queue has the message. It can do one (1) of two (2) things, and each has a risk. If it does not send the message again, the message may be lost. If it sends the message again, the message may arrive twice. finmathly sends it again, as explained in [3.3.2](#332-solution-the-outbox-and-the-relay), and makes the repeated message harmless, as explained in [3.2.5](#325-idempotency-message-order-and-the-dead-letter-queue).
+
+#### 3.11.2 Microservices
+
+When a system is one (1) application, a change to any part of it asks for a new version of the whole. [Microservices↗](https://martinfowler.com/articles/microservices.html) avoid that by dividing the system into services. Each service runs in a process of its own, takes care of one (1) part of the business and communicates with the others over the network. Each one is also independently deployable: a new version of it can start to run without a new version of the others.
+
+A process of its own is not enough for that. Suppose that two (2) services read and write the same table, and that a new version of the first renames a column. The second still looks for the old name, so it fails until it changes too. For this reason, each service usually keeps its data where the others do not reach it, and the messages between them follow a format that changes without breaking the one that reads it.
+
+Data of its own [does not require a database server of its own↗](https://microservices.io/patterns/data/database-per-service.html). Several services may share one (1) database, as long as each one has its own tables, which the others neither read nor write.
+
+Microservices are one (1) kind of [distributed system](#3111-distributed-systems-and-partial-failure), since they are separate programs that communicate over a network. The reverse does not hold: a distributed system may have no microservices. An application that runs as three (3) copies on three (3) machines, with its database on a fourth, is an example. Its parts are on different computers, and one may fail without the others. It is still a single application, though, and a change to any part of it asks for a new version of the whole.
+
+#### 3.11.3 finmathly as a distributed system with microservices
+
+finmathly is a [distributed system](#3111-distributed-systems-and-partial-failure), and its architecture is one of [microservices](#3112-microservices). It does not use everything that this architecture allows, though: its two (2) services could be updated one without the other, and they are published together. This section explains each of these statements, and then lists some of the problems that come from being distributed, with the section that explains each one.
+
+finmathly is distributed because its parts are separate programs that work together over a network. The frontend runs in the browser of the user. The two (2) services, their [databases](#348-databases-backups-and-restore) and the [queue](#324-synchronization-snapshots-and-the-queue) run apart from it and from each other. When the [registry service](#322-write-side-the-registry-service) stops, for example, nobody can change the data, but the [calculation service](#323-read-side-the-calculation-service) keeps answering the price queries, because it reads only its own copy of the data and never calls the registry service.
+
+In [staging](#35-staging) and in the [local environment](#36-local-environment), one (1) machine runs the services, the databases and the queue. They are still separate programs that exchange messages over a network, so a [partial failure](#3111-distributed-systems-and-partial-failure) is possible there too.
+
+The architecture is one of microservices because of four (4) traits of the two (2) services:
+
+1. each one takes care of one (1) part of the business: the registry service records the data, and the calculation service calculates the prices;
+2. each one runs in [pods](#343-kubernetes-cluster-nodes-pods-deployments-and-services) of its own, made from an [image](#342-images-and-containers) of its own;
+3. each one has a database of its own, which the other never reads or writes;
+4. the layout of the [snapshots](#432-snapshots), which the messages between them carry, only changes in ways that let one (1) service be updated before the other, as explained in [4.3.3](#433-changes-to-the-layout-of-a-snapshot).
+
+The last three (3) traits would let finmathly update one (1) service without the other. In staging and in [production](#34-production-on-aws), it does not: one (1) [version](#373-version-numbers-of-builds-and-releases) covers the whole system, and each new version brings both services, even when only one of them changed.
+
+The two (2) services share that version for the same reason as the frontend and the backend, as explained in [3.7.3](#373-version-numbers-of-builds-and-releases).
+
+Being distributed brings problems that a program in one (1) process does not have. Those of finmathly include these three (3):
+
+1. a change that the calculation service needs must be written to the database of the registry service and to the queue, and one of the two may fail without the other, which is the [dual write](#331-problem-the-dual-write);
+2. a message may arrive twice or out of order, which finmathly makes harmless, as explained in [3.2.5](#325-idempotency-message-order-and-the-dead-letter-queue);
+3. the two (2) services may disagree after such a change, usually for less than a second, and agree again once its message is processed, as explained in [3.2.4](#324-synchronization-snapshots-and-the-queue). This is [eventual consistency](#313-consistency).
+
+The [transactional outbox](#33-transactional-outbox) solves the first, as explained in [3.3.2](#332-solution-the-outbox-and-the-relay). The third remains, as part of the cost of keeping the two (2) databases separate.
+
+All three (3) exist because the calculation service keeps a copy of the data in a database of its own, by the pattern [CQRS](#32-cqrs), and receives the changes to it through a queue. What finmathly gains from that pattern, and what it costs, is explained in [3.2.6](#326-why-cqrs-and-its-cost).
 
 ## 4. Data model
 
