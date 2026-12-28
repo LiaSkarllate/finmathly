@@ -2488,7 +2488,7 @@ The number of a release depends on whether it breaks the API. To find out, the [
 
 The first release has no earlier contract to compare with, so it adds $1$ to the minor version.
 
-Only the API decides the major version. The two (2) services also exchange [snapshots](#432-snapshots), copies of the data that the calculation needs, whose layout is the list of their fields. A change to that layout breaks neither service, because every change to it is compatible in both directions, as explained in [4.3.3](#433-changes-to-the-layout-of-a-snapshot). The API also returns one (1) kind of snapshot, that of a [security](#211-loan-and-security). A change to its layout raises the major version when the comparison finds that it breaks the API.
+Only the API decides the major version. The registry service also sends the calculation service [snapshots](#432-snapshots), copies of the data that the calculation needs, whose layout is the list of their fields. A change to that layout breaks neither service, because every change to it is compatible in both directions, as explained in [4.3.3](#433-changes-to-the-layout-of-a-snapshot). The API also returns one (1) kind of snapshot, that of a [security](#211-loan-and-security). A change to its layout raises the major version when the comparison finds that it breaks the API.
 
 The number of a build never changes once the build is made, and the number of a release exists only once the release is made. finmathly starts at 0.0.0, before any build or release. For example:
 
