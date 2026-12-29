@@ -30,8 +30,7 @@ class IndexValueConditionTest {
     private static final BigInteger TWO = BigInteger.TWO;
     private static final Optional<IndexValue> NO_VALUE = Optional.empty();
 
-    /** The value of April, stored at version 1 by maria. */
-    private static Optional<IndexValue> april() {
+    private static Optional<IndexValue> aprilAtVersion1() {
         Index ipca = new Index("IPCA", "IPCA", IndexValueType.MONTHLY_INDEX_NUMBER);
         IndexValue april = new IndexValue(ipca, LocalDate.of(2026, 4, 1), new BigDecimal("7596.09"), JUNE_10);
         ReflectionTestUtils.setField(april, "updatedBy", "maria");
@@ -74,8 +73,8 @@ class IndexValueConditionTest {
 
     @Test
     void aCorrectionNeedsTheValueAtTheVersionRead() {
-        assertThatCode(() -> new IndexValueCondition(ONE, false).requireMetBy(april())).doesNotThrowAnyException();
-        assertConflict(TWO, 1, () -> new IndexValueCondition(TWO, false).requireMetBy(april()));
+        assertThatCode(() -> new IndexValueCondition(ONE, false).requireMetBy(aprilAtVersion1())).doesNotThrowAnyException();
+        assertConflict(TWO, 1, () -> new IndexValueCondition(TWO, false).requireMetBy(aprilAtVersion1()));
     }
 
     @Test
@@ -86,13 +85,13 @@ class IndexValueConditionTest {
     @Test
     void anAdditionNeedsADateWithoutAValueAndNamesNoVersionRead() {
         assertThatCode(() -> new IndexValueCondition(null, true).requireMetBy(NO_VALUE)).doesNotThrowAnyException();
-        assertConflict(null, 1, () -> new IndexValueCondition(null, true).requireMetBy(april()));
+        assertConflict(null, 1, () -> new IndexValueCondition(null, true).requireMetBy(aprilAtVersion1()));
     }
 
     @Test
     void aCallWithBothHeadersAlwaysFails() {
         assertConflict(ONE, null, () -> new IndexValueCondition(ONE, true).requireMetBy(NO_VALUE));
-        assertConflict(TWO, 1, () -> new IndexValueCondition(TWO, true).requireMetBy(april()));
-        assertConflict(null, 1, () -> new IndexValueCondition(ONE, true).requireMetBy(april()));
+        assertConflict(TWO, 1, () -> new IndexValueCondition(TWO, true).requireMetBy(aprilAtVersion1()));
+        assertConflict(null, 1, () -> new IndexValueCondition(ONE, true).requireMetBy(aprilAtVersion1()));
     }
 }

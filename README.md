@@ -2424,13 +2424,13 @@ The sections below explain it in this order:
 
 #### 3.7.1 Branches, pull requests and rulesets
 
-Every change to finmathly passes through the branches of its repository on GitHub, and the branch that it reaches decides the environment that receives it. This section explains, in this order: (i) the branches and the pull requests that join them; (ii) the settings of GitHub that protect them; and (iii) the model that they follow.
+Every change to finmathly passes through the branches of its repository on GitHub, which take its code first to staging and later to production. This section explains, in this order: (i) the branches and the pull requests that join them; (ii) the settings of GitHub that protect them; and (iii) the model that they follow.
 
-The repository has two (2) long-lived branches: `dev`, whose versions run in [staging](#35-staging), where they are tried, and `main`, whose versions, called [releases](#373-version-numbers-of-builds-and-releases), run in [production](#34-production-on-aws). Each change is made in a short branch created from `dev`, such as `feat/...` or `fix/...`, and goes back to `dev` through a [pull request↗](https://docs.github.com/en/pull-requests/reference/pull-requests). A pull request, called a merge request in GitLab, is a request to merge one (1) branch into another, its base branch. It shows the changes and runs the continuous integration.
+The repository has two (2) long-lived branches: `dev`, whose versions run in [staging](#35-staging), where they are tried, and `main`, whose versions, called [releases](#373-version-numbers-of-builds-and-releases), run in [production](#34-production-on-aws). Each change is made in a short branch created from `dev`, such as `feat/...` or `fix/...`, and goes back to `dev` through a [pull request↗](https://docs.github.com/en/pull-requests/reference/pull-requests). A pull request, called a merge request in GitLab, is a request to merge one (1) branch into another, its base branch. It shows the changes and, when its base branch is `dev` or `main`, runs the [continuous integration](#377-from-a-pull-request-to-production).
 
-The merge is done when the pull request is accepted. It adds the commits of the short branch to `dev` through a [merge commit↗](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github), a commit that joins the two (2) branches. `dev` goes to `main` only in releases, through a pull request from `dev` to `main`, merged the same way.
+The merge is done when the pull request is accepted. It adds the commits of the short branch to `dev` through a [merge commit↗](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github), a commit that joins the two (2) branches. `dev` goes to `main` through a pull request too, merged the same way. That merge makes a release when it brings a new version of `dev`, as explained in [3.7.3](#373-version-numbers-of-builds-and-releases).
 
-A short branch is created from another short branch in one (1) case only: a stack of pull requests, in which the base branch of each pull request is the branch of the one below it. The rules of the commits and of the pull requests are in [`finmathly-committer`](.claude/skills/finmathly-committer/SKILL.md), a skill, that is, a text of instructions that the AI follows. By these rules, a stack serves two (2) things:
+A short branch is created from another short branch in one (1) case only: a stack of pull requests. The base branch of the lowest one is `dev`, and that of each other one is the branch of the pull request below it. The stack is merged from the lowest one up. It serves two (2) things:
 
 1. to split a change too large for one (1) review into parts;
 2. to place a change on top of another that it needs and that is not yet merged.
@@ -2438,7 +2438,7 @@ A short branch is created from another short branch in one (1) case only: a stac
 The settings of the repository on GitHub hold this flow in place. `dev` and `main` are [protected branches↗](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches): two (2) [rulesets↗](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets), named sets of rules for branches, protect them, one (1) for both branches and one (1) for `dev` alone. Together, they do it in five (5) ways:
 
 1. a change reaches them only through a pull request;
-2. the pull request is merged only after the checks of the [continuous integration](#377-from-a-pull-request-to-production) pass. For a pull request to `dev`, its branch must also hold the latest commit of `dev`, so that those checks tested the result of the merge;
+2. the pull request is merged only after the checks of the continuous integration pass. For a pull request to `dev`, its branch must also hold the latest commit of `dev`, so that those checks tested the result of the merge;
 3. a merge commit is the only method of merge;
 4. nobody can force push to them, that is, replace their history with one that drops commits already there;
 5. nobody can delete them.
@@ -4402,13 +4402,13 @@ finmathly reconciles the two by splitting a function when the extracted part has
 
 finmathly writes no [comment↗](https://en.wikipedia.org/wiki/Comment_(computer_programming)) by default. A comment can become false when the code changes and nobody updates it, and it then misleads whoever reads it. A comment is therefore an exception, allowed only when it is strictly necessary, that is, when the code cannot be made clear enough to say what is needed.
 
-Two (2) reasons set that default. The first is that a comment goes stale. It is a second copy of something that the code already says, and nothing checks the copy: the compiler and the tests check the code and never its comments. As the code changes, the comment ends up contradicting it.
+Two (2) reasons set that default. The first is that a comment goes stale. A comment that says what the code already says is a second copy of it, and nothing checks the copy: the compiler and the tests check the code and never its comments. As the code changes, the copy ends up contradicting it.
 
-The second reason is that the code is the source of truth, because it is what runs. A reader who finds a comment beside the code may trust the comment and skip the code. An AI that reads the file may do the same, since it takes the comment as part of the context it works from.
+The second reason is that a comment does not change what the program does, because only the code runs. A reader who trusts a stale comment and skips the code is therefore wrong about what the program does. An AI that reads the file may make the same mistake, since it takes the comment as part of the context it works from.
 
 [CodeCrash↗](https://arxiv.org/abs/2504.14119) measured this effect on seventeen (17) language models: when comments that contradict the code were added to it, the models relied on them. Their accuracy in predicting the output of the code fell by 24.3% on average when they answered at once, and by 14.9% when they reasoned step by step before answering.
 
-Practitioners report the same effect. [A post↗](https://dev.to/newellpaul/comments-considered-harmful-3oc2) describes a small test, of ten (10) runs of each of four (4) models on each of two (2) files. One (1) of the models, asked to fix any inconsistency in a file with a stale comment, reverted a change of permissions in every run. [Another↗](https://tianpan.co/blog/2026/04/26/ai-comments-rot-faster-than-code) explains that a comment that paraphrases the code is a second specification, which drifts from the first. When the two disagree, the code is right and the comment misleads, so a wrong comment costs more than no comment.
+Practitioners report the same effect. [A post↗](https://dev.to/newellpaul/comments-considered-harmful-3oc2) describes a small test, of ten (10) runs of each of four (4) models on each of two (2) files. One (1) of the models, asked to fix any inconsistency in a file with a stale comment, reverted a change of permissions in every run. [Another↗](https://tianpan.co/blog/2026/04/26/ai-comments-rot-faster-than-code) explains that a comment that paraphrases the code is a second specification, which drifts from the first. A stale comment therefore costs more than no comment.
 
 On comments, as on the size of functions, two (2) authors disagree. Robert C. Martin treats a comment as a failure to express oneself in code, and writes in [*Clean Code*↗](https://www.oreilly.com/library/view/clean-code-a/9780136083238/chapter04.xhtml), chapter 4, that the truth can only be found in one place: the code. John Ousterhout, in chapters 12 and 13 of *A Philosophy of Software Design*, the book of [5.2](#52-complexity), argues that good code is not enough by itself, and that comments should describe what is not obvious from the code. finmathly takes the default of Martin and the exceptions of Ousterhout, which are the cases in which the code cannot be made clear enough.
 
@@ -4417,7 +4417,7 @@ Before writing a comment, the author tries four (4) things, in this order, and w
 1. a name that says it, as explained in [5.3.3](#533-precise-and-consistent-names);
 2. a function or a constant named after the concept, as explained in [5.3.4](#534-functions-that-do-one-thing);
 3. a type that carries it, such as an enumeration or a class for the value, in place of a text or a number;
-4. a test named after the business rule, as explained in [5.5](#55-tests).
+4. a test named after the business rule, when the comment would only say what the rule is, as explained in [5.5](#55-tests).
 
 What none of the four says is the exception, and it has two (2) forms, each with one (1) job:
 
