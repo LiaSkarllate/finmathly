@@ -38,11 +38,8 @@ class MonthlyIndexNumberCalculator implements IndexFactorCalculator {
             LocalDate referenceDate = previous.plusMonths(1);
             BigDecimal previousValue = values.on(previous, latestUsableDate);
             BigDecimal value = values.on(referenceDate, latestUsableDate);
-            // A variation is one value, cut once, after the 1 is subtracted.
             BigDecimal variation = cut.apply(value.divide(previousValue, MathContext.DECIMAL128).subtract(BigDecimal.ONE));
             BigDecimal periodFactor = IndexValuesNeeded.periodFactor(variation, indexPercentage, referenceDate, cut);
-
-            // The product is cut after each period factor, and not only at its end.
             indexFactor = cut.apply(indexFactor.multiply(periodFactor, MathContext.DECIMAL128));
         }
         return indexFactor;

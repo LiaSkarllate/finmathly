@@ -98,7 +98,7 @@ class SnapshotLayoutTest {
     @ValueSource(strings = { "eventDate", "eventType" })
     void rejectsASecuritySnapshotWithAnEventWithoutItsDateOrItsType(String field) {
         String withoutTheField = SnapshotExamples.securitySnapshot()
-                .replace("{ \"eventDate\": \"2026-05-15\", \"eventType\": \"INTEREST_PAYMENT\",", "{ \"" + otherThan(field) + ",");
+                .replace("{ \"eventDate\": \"2026-05-15\", \"eventType\": \"INTEREST_PAYMENT\",", "{ \"" + otherRequiredEventField(field) + ",");
 
         assertThatThrownBy(() -> layout.readSecuritySnapshot(withoutTheField)).isInstanceOf(IllegalArgumentException.class);
     }
@@ -188,8 +188,7 @@ class SnapshotLayoutTest {
         return PLAIN_JSON.writeValueAsString(fields);
     }
 
-    // The first event of the example with one of its two fields that every event has, and not the other.
-    private static String otherThan(String field) {
+    private static String otherRequiredEventField(String field) {
         return field.equals("eventDate") ? "eventType\": \"INTEREST_PAYMENT\"" : "eventDate\": \"2026-05-15\"";
     }
 }
