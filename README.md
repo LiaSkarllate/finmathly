@@ -22,7 +22,10 @@ More calculations can join the same service as finmathly grows, and what it does
 finmathly is open source, released under the [Apache License 2.0](LICENSE).
 
 This document explains, in five (5) chapters, the approach behind finmathly, the business domain it works with, how it was designed and why it was designed that way:
-- [1. Approach: strategic programming with AI](#1-approach-strategic-programming-with-ai)
+- [1. Approach: programming with AI without vibe coding](#1-approach-programming-with-ai-without-vibe-coding)
+  - [1.1 Strategic programming](#11-strategic-programming)
+  - [1.2 Spec-driven development](#12-spec-driven-development)
+  - [1.3 Review of the code](#13-review-of-the-code)
 - [2. Business domain: fixed-income mathematics](#2-business-domain-fixed-income-mathematics)
   - [2.1 Securities](#21-securities)
     - [2.1.1 Loan and security](#211-loan-and-security)
@@ -202,45 +205,69 @@ This document explains, in five (5) chapters, the approach behind finmathly, the
     - [5.5.2 Integration tests](#552-integration-tests)
     - [5.5.3 Clean data for each test](#553-clean-data-for-each-test)
 
-## 1. Approach: strategic programming with AI
+## 1. Approach: programming with AI without vibe coding
 
-AI tends to write code quickly, and by default it programs tactically: it makes the current request work and moves on to the next one. Each shortcut taken this way adds a little [complexity](#52-complexity), and over time the code becomes hard to understand and hard to change. finmathly is built with AI help, so the approach is designed to counter that tendency.
+finmathly is programmed with AI, and this chapter explains how. AI writes code quickly, and the easy way to use it is vibe coding: to ask for a change and accept whatever comes back. For the person behind the AI, this has two (2) risks:
 
-Tactical programming has one (1) goal: working code now. Whatever design the code ends up with is a by-product of getting the change to work. Strategic programming has a different goal: a good design. Working code is still necessary, but it is not enough.
+1. the code may work but be badly built, so that each change makes the next one harder;
+2. the code may do something other than what the person wanted, because the request left decisions open and the AI took them alone.
 
-Every change made this way invests a little in the design, because complexity accumulates one (1) shortcut at a time and can only be contained if every change takes care of it. The terms tactical programming and strategic programming come from [*A Philosophy of Software Design*↗](https://www.amazon.com/Philosophy-Software-Design-2nd/dp/173210221X), by John Ousterhout.
+finmathly uses AI without vibe coding, through two (2) practices and a review:
+
+1. strategic programming, in [1.1](#11-strategic-programming), answers the first risk: it takes care of how the code is built;
+2. spec-driven development, in [1.2](#12-spec-driven-development), answers the second: it takes care of what the code does;
+3. the review of the code, in [1.3](#13-review-of-the-code), checks both before a change is accepted.
+
+Neither practice replaces the other, because code can be well built and do the wrong thing, or do the right thing and be badly built.
+
+### 1.1 Strategic programming
+
+Programming that only makes the current request work, and then moves on to the next one, is tactical programming. It has one (1) goal: working code now. Whatever design the code ends up with is a by-product of getting the change to work. Strategic programming has a different goal: a good design. Working code is still necessary, but it is not enough.
+
+Every change made this way invests a little in the design, because [complexity](#52-complexity) accumulates one (1) shortcut at a time and can only be contained if every change takes care of it. The terms tactical programming and strategic programming come from [*A Philosophy of Software Design*↗](https://www.amazon.com/Philosophy-Software-Design-2nd/dp/173210221X), by John Ousterhout.
 
 In this sense, good code keeps complexity low, so that it remains easy to understand and easy to change. finmathly reasons about its design, of the code and of the system as a whole, in five (5) steps:
 
-1. the quality attribute that is wanted, a property that the code or the system should have, such as being easy to change. finmathly states each one as a quality requirement;
+1. the quality attribute that is wanted, a property that the code or the system should have, such as being easy to change;
 2. the symptom that shows the attribute is missing;
 3. the cause that produces the symptom;
 4. the principle that removes the cause;
 5. the pattern that offers a proven way to apply the principle, where the principle is applied through one.
 
-The end of [5.2](#52-complexity) takes one (1) rule of the code through these steps, as an example.
+These steps guide both the system design, in [chapter 3](#3-system-design), and the software design, in [chapter 5](#5-software-design). As an example, the end of [5.2](#52-complexity) takes one (1) rule of the code through all of them.
 
-finmathly applies the steps at two (2) levels: the system design and the software design. The two (2) paragraphs below only name what each level works with, and the sections that they link to explain each name.
+### 1.2 Spec-driven development
 
-The [system design](#3-system-design) deals with how finmathly runs as a whole, its services, databases and machines. Its [quality requirements](#31-quality-requirements) are [availability](#311-availability), [scalability](#312-scalability) and [consistency](#313-consistency). Its principles include [redundancy](#311-availability) and [elasticity](#312-scalability), and its patterns are architecture patterns, such as [CQRS](#32-cqrs) and the [transactional outbox](#33-transactional-outbox).
+[Strategic programming](#11-strategic-programming) takes care of how the code is built, but not of what it must do. A short request leaves many decisions open, and the AI takes them while it writes the code. The person behind the AI then finds those decisions only in the finished code, where a wrong one means that the code is written again.
 
-The [software design](#5-software-design) deals with how the code inside each service is organized. Its [quality requirements](#51-quality-requirements) are [maintainability](#511-maintainability), [testability](#512-testability), [correctness](#513-correctness-and-decimal-numbers) and [efficiency](#514-efficiency). Maintainability is its central requirement, and the symptoms and causes of its absence are those of [complexity](#52-complexity). It is built on [principles](#53-principles) such as [information hiding](#531-deep-modules-and-information-hiding), [cohesion](#532-high-cohesion-low-coupling-and-behavior-with-its-data), [precise names](#533-precise-and-consistent-names), [SOLID](#537-solid) and [simple design](#538-simplicity-simple-design-kiss-and-yagni), and on [design patterns](#54-design-patterns) such as [Strategy](#541-strategy), [Repository](#542-repository) and [Adapter](#543-adapter).
+[Spec-driven development↗](https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html) brings those decisions forward. A specification, or spec, is a text in plain language that says what the software must do. It is written before the code, and the AI follows it when it writes that code.
 
-The AI can be directed by written instructions kept in the repository, so that it works in the same way in every change. The instructions of this repository direct it to program strategically. Before it writes a change, for example, it does three (3) things:
+In finmathly, the AI drafts the specification from the request, and the person refines it with the AI, in as many rounds as it needs. The AI writes the code only after the person approves the specification. If the work then shows that the specification is wrong or leaves a decision open, the AI stops, corrects it with the person and asks for approval again. A specification takes one (1) page at most, so that the person can read it in a few minutes. It says:
 
-1. it names the quality attribute that the change serves;
-2. it checks that the change adds no symptom of complexity;
-3. it puts the behavior in the class that owns the data and the rules, as [behavior with its data](#532-high-cohesion-low-coupling-and-behavior-with-its-data) asks.
+1. which problem the change solves, and which [quality attribute](#11-strategic-programming) it serves;
+2. how finmathly behaves after the change, with one (1) case followed from start to end;
+3. what changes in this README and in the [contract of the API](#383-the-contract-openapi-and-swagger);
+4. how that behavior will be checked, such as by which [tests](#55-tests);
+5. what the change leaves out, and which questions only the person can answer.
 
-The main instructions are in [`.claude/CLAUDE.md`](.claude/CLAUDE.md), which the AI reads in every session. Skills are instructions that the AI loads only for a specific kind of task. For example, the skill [`finmathly-committer`](.claude/skills/finmathly-committer/SKILL.md) applies an adaptation of the same five (5) steps to the history of the repository: one quality attribute of a history, for example, is that a reader can find why something changed. The skill also sets how [branches, commits and pull requests](#371-branches-pull-requests-and-rulesets) are named and written.
+Each specification covers one (1) change: a new behavior, or a new decision of design, that fits in that page and works on its own once it is made. A decision of design gets a specification even when finmathly behaves as before, because the AI would otherwise take that decision alone. A change that decides nothing new, such as the correction of a typo, needs no specification.
 
-The person behind the AI stays in control through code review. Every line of code is read and approved by that person before it is merged into `dev`, the branch that receives every change. Readable code is what makes this review possible, which is why analysability (readability), one (1) of the two (2) parts of [maintainability](#511-maintainability), is treated as a requirement rather than a preference.
+A large feature does not fit in one (1) page, so the person and the AI first divide it into a list of changes, in order. Each change gets its specification only when its turn comes, because the change before it may show something that alters the next.
 
-Three (3) rules make this README the authority on finmathly, for people and for the AI alike:
+finmathly does not keep a specification after its change is made. What must last, such as a new business rule, goes into this README together with the code, and a change to the API also goes into its contract. This README is therefore the lasting specification of finmathly. When the code and this README differ, the README is right and the code is corrected, except in a detail of the implementation, and unless the person decides otherwise.
 
-1. when the code and this README differ, the README wins, except in a detail of the implementation, and unless the person behind the AI decides otherwise;
-2. a business rule that this README does not settle is never invented: the person decides it, and the README records it;
-3. a change to the [data model](#4-data-model), to the [architecture](#3-system-design), [CI/CD](#37-cicd) included, to the [API](#38-api) or to the [layout of a snapshot](#433-changes-to-the-layout-of-a-snapshot) also updates, in the same commit, what describes it. A snapshot is the copy of a record that the service that registers the data sends to the service that calculates the prices. What describes these things is this README, the [contract of the API](#383-the-contract-openapi-and-swagger) in `docs/api/openapi.yaml`, and the sources of the diagrams of this README in `docs/`, together with the images that `docs/render.sh` generates from them.
+### 1.3 Review of the code
+
+The person behind the AI reads and approves every line of code before it is merged into [`dev`](#371-branches-pull-requests-and-rulesets). This review is the second moment at which the person stays in control. The first is the approval of the [specification](#12-spec-driven-development), before the code exists, in a change that needs one.
+
+The review asks two (2) questions:
+
+1. does the code do what the person approved in the specification or, without one, what they asked for;
+2. is its design good.
+
+The five (5) steps of [strategic programming](#11-strategic-programming) answer the second. A line that hurts a [quality attribute](#11-strategic-programming) shows a symptom, which leads to its cause and to the principle that removes it.
+
+Readable code is what makes this review possible. For this reason, analysability (readability), one (1) of the two (2) parts of [maintainability](#511-maintainability), is treated as a requirement rather than a preference.
 
 ## 2. Business domain: fixed-income mathematics
 
@@ -1072,7 +1099,7 @@ Three (3) things hold for all of them:
 
 ### 3.1 Quality requirements
 
-A quality requirement says not what a system does, but how well it must do it. finmathly has three (3) for the system as a whole: [availability](#311-availability), [scalability](#312-scalability) and [consistency](#313-consistency). They decide most of the structure of production. Each one is described below through the five (5) steps of the [approach](#1-approach-strategic-programming-with-ai):
+A quality requirement says not what a system does, but how well it must do it. finmathly has three (3) for the system as a whole: [availability](#311-availability), [scalability](#312-scalability) and [consistency](#313-consistency). They decide most of the structure of production. Each one is described below through the five (5) steps of [strategic programming](#11-strategic-programming):
 
 1. the quality attribute that is wanted, the property that the requirement asks for;
 2. the symptom of its absence;
@@ -4139,7 +4166,7 @@ Without the row lock, both calls could check the version before either saved. Th
 
 ## 5. Software design
 
-Software design deals with how the code inside each service is organized: its classes, methods, names and tests. This chapter follows the five (5) steps of the [approach](#1-approach-strategic-programming-with-ai), from the quality that is wanted to the pattern that helps to reach it:
+Software design deals with how the code inside each service is organized: its classes, methods, names and tests. This chapter follows the five (5) steps of [strategic programming](#11-strategic-programming), from the quality that is wanted to the pattern that helps to reach it:
 
 1. the [quality requirements](#51-quality-requirements) of the code;
 2. the symptoms of [complexity](#52-complexity), which works against [maintainability](#511-maintainability), the central one of those requirements;
@@ -4153,7 +4180,7 @@ The last part of the chapter describes the [tests](#55-tests) that protect the c
 
 A quality requirement is a property that the code must have besides doing its work, and it guides each decision of design: of two (2) solutions that work, the better one serves these properties more. The code of finmathly has four (4):
 
-1. maintainability, that the code is easy to understand and to change. It is the central one because the code is generated with the help of AI and read in full by a person, who must understand it and approve it before it is merged, as explained in [1](#1-approach-strategic-programming-with-ai);
+1. maintainability, that the code is easy to understand and to change. It is the central one because the code is generated with the help of AI and read in full by a person, who must understand it and approve it before it is merged, as explained in [1.3](#13-review-of-the-code);
 2. testability, that each part of the code can be tested on its own. It serves both maintainability and correctness, as explained in [5.1.2](#512-testability);
 3. correctness, that each price is what the formulas of [chapter 2](#2-business-domain-fixed-income-mathematics) give, cut at the decimal places that its [cut rules](#25-cut-rules) set. It follows from the purpose of the code, which is to calculate those prices;
 4. efficiency, an adequate use of time and memory. It comes after the other three.
@@ -4203,9 +4230,9 @@ Efficiency means an adequate use of time and memory. Its principle is to [optimi
 
 ### 5.2 Complexity
 
-Complexity is anything in the structure of software that makes it hard to understand and change. The framework used here is the one of John Ousterhout, from *A Philosophy of Software Design*, as cited in [1](#1-approach-strategic-programming-with-ai). This section gives steps 2 and 3 of the [approach](#1-approach-strategic-programming-with-ai) for the code: the symptoms that show [maintainability](#511-maintainability) is missing, and their causes. It ends with one (1) rule of the code taken through the five (5) steps.
+Complexity is anything in the structure of software that makes it hard to understand and change. The framework used here is the one of John Ousterhout, from *A Philosophy of Software Design*, cited in [1.1](#11-strategic-programming). This section gives steps 2 and 3 of [strategic programming](#11-strategic-programming) for the code: the symptoms that show [maintainability](#511-maintainability) is missing, and their causes. It ends with one (1) rule of the code taken through the five (5) steps.
 
-Complexity is incremental: each shortcut adds a little, and none seems to matter alone. Tactical programming, which only makes the current change work, therefore adds complexity without anyone noticing. Strategic programming avoids it by investing a little in the design at every change, as explained in [1](#1-approach-strategic-programming-with-ai).
+Complexity is incremental: each shortcut adds a little, and none seems to matter alone. Tactical programming, which only makes the current change work, therefore adds complexity without anyone noticing. Strategic programming avoids it by investing a little in the design at every change, as explained in [1.1](#11-strategic-programming).
 
 Complexity shows through three (3) symptoms:
 
@@ -4218,7 +4245,7 @@ The symptoms have two (2) causes:
 1. dependencies exist when a piece of code cannot be understood or changed on its own. They produce change amplification and cognitive load. They cannot all be avoided, so the aim is to keep them few, concentrated and evident;
 2. obscurity exists when important information is not visible, for example behind a vague name or an unexplained rule. It produces unknown unknowns and cognitive load.
 
-Take a rule about a [security](#211-loan-and-security). The securities of one (1) kind share their rules, which are kept in a record called [modality](#232-modalities). One (1) of these rules says which [event types](#215-events-and-interest-periods) the modality allows, that is, what may happen to its securities on a date, such as an [interest payment](#215-events-and-interest-periods). The steps of the [approach](#1-approach-strategic-programming-with-ai) lead from the attribute wanted to the place of that rule:
+Take a rule about a [security](#211-loan-and-security). The securities of one (1) kind share their rules, which are kept in a record called [modality](#232-modalities). One (1) of these rules says which [event types](#215-events-and-interest-periods) the modality allows, that is, what may happen to its securities on a date, such as an [interest payment](#215-events-and-interest-periods). The steps of [strategic programming](#11-strategic-programming) lead from the attribute wanted to the place of that rule:
 
 1. the attribute wanted is modifiability, part of [maintainability](#511-maintainability);
 2. the symptom would be change amplification. If the rule were repeated in `if` statements throughout the code, a new event type would require editing every copy;
@@ -4946,7 +4973,7 @@ The tests that protect the code of finmathly are explained in [5.5](#55-tests).
 
 ### 5.4 Design patterns
 
-A design pattern is a proven solution to a problem that comes back in many programs. Here, a pattern is a way to apply a principle, and it is the last of the five (5) steps by which finmathly designs and reviews its code, as explained in [1](#1-approach-strategic-programming-with-ai). The patterns of this section apply the principles of [5.3](#53-principles), and each subsection says which ones. Not every principle needs a pattern. [Behavior with its data](#532-high-cohesion-low-coupling-and-behavior-with-its-data), for example, only asks that a method be in the class whose data it uses.
+A design pattern is a proven solution to a problem that comes back in many programs. Here, a pattern is a way to apply a principle, and it is the last of the five (5) steps by which finmathly designs and reviews its code, as explained in [1.1](#11-strategic-programming) and in [1.3](#13-review-of-the-code). The patterns of this section apply the principles of [5.3](#53-principles), and each subsection says which ones. Not every principle needs a pattern. [Behavior with its data](#532-high-cohesion-low-coupling-and-behavior-with-its-data), for example, only asks that a method be in the class whose data it uses.
 
 [Strategy](#541-strategy) and [Adapter](#543-adapter) come from [*Design Patterns*↗](https://en.wikipedia.org/wiki/Design_Patterns). [Repository](#542-repository) comes from [*Patterns of Enterprise Application Architecture*↗](https://martinfowler.com/books/eaa.html), by Martin Fowler, where it is credited to Edward Hieatt and Rob Mee, and was later made central by Eric Evans in [*Domain-Driven Design*↗](https://www.domainlanguage.com/ddd/).
 
