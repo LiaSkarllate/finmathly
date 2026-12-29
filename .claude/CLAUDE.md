@@ -13,16 +13,26 @@ A reference system for Brazilian fixed-income securities, made of a registry ser
 
 ## How to work
 
-Every change follows the strategic programming of [README 1](../README.md#1-approach-strategic-programming-with-ai):
+Every change follows the strategic programming and the spec-driven development of [README 1](../README.md#1-approach-programming-with-ai-without-vibe-coding):
 
 1. read the parts of the README that the change touches before writing, and use their names. If the code and the README differ, the README wins, except in a detail of the implementation, as Truth in Editing the README sets, and unless the user decides otherwise;
 2. never invent a business rule. If the README does not settle it, ask;
-3. before writing, name the quality attribute that the change serves, check that it adds no symptom of complexity from [README 5.2](../README.md#52-complexity), and put the behavior in the class that owns the data and the rules;
+3. before writing, name the quality attribute that the change serves, check that it adds no symptom of complexity from [README 5.2](../README.md#52-complexity), and put the behavior in the class that owns the data and the rules. When the change brings a new behavior or a new decision of design, first write its specification, as set below, and wait for the user to approve it;
 4. prefer a small change that a person can review in full;
-5. review code through the five (5) steps of README 1: the quality attribute it hurts, its symptom, the cause of that symptom, the principle that removes the cause, and the design pattern when one applies;
+5. review code through the five (5) steps of [README 1.1](../README.md#11-strategic-programming): the quality attribute it hurts, its symptom, the cause of that symptom, the principle that removes the cause, and the design pattern when one applies;
 6. when a change alters the data model, the architecture, CI/CD included, the API or the layout of a snapshot, update in the same commit what describes it (the README, the contract of the API in `docs/api/openapi.yaml` and the diagram sources in `docs/`), run `docs/render.sh`, and commit the generated images with their sources;
 7. when delivering, explain the design decisions and their trade-offs in a few lines, naming the principle involved, and point out what was left out on purpose and any open question of a business rule;
 8. when a change to the frontend needs a design decision that the `finmathly-interface-designer` skill does not record, ask, and record the answer in that skill in the same commit.
+
+A specification is one (1) page at most, which the user reads in about five (5) minutes. It is shown in the conversation, in the language of the user, and never saved in the repository, even when a skill asks for a file. It has five (5) parts:
+
+1. the problem that the change solves, and the quality attribute that it serves;
+2. the behavior after the change, with one (1) case followed from start to end;
+3. what changes in the README and in the contract of the API;
+4. how that behavior will be checked, with the tests that will show it, or the steps on the screen when the change is only of the frontend;
+5. what the change leaves out, and the questions that only the user can answer.
+
+Refine it with the user, in as many rounds as the user needs, and show it again after each one, until the user approves it. One (1) specification covers one (1) change: a new behavior, or a new decision of design, that fits in that page and works on its own once it is made. When a request does not fit, first agree with the user on a list of changes, in order, and write the specification of each one only when its turn comes, since the change before it may alter the next. When the work shows that an approved specification was wrong or left out a decision, stop, correct it and ask again. A change that decides nothing new needs none, such as a typo, a rename, the upgrade of a dependency or a fix that brings the code back to what the README states. An edit of the README alone follows Editing the README instead.
 
 Everything in the repository is written in English, even when the user talks in another language. Branches, commits and pull requests follow the `finmathly-committer` skill.
 
@@ -111,7 +121,7 @@ The same holds for the chapters, whose opening is the text at the top of the REA
 - Write an example with numbers as a calculation that the reader could repeat on paper. Say first which values are given, and then make one (1) calculation at a time, with its reason before its result. When a value changes along the example, such as a factor on two (2) dates, say on which date each value holds and what made it change.
 - Say how two (2) concepts relate, in the section that explains one of them, when the reader may take one for the other, such as the ConfigMap and the environment variable, or may not know whether one is part of the other, such as Karpenter and Kubernetes.
 - Explain every part of a command that the reader runs, in the one (1) section whose subject it belongs to: the program, what the command does, each option and what takes the place of a placeholder. Another section shows the command only where the reader runs it, and says in one (1) sentence what it does.
-- Argue a design decision through the five (5) steps of [README 1](../README.md#1-approach-strategic-programming-with-ai): the quality attribute, the symptom, the cause, the principle and the pattern.
+- Argue a design decision through the five (5) steps of [README 1.1](../README.md#11-strategic-programming): the quality attribute, the symptom, the cause, the principle and the pattern.
 
 ### Style
 

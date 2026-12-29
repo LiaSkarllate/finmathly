@@ -13,7 +13,7 @@ Code shows what the system does now. Only the history shows how it got there and
 
 AI tends to harm that history in three (3) ways. It finishes a request and records everything in one (1) commit, with a message that repeats the diff. It keeps adding to one (1) branch until its pull request grows past what a person can review. And when it does divide the work, it piles each branch on the one before, so that changes with nothing in common wait on each other.
 
-This skill counters them with an adaptation of the five (5) steps that the [README](../../../README.md#1-approach-strategic-programming-with-ai) uses for good design:
+This skill counters them with an adaptation of the five (5) steps that the [README](../../../README.md#11-strategic-programming) uses for good design:
 
 1. the quality attribute that is wanted, in [2](#2-quality-requirements-and-what-harms-them);
 2. the symptom that shows the attribute is missing, in the same section;
