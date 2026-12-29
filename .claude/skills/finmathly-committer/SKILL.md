@@ -111,10 +111,10 @@ A commit comes after those that it needs. Two (2) cases have a rule of their own
 
 ### 4.5 How to commit
 
-1. Read `git status` and `git diff`, and list the logical changes.
-2. Stage one (1) logical change, by file or by hunk. If two (2) changes share a hunk and cannot be told apart, they are probably one (1).
-3. Read `git diff --staged`, because the message must describe exactly what is staged.
-4. Build and test what the change can break. A change made only of prose needs no build, but its links must resolve.
+1. Read `git status` and `git diff`, and list the logical changes;
+2. Stage one (1) logical change, by file or by hunk. If two (2) changes share a hunk and cannot be told apart, they are probably one (1);
+3. Read `git diff --staged`, because the message must describe exactly what is staged;
+4. Build and test what the change can break. A change made only of prose needs no build, but its links must resolve;
 5. Write the message, as set in [5](#5-commit-messages), and commit. Repeat from step 2 for the next change.
 
 The images of the diagrams in `docs/` are the only generated files that are committed, together with their sources.
@@ -379,7 +379,12 @@ The description lets the reviewer know the whole change before opening the diff.
 4. how the change was checked, and what was not checked;
 5. what the reviewer must know before merging, such as a state that lasts only until the next part.
 
-It is simple Markdown: short paragraphs and lists, with no headings, tables or diagrams. Each item of a list ends with a semicolon, and the last one with a period. Each item names a thing as the reviewer sees it, such as a file or a screen. The description does not list every commit or file. A name that starts with `@` goes in backticks, because GitHub notifies the account of that name.
+It is simple Markdown: short paragraphs and lists, with no headings, tables or diagrams. Each item of a list ends with a semicolon, and the last one with a period. Its first letter depends on how the text before the list ends:
+
+1. after a colon, the items continue the sentence, so each one starts with a lowercase letter;
+2. after a period, each item is a sentence of its own, so it starts with a capital letter.
+
+In both cases, a proper name, an abbreviation or code at the start of an item keeps its own letters. Each item names a thing as the reviewer sees it, such as a file or a screen. The description does not list every commit or file. A name that starts with `@` goes in backticks, because GitHub notifies the account of that name.
 
 The text is revised with the `rewriter` skill and then with the `stop-slop` skill, keeping every fact. Both passes are required: when one (1) of the skills is missing, the AI neither opens the pull request nor changes its description, and says which skill is missing.
 
