@@ -52,52 +52,52 @@ The same holds for the README as a whole, whose opening is the text at its top.
 
 ## Truth
 
-- A fact of the domain has as its source the document of the market that the README cites, or a decision of the person. A fact of finmathly has the code, the contract, the manifests and the migrations. A fact of a tool or a service from outside has the document that the README cites for it, or its official documentation.
-- A part of finmathly that has no code or manifest yet, such as production, has as its source the decisions of the person and the documentation of the tools that it uses.
-- Check every statement against its source, down to the file and line. Counts and quantifiers, such as "three (3) groups", "every", "each", "only" and "never", are claims to check to the letter, so one (1) exception makes the statement wrong.
-- A simplified statement may leave a detail out, but must still be true.
-- A cause must be enough to produce its effect. When it also holds in a case without that effect, the explanation leaves out what makes the difference. An adjustment that starts in 2000, for example, does not explain alone why the price of the LFT is refused, since that of the NTN-B starts in the same year.
-- A list after a colon is a claim that nothing else belongs to it, unless its words say that it gives examples, as "such as" does.
-- A statement that holds for fewer cases than its section, such as one (1) of the environments or one (1) kind of security, says so in its own paragraph, and not only in the opening. In a section about a single environment, the heading says it.
-- A passage that repeats a part of what another section explains keeps its conditions and exceptions. An interest period, for example, may also start on the compounding start date and end at maturity, and not only on a payment.
-- When the README and the code differ, `.claude/CLAUDE.md` sets which of the two is corrected.
-- Give a reason only with a source. Without one, state the fact alone, since most facts need no reason.
+- A fact of the domain has as its source the document of the market that the README cites, or a decision of the person. A fact of finmathly has the code, the contract, the manifests and the migrations. A fact of a tool or a service from outside has the document that the README cites for it, or its official documentation;
+- A part of finmathly that has no code or manifest yet, such as production, has as its source the decisions of the person and the documentation of the tools that it uses;
+- Check every statement against its source, down to the file and line. Counts and quantifiers, such as "three (3) groups", "every", "each", "only" and "never", are claims to check to the letter, so one (1) exception makes the statement wrong;
+- A simplified statement may leave a detail out, but must still be true;
+- A cause must be enough to produce its effect. When it also holds in a case without that effect, the explanation leaves out what makes the difference. An adjustment that starts in 2000, for example, does not explain alone why the price of the LFT is refused, since that of the NTN-B starts in the same year;
+- A list after a colon is a claim that nothing else belongs to it, unless its words say that it gives examples, as "such as" does;
+- A statement that holds for fewer cases than its section, such as one (1) of the environments or one (1) kind of security, says so in its own paragraph, and not only in the opening. In a section about a single environment, the heading says it;
+- A passage that repeats a part of what another section explains keeps its conditions and exceptions. An interest period, for example, may also start on the compounding start date and end at maturity, and not only on a payment;
+- When the README and the code differ, `.claude/CLAUDE.md` sets which of the two is corrected;
+- Give a reason only with a source. Without one, state the fact alone, since most facts need no reason;
 - Describe finmathly in its final state, in the present tense, production and staging included, and never say that a part is not built yet.
 
 ## Structure
 
-- Place each section after those that it builds on. A section builds on a concept when its reasoning or its formula cannot be followed without it, as the formula of the rate factor builds on compound interest. It only mentions a concept when a link is enough, and a link to a later section is then correct. When a section builds on a later one, move one of the two, since a link does not repair that order.
-- Let the reader find each concept from the index. A concept that a reader looks up by its name, such as scope or role, has that name in the heading of the section that explains it.
-- Divide a section, at any level down to the fifth, when it explains more than one (1) such concept and each part reads on its own. A part whose subject is another becomes a section beside it, and not a subsection. A section that explains one (1) concept stays whole, however long, so that the index stays short enough to search. A lone subsection signals a bad structure.
-- Open every heading with at least one (1) paragraph before its first subsection. An opening announces what comes later in words that the reader knows, and leaves each name that the section defines to the paragraph that defines it.
-- Put each kind of fact in its place: a difference from the market in the opening of section 2 and its subsection, a feature finmathly lacks in 2.7, and a fact of the implementation in sections 3 to 5, with their subsections.
-- Compare each environment only with the one before it, in the order in which the README explains them: staging with production, and the local environment with staging. The subsections on what an environment shares and on what differs hold that comparison. The three (3) appear together only in the table of 3.6 and in a subsection that holds for all of them.
-- Write a subsection that holds for more than one (1) environment once, in the section where it already is. Its opening says for which environments it holds, its text says what changes in each, and the lists of what differs link to it.
-- When a number of a section changes, update every citation of it: the README, `docs/api/openapi.yaml`, the skills, `.claude/CLAUDE.md` and the comments in the code.
+- Place each section after those that it builds on. A section builds on a concept when its reasoning or its formula cannot be followed without it, as the formula of the rate factor builds on compound interest. It only mentions a concept when a link is enough, and a link to a later section is then correct. When a section builds on a later one, move one of the two, since a link does not repair that order;
+- Let the reader find each concept from the index. A concept that a reader looks up by its name, such as scope or role, has that name in the heading of the section that explains it;
+- Divide a section, at any level down to the fifth, when it explains more than one (1) such concept and each part reads on its own. A part whose subject is another becomes a section beside it, and not a subsection. A section that explains one (1) concept stays whole, however long, so that the index stays short enough to search. A lone subsection signals a bad structure;
+- Open every heading with at least one (1) paragraph before its first subsection. An opening announces what comes later in words that the reader knows, and leaves each name that the section defines to the paragraph that defines it;
+- Put each kind of fact in its place: a difference from the market in the opening of section 2 and its subsection, a feature finmathly lacks in 2.7, and a fact of the implementation in sections 3 to 5, with their subsections;
+- Compare each environment only with the one before it, in the order in which the README explains them: staging with production, and the local environment with staging. The subsections on what an environment shares and on what differs hold that comparison. The three (3) appear together only in the table of 3.6 and in a subsection that holds for all of them;
+- Write a subsection that holds for more than one (1) environment once, in the section where it already is. Its opening says for which environments it holds, its text says what changes in each, and the lists of what differs link to it;
+- When a number of a section changes, update every citation of it: the README, `docs/api/openapi.yaml`, the skills, `.claude/CLAUDE.md` and the comments in the code;
 - Keep out of the README: the amounts of costs, switching staging or production on and off, security groups and network ACLs, the memory values of the pods, and the study or pending work of the person. A cost may still be the reason for a decision.
 
 ## Teaching
 
-- Choose the facts before writing them. A fact stays when the reader needs it to understand the system or to use it, and a detail that only the manifest or the code needs stays there.
-- Leave each rule to the section that explains it. Another section says that the rule exists and links to it, and repeats a part of it only when its own reasoning uses that part, since each summary is one more statement that can be wrong.
-- Teach in this order: the problem, the thing that solves it, how that thing works, and only then the details, such as the list of its values. A cause comes before its effect. State the general case first, and name a market product, such as the NTN-B, only as its example.
-- Follow one (1) case from start to end, as the path of one password from its file to the service. Cut a hard passage down to the one idea it carries, with one (1) such case.
-- Derive each formula from what the reader already has: the section explains, or an earlier one explained, every term of the formula and the formula from which it comes.
-- Write an example with numbers as a calculation that the reader could repeat on paper. Say first which values are given, and then make one (1) calculation at a time, with its reason before its result. When a value changes along the example, such as a factor on two (2) dates, say on which date each value holds and what made it change.
-- Say how two (2) concepts relate, in the section that explains one of them, when the reader may take one for the other, such as the ConfigMap and the environment variable, or may not know whether one is part of the other, such as Karpenter and Kubernetes.
-- Explain every part of a command that the reader runs, in the one (1) section whose subject it belongs to: the program, what the command does, each option and what takes the place of a placeholder. Another section shows the command only where the reader runs it, and says in one (1) sentence what it does.
+- Choose the facts before writing them. A fact stays when the reader needs it to understand the system or to use it, and a detail that only the manifest or the code needs stays there;
+- Leave each rule to the section that explains it. Another section says that the rule exists and links to it, and repeats a part of it only when its own reasoning uses that part, since each summary is one more statement that can be wrong;
+- Teach in this order: the problem, the thing that solves it, how that thing works, and only then the details, such as the list of its values. A cause comes before its effect. State the general case first, and name a market product, such as the NTN-B, only as its example;
+- Follow one (1) case from start to end, as the path of one password from its file to the service. Cut a hard passage down to the one idea it carries, with one (1) such case;
+- Derive each formula from what the reader already has: the section explains, or an earlier one explained, every term of the formula and the formula from which it comes;
+- Write an example with numbers as a calculation that the reader could repeat on paper. Say first which values are given, and then make one (1) calculation at a time, with its reason before its result. When a value changes along the example, such as a factor on two (2) dates, say on which date each value holds and what made it change;
+- Say how two (2) concepts relate, in the section that explains one of them, when the reader may take one for the other, such as the ConfigMap and the environment variable, or may not know whether one is part of the other, such as Karpenter and Kubernetes;
+- Explain every part of a command that the reader runs, in the one (1) section whose subject it belongs to: the program, what the command does, each option and what takes the place of a placeholder. Another section shows the command only where the reader runs it, and says in one (1) sentence what it does;
 - Argue a design decision through the five (5) steps of [README 1.1](../../../README.md#11-strategic-programming): the quality attribute, the symptom, the cause, the principle and the pattern.
 
 ## Style
 
-- A sentence makes one (1) main statement, has at most 40 words, without counting formulas and what is in parentheses (a longer one is divided or becomes a list), and never stops in the middle to explain a concept. A paragraph has at most five (5) sentences.
-- An enumeration that the text announces, as in "in two (2) ways", is written inline when it has up to three (3) items of a few words each, as "(i) …; (ii) …; and (n) …". Any other is a numbered Markdown list, whose items end in ";" and the last in ".". A plain series inside a sentence takes commas. Semicolons only separate the items of these enumerations.
-- The items of a list have about the same length. What one item needs beyond the others goes in a paragraph before or after the list. A list that is looked up is free of this limit.
-- A count in words carries its numeral, as in "two (2) services", except for pronouns and idioms. The values of a calculation, such as a factor, a rate or a price, are LaTeX math, as $1$, and a value that a field holds is code, as `1000.00`. A formula takes one (1) line per case.
-- Prose uses the English terms of the glossary, which is one (1) table in the alphabetical order of the English term. It names facts in words rather than by field names, except where the field is the subject, as in the tables of 4.4. It writes "authorization code" whole, never "the code".
-- The market symbols VNE, VNe, VNA, PU and PU par follow every mention of their term, in parentheses, headings included. A face value is already per unit. Principal is repaid, interest is paid, and a security is remunerated by a rate or an index and is "with" or "without" a contractual rate, an index, a contractual remuneration or a monetary adjustment.
-- Possessives are "the X of Y". No bold. Book titles are in italics. The first mention of a concept from outside finmathly uses its full name, when it has one.
-- A code example shows its class. A code block that repeats code shown elsewhere, other than a command, serves another point, and the sentence before it says where the full version is. A one-line comment is `//`, starts with a capital letter and ends with a period.
+- A sentence makes one (1) main statement, has at most 40 words, without counting formulas and what is in parentheses (a longer one is divided or becomes a list), and never stops in the middle to explain a concept. A paragraph has at most five (5) sentences;
+- An enumeration that the text announces, as in "in two (2) ways", is written inline when it has up to three (3) items of a few words each, as "(i) …; (ii) …; and (n) …". Any other is a numbered Markdown list after a colon. Its items continue the sentence, so each one starts with a lowercase letter, except in a proper name, an abbreviation or code, and ends in ";", and the last in ".". A plain series inside a sentence takes commas. Semicolons only separate the items of these enumerations;
+- The items of a list have about the same length. What one item needs beyond the others goes in a paragraph before or after the list. A list that is looked up is free of this limit;
+- A count in words carries its numeral, as in "two (2) services", except for pronouns and idioms. The values of a calculation, such as a factor, a rate or a price, are LaTeX math, as $1$, and a value that a field holds is code, as `1000.00`. A formula takes one (1) line per case;
+- Prose uses the English terms of the glossary, which is one (1) table in the alphabetical order of the English term. It names facts in words rather than by field names, except where the field is the subject, as in the tables of 4.4. It writes "authorization code" whole, never "the code";
+- The market symbols VNE, VNe, VNA, PU and PU par follow every mention of their term, in parentheses, headings included. A face value is already per unit. Principal is repaid, interest is paid, and a security is remunerated by a rate or an index and is "with" or "without" a contractual rate, an index, a contractual remuneration or a monetary adjustment;
+- Possessives are "the X of Y". No bold. Book titles are in italics. The first mention of a concept from outside finmathly uses its full name, when it has one;
+- A code example shows its class. A code block that repeats code shown elsewhere, other than a command, serves another point, and the sentence before it says where the full version is. A one-line comment is `//`, starts with a capital letter and ends with a period;
 - The README opens with a plain blockquote saying that it results from a partnership between its author and AI, built over many iterations and reviewed in full by the author.
 
 ## Internal links
@@ -107,31 +107,31 @@ Each concept that the reader does not know yet is explained in one (1) section, 
 1. on the name of a concept, it leads to what the concept is;
 2. on the number of a section, it leads to where a statement of the passage comes from, or to what the passage leaves out.
 
-The link on a name follows these rules:
+These rules are for the link on a name.
 
-- Put it at the first mention of the concept in a section. Every link to one concept points to the same section, which for a glossary term is the one that the glossary links it to.
-- Leave the link alone, without words beside it that say what the concept is in general, as in "the contract of an [LTN] sets only the face value". Two (2) things are not such an explanation: what the concept does in the passage, as in "a [Service] for PostgreSQL, which the registry service calls at the name `postgres`", and the line with which an opening announces a subsection.
-- State a fact about the concept only when the reasoning of the section uses that fact, as the par unit price (PU par) uses the dates on which an interest period starts and ends. Give the fact a sentence of its own, before the reasoning that uses it.
+- Put it at the first mention of the concept in a section. Every link to one concept points to the same section, which for a glossary term is the one that the glossary links it to;
+- Leave the link alone, without words beside it that say what the concept is in general, as in "the contract of an [LTN] sets only the face value". Two (2) things are not such an explanation: what the concept does in the passage, as in "a [Service] for PostgreSQL, which the registry service calls at the name `postgres`", and the line with which an opening announces a subsection;
+- State a fact about the concept only when the reasoning of the section uses that fact, as the par unit price (PU par) uses the dates on which an interest period starts and ends. Give the fact a sentence of its own, before the reasoning that uses it;
 - Explain a concept that no section explains where it is used, in a sentence of its own.
 
-The link on a number follows these rules:
+These rules are for the link on a number.
 
-- Add it to a fact or a reason that another section explains, when no link on a name in the same paragraph already leads to that section.
-- Introduce it with one (1) of four (4) phrases, by what the reader finds there: "as explained in", for an explanation or a reason; "as listed in", for a list or a table to look up; "as shown in", for a command, a piece of code, a diagram or an example; and "cited in", for an external document that the other section links, as in "the methodology cited in [2.4.4]". A phrase loses its "as" when it qualifies a noun, as in "the rule explained in".
+- Add it to a fact or a reason that another section explains, when no link on a name in the same paragraph already leads to that section;
+- Introduce it with one (1) of four (4) phrases, by what the reader finds there: "as explained in", for an explanation or a reason; "as listed in", for a list or a table to look up; "as shown in", for a command, a piece of code, a diagram or an example; and "cited in", for an external document that the other section links, as in "the methodology cited in [2.4.4]". A phrase loses its "as" when it qualifies a noun, as in "the rule explained in";
 - When the section itself is what the sentence speaks of, name it without a phrase, as in "the rules of [4.6]", or in an opening that says where each part is, as in "the class diagram, in [4.1]".
 
 ## External links
 
-- An external link has one (1) of two (2) uses: (i) it leads to the page of a book, or of a concept from outside finmathly, and goes on its name; or (ii) it supports a statement about something from outside finmathly, and goes on the words that state it, as in "spreads it over three (3) availability zones↗".
-- The external link of a concept is in the section that explains it. Elsewhere, the concept takes an internal link. Each principle of 5.3 and each pattern of 5.4 has its external link in the opening of its own subsection.
-- Link the page of whoever defines the thing: the official documentation of a tool, the specification of a standard, the author of a pattern or of a book, or a reference of the market. MDN serves for what browsers do, and Wikipedia for a general concept of computing that has no such page.
-- Open each link before adding it, and open again those of a passage whenever it changes. The page that opens, after any redirect, must be about that concept, or say what the passage states.
+- An external link has one (1) of two (2) uses: (i) it leads to the page of a book, or of a concept from outside finmathly, and goes on its name; or (ii) it supports a statement about something from outside finmathly, and goes on the words that state it, as in "spreads it over three (3) availability zones↗";
+- The external link of a concept is in the section that explains it. Elsewhere, the concept takes an internal link. Each principle of 5.3 and each pattern of 5.4 has its external link in the opening of its own subsection;
+- Link the page of whoever defines the thing: the official documentation of a tool, the specification of a standard, the author of a pattern or of a book, or a reference of the market. MDN serves for what browsers do, and Wikipedia for a general concept of computing that has no such page;
+- Open each link before adding it, and open again those of a passage whenever it changes. The page that opens, after any redirect, must be about that concept, or say what the passage states;
 - Each external link ends in "↗", and each address appears once in the README, though several links may point to different parts of one (1) document.
 
 ## Checks after every change
 
-- Reread the whole of the smallest section that holds the change, with its subsections. Check that each section in it is ready, that they work together, that the text passes the tests of the `rewriter` skill, and that no paragraph repeats another.
-- Search the README for the other passages that state or cite the changed fact, and keep them in agreement with it. When a term of the domain is new or its definition changes, update the glossary, and the concept tips of the frontend as the `finmathly-interface-designer` skill sets.
+- Reread the whole of the smallest section that holds the change, with its subsections. Check that each section in it is ready, that they work together, that the text passes the tests of the `rewriter` skill, and that no paragraph repeats another;
+- Search the README for the other passages that state or cite the changed fact, and keep them in agreement with it. When a term of the domain is new or its definition changes, update the glossary, and the concept tips of the frontend as the `finmathly-interface-designer` skill sets;
 - Check that every internal link resolves, that the index matches the headings, and that the links to one concept share one target. Open the section behind each internal link of the changed passage, and check that it explains the concept named, or holds what the phrase beside the link announces.
 
 ## How to review the whole README
