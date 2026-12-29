@@ -4189,7 +4189,7 @@ A quality requirement is a property that the code must have besides doing its wo
 
 Maintainability combines two (2) parts: (i) analysability, meaning that the code is easy to understand; and (ii) modifiability, meaning that it is easy to change without breaking something else.
 
-What works against both is [complexity](#52-complexity), anything in the structure of the software that makes it hard to understand and change. It shows through three (3) symptoms and has two (2) causes, dependencies and obscurity. The [principles](#53-principles) of [section 5](#5-software-design) remove those causes.
+What works against both is [complexity](#52-complexity), anything in the structure of the software that makes it hard to understand and change. It shows through three (3) symptoms and has two (2) causes, dependencies and obscurity. Most of the [principles](#53-principles) of [section 5](#5-software-design) remove those causes.
 
 #### 5.1.2 Testability
 
