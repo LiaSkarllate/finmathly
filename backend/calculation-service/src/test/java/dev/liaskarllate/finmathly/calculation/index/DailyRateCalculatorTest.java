@@ -91,6 +91,16 @@ class DailyRateCalculatorTest {
     }
 
     @Test
+    void aVariationIsCutOnceAfterTheOneIsSubtracted() {
+        InMemoryIndexValueReader negative = new InMemoryIndexValueReader(DI, IndexValueType.DAILY_RATE).with("2026-04-16", "-0.10");
+        IntermediateCut truncatedAtTwoPlaces = new IntermediateCut(CutRule.TRUNCATE, 2, "DEBENTURE-DI");
+
+        BigDecimal indexFactor = new DailyRateCalculator(negative).indexFactor(DI, null, THURSDAY, FRIDAY, WHOLE, truncatedAtTwoPlaces);
+
+        assertThat(indexFactor.toPlainString()).isEqualTo("1.00");
+    }
+
+    @Test
     void rejectsARateThatIsNotHeldAndNamesTheLatestUsableDate() {
         assertThatThrownBy(() -> indexFactor(THURSDAY, LocalDate.of(2026, 4, 24), WHOLE, TRUNCATED_AT_14))
                 .isInstanceOfSatisfying(NotCalculableException.class, rejection -> {
