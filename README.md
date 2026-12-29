@@ -21,8 +21,11 @@ More calculations can join the same service as finmathly grows, and what it does
 
 finmathly is open source, released under the [Apache License 2.0](LICENSE).
 
-This document explains, in five (5) chapters, the approach behind finmathly, the business domain it works with, how it was designed and why it was designed that way:
-- [1. Approach: strategic programming with AI](#1-approach-strategic-programming-with-ai)
+This document explains, in five (5) sections, the approach behind finmathly, the business domain it works with, how it was designed and why it was designed that way:
+- [1. Approach: programming with AI without vibe coding](#1-approach-programming-with-ai-without-vibe-coding)
+  - [1.1 Strategic programming](#11-strategic-programming)
+  - [1.2 Spec-driven development](#12-spec-driven-development)
+  - [1.3 Review of the code](#13-review-of-the-code)
 - [2. Business domain: fixed-income mathematics](#2-business-domain-fixed-income-mathematics)
   - [2.1 Securities](#21-securities)
     - [2.1.1 Loan and security](#211-loan-and-security)
@@ -202,56 +205,80 @@ This document explains, in five (5) chapters, the approach behind finmathly, the
     - [5.5.2 Integration tests](#552-integration-tests)
     - [5.5.3 Clean data for each test](#553-clean-data-for-each-test)
 
-## 1. Approach: strategic programming with AI
+## 1. Approach: programming with AI without vibe coding
 
-AI tends to write code quickly, and by default it programs tactically: it makes the current request work and moves on to the next one. Each shortcut taken this way adds a little [complexity](#52-complexity), and over time the code becomes hard to understand and hard to change. finmathly is built with AI help, so the approach is designed to counter that tendency.
+finmathly is programmed with AI, and this section explains how. AI writes code quickly, and the easy way to use it is vibe coding: to ask for a change and accept whatever comes back. For the person behind the AI, this has two (2) risks:
 
-Tactical programming has one (1) goal: working code now. Whatever design the code ends up with is a by-product of getting the change to work. Strategic programming has a different goal: a good design. Working code is still necessary, but it is not enough.
+1. the code may work but be badly built, so that each change makes the next one harder;
+2. the code may do something other than what the person wanted, because the request left decisions open and the AI took them alone.
 
-Every change made this way invests a little in the design, because complexity accumulates one (1) shortcut at a time and can only be contained if every change takes care of it. The terms tactical programming and strategic programming come from [*A Philosophy of Software Design*↗](https://www.amazon.com/Philosophy-Software-Design-2nd/dp/173210221X), by John Ousterhout.
+finmathly uses AI without vibe coding, through two (2) practices and a review:
+
+1. strategic programming, in [1.1](#11-strategic-programming), answers the first risk: it takes care of how the code is built;
+2. spec-driven development, in [1.2](#12-spec-driven-development), answers the second: it takes care of what the code does;
+3. the review of the code, in [1.3](#13-review-of-the-code), checks both before a change is accepted.
+
+Neither practice replaces the other, because code can be well built and do the wrong thing, or do the right thing and be badly built.
+
+### 1.1 Strategic programming
+
+Programming that only makes the current request work, and then moves on to the next one, is tactical programming. It has one (1) goal: working code now. Whatever design the code ends up with is a by-product of getting the change to work. Strategic programming has a different goal: a good design. Working code is still necessary, but it is not enough.
+
+Every change made this way invests a little in the design, because [complexity](#52-complexity) accumulates one (1) shortcut at a time and can only be contained if every change takes care of it. The terms tactical programming and strategic programming come from [*A Philosophy of Software Design*↗](https://www.amazon.com/Philosophy-Software-Design-2nd/dp/173210221X), by John Ousterhout.
 
 In this sense, good code keeps complexity low, so that it remains easy to understand and easy to change. finmathly reasons about its design, of the code and of the system as a whole, in five (5) steps:
 
-1. the quality attribute that is wanted, a property that the code or the system should have, such as being easy to change. finmathly states each one as a quality requirement;
+1. the quality attribute that is wanted, a property that the code or the system should have, such as being easy to change;
 2. the symptom that shows the attribute is missing;
 3. the cause that produces the symptom;
 4. the principle that removes the cause;
 5. the pattern that offers a proven way to apply the principle, where the principle is applied through one.
 
-The end of [5.2](#52-complexity) takes one (1) rule of the code through these steps, as an example.
+These steps guide both the system design, in [section 3](#3-system-design), and the software design, in [section 5](#5-software-design). As an example, the end of [5.2](#52-complexity) takes one (1) rule of the code through all of them.
 
-finmathly applies the steps at two (2) levels: the system design and the software design. The two (2) paragraphs below only name what each level works with, and the sections that they link to explain each name.
+### 1.2 Spec-driven development
 
-The [system design](#3-system-design) deals with how finmathly runs as a whole, its services, databases and machines. Its [quality requirements](#31-quality-requirements) are [availability](#311-availability), [scalability](#312-scalability) and [consistency](#313-consistency). Its principles include [redundancy](#311-availability) and [elasticity](#312-scalability), and its patterns are architecture patterns, such as [CQRS](#32-cqrs) and the [transactional outbox](#33-transactional-outbox).
+[Strategic programming](#11-strategic-programming) takes care of how the code is built, but not of what it must do. A short request leaves many decisions open, and the AI takes them while it writes the code. The person behind the AI then finds those decisions only in the finished code, where a wrong one means that the code is written again.
 
-The [software design](#5-software-design) deals with how the code inside each service is organized. Its [quality requirements](#51-quality-requirements) are [maintainability](#511-maintainability), [testability](#512-testability), [correctness](#513-correctness-and-decimal-numbers) and [efficiency](#514-efficiency). Maintainability is its central requirement, and the symptoms and causes of its absence are those of [complexity](#52-complexity). It is built on [principles](#53-principles) such as [information hiding](#531-deep-modules-and-information-hiding), [cohesion](#532-high-cohesion-low-coupling-and-behavior-with-its-data), [precise names](#533-precise-and-consistent-names), [SOLID](#537-solid) and [simple design](#538-simplicity-simple-design-kiss-and-yagni), and on [design patterns](#54-design-patterns) such as [Strategy](#541-strategy), [Repository](#542-repository) and [Adapter](#543-adapter).
+[Spec-driven development↗](https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html) brings those decisions forward. A specification, or spec, is a text in plain language that says what the software must do. It is written before the code, and the AI follows it when it writes that code.
 
-The AI can be directed by written instructions kept in the repository, so that it works in the same way in every change. The instructions of this repository direct it to program strategically. Before it writes a change, for example, it does three (3) things:
+In finmathly, the AI drafts the specification from the request, and the person refines it with the AI, in as many rounds as it needs. The AI writes the code only after the person approves the specification. If the work then shows that the specification is wrong or leaves a decision open, the AI stops, corrects it with the person and asks for approval again. A specification takes one (1) page at most, so that the person can read it in a few minutes. It says:
 
-1. it names the quality attribute that the change serves;
-2. it checks that the change adds no symptom of complexity;
-3. it puts the behavior in the class that owns the data and the rules, as [behavior with its data](#532-high-cohesion-low-coupling-and-behavior-with-its-data) asks.
+1. which problem the change solves, and which [quality attribute](#11-strategic-programming) it serves;
+2. how finmathly behaves after the change, with one (1) case followed from start to end;
+3. what changes in this README and in the [contract of the API](#383-the-contract-openapi-and-swagger);
+4. how that behavior will be checked, such as by which [tests](#55-tests);
+5. what the change leaves out, and which questions only the person can answer.
 
-The main instructions are in [`.claude/CLAUDE.md`](.claude/CLAUDE.md), which the AI reads in every session. Skills are instructions that the AI loads only for a specific kind of task. For example, the skill [`finmathly-committer`](.claude/skills/finmathly-committer/SKILL.md) applies an adaptation of the same five (5) steps to the history of the repository: one quality attribute of a history, for example, is that a reader can find why something changed. The skill also sets how [branches, commits and pull requests](#371-branches-pull-requests-and-rulesets) are named and written.
+Each specification covers one (1) change: a new behavior, or a new decision of design, that fits in that page and works on its own once it is made. A decision of design gets a specification even when finmathly behaves as before, because the AI would otherwise take that decision alone. A change that decides nothing new, such as the correction of a typo, needs no specification.
 
-The person behind the AI stays in control through code review. Every line of code is read and approved by that person before it is merged into `dev`, the branch that receives every change. Readable code is what makes this review possible, which is why analysability (readability), one (1) of the two (2) parts of [maintainability](#511-maintainability), is treated as a requirement rather than a preference.
+A large feature does not fit in one (1) page, so the person and the AI first divide it into a list of changes, in order. Each change gets its specification only when its turn comes, because the change before it may show something that alters the next.
 
-Three (3) rules make this README the authority on finmathly, for people and for the AI alike:
+finmathly does not keep a specification after its change is made. What must last, such as a new business rule, goes into this README together with the code, and a change to the API also goes into its contract. This README is therefore the lasting specification of finmathly. When the code and this README differ, the README is right and the code is corrected, except in a detail of the implementation, and unless the person decides otherwise.
 
-1. when the code and this README differ, the README wins, except in a detail of the implementation, and unless the person behind the AI decides otherwise;
-2. a business rule that this README does not settle is never invented: the person decides it, and the README records it;
-3. a change to the [data model](#4-data-model), to the [architecture](#3-system-design), [CI/CD](#37-cicd) included, to the [API](#38-api) or to the [layout of a snapshot](#433-changes-to-the-layout-of-a-snapshot) also updates, in the same commit, what describes it. A snapshot is the copy of a record that the service that registers the data sends to the service that calculates the prices. What describes these things is this README, the [contract of the API](#383-the-contract-openapi-and-swagger) in `docs/api/openapi.yaml`, and the sources of the diagrams of this README in `docs/`, together with the images that `docs/render.sh` generates from them.
+### 1.3 Review of the code
+
+The person behind the AI reads and approves every line of code before it is merged into [`dev`](#371-branches-pull-requests-and-rulesets). This review is the second moment at which the person stays in control. The first is the approval of the [specification](#12-spec-driven-development), before the code exists, in a change that needs one.
+
+The review asks two (2) questions:
+
+1. does the code do what the person approved in the specification or, without one, what they asked for;
+2. is its design good.
+
+The five (5) steps of [strategic programming](#11-strategic-programming) answer the second. A line that hurts a [quality attribute](#11-strategic-programming) shows a symptom, which leads to its cause and to the principle that removes it.
+
+Readable code is what makes this review possible. For this reason, analysability (readability), one (1) of the two (2) parts of [maintainability](#511-maintainability), is treated as a requirement rather than a preference.
 
 ## 2. Business domain: fixed-income mathematics
 
-This chapter describes the business domain: the concepts of [fixed income](#211-loan-and-security), the market of loans that can be traded, and the formulas that finmathly applies to them. finmathly aims to follow the conventions of the Brazilian fixed-income market, but it has its own model, which may differ from the market and differs from it significantly in four (4) points:
+This section describes the business domain: the concepts of [fixed income](#211-loan-and-security), the market of loans that can be traded, and the formulas that finmathly applies to them. finmathly aims to follow the conventions of the Brazilian fixed-income market, but it has its own model, which may differ from the market and differs from it significantly in four (4) points:
 
 1. the [index percentage](#2251-index-percentage-and-period-factor). Many [securities](#211-loan-and-security) follow an [index](#224-index-and-index-values), such as inflation, and this is the percentage of it that they pay. The market applies such a percentage to the DI rate, the rate of loans between banks. finmathly accepts it for any index, even for the [IPCA](#224-index-and-index-values), the official consumer price index;
 2. the [categories](#231-categories), which group securities by how they are remunerated. They take the names of the market but draw the line between them in another place;
 3. the [monthly index numbers](#224-index-and-index-values), the values of an index, such as the IPCA, that has one (1) value per month. When a calculation needs the growth of the index over only a part of a month, the market estimates it from the whole month. finmathly does not, and calculates only between dates that are whole months apart, as explained in [2.2.5.3](#2253-lag-monthly-anniversaries-and-partial-months);
 4. the [input limit and the cut rules](#25-cut-rules), which set how many decimal places a value may have. finmathly has only three (3) stages of a calculation, with at most one (1) rule for each, while the market chooses, for each kind of security, which values are cut and how each one is.
 
-The chapter builds these concepts in layers. It starts with the security itself and what happens to it, then explains the [interest and the indexes](#22-interest-rates-and-indexes) that change what is owed, and the [kinds of securities](#23-kinds-of-securities) that finmathly knows. On them it builds the two (2) [prices](#24-calculations), the [rules that cut their decimal places](#25-cut-rules) and the [reading of a price](#26-reading-a-price-par-premium-and-discount). It then says what finmathly does not calculate, in [2.7](#27-what-finmathly-calculates-and-what-it-doesnt).
+The section builds these concepts in layers. It starts with the security itself and what happens to it, then explains the [interest and the indexes](#22-interest-rates-and-indexes) that change what is owed, and the [kinds of securities](#23-kinds-of-securities) that finmathly knows. On them it builds the two (2) [prices](#24-calculations), the [rules that cut their decimal places](#25-cut-rules) and the [reading of a price](#26-reading-a-price-par-premium-and-discount). It then says what finmathly does not calculate, in [2.7](#27-what-finmathly-calculates-and-what-it-doesnt).
 
 For consistency, each concept of the [glossary](#28-glossary) has exactly one (1) entry and is called by the names of that entry, or by a short form of them where the context leaves one (1) meaning. Several of these names, such as PU or VNE, are abbreviations of the Portuguese names that the Brazilian market uses, which the glossary also lists.
 
@@ -451,7 +478,7 @@ Many [securities](#211-loan-and-security) are tied to an index, which either cor
 1. the contract of a security depends on them but does not set them, and neither does the [issuer](#211-loan-and-security);
 2. they are known only later, when they are published, usually by a third party.
 
-Four (4) examples are used in this chapter:
+Four (4) examples are used in [section 2](#2-business-domain-fixed-income-mathematics):
 
 1. the IPCA, a consumer price index;
 2. the IGP-M, a general price index;
@@ -599,7 +626,7 @@ A modality holds the rules shared by a kind of [security](#211-loan-and-security
 5. the [input limit and the cut rules](#25-cut-rules), which set how many decimal places a value may have;
 6. which [event types](#215-events-and-interest-periods) are allowed.
 
-Four (4) bonds of the Treasury, each with a modality of its own, serve as examples in this chapter:
+Four (4) bonds of the Treasury, each with a modality of its own, serve as examples in [section 2](#2-business-domain-fixed-income-mathematics):
 
 1. the LTN is [fixed-rate](#231-categories), without a contractual rate, and makes no payment before maturity;
 2. the NTN-F is fixed-rate, with a contractual rate, and pays a coupon, a payment of [interest](#221-compound-interest-and-effective-annual-rates), every six (6) months;
@@ -1054,7 +1081,7 @@ The rows follow the alphabetical order of the English term. When a concept has m
 
 System design deals with how finmathly runs as a whole: on which machines, databases and networks, and how its two (2) services communicate. The [registry service](#322-write-side-the-registry-service) receives every change to the data, and the [calculation service](#323-read-side-the-calculation-service) calculates the prices from its own copy of the part of that data that it needs.
 
-This chapter has five (5) parts, in this order:
+This section has five (5) parts, in this order:
 
 1. what production must guarantee, its three (3) [quality requirements](#31-quality-requirements), and the two (2) architecture patterns that help to meet them, [CQRS](#32-cqrs) and the [transactional outbox](#33-transactional-outbox);
 2. the three (3) environments in which finmathly runs: [production](#34-production-on-aws), [staging](#35-staging) and the [local environment](#36-local-environment);
@@ -1072,7 +1099,7 @@ Three (3) things hold for all of them:
 
 ### 3.1 Quality requirements
 
-A quality requirement says not what a system does, but how well it must do it. finmathly has three (3) for the system as a whole: [availability](#311-availability), [scalability](#312-scalability) and [consistency](#313-consistency). They decide most of the structure of production. Each one is described below through the five (5) steps of the [approach](#1-approach-strategic-programming-with-ai):
+A quality requirement says not what a system does, but how well it must do it. finmathly has three (3) for the system as a whole: [availability](#311-availability), [scalability](#312-scalability) and [consistency](#313-consistency). They decide most of the structure of production. Each one is described below through the five (5) steps of [strategic programming](#11-strategic-programming):
 
 1. the quality attribute that is wanted, the property that the requirement asks for;
 2. the symptom of its absence;
@@ -2397,13 +2424,13 @@ The sections below explain it in this order:
 
 #### 3.7.1 Branches, pull requests and rulesets
 
-Every change to finmathly passes through the branches of its repository on GitHub, and the branch that it reaches decides the environment that receives it. This section explains, in this order: (i) the branches and the pull requests that join them; (ii) the settings of GitHub that protect them; and (iii) the model that they follow.
+Every change to finmathly passes through the branches of its repository on GitHub, which take its code first to staging and later to production. This section explains, in this order: (i) the branches and the pull requests that join them; (ii) the settings of GitHub that protect them; and (iii) the model that they follow.
 
-The repository has two (2) long-lived branches: `dev`, whose versions run in [staging](#35-staging), where they are tried, and `main`, whose versions, called [releases](#373-version-numbers-of-builds-and-releases), run in [production](#34-production-on-aws). Each change is made in a short branch created from `dev`, such as `feat/...` or `fix/...`, and goes back to `dev` through a [pull request↗](https://docs.github.com/en/pull-requests/reference/pull-requests). A pull request, called a merge request in GitLab, is a request to merge one (1) branch into another, its base branch. It shows the changes and runs the continuous integration.
+The repository has two (2) long-lived branches: `dev`, whose versions run in [staging](#35-staging), where they are tried, and `main`, whose versions, called [releases](#373-version-numbers-of-builds-and-releases), run in [production](#34-production-on-aws). Each change is made in a short branch created from `dev`, such as `feat/...` or `fix/...`, and goes back to `dev` through a [pull request↗](https://docs.github.com/en/pull-requests/reference/pull-requests). A pull request, called a merge request in GitLab, is a request to merge one (1) branch into another, its base branch. It shows the changes and, when its base branch is `dev` or `main`, runs the [continuous integration](#377-from-a-pull-request-to-production).
 
-The merge is done when the pull request is accepted. It adds the commits of the short branch to `dev` through a [merge commit↗](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github), a commit that joins the two (2) branches. `dev` goes to `main` only in releases, through a pull request from `dev` to `main`, merged the same way.
+The merge is done when the pull request is accepted. It adds the commits of the short branch to `dev` through a [merge commit↗](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github), a commit that joins the two (2) branches. `dev` goes to `main` through a pull request too, merged the same way. That merge makes a release when it brings a new version of `dev`, as explained in [3.7.3](#373-version-numbers-of-builds-and-releases).
 
-A short branch is created from another short branch in one (1) case only: a stack of pull requests, in which the base branch of each pull request is the branch of the one below it. The rules of the commits and of the pull requests are in [`finmathly-committer`](.claude/skills/finmathly-committer/SKILL.md), a skill, that is, a text of instructions that the AI follows. By these rules, a stack serves two (2) things:
+A short branch is created from another short branch in one (1) case only: a stack of pull requests. The base branch of the lowest one is `dev`, and that of each other one is the branch of the pull request below it. The stack is merged from the lowest one up. It serves two (2) things:
 
 1. to split a change too large for one (1) review into parts;
 2. to place a change on top of another that it needs and that is not yet merged.
@@ -2411,7 +2438,7 @@ A short branch is created from another short branch in one (1) case only: a stac
 The settings of the repository on GitHub hold this flow in place. `dev` and `main` are [protected branches↗](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches): two (2) [rulesets↗](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets), named sets of rules for branches, protect them, one (1) for both branches and one (1) for `dev` alone. Together, they do it in five (5) ways:
 
 1. a change reaches them only through a pull request;
-2. the pull request is merged only after the checks of the [continuous integration](#377-from-a-pull-request-to-production) pass. For a pull request to `dev`, its branch must also hold the latest commit of `dev`, so that those checks tested the result of the merge;
+2. the pull request is merged only after the checks of the continuous integration pass. For a pull request to `dev`, its branch must also hold the latest commit of `dev`, so that those checks tested the result of the merge;
 3. a merge commit is the only method of merge;
 4. nobody can force push to them, that is, replace their history with one that drops commits already there;
 5. nobody can delete them.
@@ -3364,7 +3391,7 @@ Production and staging have both. The local environment has only the console of 
 
 ### 3.11 Distributed systems and microservices
 
-The [registry service](#322-write-side-the-registry-service), the [calculation service](#323-read-side-the-calculation-service), their databases and the [queue](#324-synchronization-snapshots-and-the-queue) between them are separate programs, which work together over a network. One of them may stop, or fail to answer, while the others go on. Several sections of this chapter deal with what follows from that. This section names the two (2) concepts of the market that describe such a system, and says what finmathly has of each. It explains, in this order:
+The [registry service](#322-write-side-the-registry-service), the [calculation service](#323-read-side-the-calculation-service), their databases and the [queue](#324-synchronization-snapshots-and-the-queue) between them are separate programs, which work together over a network. One of them may stop, or fail to answer, while the others go on. Several subsections of [section 3](#3-system-design) deal with what follows from that. This section names the two (2) concepts of the market that describe such a system, and says what finmathly has of each. It explains, in this order:
 
 1. what a [distributed system](#3111-distributed-systems-and-partial-failure) is, and how a part of it fails;
 2. what [microservices](#3112-microservices) are, and why not every distributed system is made of them;
@@ -3428,7 +3455,7 @@ All three (3) exist because the calculation service keeps a copy of the data in 
 
 The data model describes how finmathly organizes and stores its data. It has two (2) main kinds of record. A [security](#211-loan-and-security) is a tradable loan. An [index value](#224-index-and-index-values) is a number of the market for one (1) date, such as the value of an inflation index in a month, on which what some securities pay depends.
 
-Each service has a database of its own. The [registry service](#322-write-side-the-registry-service) receives the changes and stores the data in PostgreSQL. The [calculation service](#323-read-side-the-calculation-service) answers the price queries and stores in [DynamoDB](#348-databases-backups-and-restore) a copy of the part of that data that it needs. This chapter explains, in this order:
+Each service has a database of its own. The [registry service](#322-write-side-the-registry-service) receives the changes and stores the data in PostgreSQL. The [calculation service](#323-read-side-the-calculation-service) answers the price queries and stores in [DynamoDB](#348-databases-backups-and-restore) a copy of the part of that data that it needs. This section explains, in this order:
 
 1. the classes of the registry service, in [4.1](#41-class-diagram), and the conventions by which they become tables in PostgreSQL, in [4.2](#42-conventions);
 2. how each change to a security or to an index value produces a new [version](#431-versions) of it, and how a copy of that version, its [snapshot](#432-snapshots), reaches the calculation service, in [4.3](#43-versions-and-snapshots);
@@ -3476,7 +3503,7 @@ The tables of the [registry service](#322-write-side-the-registry-service) store
 
 A table holds rows, one (1) for each record, such as one (1) [security](#211-loan-and-security). Every row of a table has the same columns, each of which holds one (1) value of that record, such as its code.
 
-A [constraint↗](https://www.postgresql.org/docs/current/ddl-constraints.html) is a rule that PostgreSQL checks on every row written, and it refuses a write that breaks the rule. This chapter uses five (5) kinds of constraint:
+A [constraint↗](https://www.postgresql.org/docs/current/ddl-constraints.html) is a rule that PostgreSQL checks on every row written, and it refuses a write that breaks the rule. [Section 4](#4-data-model) uses five (5) kinds of constraint:
 
 1. a `NOT NULL` constraint demands a value in a column;
 2. a primary key is the column whose value identifies each row, so no two (2) rows of a table share that value;
@@ -4139,30 +4166,30 @@ Without the row lock, both calls could check the version before either saved. Th
 
 ## 5. Software design
 
-Software design deals with how the code inside each service is organized: its classes, methods, names and tests. This chapter follows the five (5) steps of the [approach](#1-approach-strategic-programming-with-ai), from the quality that is wanted to the pattern that helps to reach it:
+Software design deals with how the code inside each service is organized: its classes, methods, names and tests. This section follows the five (5) steps of [strategic programming](#11-strategic-programming), from the quality that is wanted to the pattern that helps to reach it:
 
 1. the [quality requirements](#51-quality-requirements) of the code;
 2. the symptoms of [complexity](#52-complexity), which works against [maintainability](#511-maintainability), the central one of those requirements;
-3. the causes of those symptoms, in the same section;
+3. the causes of those symptoms, also in [5.2](#52-complexity);
 4. the [principles](#53-principles) that remove those causes;
 5. the [design patterns](#54-design-patterns) that apply some of these principles. A pattern appears only where a principle is applied through one.
 
-The last part of the chapter describes the [tests](#55-tests) that protect the code.
+The last part of the section describes the [tests](#55-tests) that protect the code.
 
 ### 5.1 Quality requirements
 
 A quality requirement is a property that the code must have besides doing its work, and it guides each decision of design: of two (2) solutions that work, the better one serves these properties more. The code of finmathly has four (4):
 
-1. maintainability, that the code is easy to understand and to change. It is the central one because the code is generated with the help of AI and read in full by a person, who must understand it and approve it before it is merged, as explained in [1](#1-approach-strategic-programming-with-ai);
+1. maintainability, that the code is easy to understand and to change. It is the central one because the code is generated with the help of AI and read in full by a person, who must understand it and approve it before it is merged, as explained in [1.3](#13-review-of-the-code);
 2. testability, that each part of the code can be tested on its own. It serves both maintainability and correctness, as explained in [5.1.2](#512-testability);
-3. correctness, that each price is what the formulas of [chapter 2](#2-business-domain-fixed-income-mathematics) give, cut at the decimal places that its [cut rules](#25-cut-rules) set. It follows from the purpose of the code, which is to calculate those prices;
+3. correctness, that each price is what the formulas of [section 2](#2-business-domain-fixed-income-mathematics) give, cut at the decimal places that its [cut rules](#25-cut-rules) set. It follows from the purpose of the code, which is to calculate those prices;
 4. efficiency, an adequate use of time and memory. It comes after the other three.
 
 #### 5.1.1 Maintainability
 
 Maintainability combines two (2) parts: (i) analysability, meaning that the code is easy to understand; and (ii) modifiability, meaning that it is easy to change without breaking something else.
 
-What works against both is [complexity](#52-complexity), anything in the structure of the software that makes it hard to understand and change. It shows through three (3) symptoms and has two (2) causes, dependencies and obscurity. The [principles](#53-principles) of this chapter remove those causes.
+What works against both is [complexity](#52-complexity), anything in the structure of the software that makes it hard to understand and change. It shows through three (3) symptoms and has two (2) causes, dependencies and obscurity. Most of the [principles](#53-principles) of [section 5](#5-software-design) remove those causes.
 
 #### 5.1.2 Testability
 
@@ -4177,7 +4204,7 @@ Testability serves two (2) of the other requirements:
 
 #### 5.1.3 Correctness and decimal numbers
 
-Correctness means that each price is what [chapter 2](#2-business-domain-fixed-income-mathematics) gives, through its formulas and its [cut rules](#25-cut-rules), which say how a value is rounded or truncated. That price may differ from the official one in its last decimal places, as explained in [2.5.3](#253-difference-from-the-official-price). Several choices serve correctness directly:
+Correctness means that each price is what [section 2](#2-business-domain-fixed-income-mathematics) gives, through its formulas and its [cut rules](#25-cut-rules), which say how a value is rounded or truncated. That price may differ from the official one in its last decimal places, as explained in [2.5.3](#253-difference-from-the-official-price). Several choices serve correctness directly:
 
 1. [precise names](#533-precise-and-consistent-names), so that a count of [business days](#222-day-count-conventions-and-holiday-calendar), without weekends and holidays, is never taken for a count of all days;
 2. [errors](#536-errors-defined-out-of-existence-early-failure-and-messages) that are either made impossible or reported at once;
@@ -4203,9 +4230,9 @@ Efficiency means an adequate use of time and memory. Its principle is to [optimi
 
 ### 5.2 Complexity
 
-Complexity is anything in the structure of software that makes it hard to understand and change. The framework used here is the one of John Ousterhout, from *A Philosophy of Software Design*, as cited in [1](#1-approach-strategic-programming-with-ai). This section gives steps 2 and 3 of the [approach](#1-approach-strategic-programming-with-ai) for the code: the symptoms that show [maintainability](#511-maintainability) is missing, and their causes. It ends with one (1) rule of the code taken through the five (5) steps.
+Complexity is anything in the structure of software that makes it hard to understand and change. The framework used here is the one of John Ousterhout, from *A Philosophy of Software Design*, cited in [1.1](#11-strategic-programming). This section gives steps 2 and 3 of [strategic programming](#11-strategic-programming) for the code: the symptoms that show [maintainability](#511-maintainability) is missing, and their causes. It ends with one (1) rule of the code taken through the five (5) steps.
 
-Complexity is incremental: each shortcut adds a little, and none seems to matter alone. Tactical programming, which only makes the current change work, therefore adds complexity without anyone noticing. Strategic programming avoids it by investing a little in the design at every change, as explained in [1](#1-approach-strategic-programming-with-ai).
+Complexity is incremental: each shortcut adds a little, and none seems to matter alone. Tactical programming, which only makes the current change work, therefore adds complexity without anyone noticing. Strategic programming avoids it by investing a little in the design at every change, as explained in [1.1](#11-strategic-programming).
 
 Complexity shows through three (3) symptoms:
 
@@ -4218,7 +4245,7 @@ The symptoms have two (2) causes:
 1. dependencies exist when a piece of code cannot be understood or changed on its own. They produce change amplification and cognitive load. They cannot all be avoided, so the aim is to keep them few, concentrated and evident;
 2. obscurity exists when important information is not visible, for example behind a vague name or an unexplained rule. It produces unknown unknowns and cognitive load.
 
-Take a rule about a [security](#211-loan-and-security). The securities of one (1) kind share their rules, which are kept in a record called [modality](#232-modalities). One (1) of these rules says which [event types](#215-events-and-interest-periods) the modality allows, that is, what may happen to its securities on a date, such as an [interest payment](#215-events-and-interest-periods). The steps of the [approach](#1-approach-strategic-programming-with-ai) lead from the attribute wanted to the place of that rule:
+Take a rule about a [security](#211-loan-and-security). The securities of one (1) kind share their rules, which are kept in a record called [modality](#232-modalities). One (1) of these rules says which [event types](#215-events-and-interest-periods) the modality allows, that is, what may happen to its securities on a date, such as an [interest payment](#215-events-and-interest-periods). The steps of [strategic programming](#11-strategic-programming) lead from the attribute wanted to the place of that rule:
 
 1. the attribute wanted is modifiability, part of [maintainability](#511-maintainability);
 2. the symptom would be change amplification. If the rule were repeated in `if` statements throughout the code, a new event type would require editing every copy;
@@ -4249,7 +4276,7 @@ A module is any unit of code with an interface, what other code must know to use
 
 Information hiding is related to encapsulation, which a developer knows from classes with private fields, but the two are not the same. Encapsulation is a means, keeping data and methods out of reach. Information hiding is the end: that a decision, such as how the days of a term are counted, can change without the other modules noticing.
 
-Deep modules exist at every scale. At the scale of the system, the [calculation service](#323-read-side-the-calculation-service) is a deep module, because its API hides all of the mathematics behind a few operations. Inside it, the class `PriceCalculator` is one too. `PriceService`, which answers a price query, finds the copy of the [security](#211-loan-and-security), a `SecuritySnapshot`, and calls the method `calculate` with it, a date and, when the query has one, a [market rate](#244-unit-price-pu-and-market-rate). That single call hides the work of classes such as these, some of which are examples in this chapter:
+Deep modules exist at every scale. At the scale of the system, the [calculation service](#323-read-side-the-calculation-service) is a deep module, because its API hides all of the mathematics behind a few operations. Inside it, the class `PriceCalculator` is one too. `PriceService`, which answers a price query, finds the copy of the [security](#211-loan-and-security), a `SecuritySnapshot`, and calls the method `calculate` with it, a date and, when the query has one, a [market rate](#244-unit-price-pu-and-market-rate). That single call hides the work of classes such as these, some of which are examples in [section 5](#5-software-design):
 
 1. `SecurityFactors` gives the [factors](#228-compounding-factor-of-a-security) of that security, the numbers by which its value grows between two (2) dates. One (1) of them, the [index factor](#225-index-percentage-and-index-factor), comes from an index such as inflation, and for it the class asks `IndexFactorCalculators` for the calculator of the [index value type](#224-index-and-index-values) of that index;
 2. `PaymentSchedule` goes through the [events](#215-events-and-interest-periods) of the security, such as its [interest payments](#215-events-and-interest-periods), in date order and applies each one to a `PaymentScheduleState`. This state holds what is still to be repaid, the [kept interest](#241-accrued-interest-and-kept-interest) and the payment of the event;
@@ -4375,13 +4402,13 @@ finmathly reconciles the two by splitting a function when the extracted part has
 
 finmathly writes no [comment↗](https://en.wikipedia.org/wiki/Comment_(computer_programming)) by default. A comment can become false when the code changes and nobody updates it, and it then misleads whoever reads it. A comment is therefore an exception, allowed only when it is strictly necessary, that is, when the code cannot be made clear enough to say what is needed.
 
-Two (2) reasons set that default. The first is that a comment goes stale. It is a second copy of something that the code already says, and nothing checks the copy: the compiler and the tests check the code and never its comments. As the code changes, the comment ends up contradicting it.
+Two (2) reasons set that default. The first is that a comment goes stale. A comment that says what the code already says is a second copy of it, and nothing checks the copy: the compiler and the tests check the code and never its comments. As the code changes, the copy ends up contradicting it.
 
-The second reason is that the code is the source of truth, because it is what runs. A reader who finds a comment beside the code may trust the comment and skip the code. An AI that reads the file may do the same, since it takes the comment as part of the context it works from.
+The second reason is that a comment does not change what the program does, because only the code runs. A reader who trusts a stale comment and skips the code is therefore wrong about what the program does. An AI that reads the file may make the same mistake, since it takes the comment as part of the context it works from.
 
 [CodeCrash↗](https://arxiv.org/abs/2504.14119) measured this effect on seventeen (17) language models: when comments that contradict the code were added to it, the models relied on them. Their accuracy in predicting the output of the code fell by 24.3% on average when they answered at once, and by 14.9% when they reasoned step by step before answering.
 
-Practitioners report the same effect. [A post↗](https://dev.to/newellpaul/comments-considered-harmful-3oc2) describes a small test, of ten (10) runs of each of four (4) models on each of two (2) files. One (1) of the models, asked to fix any inconsistency in a file with a stale comment, reverted a change of permissions in every run. [Another↗](https://tianpan.co/blog/2026/04/26/ai-comments-rot-faster-than-code) explains that a comment that paraphrases the code is a second specification, which drifts from the first. When the two disagree, the code is right and the comment misleads, so a wrong comment costs more than no comment.
+Practitioners report the same effect. [A post↗](https://dev.to/newellpaul/comments-considered-harmful-3oc2) describes a small test, of ten (10) runs of each of four (4) models on each of two (2) files. One (1) of the models, asked to fix any inconsistency in a file with a stale comment, reverted a change of permissions in every run. [Another↗](https://tianpan.co/blog/2026/04/26/ai-comments-rot-faster-than-code) explains that a comment that paraphrases the code is a second specification, which drifts from the first. A stale comment therefore costs more than no comment.
 
 On comments, as on the size of functions, two (2) authors disagree. Robert C. Martin treats a comment as a failure to express oneself in code, and writes in [*Clean Code*↗](https://www.oreilly.com/library/view/clean-code-a/9780136083238/chapter04.xhtml), chapter 4, that the truth can only be found in one place: the code. John Ousterhout, in chapters 12 and 13 of *A Philosophy of Software Design*, the book of [5.2](#52-complexity), argues that good code is not enough by itself, and that comments should describe what is not obvious from the code. finmathly takes the default of Martin and the exceptions of Ousterhout, which are the cases in which the code cannot be made clear enough.
 
@@ -4390,7 +4417,7 @@ Before writing a comment, the author tries four (4) things, in this order, and w
 1. a name that says it, as explained in [5.3.3](#533-precise-and-consistent-names);
 2. a function or a constant named after the concept, as explained in [5.3.4](#534-functions-that-do-one-thing);
 3. a type that carries it, such as an enumeration or a class for the value, in place of a text or a number;
-4. a test named after the business rule, as explained in [5.5](#55-tests).
+4. a test named after the business rule, when the comment would only say what the rule is, as explained in [5.5](#55-tests).
 
 What none of the four says is the exception, and it has two (2) forms, each with one (1) job:
 
@@ -4404,7 +4431,7 @@ Java has two (2) kinds of comment, and finmathly gives each one (1) of those job
 1. the block comment states a contract. finmathly writes it in the [Javadoc↗](https://en.wikipedia.org/wiki/Javadoc) form, between `/**` and `*/`;
 2. the line comment, which starts with `//`, gives the reason for the code beside it.
 
-The contract of the method that calculates the prices of a [security](#211-loan-and-security) is an example of a block comment. Its terms are those of [chapter 2](#2-business-domain-fixed-income-mathematics), and they need not be known here: what matters is how much the comment says that the signature below it does not:
+The contract of the method that calculates the prices of a [security](#211-loan-and-security) is an example of a block comment. Its terms are those of [section 2](#2-business-domain-fixed-income-mathematics), and they need not be known here: what matters is how much the comment says that the signature below it does not:
 
 ```java
 public final class PriceCalculator {
@@ -4946,7 +4973,7 @@ The tests that protect the code of finmathly are explained in [5.5](#55-tests).
 
 ### 5.4 Design patterns
 
-A design pattern is a proven solution to a problem that comes back in many programs. Here, a pattern is a way to apply a principle, and it is the last of the five (5) steps by which finmathly designs and reviews its code, as explained in [1](#1-approach-strategic-programming-with-ai). The patterns of this section apply the principles of [5.3](#53-principles), and each subsection says which ones. Not every principle needs a pattern. [Behavior with its data](#532-high-cohesion-low-coupling-and-behavior-with-its-data), for example, only asks that a method be in the class whose data it uses.
+A design pattern is a proven solution to a problem that comes back in many programs. Here, a pattern is a way to apply a principle, and it is the last of the five (5) steps by which finmathly designs and reviews its code, as explained in [1.1](#11-strategic-programming) and in [1.3](#13-review-of-the-code). The patterns of this section apply the principles of [5.3](#53-principles), and each subsection says which ones. Not every principle needs a pattern. [Behavior with its data](#532-high-cohesion-low-coupling-and-behavior-with-its-data), for example, only asks that a method be in the class whose data it uses.
 
 [Strategy](#541-strategy) and [Adapter](#543-adapter) come from [*Design Patterns*↗](https://en.wikipedia.org/wiki/Design_Patterns). [Repository](#542-repository) comes from [*Patterns of Enterprise Application Architecture*↗](https://martinfowler.com/books/eaa.html), by Martin Fowler, where it is credited to Edward Hieatt and Rob Mee, and was later made central by Eric Evans in [*Domain-Driven Design*↗](https://www.domainlanguage.com/ddd/).
 

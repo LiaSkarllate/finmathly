@@ -7,46 +7,13 @@ description: Use in the finmathly repository before creating a git commit, befor
 
 The history of a repository is documentation: it tells when, what and why something changed. This skill sets how finmathly writes that history, from its commits to its branches and pull requests. It can be read from start to end, and each section can also be read on its own.
 
-- [1. Approach: the history as documentation](#1-approach-the-history-as-documentation)
-- [2. Quality requirements and what harms them](#2-quality-requirements-and-what-harms-them)
-- [3. What the AI may do on its own](#3-what-the-ai-may-do-on-its-own)
-- [4. Commits](#4-commits)
-  - [4.1 One logical change per commit](#41-one-logical-change-per-commit)
-  - [4.2 When to split](#42-when-to-split)
-  - [4.3 When to keep together](#43-when-to-keep-together)
-  - [4.4 Order of the commits](#44-order-of-the-commits)
-  - [4.5 How to commit](#45-how-to-commit)
-- [5. Commit messages](#5-commit-messages)
-  - [5.1 Type](#51-type)
-  - [5.2 Scope](#52-scope)
-  - [5.3 Description](#53-description)
-  - [5.4 Body](#54-body)
-  - [5.5 Footer](#55-footer)
-  - [5.6 Examples](#56-examples)
-- [6. Branches](#6-branches)
-  - [6.1 The four (4) kinds of branch](#61-the-four-4-kinds-of-branch)
-  - [6.2 Names](#62-names)
-  - [6.3 Rewriting a short branch](#63-rewriting-a-short-branch)
-- [7. Division of the work into pull requests](#7-division-of-the-work-into-pull-requests)
-  - [7.1 One change per pull request](#71-one-change-per-pull-request)
-  - [7.2 Size of a pull request](#72-size-of-a-pull-request)
-  - [7.3 Where each branch starts](#73-where-each-branch-starts)
-  - [7.4 Stacks](#74-stacks)
-  - [7.5 How to divide a working branch](#75-how-to-divide-a-working-branch)
-  - [7.6 When the division changes](#76-when-the-division-changes)
-- [8. Pull requests](#8-pull-requests)
-  - [8.1 Title](#81-title)
-  - [8.2 Description](#82-description)
-  - [8.3 Merge](#83-merge)
-  - [8.4 Releases](#84-releases)
-
 ## 1. Approach: the history as documentation
 
 Code shows what the system does now. Only the history shows how it got there and why. A person who finds a strange line asks who changed it, when and for what reason, and a good history answers without anyone having to read the whole diff. It also lets a single change be reverted on its own.
 
 AI tends to harm that history in three (3) ways. It finishes a request and records everything in one (1) commit, with a message that repeats the diff. It keeps adding to one (1) branch until its pull request grows past what a person can review. And when it does divide the work, it piles each branch on the one before, so that changes with nothing in common wait on each other.
 
-This skill counters them with an adaptation of the five (5) steps that the [README](../../../README.md#1-approach-strategic-programming-with-ai) uses for good design:
+This skill counters them with an adaptation of the five (5) steps that the [README](../../../README.md#11-strategic-programming) uses for good design:
 
 1. the quality attribute that is wanted, in [2](#2-quality-requirements-and-what-harms-them);
 2. the symptom that shows the attribute is missing, in the same section;
@@ -62,7 +29,7 @@ A good history has five (5) attributes. The first three (3) belong to its commit
 2. reversibility, which means that one (1) change can be undone with [`git revert`↗](https://git-scm.com/docs/git-revert) without undoing anything else;
 3. integrity, which means that every commit leaves the project working, so that [`git bisect`↗](https://git-scm.com/docs/git-bisect) can search the history for the commit that introduced a bug;
 4. reviewability, which means that the reviewer of a pull request can read all of it in one (1) sitting;
-5. independence, which means that the user can merge or refuse one (1) change without deciding another that it does not need.
+5. independence, which means that the person behind the AI can merge or refuse one (1) change without deciding another that it does not need.
 
 Each symptom below shows that one (1) of these attributes is missing, in the same order. After it come its cause and the section that removes the cause:
 
@@ -76,14 +43,14 @@ Each symptom below shows that one (1) of these attributes is missing, in the sam
 
 ## 3. What the AI may do on its own
 
-The user stays in control. This section sets what the AI does without being asked, what it does only when asked, and what it never does. In this skill, the user is the person behind the AI, who asks for the work, reviews each pull request and decides whether to merge it.
+The person behind the AI stays in control. This section sets what the AI does without being asked, what it does only when asked, and what it never does. That person asks for the work, reviews each pull request and decides whether to merge it.
 
 Without being asked, the AI:
 
 1. creates a [working branch](#61-the-four-4-kinds-of-branch) and commits its work there;
 2. rewrites the commits of a branch that exists only on the machine, as set in [6.3](#63-rewriting-a-short-branch).
 
-Only when the user asks, the AI:
+Only when the person asks, the AI:
 
 1. divides the work and creates its short branches;
 2. pushes a branch;
@@ -99,7 +66,7 @@ The AI never:
 3. commits a secret, a credential, an `.env` file or generated build output;
 4. changes the git identity that the environment configures.
 
-Everything in the repository is written in English: code, comments, commit messages, pull requests and documentation, even when the user talks in another language.
+Everything in the repository is written in English: code, comments, commit messages, pull requests and documentation, even when the person talks in another language.
 
 ## 4. Commits
 
@@ -144,10 +111,10 @@ A commit comes after those that it needs. Two (2) cases have a rule of their own
 
 ### 4.5 How to commit
 
-1. Read `git status` and `git diff`, and list the logical changes.
-2. Stage one (1) logical change, by file or by hunk. If two (2) changes share a hunk and cannot be told apart, they are probably one (1).
-3. Read `git diff --staged`, because the message must describe exactly what is staged.
-4. Build and test what the change can break. A change made only of prose needs no build, but its links must resolve.
+1. Read `git status` and `git diff`, and list the logical changes;
+2. Stage one (1) logical change, by file or by hunk. If two (2) changes share a hunk and cannot be told apart, they are probably one (1);
+3. Read `git diff --staged`, because the message must describe exactly what is staged;
+4. Build and test what the change can break. A change made only of prose needs no build, but its links must resolve;
 5. Write the message, as set in [5](#5-commit-messages), and commit. Repeat from step 2 for the next change.
 
 The images of the diagrams in `docs/` are the only generated files that are committed, together with their sources.
@@ -282,7 +249,7 @@ of unitPrice.
 
 ## 6. Branches
 
-A branch keeps a change apart until the user accepts it. This section sets the kinds of branch, their names, and when the history of a branch may be rewritten.
+A branch keeps a change apart until the person accepts it. This section sets the kinds of branch, their names, and when the history of a branch may be rewritten.
 
 ### 6.1 The four (4) kinds of branch
 
@@ -318,14 +285,14 @@ When the branch has others on top of it, they still start from its old commits. 
 
 ## 7. Division of the work into pull requests
 
-The AI makes the work of a session on one (1) working branch and divides it only at the end, because the user may change a decision along the way. This section sets what goes in each pull request, how large it may be, from which branch it starts, and the steps of the division.
+The AI makes the work of a session on one (1) working branch and divides it only at the end, because the person may change a decision along the way. This section sets what goes in each pull request, how large it may be, from which branch it starts, and the steps of the division.
 
 ### 7.1 One change per pull request
 
-A change is what one (1) pull request would carry if size did not matter: one (1) subject that the user accepts or refuses as a whole, such as a feature, a fix or a revision of a document. It has one (1) or more commits, one (1) for each logical change of [4.1](#41-one-logical-change-per-commit). Two (2) tests tell a change, and both must pass:
+A change is what one (1) pull request would carry if size did not matter: one (1) subject that the person accepts or refuses as a whole, such as a feature, a fix or a revision of a document. It has one (1) or more commits, one (1) for each logical change of [4.1](#41-one-logical-change-per-commit). Two (2) tests tell a change, and both must pass:
 
 1. one (1) sentence: the title of its pull request describes it without "and" joining two (2) unrelated things;
-2. refused alone: the user could refuse it and still merge the rest of the work, except what needs it.
+2. refused alone: the person could refuse it and still merge the rest of the work, except what needs it.
 
 For example, a correction made in both services for the same reason is one (1) change with two (2) commits. A correction of the frontend and a correction of the README, about different subjects, are two (2) changes.
 
@@ -339,7 +306,7 @@ A change within the limit is one (1) pull request and is never divided into part
 
 ### 7.3 Where each branch starts
 
-A change starts from `dev` whenever it can, so that the user can merge or refuse it without deciding another. It cannot when it needs a change that is not yet merged, that is, when it edits lines that the other wrote or uses what the other adds, such as a method or the new number of a section. Editing other lines of the same file is not a need. The test is to apply the change alone on `dev`: if it applies without conflict, the project builds, the tests pass and every citation resolves, it needs no other.
+A change starts from `dev` whenever it can, so that the person can merge or refuse it without deciding another. It cannot when it needs a change that is not yet merged, that is, when it edits lines that the other wrote or uses what the other adds, such as a method or the new number of a section. Editing other lines of the same file is not a need. The test is to apply the change alone on `dev`: if it applies without conflict, the project builds, the tests pass and every citation resolves, it needs no other.
 
 When two (2) changes edit the same lines, the one that makes sense without the other comes first, and the other needs it.
 
@@ -354,7 +321,7 @@ What a change needs decides where its branch starts, when its pull request opens
 
 When the other change is divided into parts, its branch is that of its top part. A change that is itself above the limit follows the same table with its lowest part, and its other parts go on top, as set in [7.4](#74-stacks).
 
-In the last case, the change waits on the working branch, without a short branch or a pull request. The others are never put in a line only to give it a base, because they would then wait on each other without need. For example, five (5) small fixes edit lines of the README, and a revision renumbers all its sections. Each fix starts from `dev`. The user merges them in any order, or refuses one (1), and the revision starts from the `dev` that results.
+In the last case, the change waits on the working branch, without a short branch or a pull request. The others are never put in a line only to give it a base, because they would then wait on each other without need. For example, five (5) small fixes edit lines of the README, and a revision renumbers all its sections. Each fix starts from `dev`. The person merges them in any order, or refuses one (1), and the revision starts from the `dev` that results.
 
 ### 7.4 Stacks
 
@@ -368,35 +335,35 @@ A part is one (1) subject of the change, such as the setup, the components and t
 1. the lowest part says `Part 1 of 3.` when it starts from `dev`, or `Part 1 of 3, after #9.` when it starts from another change;
 2. each other part names the one below it, as in `Part 2 of 3, after #12.`.
 
-Two (2) parts that need the same part, but not each other, may start side by side from its branch. They take the same number, and the user merges them in any order. When a later part needs both, they go one (1) on top of the other instead. This is not a pile of independent changes, because the user accepts the parts of a change as a whole.
+Two (2) parts that need the same part, but not each other, may start side by side from its branch. They take the same number, and the person merges them in any order. When a later part needs both, they go one (1) on top of the other instead. This is not a pile of independent changes, because the person accepts the parts of a change as a whole.
 
 A division costs least when each part ends at a commit that already exists. Any other division creates states of the project that never existed, and each of them must be built and tested.
 
 ### 7.5 How to divide a working branch
 
-When the user asks for the division, the AI takes these steps:
+When the person asks for the division, the AI takes these steps:
 
 1. commit everything, and keep a reference to the last commit of the working branch, so that nothing is lost;
 2. list the changes, with the tests of [7.1](#71-one-change-per-pull-request), and measure each one, as set in [7.2](#72-size-of-a-pull-request);
 3. find what each change needs, and where it starts, as set in [7.3](#73-where-each-branch-starts);
-4. tell the user the plan: each pull request, where it starts, the order of the merges, and what waits. If the request already asks for the pull requests, go on without waiting for an answer. Stop and ask only when these rules do not settle a point, or when the division costs too much, as when each of many commits would need a new build;
+4. tell the person the plan: each pull request, where it starts, the order of the merges, and what waits. If the request already asks for the pull requests, go on without waiting for an answer. Stop and ask only when these rules do not settle a point, or when the division costs too much, as when each of many commits would need a new build;
 5. fold each correction into the commit that it corrects, and reorder the commits so that those of each change come together;
 6. create each short branch, and build and test each state that did not exist before;
 7. check that the short branches, joined with the changes that wait, give exactly the files of the reference of step 1;
-8. push the branches and open the pull requests, from the bottom of each stack, if the user asked for them;
+8. push the branches and open the pull requests, from the bottom of each stack, if the person asked for them;
 9. delete the working branch when no change waits on it, and the reference of step 1 after the last merge.
 
-When a change waits, the AI resumes it once each of the others is merged or refused and the user asks for it. It moves the commits of the change onto the new `dev`, adapts them to what was refused, and takes steps 5 to 9 for them.
+When a change waits, the AI resumes it once each of the others is merged or refused and the person asks for it. It moves the commits of the change onto the new `dev`, adapts them to what was refused, and takes steps 5 to 9 for them.
 
 ### 7.6 When the division changes
 
 When pull requests are already open and the division must change, the author keeps each one whose branch still holds one (1) change or one (1) part, and corrects its base, its title and its description. The author closes a pull request whose commits another now carries, with a comment that links the other, and deletes its branch.
 
-Once the user starts to merge a stack, its division stays as it is, unless the user asks to change it.
+Once the person starts to merge a stack, its division stays as it is, unless the person asks to change it.
 
 ## 8. Pull requests
 
-A pull request presents one (1) change, or one (1) part of a change, to the user, who decides whether to merge it. This section sets its title, its description and how it is merged.
+A pull request presents one (1) change, or one (1) part of a change, to the person, who decides whether to merge it. This section sets its title, its description and how it is merged.
 
 ### 8.1 Title
 
@@ -412,7 +379,12 @@ The description lets the reviewer know the whole change before opening the diff.
 4. how the change was checked, and what was not checked;
 5. what the reviewer must know before merging, such as a state that lasts only until the next part.
 
-It is simple Markdown: short paragraphs and lists, with no headings, tables or diagrams. Each item of a list ends with a semicolon, and the last one with a period. Each item names a thing as the reviewer sees it, such as a file or a screen. The description does not list every commit or file. A name that starts with `@` goes in backticks, because GitHub notifies the account of that name.
+It is simple Markdown: short paragraphs and lists, with no headings, tables or diagrams. Each item of a list ends with a semicolon, and the last one with a period. Its first letter depends on how the text before the list ends:
+
+1. after a colon, the items continue the sentence, so each one starts with a lowercase letter;
+2. after a period, each item is a sentence of its own, so it starts with a capital letter.
+
+In both cases, a proper name, an abbreviation or code at the start of an item keeps its own letters. Each item names a thing as the reviewer sees it, such as a file or a screen. The description does not list every commit or file. A name that starts with `@` goes in backticks, because GitHub notifies the account of that name.
 
 The text is revised with the `rewriter` skill and then with the `stop-slop` skill, keeping every fact. Both passes are required: when one (1) of the skills is missing, the AI neither opens the pull request nor changes its description, and says which skill is missing.
 
@@ -420,7 +392,7 @@ The text is revised with the `rewriter` skill and then with the `stop-slop` skil
 
 A pull request is merged with a merge commit, which keeps its commits as they are. The repository allows no other method, as explained in [README 3.7.1](../../../README.md#371-branches-pull-requests-and-rulesets). A squash or a rebase would replace the commits, and the next pull request of a stack would show them again. The merge commit keeps the default message of GitHub.
 
-For each pull request to `dev`, the user:
+For each pull request to `dev`, the person:
 
 1. checks that its base is `dev`. In a stack, only the lowest one starts with that base. After its merge, the repository deletes its branch, and GitHub [retargets↗](https://github.blog/changelog/2020-05-19-pull-request-retargeting) to `dev` those that had it as their base;
 2. updates the branch on GitHub, with "Update with merge commit", when `dev` has commits that the branch does not hold. The ruleset of `dev` requires it, and the update runs the continuous integration. In a stack it runs then for the first time, because it does not run while the base is another short branch;
@@ -430,6 +402,6 @@ A stack is merged from the bottom, one (1) pull request at a time. No one merges
 
 ### 8.4 Releases
 
-A release is a pull request from `dev` to `main`, opened only when the user asks for it. It has no limit of lines, because each of its changes was already reviewed on the way to `dev`.
+A release is a pull request from `dev` to `main`, opened only when the person asks for it. It has no limit of lines, because each of its changes was already reviewed on the way to `dev`.
 
 Its title says what it brings, as in `chore: publish the continuous integration on main`. Its description starts with how many pull requests it brings since the last one, as in "I bring to `main` the 6 pull requests merged into `dev` since the last publication, #117". One (1) item for each subject follows, with the numbers of its pull requests.
