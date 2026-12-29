@@ -30,7 +30,7 @@ class AccessProblems implements AuthenticationEntryPoint, AccessDeniedHandler {
     @Override
     public void commence(HttpServletRequest call, HttpServletResponse response, AuthenticationException unauthenticated)
             throws IOException, ServletException {
-        // Writes the WWW-Authenticate header that RFC 6750 sets for a bearer token.
+        // RFC 6750 requires the WWW-Authenticate header in the response to a call without a valid token.
         bearerChallenge.commence(call, response, unauthenticated);
         problemHandler.resolveException(call, response, null, unauthenticated);
     }
