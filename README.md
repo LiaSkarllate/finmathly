@@ -2397,13 +2397,13 @@ The sections below explain it in this order:
 
 #### 3.7.1 Branches, pull requests and rulesets
 
-Every change to finmathly passes through the branches of its repository on GitHub, and the branch that it reaches decides the environment that receives it. This section explains, in this order: (i) the branches and the pull requests that join them; (ii) the settings of GitHub that protect them; and (iii) the model that they follow.
+Every change to finmathly passes through the branches of its repository on GitHub, which take its code first to staging and later to production. This section explains, in this order: (i) the branches and the pull requests that join them; (ii) the settings of GitHub that protect them; and (iii) the model that they follow.
 
-The repository has two (2) long-lived branches: `dev`, whose versions run in [staging](#35-staging), where they are tried, and `main`, whose versions, called [releases](#373-version-numbers-of-builds-and-releases), run in [production](#34-production-on-aws). Each change is made in a short branch created from `dev`, such as `feat/...` or `fix/...`, and goes back to `dev` through a [pull request↗](https://docs.github.com/en/pull-requests/reference/pull-requests). A pull request, called a merge request in GitLab, is a request to merge one (1) branch into another, its base branch. It shows the changes and runs the continuous integration.
+The repository has two (2) long-lived branches: `dev`, whose versions run in [staging](#35-staging), where they are tried, and `main`, whose versions, called [releases](#373-version-numbers-of-builds-and-releases), run in [production](#34-production-on-aws). Each change is made in a short branch created from `dev`, such as `feat/...` or `fix/...`, and goes back to `dev` through a [pull request↗](https://docs.github.com/en/pull-requests/reference/pull-requests). A pull request, called a merge request in GitLab, is a request to merge one (1) branch into another, its base branch. It shows the changes and, when its base branch is `dev` or `main`, runs the [continuous integration](#377-from-a-pull-request-to-production).
 
-The merge is done when the pull request is accepted. It adds the commits of the short branch to `dev` through a [merge commit↗](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github), a commit that joins the two (2) branches. `dev` goes to `main` only in releases, through a pull request from `dev` to `main`, merged the same way.
+The merge is done when the pull request is accepted. It adds the commits of the short branch to `dev` through a [merge commit↗](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github), a commit that joins the two (2) branches. `dev` goes to `main` through a pull request too, merged the same way. That merge makes a release when it brings a new version of `dev`, as explained in [3.7.3](#373-version-numbers-of-builds-and-releases).
 
-A short branch is created from another short branch in one (1) case only: a stack of pull requests, in which the base branch of each pull request is the branch of the one below it. The rules of the commits and of the pull requests are in [`finmathly-committer`](.claude/skills/finmathly-committer/SKILL.md), a skill, that is, a text of instructions that the AI follows. By these rules, a stack serves two (2) things:
+A short branch is created from another short branch in one (1) case only: a stack of pull requests. The base branch of the lowest one is `dev`, and that of each other one is the branch of the pull request below it. The stack is merged from the lowest one up. It serves two (2) things:
 
 1. to split a change too large for one (1) review into parts;
 2. to place a change on top of another that it needs and that is not yet merged.
@@ -2411,7 +2411,7 @@ A short branch is created from another short branch in one (1) case only: a stac
 The settings of the repository on GitHub hold this flow in place. `dev` and `main` are [protected branches↗](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches): two (2) [rulesets↗](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets), named sets of rules for branches, protect them, one (1) for both branches and one (1) for `dev` alone. Together, they do it in five (5) ways:
 
 1. a change reaches them only through a pull request;
-2. the pull request is merged only after the checks of the [continuous integration](#377-from-a-pull-request-to-production) pass. For a pull request to `dev`, its branch must also hold the latest commit of `dev`, so that those checks tested the result of the merge;
+2. the pull request is merged only after the checks of the continuous integration pass. For a pull request to `dev`, its branch must also hold the latest commit of `dev`, so that those checks tested the result of the merge;
 3. a merge commit is the only method of merge;
 4. nobody can force push to them, that is, replace their history with one that drops commits already there;
 5. nobody can delete them.
