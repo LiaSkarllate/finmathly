@@ -19,7 +19,6 @@ class IndexValueTest {
     private static final Index IPCA = new Index("IPCA", "IPCA", IndexValueType.MONTHLY_INDEX_NUMBER);
     private static final Index DI = new Index("DI", "DI", IndexValueType.DAILY_RATE);
 
-    // Wednesday, 10 June 2026, at noon in Brasília.
     private static final Clock JUNE_10 = Clock.fixed(Instant.parse("2026-06-10T15:00:00Z"), ZoneOffset.UTC);
 
     @Test

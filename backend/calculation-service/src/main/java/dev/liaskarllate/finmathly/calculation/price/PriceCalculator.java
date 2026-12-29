@@ -78,7 +78,6 @@ public final class PriceCalculator {
                 .toList();
     }
 
-    // One sum for a security of one payment or of many, each present value already cut.
     private static BigDecimal presentValue(List<Payment> paymentSchedule) {
         return paymentSchedule.stream()
                 .map(Payment::presentValue)

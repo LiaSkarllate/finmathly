@@ -40,11 +40,8 @@ class DailyRateCalculator implements IndexFactorCalculator {
         BigDecimal indexFactor = cut.apply(BigDecimal.ONE);
         for (LocalDate businessDay : businessDays) {
             BigDecimal rate = rates.on(businessDay, latestUsableDate);
-            // A variation is one value, cut once, after the 1 is subtracted.
             BigDecimal variation = cut.apply(compoundingFactor(rate, ONE_BUSINESS_DAY_IN_YEARS).subtract(BigDecimal.ONE));
             BigDecimal periodFactor = IndexValuesNeeded.periodFactor(variation, indexPercentage, businessDay, cut);
-
-            // The product is cut after each period factor, and not only at its end.
             indexFactor = cut.apply(indexFactor.multiply(periodFactor, MathContext.DECIMAL128));
         }
         return indexFactor;

@@ -36,7 +36,7 @@ class SecurityAttributesTest {
         assertThatCode(draft::build).doesNotThrowAnyException();
     }
 
-    /** A debenture whose index factor of the IPCA multiplies its rate factor, so its months are counted from the compounding start date. */
+    // The months of an index factor that multiplies the rate factor are counted from the compounding start date.
     private static SecurityDraft ipcaDebentureFromJanuary20() {
         Modality ipcaOnTheRateFactor = new Modality("DEBENTURE-IPCA", "Debenture IPCA", new ModalityRules(Category.HYBRID,
                 IndexFactorApplication.RATE_FACTOR, true, DaysOverFixedBase.BUSINESS_252, null, null, CutRule.NONE, null,
