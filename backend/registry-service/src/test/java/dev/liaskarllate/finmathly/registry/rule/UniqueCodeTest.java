@@ -36,7 +36,6 @@ class UniqueCodeTest {
         return Optional.of(holder);
     }
 
-    /** A rule over a code whose holder is each of the given answers in turn, one for each time it is read. */
     private static UniqueCode uniqueCodeHeldBy(List<Optional<AuditedEntity>> holderAtEachRead) {
         Queue<Optional<AuditedEntity>> reads = new ArrayDeque<>(holderAtEachRead);
         return new UniqueCode("modality", code -> reads.remove(), TransactionOperations.withoutTransaction());
