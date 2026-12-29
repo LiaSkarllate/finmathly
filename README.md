@@ -21,7 +21,7 @@ More calculations can join the same service as finmathly grows, and what it does
 
 finmathly is open source, released under the [Apache License 2.0](LICENSE).
 
-This document explains, in five (5) chapters, the approach behind finmathly, the business domain it works with, how it was designed and why it was designed that way:
+This document explains, in five (5) sections, the approach behind finmathly, the business domain it works with, how it was designed and why it was designed that way:
 - [1. Approach: programming with AI without vibe coding](#1-approach-programming-with-ai-without-vibe-coding)
   - [1.1 Strategic programming](#11-strategic-programming)
   - [1.2 Spec-driven development](#12-spec-driven-development)
@@ -207,7 +207,7 @@ This document explains, in five (5) chapters, the approach behind finmathly, the
 
 ## 1. Approach: programming with AI without vibe coding
 
-finmathly is programmed with AI, and this chapter explains how. AI writes code quickly, and the easy way to use it is vibe coding: to ask for a change and accept whatever comes back. For the person behind the AI, this has two (2) risks:
+finmathly is programmed with AI, and this section explains how. AI writes code quickly, and the easy way to use it is vibe coding: to ask for a change and accept whatever comes back. For the person behind the AI, this has two (2) risks:
 
 1. the code may work but be badly built, so that each change makes the next one harder;
 2. the code may do something other than what the person wanted, because the request left decisions open and the AI took them alone.
@@ -234,7 +234,7 @@ In this sense, good code keeps complexity low, so that it remains easy to unders
 4. the principle that removes the cause;
 5. the pattern that offers a proven way to apply the principle, where the principle is applied through one.
 
-These steps guide both the system design, in [chapter 3](#3-system-design), and the software design, in [chapter 5](#5-software-design). As an example, the end of [5.2](#52-complexity) takes one (1) rule of the code through all of them.
+These steps guide both the system design, in [section 3](#3-system-design), and the software design, in [section 5](#5-software-design). As an example, the end of [5.2](#52-complexity) takes one (1) rule of the code through all of them.
 
 ### 1.2 Spec-driven development
 
@@ -271,14 +271,14 @@ Readable code is what makes this review possible. For this reason, analysability
 
 ## 2. Business domain: fixed-income mathematics
 
-This chapter describes the business domain: the concepts of [fixed income](#211-loan-and-security), the market of loans that can be traded, and the formulas that finmathly applies to them. finmathly aims to follow the conventions of the Brazilian fixed-income market, but it has its own model, which may differ from the market and differs from it significantly in four (4) points:
+This section describes the business domain: the concepts of [fixed income](#211-loan-and-security), the market of loans that can be traded, and the formulas that finmathly applies to them. finmathly aims to follow the conventions of the Brazilian fixed-income market, but it has its own model, which may differ from the market and differs from it significantly in four (4) points:
 
 1. the [index percentage](#2251-index-percentage-and-period-factor). Many [securities](#211-loan-and-security) follow an [index](#224-index-and-index-values), such as inflation, and this is the percentage of it that they pay. The market applies such a percentage to the DI rate, the rate of loans between banks. finmathly accepts it for any index, even for the [IPCA](#224-index-and-index-values), the official consumer price index;
 2. the [categories](#231-categories), which group securities by how they are remunerated. They take the names of the market but draw the line between them in another place;
 3. the [monthly index numbers](#224-index-and-index-values), the values of an index, such as the IPCA, that has one (1) value per month. When a calculation needs the growth of the index over only a part of a month, the market estimates it from the whole month. finmathly does not, and calculates only between dates that are whole months apart, as explained in [2.2.5.3](#2253-lag-monthly-anniversaries-and-partial-months);
 4. the [input limit and the cut rules](#25-cut-rules), which set how many decimal places a value may have. finmathly has only three (3) stages of a calculation, with at most one (1) rule for each, while the market chooses, for each kind of security, which values are cut and how each one is.
 
-The chapter builds these concepts in layers. It starts with the security itself and what happens to it, then explains the [interest and the indexes](#22-interest-rates-and-indexes) that change what is owed, and the [kinds of securities](#23-kinds-of-securities) that finmathly knows. On them it builds the two (2) [prices](#24-calculations), the [rules that cut their decimal places](#25-cut-rules) and the [reading of a price](#26-reading-a-price-par-premium-and-discount). It then says what finmathly does not calculate, in [2.7](#27-what-finmathly-calculates-and-what-it-doesnt).
+The section builds these concepts in layers. It starts with the security itself and what happens to it, then explains the [interest and the indexes](#22-interest-rates-and-indexes) that change what is owed, and the [kinds of securities](#23-kinds-of-securities) that finmathly knows. On them it builds the two (2) [prices](#24-calculations), the [rules that cut their decimal places](#25-cut-rules) and the [reading of a price](#26-reading-a-price-par-premium-and-discount). It then says what finmathly does not calculate, in [2.7](#27-what-finmathly-calculates-and-what-it-doesnt).
 
 For consistency, each concept of the [glossary](#28-glossary) has exactly one (1) entry and is called by the names of that entry, or by a short form of them where the context leaves one (1) meaning. Several of these names, such as PU or VNE, are abbreviations of the Portuguese names that the Brazilian market uses, which the glossary also lists.
 
@@ -478,7 +478,7 @@ Many [securities](#211-loan-and-security) are tied to an index, which either cor
 1. the contract of a security depends on them but does not set them, and neither does the [issuer](#211-loan-and-security);
 2. they are known only later, when they are published, usually by a third party.
 
-Four (4) examples are used in this chapter:
+Four (4) examples are used in [section 2](#2-business-domain-fixed-income-mathematics):
 
 1. the IPCA, a consumer price index;
 2. the IGP-M, a general price index;
@@ -626,7 +626,7 @@ A modality holds the rules shared by a kind of [security](#211-loan-and-security
 5. the [input limit and the cut rules](#25-cut-rules), which set how many decimal places a value may have;
 6. which [event types](#215-events-and-interest-periods) are allowed.
 
-Four (4) bonds of the Treasury, each with a modality of its own, serve as examples in this chapter:
+Four (4) bonds of the Treasury, each with a modality of its own, serve as examples in [section 2](#2-business-domain-fixed-income-mathematics):
 
 1. the LTN is [fixed-rate](#231-categories), without a contractual rate, and makes no payment before maturity;
 2. the NTN-F is fixed-rate, with a contractual rate, and pays a coupon, a payment of [interest](#221-compound-interest-and-effective-annual-rates), every six (6) months;
@@ -1081,7 +1081,7 @@ The rows follow the alphabetical order of the English term. When a concept has m
 
 System design deals with how finmathly runs as a whole: on which machines, databases and networks, and how its two (2) services communicate. The [registry service](#322-write-side-the-registry-service) receives every change to the data, and the [calculation service](#323-read-side-the-calculation-service) calculates the prices from its own copy of the part of that data that it needs.
 
-This chapter has five (5) parts, in this order:
+This section has five (5) parts, in this order:
 
 1. what production must guarantee, its three (3) [quality requirements](#31-quality-requirements), and the two (2) architecture patterns that help to meet them, [CQRS](#32-cqrs) and the [transactional outbox](#33-transactional-outbox);
 2. the three (3) environments in which finmathly runs: [production](#34-production-on-aws), [staging](#35-staging) and the [local environment](#36-local-environment);
@@ -3391,7 +3391,7 @@ Production and staging have both. The local environment has only the console of 
 
 ### 3.11 Distributed systems and microservices
 
-The [registry service](#322-write-side-the-registry-service), the [calculation service](#323-read-side-the-calculation-service), their databases and the [queue](#324-synchronization-snapshots-and-the-queue) between them are separate programs, which work together over a network. One of them may stop, or fail to answer, while the others go on. Several sections of this chapter deal with what follows from that. This section names the two (2) concepts of the market that describe such a system, and says what finmathly has of each. It explains, in this order:
+The [registry service](#322-write-side-the-registry-service), the [calculation service](#323-read-side-the-calculation-service), their databases and the [queue](#324-synchronization-snapshots-and-the-queue) between them are separate programs, which work together over a network. One of them may stop, or fail to answer, while the others go on. Several subsections of [section 3](#3-system-design) deal with what follows from that. This section names the two (2) concepts of the market that describe such a system, and says what finmathly has of each. It explains, in this order:
 
 1. what a [distributed system](#3111-distributed-systems-and-partial-failure) is, and how a part of it fails;
 2. what [microservices](#3112-microservices) are, and why not every distributed system is made of them;
@@ -3455,7 +3455,7 @@ All three (3) exist because the calculation service keeps a copy of the data in 
 
 The data model describes how finmathly organizes and stores its data. It has two (2) main kinds of record. A [security](#211-loan-and-security) is a tradable loan. An [index value](#224-index-and-index-values) is a number of the market for one (1) date, such as the value of an inflation index in a month, on which what some securities pay depends.
 
-Each service has a database of its own. The [registry service](#322-write-side-the-registry-service) receives the changes and stores the data in PostgreSQL. The [calculation service](#323-read-side-the-calculation-service) answers the price queries and stores in [DynamoDB](#348-databases-backups-and-restore) a copy of the part of that data that it needs. This chapter explains, in this order:
+Each service has a database of its own. The [registry service](#322-write-side-the-registry-service) receives the changes and stores the data in PostgreSQL. The [calculation service](#323-read-side-the-calculation-service) answers the price queries and stores in [DynamoDB](#348-databases-backups-and-restore) a copy of the part of that data that it needs. This section explains, in this order:
 
 1. the classes of the registry service, in [4.1](#41-class-diagram), and the conventions by which they become tables in PostgreSQL, in [4.2](#42-conventions);
 2. how each change to a security or to an index value produces a new [version](#431-versions) of it, and how a copy of that version, its [snapshot](#432-snapshots), reaches the calculation service, in [4.3](#43-versions-and-snapshots);
@@ -3503,7 +3503,7 @@ The tables of the [registry service](#322-write-side-the-registry-service) store
 
 A table holds rows, one (1) for each record, such as one (1) [security](#211-loan-and-security). Every row of a table has the same columns, each of which holds one (1) value of that record, such as its code.
 
-A [constraint↗](https://www.postgresql.org/docs/current/ddl-constraints.html) is a rule that PostgreSQL checks on every row written, and it refuses a write that breaks the rule. This chapter uses five (5) kinds of constraint:
+A [constraint↗](https://www.postgresql.org/docs/current/ddl-constraints.html) is a rule that PostgreSQL checks on every row written, and it refuses a write that breaks the rule. [Section 4](#4-data-model) uses five (5) kinds of constraint:
 
 1. a `NOT NULL` constraint demands a value in a column;
 2. a primary key is the column whose value identifies each row, so no two (2) rows of a table share that value;
@@ -4166,15 +4166,15 @@ Without the row lock, both calls could check the version before either saved. Th
 
 ## 5. Software design
 
-Software design deals with how the code inside each service is organized: its classes, methods, names and tests. This chapter follows the five (5) steps of [strategic programming](#11-strategic-programming), from the quality that is wanted to the pattern that helps to reach it:
+Software design deals with how the code inside each service is organized: its classes, methods, names and tests. This section follows the five (5) steps of [strategic programming](#11-strategic-programming), from the quality that is wanted to the pattern that helps to reach it:
 
 1. the [quality requirements](#51-quality-requirements) of the code;
 2. the symptoms of [complexity](#52-complexity), which works against [maintainability](#511-maintainability), the central one of those requirements;
-3. the causes of those symptoms, in the same section;
+3. the causes of those symptoms, also in [5.2](#52-complexity);
 4. the [principles](#53-principles) that remove those causes;
 5. the [design patterns](#54-design-patterns) that apply some of these principles. A pattern appears only where a principle is applied through one.
 
-The last part of the chapter describes the [tests](#55-tests) that protect the code.
+The last part of the section describes the [tests](#55-tests) that protect the code.
 
 ### 5.1 Quality requirements
 
@@ -4182,14 +4182,14 @@ A quality requirement is a property that the code must have besides doing its wo
 
 1. maintainability, that the code is easy to understand and to change. It is the central one because the code is generated with the help of AI and read in full by a person, who must understand it and approve it before it is merged, as explained in [1.3](#13-review-of-the-code);
 2. testability, that each part of the code can be tested on its own. It serves both maintainability and correctness, as explained in [5.1.2](#512-testability);
-3. correctness, that each price is what the formulas of [chapter 2](#2-business-domain-fixed-income-mathematics) give, cut at the decimal places that its [cut rules](#25-cut-rules) set. It follows from the purpose of the code, which is to calculate those prices;
+3. correctness, that each price is what the formulas of [section 2](#2-business-domain-fixed-income-mathematics) give, cut at the decimal places that its [cut rules](#25-cut-rules) set. It follows from the purpose of the code, which is to calculate those prices;
 4. efficiency, an adequate use of time and memory. It comes after the other three.
 
 #### 5.1.1 Maintainability
 
 Maintainability combines two (2) parts: (i) analysability, meaning that the code is easy to understand; and (ii) modifiability, meaning that it is easy to change without breaking something else.
 
-What works against both is [complexity](#52-complexity), anything in the structure of the software that makes it hard to understand and change. It shows through three (3) symptoms and has two (2) causes, dependencies and obscurity. The [principles](#53-principles) of this chapter remove those causes.
+What works against both is [complexity](#52-complexity), anything in the structure of the software that makes it hard to understand and change. It shows through three (3) symptoms and has two (2) causes, dependencies and obscurity. The [principles](#53-principles) of [section 5](#5-software-design) remove those causes.
 
 #### 5.1.2 Testability
 
@@ -4204,7 +4204,7 @@ Testability serves two (2) of the other requirements:
 
 #### 5.1.3 Correctness and decimal numbers
 
-Correctness means that each price is what [chapter 2](#2-business-domain-fixed-income-mathematics) gives, through its formulas and its [cut rules](#25-cut-rules), which say how a value is rounded or truncated. That price may differ from the official one in its last decimal places, as explained in [2.5.3](#253-difference-from-the-official-price). Several choices serve correctness directly:
+Correctness means that each price is what [section 2](#2-business-domain-fixed-income-mathematics) gives, through its formulas and its [cut rules](#25-cut-rules), which say how a value is rounded or truncated. That price may differ from the official one in its last decimal places, as explained in [2.5.3](#253-difference-from-the-official-price). Several choices serve correctness directly:
 
 1. [precise names](#533-precise-and-consistent-names), so that a count of [business days](#222-day-count-conventions-and-holiday-calendar), without weekends and holidays, is never taken for a count of all days;
 2. [errors](#536-errors-defined-out-of-existence-early-failure-and-messages) that are either made impossible or reported at once;
@@ -4276,7 +4276,7 @@ A module is any unit of code with an interface, what other code must know to use
 
 Information hiding is related to encapsulation, which a developer knows from classes with private fields, but the two are not the same. Encapsulation is a means, keeping data and methods out of reach. Information hiding is the end: that a decision, such as how the days of a term are counted, can change without the other modules noticing.
 
-Deep modules exist at every scale. At the scale of the system, the [calculation service](#323-read-side-the-calculation-service) is a deep module, because its API hides all of the mathematics behind a few operations. Inside it, the class `PriceCalculator` is one too. `PriceService`, which answers a price query, finds the copy of the [security](#211-loan-and-security), a `SecuritySnapshot`, and calls the method `calculate` with it, a date and, when the query has one, a [market rate](#244-unit-price-pu-and-market-rate). That single call hides the work of classes such as these, some of which are examples in this chapter:
+Deep modules exist at every scale. At the scale of the system, the [calculation service](#323-read-side-the-calculation-service) is a deep module, because its API hides all of the mathematics behind a few operations. Inside it, the class `PriceCalculator` is one too. `PriceService`, which answers a price query, finds the copy of the [security](#211-loan-and-security), a `SecuritySnapshot`, and calls the method `calculate` with it, a date and, when the query has one, a [market rate](#244-unit-price-pu-and-market-rate). That single call hides the work of classes such as these, some of which are examples in [section 5](#5-software-design):
 
 1. `SecurityFactors` gives the [factors](#228-compounding-factor-of-a-security) of that security, the numbers by which its value grows between two (2) dates. One (1) of them, the [index factor](#225-index-percentage-and-index-factor), comes from an index such as inflation, and for it the class asks `IndexFactorCalculators` for the calculator of the [index value type](#224-index-and-index-values) of that index;
 2. `PaymentSchedule` goes through the [events](#215-events-and-interest-periods) of the security, such as its [interest payments](#215-events-and-interest-periods), in date order and applies each one to a `PaymentScheduleState`. This state holds what is still to be repaid, the [kept interest](#241-accrued-interest-and-kept-interest) and the payment of the event;
@@ -4431,7 +4431,7 @@ Java has two (2) kinds of comment, and finmathly gives each one (1) of those job
 1. the block comment states a contract. finmathly writes it in the [Javadoc↗](https://en.wikipedia.org/wiki/Javadoc) form, between `/**` and `*/`;
 2. the line comment, which starts with `//`, gives the reason for the code beside it.
 
-The contract of the method that calculates the prices of a [security](#211-loan-and-security) is an example of a block comment. Its terms are those of [chapter 2](#2-business-domain-fixed-income-mathematics), and they need not be known here: what matters is how much the comment says that the signature below it does not:
+The contract of the method that calculates the prices of a [security](#211-loan-and-security) is an example of a block comment. Its terms are those of [section 2](#2-business-domain-fixed-income-mathematics), and they need not be known here: what matters is how much the comment says that the signature below it does not:
 
 ```java
 public final class PriceCalculator {
