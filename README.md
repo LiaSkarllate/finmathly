@@ -4375,13 +4375,13 @@ finmathly reconciles the two by splitting a function when the extracted part has
 
 finmathly writes no [comment↗](https://en.wikipedia.org/wiki/Comment_(computer_programming)) by default. A comment can become false when the code changes and nobody updates it, and it then misleads whoever reads it. A comment is therefore an exception, allowed only when it is strictly necessary, that is, when the code cannot be made clear enough to say what is needed.
 
-Two (2) reasons set that default. The first is that a comment goes stale. It is a second copy of something that the code already says, and nothing checks the copy: the compiler and the tests check the code and never its comments. As the code changes, the comment ends up contradicting it.
+Two (2) reasons set that default. The first is that a comment goes stale. A comment that says what the code already says is a second copy of it, and nothing checks the copy: the compiler and the tests check the code and never its comments. As the code changes, the copy ends up contradicting it.
 
-The second reason is that the code is the source of truth, because it is what runs. A reader who finds a comment beside the code may trust the comment and skip the code. An AI that reads the file may do the same, since it takes the comment as part of the context it works from.
+The second reason is that a comment does not change what the program does, because only the code runs. A reader who trusts a stale comment and skips the code is therefore wrong about what the program does. An AI that reads the file may make the same mistake, since it takes the comment as part of the context it works from.
 
 [CodeCrash↗](https://arxiv.org/abs/2504.14119) measured this effect on seventeen (17) language models: when comments that contradict the code were added to it, the models relied on them. Their accuracy in predicting the output of the code fell by 24.3% on average when they answered at once, and by 14.9% when they reasoned step by step before answering.
 
-Practitioners report the same effect. [A post↗](https://dev.to/newellpaul/comments-considered-harmful-3oc2) describes a small test, of ten (10) runs of each of four (4) models on each of two (2) files. One (1) of the models, asked to fix any inconsistency in a file with a stale comment, reverted a change of permissions in every run. [Another↗](https://tianpan.co/blog/2026/04/26/ai-comments-rot-faster-than-code) explains that a comment that paraphrases the code is a second specification, which drifts from the first. When the two disagree, the code is right and the comment misleads, so a wrong comment costs more than no comment.
+Practitioners report the same effect. [A post↗](https://dev.to/newellpaul/comments-considered-harmful-3oc2) describes a small test, of ten (10) runs of each of four (4) models on each of two (2) files. One (1) of the models, asked to fix any inconsistency in a file with a stale comment, reverted a change of permissions in every run. [Another↗](https://tianpan.co/blog/2026/04/26/ai-comments-rot-faster-than-code) explains that a comment that paraphrases the code is a second specification, which drifts from the first. A stale comment therefore costs more than no comment.
 
 On comments, as on the size of functions, two (2) authors disagree. Robert C. Martin treats a comment as a failure to express oneself in code, and writes in [*Clean Code*↗](https://www.oreilly.com/library/view/clean-code-a/9780136083238/chapter04.xhtml), chapter 4, that the truth can only be found in one place: the code. John Ousterhout, in chapters 12 and 13 of *A Philosophy of Software Design*, the book of [5.2](#52-complexity), argues that good code is not enough by itself, and that comments should describe what is not obvious from the code. finmathly takes the default of Martin and the exceptions of Ousterhout, which are the cases in which the code cannot be made clear enough.
 
@@ -4390,7 +4390,7 @@ Before writing a comment, the author tries four (4) things, in this order, and w
 1. a name that says it, as explained in [5.3.3](#533-precise-and-consistent-names);
 2. a function or a constant named after the concept, as explained in [5.3.4](#534-functions-that-do-one-thing);
 3. a type that carries it, such as an enumeration or a class for the value, in place of a text or a number;
-4. a test named after the business rule, as explained in [5.5](#55-tests).
+4. a test named after the business rule, when the comment would only say what the rule is, as explained in [5.5](#55-tests).
 
 What none of the four says is the exception, and it has two (2) forms, each with one (1) job:
 
