@@ -7,39 +7,6 @@ description: Use in the finmathly repository before creating a git commit, befor
 
 The history of a repository is documentation: it tells when, what and why something changed. This skill sets how finmathly writes that history, from its commits to its branches and pull requests. It can be read from start to end, and each section can also be read on its own.
 
-- [1. Approach: the history as documentation](#1-approach-the-history-as-documentation)
-- [2. Quality requirements and what harms them](#2-quality-requirements-and-what-harms-them)
-- [3. What the AI may do on its own](#3-what-the-ai-may-do-on-its-own)
-- [4. Commits](#4-commits)
-  - [4.1 One logical change per commit](#41-one-logical-change-per-commit)
-  - [4.2 When to split](#42-when-to-split)
-  - [4.3 When to keep together](#43-when-to-keep-together)
-  - [4.4 Order of the commits](#44-order-of-the-commits)
-  - [4.5 How to commit](#45-how-to-commit)
-- [5. Commit messages](#5-commit-messages)
-  - [5.1 Type](#51-type)
-  - [5.2 Scope](#52-scope)
-  - [5.3 Description](#53-description)
-  - [5.4 Body](#54-body)
-  - [5.5 Footer](#55-footer)
-  - [5.6 Examples](#56-examples)
-- [6. Branches](#6-branches)
-  - [6.1 The four (4) kinds of branch](#61-the-four-4-kinds-of-branch)
-  - [6.2 Names](#62-names)
-  - [6.3 Rewriting a short branch](#63-rewriting-a-short-branch)
-- [7. Division of the work into pull requests](#7-division-of-the-work-into-pull-requests)
-  - [7.1 One change per pull request](#71-one-change-per-pull-request)
-  - [7.2 Size of a pull request](#72-size-of-a-pull-request)
-  - [7.3 Where each branch starts](#73-where-each-branch-starts)
-  - [7.4 Stacks](#74-stacks)
-  - [7.5 How to divide a working branch](#75-how-to-divide-a-working-branch)
-  - [7.6 When the division changes](#76-when-the-division-changes)
-- [8. Pull requests](#8-pull-requests)
-  - [8.1 Title](#81-title)
-  - [8.2 Description](#82-description)
-  - [8.3 Merge](#83-merge)
-  - [8.4 Releases](#84-releases)
-
 ## 1. Approach: the history as documentation
 
 Code shows what the system does now. Only the history shows how it got there and why. A person who finds a strange line asks who changed it, when and for what reason, and a good history answers without anyone having to read the whole diff. It also lets a single change be reverted on its own.
